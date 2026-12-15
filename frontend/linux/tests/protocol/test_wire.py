@@ -80,8 +80,8 @@ def test_a_missing_value_reads_as_empty_and_a_null_is_left_out() -> None:
 
     assert account.is_main is False
     assert account.agent is AgentKind.CLAUDE
-    assert account.protected_token is None
-    assert "protectedToken" not in cast(dict[str, object], to_json(obj(Account), account))
+    assert account.machine_id is None
+    assert "machineId" not in cast(dict[str, object], to_json(obj(Account), account))
 
 
 def test_a_value_of_the_wrong_shape_names_its_place() -> None:

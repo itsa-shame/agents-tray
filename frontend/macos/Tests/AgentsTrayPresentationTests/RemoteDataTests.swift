@@ -150,18 +150,24 @@ final class RecordingActions: CardActions {
     var focused = 0
     /// The sign-ins asked: "<machine or local>|<agent>".
     var signIns: [String] = []
-    /// The setup tokens asked, by machine ("local" for this computer).
-    var setupTokens: [String] = []
-    /// The Claude subscriptions added: "<machine or local>|<name>|<token>".
-    var tokens: [String] = []
-    /// What adding a Claude subscription answers (nil: added).
-    var addError: String?
     /// The agents the Add subscription window was asked for.
     var addWindows: [AgentKind] = []
     /// The launches given up (the card's cancel).
     var cancelled: [String] = []
     /// The hidden folders saved, each time.
     var hiddenFolders: [[String]] = []
+    /// The browsers listed: Chrome with its default profile and a Work one where Claude in Chrome is.
+    var browsers = BrowserInventory(browsers: [
+        InstalledBrowser(browser: .chrome, profiles: [
+            BrowserProfileInfo(folder: "Default", name: "Personal", hasClaudeExtension: false),
+            BrowserProfileInfo(folder: "Profile 2", name: "Work", hasClaudeExtension: true)
+        ])
+    ])
+    /// The profiles opened, and the ones made ("<browser>|<agent>|<subscription>").
+    var openedBrowsers: [BrowserProfile] = []
+    var createdProfiles: [String] = []
+    /// The profiles saved for a subscription just added ("<subscription>|<browser>/<folder>").
+    var savedProfiles: [String] = []
 
     func setTileLook(_ tile: AccountRow, _ look: TileLook) {
         looks.append("\(tile.machineId ?? "local")|\(tile.id)|\(look.hidden ? "hidden" : "shown")")
@@ -186,7 +192,6 @@ final class RecordingActions: CardActions {
     func openFolder(_ path: String) {}
     func openDataFolder() {}
     func signIn(_ agent: AgentKind, machineId: String?) { signIns.append("\(machineId ?? "local")|\(agent.rawValue)") }
-    func openSetupToken(machineId: String?) { setupTokens.append(machineId ?? "local") }
     func setSubscriptionView(_ view: TileMode) {}
     func pinFolder(_ folder: String?) {}
     func choosePinnedFolder() {}
@@ -194,9 +199,14 @@ final class RecordingActions: CardActions {
     func showAllTiles() {}
     func setLanguage(_ language: Language) {}
     func setHistoryFolders(_ folders: HistoryFolders) {}
-    func addClaude(name: String, token: String, machineId: String?) async -> String? {
-        tokens.append("\(machineId ?? "local")|\(name)|\(token)")
-        return addError
+    func listBrowsers() async -> BrowserInventory { browsers }
+    func openBrowser(_ profile: BrowserProfile) { openedBrowsers.append(profile) }
+    func createBrowserProfile(browser: BrowserKind, agent: AgentKind, accountId: String) async -> BrowserProfile? {
+        createdProfiles.append("\(browser.rawValue)|\(agent.rawValue)|\(accountId)")
+        return BrowserProfile(browser: browser, folder: "AgentsTray-\(accountId)")
+    }
+    func setBrowserProfile(accountId: String, profile: BrowserProfile) {
+        savedProfiles.append("\(accountId)|\(BrowserProfilePage.keyOf(profile))")
     }
     func alert(_ title: String, _ message: String) async {}
     func confirm(_ title: String, _ message: String, accept: String, cancel: String) async -> Bool { false }

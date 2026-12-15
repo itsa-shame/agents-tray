@@ -61,7 +61,7 @@ public enum CardRows {
     public static func account(_ account: Account, planLabel: String?, usage: AccountUsage?, isDefault: Bool,
                                texts: Texts, now: Date, showAgent: Bool, machineName: String = "") -> AccountRow
     {
-        let plan = planLabel ?? (account.isMain || account.agent != .claude ? "" : texts.tokenBadge)
+        let plan = planLabel ?? ""
         let limits = limits(usage, texts: texts, now: now)
         let shownPlan = [showAgent ? account.agent.displayName : "", plan, machineName]
             .filter { !$0.isEmpty }.joined(separator: separator)
@@ -71,6 +71,8 @@ public enum CardRows {
             canRemove: !account.isMain, limits: limits, noDataText: noData,
             updatedText: usage.map { Texts.format(texts.updatedAgo, Formatting.duration(from: $0.observedAt, to: now, texts)) } ?? "")
         row.agent = account.agent
+        row.hasFolder = account.hasFolder
+        row.isMaster = account.isMaster
         row.machineId = account.machineId
         row.planName = plan
         row.machineName = machineName

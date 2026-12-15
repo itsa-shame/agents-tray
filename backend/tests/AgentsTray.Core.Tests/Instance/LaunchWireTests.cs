@@ -2,6 +2,7 @@ using AgentsTray.Core.Instance.Protocol;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Telemetry;
 
@@ -38,9 +39,24 @@ public class LaunchWireTests
     }
 
     [Fact]
-    public void A_protected_token_and_any_text_travel_on_one_line()
+    public void The_browser_profile_travels_and_an_answer_without_it_has_none()
     {
-        var team = new Account("team", "Команда\n\"A\"", false, "AQAAANCMnd8BFdER/+token==",
+        var settings = SampleLaunch.CodexSettings with { Browser = new BrowserProfile(BrowserKind.Edge, "Profile 2") };
+        var json = LaunchWire.Encode(settings);
+        var older = json.Replace(",\"browser\":{\"browser\":\"edge\",\"folder\":\"Profile 2\"}", "",
+            StringComparison.Ordinal);
+        var bad = json.Replace("Profile 2", "../x", StringComparison.Ordinal);
+
+        Assert.Equal(settings, LaunchWire.DecodeAnswer(json, SampleLaunch.CodexQuery).Settings);
+        Assert.NotEqual(json, older);
+        Assert.Null(LaunchWire.DecodeAnswer(older, SampleLaunch.CodexQuery).Settings?.Browser);
+        Assert.Null(LaunchWire.DecodeAnswer(bad, SampleLaunch.CodexQuery).Settings?.Browser);
+    }
+
+    [Fact]
+    public void Any_text_travels_on_one_line()
+    {
+        var team = new Account("team", "Команда\n\"A\"", false,
             SampleLaunch.Created);
         var settings = new LaunchSettings(AgentVersionPref.None, team, null);
 
@@ -90,7 +106,7 @@ public class LaunchWireTests
     {
         var json = """
                    {"status": "ok", "pref": {"install": "codex", "pinned": "latest"},
-                    "account": {"id": "work", "agent": "cursor", "name": "Work", "main": false, "token": null,
+                    "account": {"id": "work", "agent": "cursor", "name": "Work", "main": false,
                                 "created": "2026-11-20T09:30:00.0000000+03:00"},
                     "configs": [{"id": "Bad Id", "name": "Bad", "args": [], "env": []},
                                 {"id": "plan", "name": "  Plan  ", "args": [{"flag": "", "value": "x"},

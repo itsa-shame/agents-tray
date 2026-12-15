@@ -376,4 +376,6 @@ as administrator).
   the subscriptions as in 0.8.0; the card shows them as before.
 - Step 3: the new `config.json` is not imported while the database has settings: it stays where it is, and
   `general_settings.language` is still `ru`.
-- Going back to 0.8.0 (not part of this case): rename the `.imported` files back.
+- `accounts.json.imported` has no `protectedToken`: a Claude setup-token subscription is a folder one now.
+- Going back to 0.8.0 (not part of this case): rename the `.imported` files back; a setup-token subscription needs its
+  token again there.

@@ -3,10 +3,33 @@ using AgentsTray.Core.Platform;
 
 namespace AgentsTray.Core.Services.Agents.Claude;
 
-/// <summary>Where Claude Code keeps its own files.</summary>
+/// <summary>
+///     Where Claude Code keeps its own files: a configuration folder (~/.claude, CLAUDE_CONFIG_DIR, a subscription's
+///     folder) and its <c>.claude.json</c>, which sits beside ~/.claude in the home folder and inside a folder given as
+///     CLAUDE_CONFIG_DIR.
+/// </summary>
 public sealed partial record ClaudePaths(string ConfigDir)
 {
+    /// <summary>
+    ///     .claude.json: the account (<c>oauthAccount</c>), personal MCP servers, trusted folders. Inside
+    ///     <see cref="ConfigDir" /> unless that is the default ~/.claude (<see cref="Resolve" />).
+    /// </summary>
+    public string GlobalConfigFile { get; init; } = Path.Combine(ConfigDir, ".claude.json");
+
     public string SessionsDir => Path.Combine(ConfigDir, "sessions");
+
+    /// <summary>The .claude.json of a configuration folder: this one's own, inside any other folder.</summary>
+    public string GlobalConfigFileOf(string configDir)
+    {
+        return SameFolder(configDir, ConfigDir) ? GlobalConfigFile : Path.Combine(configDir, ".claude.json");
+    }
+
+    private static bool SameFolder(string one, string other)
+    {
+        return string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(one)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(other)),
+            OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+    }
 
     public string ProjectsDir => Path.Combine(ConfigDir, "projects");
 
@@ -26,7 +49,8 @@ public sealed partial record ClaudePaths(string ConfigDir)
     {
         return !string.IsNullOrWhiteSpace(configDirVariable) && Path.IsPathFullyQualified(configDirVariable)
             ? new ClaudePaths(configDirVariable)
-            : new ClaudePaths(Path.Combine(userHome, ".claude"));
+            : new ClaudePaths(Path.Combine(userHome, ".claude"))
+                { GlobalConfigFile = Path.Combine(userHome, ".claude.json") };
     }
 
     public static ClaudePaths Default()

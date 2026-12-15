@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace AgentsTray.Sandbox.Services.ServerSide;
 
 /// <summary>
-///     A server's terminal command (Core's RemoteCommand.Of: a sign-in, setup-token, a CLI's install, switch or uninstall
+///     A server's terminal command (Core's RemoteCommand.Of: a sign-in, a CLI's install, switch or uninstall
 ///     the server's backend described): <c>cd &lt;folder&gt; &amp;&amp; exec [env NAME=value… -u NAME…] &lt;program&gt;
 ///     &lt;arguments…&gt;</c>, the program by its absolute path on the server, run on the fake server with its variables.
 /// </summary>

@@ -39,7 +39,6 @@ Shell for the steps: Windows PowerShell 5.1 (`powershell -NoProfile`) unless a s
 - New agents open in Windows Terminal: a new window or a tab of the last one (Settings → Launch → Terminal).
 - **Go to window** selects the session's Windows Terminal tab (UI Automation).
 - Global keyboard shortcuts exist (Settings → Keyboard shortcuts).
-- Subscription tokens are encrypted with DPAPI (readable by the same Windows user only).
 - The archive needs the .NET 10 Runtime (for the CLI and the backend; the client itself is NativeAOT); the installer checks for it.
 
 ## Preparation
@@ -138,13 +137,13 @@ autologon signs in only at boot. Use a reboot instead: autologon signs in and th
 | **clean data** | app quit, `<data>` renamed away, app started: the first-run state (a new `agents-tray.db` with empty tables: no `general_settings` row until a setting changes, no subscription rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
 | **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes, each main login signed in (`claude`, `codex login`, `agy`) and past its first-run screens; the card shows three main tiles, and Settings → Agents → Subscriptions lists each agent's main row (Codex's only once it is signed in) |
 | **claude only** | only Claude Code found: on a test machine uninstall the others, or rename their executables and data folders (`~\.codex`, `~\.gemini`) away for the case |
-| **second Claude subscription** | a Claude subscription added with a token from `claude setup-token` (a second account, or the same account's second token) |
+| **second Claude subscription** | a Claude subscription added with "+" in a folder of its own (SUB-43), signed in with a second account |
 | **second Codex subscription** | a Codex subscription besides the main one, signed in: `<data>\codex\<id>\auth.json` exists |
 | **second Antigravity subscription** | an Antigravity subscription besides the main one, signed in: `<data>\agy\<id>\antigravity-cli\antigravity-oauth-token` exists |
 | **live sessions** | from the tray: one idle Claude session in `<work>\site-a`, one Codex session with one prompt sent in `<work>\site-b`, one idle `agy` session in `<work>\folder with spaces` |
 | **finished sessions** | at least 3 finished sessions per agent across `site-a`, `site-b` and `folder with spaces`, some with a one-word prompt (Claude and Codex keep a session only once it had a prompt) |
 | **prompt history** | Claude prompts in `site-a`, `site-b`, `folder with spaces`, `проект` and a missing folder, without spending quota: see the recipe above |
-| **many subscriptions** | 17 or more subscriptions in total (Claude tokens can repeat under different names) |
+| **many subscriptions** | 17 or more subscriptions in total (Claude folder subscriptions can repeat under different names) |
 | **server** | a Debian 12+ or Ubuntu 22.04+ machine with systemd, reachable over SSH, with a throwaway sudo login (`<login>`, `<password>`) and no other tray's server part; [12-remote-agents](12-remote-agents.md) sets it up and cleans it back |
 | **demo data** | `& <app> --screenshots <folder>` renders the README images from made-up data: a visual reference for layout cases (takes the focus for a few seconds) |
 
@@ -159,4 +158,3 @@ into `<cli> statusline`; the records they write make tiles and sessions show the
 | a user variable | `[Environment]::GetEnvironmentVariable('<NAME>', 'User')` |
 | the Startup shortcut (autostart) | `shell:startup` → `Agents tray.lnk` |
 | the app's logs | `<data>\logs\app-*.log` (the app), `<data>\logs\cli-*.log` (the helper): `app-<yyyyMMdd>.log`, then `app-<yyyyMMdd>_001.log`… past 1 MB, the last 7 of each kind kept; a line is `<yyyy-MM-dd HH:mm:ss.fff zzz> <INF\|WRN\|ERR> <class>: <message>`, an error's stack below it; the newest file: `Get-ChildItem "<data>\logs\app-*.log" \| Sort-Object LastWriteTime \| Select-Object -Last 1 \| Get-Content -Tail 5` |
-| stored tokens | `accounts.protected_token` in `<data>\agents-tray.db`: Claude tokens are DPAPI blobs, never `sk-ant-…` in plain text |

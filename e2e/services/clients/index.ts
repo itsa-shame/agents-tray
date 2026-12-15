@@ -23,4 +23,4 @@ export function installMethodOptions(own: InstallMethodOption, npm: boolean, cli
 }
 
 export { TrayClient, type JournalFilter } from './tray-client';
-export type { ClientOs, ClientTarget, LaunchOptions, OsInstallMethod, TokenProtection, TrayKind } from './types';
+export type { ClientOs, ClientTarget, LaunchOptions, OsInstallMethod, TrayKind } from './types';

@@ -10,7 +10,7 @@ without spending quota. The tray's use of `run` is checked in [03-card.md](03-ca
 Run the steps in bash. Every message of the CLI goes to the terminal as plain text (warnings and errors on stderr, the
 rest on stdout) and the same line to `<data>/logs/cli-*.log` with its time, level and class
 (`AgentsTray.Cli.Commands.<Name>Command`, `Program` for the usage); `statusline` writes to the file only. `switch`,
-`install`, `uninstall` and `setup-token` (Claude's token, SUB-24 in [04-subscriptions.md](04-subscriptions.md)) always
+`install` and `uninstall` always
 end with `Press Enter to close this window.` (on stdout), `run` only when it fails
 itself (bad arguments, an agent or a subscription it cannot find, a start that fails), not when the agent exits: press
 Enter, then read `$?`. A wrong command line exits with 2.
@@ -249,7 +249,7 @@ and a second freeze place.
 - Step 2: `--agent: 'gemini' is not one of claude|codex|antigravity.` and `Press Enter to close this window.`; exit
   code 2.
 
-### CLI-14 · run --account for Claude passes the token only in the environment
+### CLI-14 · run --account for Claude starts on that subscription, with no token on the command line
 `P2` · `agent` `config`
 
 **Needs:** the **second Claude subscription** fixture (`<id>`).

@@ -98,7 +98,50 @@ public sealed partial class Texts
     public string SubscriptionsHelp => Get();
     public string AddClaudeSubscription => Get();
 
-    // A Codex subscription: its form (name, what to copy from the main Codex folder) and its removal.
+    // A Claude subscription in a folder of its own: its form (name, what to copy from the master).
+    public string ClaudeAddTitle => Get();
+    public string ClaudeAddHelp => Get();
+    public string ClaudeCopyField => Get();
+    public string ClaudeSeedSettings => Get();
+    public string ClaudeSeedInstructions => Get();
+    public string ClaudeSeedRules => Get();
+    public string ClaudeSeedSkills => Get();
+    public string ClaudeSeedAgents => Get();
+    public string ClaudeSeedCommands => Get();
+    public string ClaudeSeedOutputStyles => Get();
+    public string ClaudeSeedMcp => Get();
+    public string ClaudeSeedNothing => Get();
+
+    // The master subscription of each agent and a sync with it (Settings › Subscriptions).
+    public string MasterBadge => Get();
+    public string MakeMaster => Get();
+    public string BrowserProfileField => Get();
+    public string BrowserProfileNone => Get();
+    public string OpenBrowser => Get();
+    public string NewBrowserProfile => Get();
+    public string BrowserProfileHelpClaude => Get();
+    public string BrowserProfileHelpCodex => Get();
+    public string BrowserProfileHelpAntigravity => Get();
+    public string NoBrowsers => Get();
+    public string BrowserProfileMissing => Get();
+    public string BrowserStepIntro => Get();
+    public string BrowserStepDone => Get();
+    public string TakeFromMaster => Get();
+    public string GiveToMaster => Get();
+    public string SyncTitleFrom => Get();
+    public string SyncTitleTo => Get();
+    public string SyncHelp => Get();
+    public string SyncItemsField => Get();
+    public string SyncChangesField => Get();
+    public string SyncNothing => Get();
+    public string SyncApply => Get();
+    public string SyncAdded => Get();
+    public string SyncReplaced => Get();
+    public string SyncRemoved => Get();
+    public string SyncDone => Get();
+    public string SyncDoneNoBackup => Get();
+
+    // A Codex subscription: its form (name, what to copy from the master Codex subscription) and its removal.
     public string AddCodexSubscription => Get();
     public string CodexAddTitle => Get();
     public string CodexAddHelp => Get();
@@ -148,7 +191,6 @@ public sealed partial class Texts
     public string Subscriptions => Get();
     public string AddSubscription => Get();
     public string MainAccountName => Get();
-    public string TokenBadge => Get();
     public string DefaultBadge => Get();
     public string RemoveAccount => Get();
     public string FiveHourLimit => Get();
@@ -195,7 +237,6 @@ public sealed partial class Texts
     public string LaunchError => Get();
     public string ActionError => Get();
     public string WindowNotFound => Get();
-    public string ClaudeNotFound => Get();
     public string AgentNotFound => Get();
 
     // macOS: osascript could not open Terminal (the Automation permission was refused, or its question timed out).
@@ -290,13 +331,8 @@ public sealed partial class Texts
 
     public string Exit => Get();
 
-    // Add-subscription dialog.
-    public string AddTitle => Get();
+    // A new subscription's form and a removal.
     public string AddName => Get();
-    public string AddToken => Get();
-    public string AddGetToken => Get();
-    public string AddHelp => Get();
-    public string AddButton => Get();
     public string RemoveTitle => Get();
     public string RemoveText => Get();
 
@@ -304,7 +340,6 @@ public sealed partial class Texts
     public string ErrNameRequired => Get();
     public string ErrNameTooLong => Get();
     public string ErrNameTaken => Get();
-    public string ErrTokenInvalid => Get();
     public string ErrNotFound => Get();
     public string ErrMainImmutable => Get();
 
@@ -434,7 +469,6 @@ public sealed partial class Texts
             AccountError.NameRequired => ErrNameRequired,
             AccountError.NameTooLong => ErrNameTooLong,
             AccountError.NameTaken => ErrNameTaken,
-            AccountError.TokenInvalid => ErrTokenInvalid,
             AccountError.NotFound => ErrNotFound,
             AccountError.MainImmutable => ErrMainImmutable,
             _ => ActionError
@@ -451,6 +485,14 @@ public sealed partial class Texts
     {
         return item.Key switch
         {
+            "claude-settings" => ClaudeSeedSettings,
+            "claude-instructions" => ClaudeSeedInstructions,
+            "claude-rules" => ClaudeSeedRules,
+            "claude-skills" => ClaudeSeedSkills,
+            "claude-agents" => ClaudeSeedAgents,
+            "claude-commands" => ClaudeSeedCommands,
+            "claude-output-styles" => ClaudeSeedOutputStyles,
+            "claude-mcp" => ClaudeSeedMcp,
             "codex-config" => CodexSeedConfig,
             "codex-instructions" => CodexSeedInstructions,
             "codex-skills" => CodexSeedSkills,
@@ -464,12 +506,13 @@ public sealed partial class Texts
 
     /// <summary>
     ///     The texts of the form for a new subscription with a folder: title, help, the risk (empty for none), the copy
-    ///     label and "nothing to copy".
+    ///     label (naming the master: <c>{0}</c>) and "nothing to copy".
     /// </summary>
     public (string Title, string Help, string Warning, string CopyField, string Nothing) FolderForm(AgentKind agent)
     {
         return agent switch
         {
+            AgentKind.Claude => (ClaudeAddTitle, ClaudeAddHelp, "", ClaudeCopyField, ClaudeSeedNothing),
             AgentKind.Antigravity => (AgyAddTitle, AgyAddHelp, AgyAddWarning, AgyCopyField, AgySeedNothing),
             _ => (CodexAddTitle, CodexAddHelp, "", CodexCopyField, CodexSeedNothing)
         };

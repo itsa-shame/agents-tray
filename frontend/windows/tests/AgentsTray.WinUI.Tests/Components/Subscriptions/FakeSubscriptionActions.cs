@@ -1,5 +1,6 @@
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Processes;
 using AgentsTray.WinUI.Components.Subscriptions.ViewModels;
@@ -13,13 +14,10 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
 
     public IReadOnlyList<InstallMethod> Methods { get; set; } = [InstallMethod.Native, InstallMethod.Npm];
 
-    public IReadOnlyList<SeedItem> Seeds { get; set; } = [new("config", "config.toml", false)];
-
-    public List<(string? Machine, string Name, string Token)> Tokens { get; } = [];
+    public IReadOnlyList<SeedItem> Seeds { get; set; } =
+        [new("codex-config", "config.toml", false), new("codex-skills", "skills", true)];
 
     public List<(string? Machine, AgentKind Agent, string Name, int Items)> Folders { get; } = [];
-
-    public List<string?> SetupTokens { get; } = [];
 
     public List<(string? Machine, AgentKind Agent)> SignIns { get; } = [];
 
@@ -30,16 +28,18 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
 
     public List<(string? Machine, AgentKind Agent, InstallMethod Method)> Installs { get; } = [];
 
-    public Task<string?> AddAccountAsync(string? machineId, string name, string token)
-    {
-        Tokens.Add((machineId, name, token));
-        return Task.FromResult(AddError);
-    }
+    /// <summary>The browsers listed: Chrome with its default profile and a Work one where Claude in Chrome is.</summary>
+    public BrowserInventory Browsers { get; set; } = new(
+    [
+        new InstalledBrowser(BrowserKind.Chrome,
+            [new BrowserProfileInfo("Default", "Personal", false), new BrowserProfileInfo("Profile 2", "Work", true)])
+    ]);
 
-    public void OpenSetupToken(string? machineId)
-    {
-        SetupTokens.Add(machineId);
-    }
+    /// <summary>The profiles made, in order (browser, agent, subscription).</summary>
+    public List<(BrowserKind Browser, AgentKind Agent, string Account)> Created { get; } = [];
+
+    /// <summary>The profiles saved for a subscription just added (agent, its name, the profile).</summary>
+    public List<(AgentKind Agent, string Name, BrowserProfile Profile)> BrowserProfiles { get; } = [];
 
     public Task<string?> RenameMainAsync(string? machineId, AgentKind agent, string name)
     {
@@ -55,6 +55,11 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
     public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
     {
         return Task.FromResult(Seeds);
+    }
+
+    public string MasterName(string? machineId, AgentKind agent)
+    {
+        return "Main";
     }
 
     public Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
@@ -80,5 +85,26 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
     public void InstallAgent(string? machineId, AgentKind agent, InstallMethod method)
     {
         Installs.Add((machineId, agent, method));
+    }
+
+    public Task<BrowserInventory> ListBrowsersAsync()
+    {
+        return Task.FromResult(Browsers);
+    }
+
+    public Task<BrowserProfile?> CreateBrowserProfileAsync(BrowserKind browser, AgentKind agent, string accountId)
+    {
+        Created.Add((browser, agent, accountId));
+        return Task.FromResult<BrowserProfile?>(new BrowserProfile(browser, "AgentsTray-" + accountId));
+    }
+
+    public string? LocalAccountId(AgentKind agent, string name)
+    {
+        return name.ToLowerInvariant();
+    }
+
+    public void SetBrowserProfile(AgentKind agent, string name, BrowserProfile profile)
+    {
+        BrowserProfiles.Add((agent, name, profile));
     }
 }

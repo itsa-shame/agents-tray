@@ -122,16 +122,12 @@ def account(
 ) -> AccountRow:
     """A subscription of any agent.
 
-    plan_label: the plan: Claude's main one from its credentials, a Codex or Antigravity one as the agent reports it.
+    plan_label: the plan: Claude's main one from its credentials, a Claude folder's from its sign-in ("Not signed in"
+    before one), a Codex or Antigravity one as the agent reports it.
     show_agent: whether to put the agent before the plan (other agents are listed too).
     machine_name: a server's name, after the plan and in the tooltip; "" for this computer.
     """
-    if plan_label is not None:
-        plan = plan_label
-    elif subscription.is_main or subscription.agent != AgentKind.CLAUDE:
-        plan = ""
-    else:
-        plan = texts.token_badge
+    plan = plan_label if plan_label is not None else ""
     limits = _limits(usage, texts, now)
     agent = agents.display_name(subscription.agent) if show_agent else ""
     shown_plan = _SEPARATOR.join(part for part in (agent, plan, machine_name) if part)
@@ -155,6 +151,8 @@ def account(
         machine_id=subscription.machine_id,
         machine_name=machine_name,
         machine_tip=texts.format_with(texts.machine_tip, machine_name) if machine_name else "",
+        has_folder=subscription.has_folder,
+        is_master=subscription.is_master,
     )
 
 

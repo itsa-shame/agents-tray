@@ -16,7 +16,6 @@ Why a change to the subscriptions was refused.
 | `nameRequired` |
 | `nameTooLong` |
 | `nameTaken` |
-| `tokenInvalid` |
 | `notFound` |
 | `mainImmutable` |
 
@@ -42,6 +41,15 @@ What macOS (TCC, "Automation") answers about the app sending Apple events to a t
 | `notRunning` |
 | `noAnswer` |
 | `failed` |
+
+### `BrowserKind`
+
+A browser the tray opens a subscription's profile in: the two Claude in Chrome supports.
+
+| Value |
+|---|
+| `chrome` |
+| `edge` |
 
 ### `ExistingInstallKind`
 
@@ -440,6 +448,25 @@ Why an install cannot be moved to another version from the app.
 | `unknownInstall` |
 | `toolMissing` |
 
+### `SyncChangeKind`
+
+What a sync does to one file (or value) of the target.
+
+| Value | Meaning |
+|---|---|
+| `added` | The source has it, the target not yet. |
+| `replaced` | Both have it, with different contents: the source's replaces the target's. |
+| `removed` | Only the target has it: the mirror removes it. |
+
+### `SyncDirection`
+
+Which way a sync with the agent's master copies (Settings › Subscriptions' Take from / Give to master).
+
+| Value | Meaning |
+|---|---|
+| `fromMaster` | The master's items into the chosen subscription's folder. |
+| `toMaster` | The chosen subscription's items into the master's folder. |
+
 ### `TerminalTarget`
 
 | Value |
@@ -496,7 +523,6 @@ What starting a terminal came to: started, or why not (the service has logged it
 | `folderMissing` | [LaunchOutcome.FolderMissing](#launchoutcomefoldermissing) |
 | `cliMissing` | [LaunchOutcome.CliMissing](#launchoutcomeclimissing) |
 | `agentNotFound` | [LaunchOutcome.AgentNotFound](#launchoutcomeagentnotfound) |
-| `claudeNotFound` | [LaunchOutcome.ClaudeNotFound](#launchoutcomeclaudenotfound) |
 | `appMissing` | [LaunchOutcome.AppMissing](#launchoutcomeappmissing) |
 | `helperMissing` | [LaunchOutcome.HelperMissing](#launchoutcomehelpermissing) |
 | `failed` | [LaunchOutcome.Failed](#launchoutcomefailed) |
@@ -527,16 +553,16 @@ How an install moves to another version.
 
 ### Account
 
-A subscription of Claude, Codex or Antigravity. Claude's main one is Claude Code's own login (~/.claude); its others are long-lived tokens from `claude setup-token`, stored encrypted. The main Codex and Antigravity ones are their CLI's own login and folder (CODEX_HOME or ~/.codex; ~/.gemini); their others each have a folder of their own in the app's data folder (`AppPaths.FolderFor`) and no token.
+A subscription of Claude, Codex or Antigravity. The main one of each agent is its CLI's own login and folder (~/.claude or CLAUDE_CONFIG_DIR; CODEX_HOME or ~/.codex; ~/.gemini). The others each have a folder of their own in the app's data folder (`AppPaths.FolderFor`; Claude's as its CLAUDE_CONFIG_DIR, Codex's as its CODEX_HOME, Antigravity's as its --gemini_dir), where their own sign-in, settings and sessions live.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `id` | string |  |  |
 | `name` | string |  |  |
 | `isMain` | boolean |  |  |
-| `protectedToken` | string | yes |  |
 | `createdAt` | date-time |  |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
+| `isMaster` | boolean |  | The agent's master on its machine: a new subscription copies its folder's items from it, the sync compares with it (`subscriptions.setMaster`). One per agent and machine; a client that finds none of an agent marked (a server of an earlier version) treats the main one as the master. |
 | `machineId` | string | yes | The machine the subscription belongs to; left out for this computer. Ids are unique within a machine. |
 
 ### AccountUsage
@@ -674,6 +700,7 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `launchConfigs` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; |  |  |
 | `launchMethods` | [LaunchMethods](#launchmethods) |  | Where agents start: the default launch method and each subscription's own. |
 | `stopAction` | [StopAction](#stopaction) |  | What Stop closes besides the agent; `closeTab` by default. |
+| `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] |  | Each subscription's browser profile, by its key. A Claude subscription of this computer with one starts with Claude in Chrome on. |
 
 ### BackendHello
 
@@ -705,6 +732,34 @@ The backend's answer to `BackendHello`: its protocol, its build (`BackendBuild`)
 | `state` | [PublishedState](#publishedstate) |  |  |
 | `build` | string | yes |  |
 
+
+### BrowserInventory
+
+The browsers found on this computer (`browsers.list`); none when neither is installed.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `browsers` | [InstalledBrowser](#installedbrowser)[] |  | Chrome, then Edge. |
+
+### BrowserProfile
+
+A browser profile: the browser and the profile's folder under its user data folder (`Default`, `Profile 2`, …), as
+`--profile-directory` takes it: one path segment, no separators or control characters.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `browser` | [BrowserKind](#browserkind) |  |  |
+| `folder` | string |  |  |
+
+### BrowserProfileInfo
+
+A profile of an installed browser as its `Local State` lists it.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string |  | The profile's folder (`--profile-directory`). |
+| `name` | string |  | The name the browser shows for it. |
+| `hasClaudeExtension` | boolean |  | Claude in Chrome is installed in it (its sign-in cannot be read). |
 ### CleanData
 
 The data a clean removes besides the server part: the clean dialog's checkboxes, all ticked by default. With all three the service user and its home go too; with fewer the account stays with what was left unticked, and the install record stays as `cleaned`.
@@ -996,6 +1051,15 @@ The global shortcuts (config `hotkeys`); each action has at most one, and no two
 | `newAgent` | [Hotkey](#hotkey) | yes |  |
 | `history` | [Hotkey](#hotkey) | yes |  |
 
+### InstalledBrowser
+
+A browser found on this computer and its profiles, the default one first.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `browser` | [BrowserKind](#browserkind) |  |  |
+| `profiles` | [BrowserProfileInfo](#browserprofileinfo)[] |  |  |
+
 ### LaunchApp
 
 An app found on this machine that agents can start in (a launch method): a terminal or an IDE.
@@ -1031,12 +1095,12 @@ A flag a configuration passes to the agent: `--model opus`, or a switch without 
 
 ### LaunchCommand
 
-What a backend would run in a terminal for a sign-in, `claude setup-token` or a CLI's install, switch or uninstall, without opening one (`machine.commands.*`, the machine protocol: [relay.md](relay.md#what-a-machines-terminals-would-run)): the command, or why there is none. One of the two is there.
+What a backend would run in a terminal for a sign-in or a CLI's install, switch or uninstall, without opening one (`machine.commands.*`, the machine protocol: [relay.md](relay.md#what-a-machines-terminals-would-run)): the command, or why there is none. One of the two is there.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `spec` | [ProcessStartSpec](#processstartspec) | yes | The program by its absolute path, its arguments, the variables it needs, its folder (the home folder). |
-| `refusal` | [LaunchOutcome](#launchoutcome) | yes | Why there is no command (`claudeNotFound`, `cliMissing`, `agentNotFound`, `failed`). |
+| `refusal` | [LaunchOutcome](#launchoutcome) | yes | Why there is no command (`cliMissing`, `agentNotFound`, `failed`). |
 
 ### LaunchConfig
 
@@ -1084,12 +1148,6 @@ The launch method (a terminal or an IDE) is not on this machine any more.
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `appId` | string |  |  |
-
-### LaunchOutcome.ClaudeNotFound
-
-No claude to run `setup-token` with.
-
-No fields.
 
 ### LaunchOutcome.CliMissing
 
@@ -1139,7 +1197,7 @@ The terminal or the IDE took the launch.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
-| `launchId` | string | yes | Names the launch in `launch.settled`, which tells when its agent opened; an agent's launch (`launch.launch`) has one, the other terminals (a sign-in token, an install) none. |
+| `launchId` | string | yes | Names the launch in `launch.settled`, which tells when its agent opened; an agent's launch (`launch.launch`) has one, the other terminals (a sign-in, an install) none. |
 
 ### LaunchSettled
 
@@ -1275,6 +1333,15 @@ The stored servers changed (the notification `machines.changed`).
 |---|---|---|---|
 | `machines` | [Machine](#machine)[] |  | As `machines.list` gives them now. |
 
+### NewBrowserProfile
+
+A new profile made for a subscription (`browsers.create`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `profile` | [BrowserProfile](#browserprofile) | yes | The profile the browser was started with; null when it could not start. |
+| `outcome` | [LaunchOutcome](#launchoutcome) |  | `started`, or why not. |
+
 ### PinnedSession
 
 A finished session pinned to the top of Recent, with what showing and resuming it needs when it is no longer among the newest sessions: its agent, subscription (Codex, Antigravity), title, folder and last activity at pin time.
@@ -1371,7 +1438,7 @@ macOS: osascript could not open the terminal for a launch that had already been 
 
 ### SeedItem
 
-Something a new subscription's folder can start with, copied from the agent's own folder: a file or a folder at `RelativePath`, without the child named `SkipChild`.
+Something a subscription's folder can take from another's (a new one's from the master, a sync with the master): a file or a folder at `RelativePath`, without the child named `SkipChild`; Claude's `claude-mcp` is the `mcpServers` value of `.claude.json`. Keys: `claude-settings`, `claude-instructions`, `claude-rules`, `claude-skills`, `claude-agents`, `claude-commands`, `claude-output-styles`, `claude-mcp`; `codex-config`, `codex-instructions`, `codex-skills`, `codex-prompts`, `codex-rules`; `agy-settings`, `agy-mcp`.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
@@ -1391,6 +1458,7 @@ A server's part of a scan ([SessionsSnapshot](#sessionssnapshot) `servers`): wha
 | `installed` | [AgentKind](#agentkind)[] |  | The agents installed on the server. |
 | `signedIn` | [AgentKind](#agentkind)[] |  |  |
 | `mainPlan` | string | yes | The server's main Claude subscription's plan, from its credentials there. |
+| `plans` | map&lt;string, string&gt; |  | The server's signed-in Claude subscriptions in folders of their own, by id (as `SessionsSnapshot` `plans`). |
 | `error` | string | yes | Why the server's sessions could not be read. |
 | `stale` | boolean |  | The part is an earlier read: the server did not answer by the time this computer's part was ready, or it is not connected now (then the snapshot holds none of its sessions). |
 
@@ -1475,6 +1543,7 @@ One scan of every agent as a client shows it: the running sessions (or why they 
 | `now` | date-time |  |  |
 | `installed` | [AgentKind](#agentkind)[] |  | This computer's. |
 | `signedIn` | [AgentKind](#agentkind)[] |  | This computer's. |
+| `plans` | map&lt;string, string&gt; |  | This computer's signed-in Claude subscriptions in folders of their own, by id, with their plan (`oauthAccount.planDisplayName` of the folder's `.claude.json`; "" when it gives none). One not listed is not signed in. A server's are in its part. |
 | `servers` | [ServerScan](#serverscan)[] |  | Each server's part, in the order the servers were added ([README](README.md#a-servers-data)). |
 
 ### SettingsDraft
@@ -1498,6 +1567,7 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `stop` | [StopAction](#stopaction) | yes |  |
 | `hidden` | string[] | yes | The hidden folders as a whole ([AppConfig](#appconfig) `hiddenFolders`). |
 | `telemetry` | string[] | yes | The telemetry switches left on, as a whole ([AppConfig](#appconfig) `telemetry`). |
+| `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] | yes | The subscriptions' browser profiles, as a whole ([AppConfig](#appconfig) `browsers`). |
 
 ### SetupFailure
 
@@ -1544,6 +1614,16 @@ How the tray reaches a server over SSH once it is set up: never a key's content 
 | `user` | string |  | The user it logs in as (the service user, `agents-tray`). |
 | `identityFile` | string | yes | The private key's full path on this computer; left out = the SSH agent or the user's SSH configuration. |
 
+### SubscriptionBrowser
+
+A subscription's browser profile, one entry of [AppConfig](#appconfig) `browsers`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `accountId` | string |  | The subscription's id. |
+| `profile` | [BrowserProfile](#browserprofile) |  |  |
+| `machineId` | string | yes | The subscription's machine; left out for this computer's. |
+
 ### SwitchPlan.RemoveFiles
 
 An agent's own installer has no uninstaller: the CLI removes these files and folders itself ( UninstallPlans).
@@ -1576,6 +1656,26 @@ The app cannot do it: why, and the missing tool when that is the reason.
 |---|---|---|---|
 | `reason` | [SwitchBlock](#switchblock) |  |  |
 | `tool` | string | yes |  |
+
+### SyncChange
+
+One change a sync with the master makes in the target folder.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `itemKey` | string |  | The item it belongs to ([SeedItem](#seeditem) `key`). |
+| `path` | string |  | Where, relative to the folder, with `/` between the parts (`skills/review/SKILL.md`); a value inside a file is named after the file and the value (`.claude.json › mcpServers`). |
+| `kind` | [SyncChangeKind](#syncchangekind) |  |  |
+
+### SyncReport
+
+What a sync with the master changes (`subscriptions.syncPreview`) or changed (`subscriptions.sync`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `changes` | [SyncChange](#syncchange)[] |  | By item in the agent's order, then added and replaced by path, then removed by path. |
+| `backupFolder` | string | yes | Where the replaced and removed files were copied first; left out for a preview and when nothing was replaced or removed. |
+| `items` | [SeedItem](#seeditem)[] |  | Every item of the agent, in its order: what a sync form offers to tick (not only those compared). |
 
 ### TerminalAppChoice
 

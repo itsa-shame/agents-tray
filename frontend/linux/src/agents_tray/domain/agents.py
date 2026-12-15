@@ -51,8 +51,9 @@ def has_subscriptions(kind: AgentKind) -> bool:
 
 
 def has_folders(kind: AgentKind) -> bool:
-    """Whether a subscription besides the main one lives in a folder of its own (Codex, Antigravity), not a token."""
-    return kind in (AgentKind.CODEX, AgentKind.ANTIGRAVITY)
+    """Whether a subscription besides the main one can live in a folder of its own: every agent (Claude's in a
+    CLAUDE_CONFIG_DIR folder)."""
+    return kind in (AgentKind.CLAUDE, AgentKind.CODEX, AgentKind.ANTIGRAVITY)
 
 
 def launch_default(chosen: AgentKind, installed: Sequence[AgentKind]) -> AgentKind:

@@ -7,8 +7,9 @@ namespace AgentsTray.Persistence.Mapping;
 /// <summary>
 ///     <see cref="AccountsState" /> to and from the repositories. Reading keeps the rules accounts.json had: Claude's main
 ///     subscription first (with its stored name and creation time), then the stored ones in order, the main Codex and
-///     Antigravity ones where stored, else last. A Claude subscription besides the main one needs a token, one of an agent
-///     with folders may not take a reserved id, a repeated id is dropped; an agent's default that names none of its
+///     Antigravity ones where stored, else last. A Claude subscription besides the main one is a token or (none) a folder,
+///     none may take a reserved id, a repeated id is dropped; each agent has one master (its main one where none is
+///     marked); an agent's default that names none of its
 ///     subscriptions is its main one, unless it names a server's (schema 5: kept as the local user chose it; the server
 ///     says whether the subscription is still there). Writing changes only what differs from the store.
 /// </summary>
@@ -24,16 +25,19 @@ public static class AccountsMapper
             account is { IsMain: true, Id: AccountsState.MainId, Agent: AgentKind.Claude });
         var accounts = new List<Account>
         {
-            Account.Main(storedMain?.CreatedAt ?? now) with { Name = storedMain?.Name ?? Account.DefaultMainName }
+            Account.Main(storedMain?.CreatedAt ?? now) with
+            {
+                Name = storedMain?.Name ?? Account.DefaultMainName, IsMaster = storedMain?.IsMaster ?? false
+            }
         };
         foreach (var account in stored.Where(account => Belongs(account, accounts))) accounts.Add(account);
 
         foreach (var agent in AgentKinds.All.Where(agent =>
                      AgentKinds.HasFolders(agent) && !accounts.Any(account => account.IsMain && account.Agent == agent)))
-            accounts.Add(Account.MainOf(agent, now));
+            accounts.Add(Account.MainOf(agent, now) with { IsMaster = false });
 
         var defaults = work.DefaultAccounts.FindAll();
-        return new AccountsState(accounts, DefaultOf(accounts, defaults, AgentKind.Claude))
+        return new AccountsState(OneMasterEach(accounts), DefaultOf(accounts, defaults, AgentKind.Claude))
         {
             DefaultCodexAccountId = DefaultOf(accounts, defaults, AgentKind.Codex),
             DefaultAntigravityAccountId = DefaultOf(accounts, defaults, AgentKind.Antigravity)
@@ -59,13 +63,27 @@ public static class AccountsMapper
 
         return account.Agent switch
         {
-            AgentKind.Claude => !account.IsMain && !string.IsNullOrWhiteSpace(account.ProtectedToken) &&
-                                !AccountsState.ReservedIds.Contains(account.Id),
+            // Claude's main one is read first; the others each have a folder of their own.
+            AgentKind.Claude => !account.IsMain && !AccountsState.ReservedIds.Contains(account.Id),
             var agent when AgentKinds.HasFolders(agent) => account.IsMain
                 ? account.Id == AccountsState.MainIdOf(agent)
                 : !AccountsState.ReservedIds.Contains(account.Id),
             _ => false
         };
+    }
+
+    /// <summary>
+    ///     One master per agent: the first marked one (a store before schema 8 marks none), else the agent's main one.
+    /// </summary>
+    private static List<Account> OneMasterEach(IReadOnlyList<Account> accounts)
+    {
+        var masters = AgentKinds.All
+            .Select(agent => accounts.FirstOrDefault(a => a.Agent == agent && a.IsMaster)
+                             ?? accounts.FirstOrDefault(a => a.Agent == agent && a.IsMain))
+            .OfType<Account>()
+            .Select(account => account.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        return accounts.Select(account => account with { IsMaster = masters.Contains(account.Id) }).ToList();
     }
 
     /// <summary>The stored default when it names a subscription of that agent, else the agent's main one.</summary>

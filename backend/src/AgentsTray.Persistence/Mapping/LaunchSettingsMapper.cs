@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Persistence.Repositories;
@@ -20,7 +21,10 @@ public static class LaunchSettingsMapper
                 ? null
                 : AppConfigMapper.ReadLaunchConfigs(work, LaunchPresets.All).For(query.Agent).Items)
         {
-            Telemetry = AppConfigMapper.ReadTelemetry(work)
+            Telemetry = AppConfigMapper.ReadTelemetry(work),
+            Browser = SubscriptionKeys.IsKey(query.AccountId)
+                ? work.BrowserProfiles.FindById(query.AccountId)?.Profile
+                : null
         };
     }
 }

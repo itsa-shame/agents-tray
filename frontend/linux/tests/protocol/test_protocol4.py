@@ -15,7 +15,7 @@ from agents_tray.protocol.models import (
     AccountsState,
     AgentKind,
     LaunchCommand,
-    LaunchOutcomeClaudeNotFound,
+    LaunchOutcomeCliMissing,
     Machine,
     MachineConnectionState,
     PublishedState,
@@ -86,8 +86,9 @@ def test_a_launch_command_is_a_command_or_a_refusal() -> None:
     assert command.spec is not None
     assert command.spec.arguments[-1] == "--device-auth"
     assert command.spec.working_directory == "/home/agents-tray"
-    assert refusal.refusal == LaunchOutcomeClaudeNotFound()
-    assert to_json(obj(LaunchCommand), refusal) == {"refusal": {"kind": "claudeNotFound"}}
+    cli = "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli"
+    assert refusal.refusal == LaunchOutcomeCliMissing(path=cli)
+    assert to_json(obj(LaunchCommand), refusal) == {"refusal": {"kind": "cliMissing", "path": cli}}
 
 
 def test_a_feed_names_its_machine_only_for_a_server() -> None:

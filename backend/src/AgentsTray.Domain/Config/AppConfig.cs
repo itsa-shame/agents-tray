@@ -1,4 +1,5 @@
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
@@ -74,6 +75,9 @@ public sealed record AppConfig(
 
     /// <summary>What Stop closes besides ending the agent (general_settings.stop_action).</summary>
     public StopAction StopAction { get; init; } = StopAction.CloseTab;
+
+    /// <summary>Each subscription's browser profile, opened by the tray (<see cref="BrowserProfiles" />; browser_profiles).</summary>
+    public BrowserProfiles Browsers { get; init; } = BrowserProfiles.None;
 
     /// <summary>
     ///     The servers agents can run on (machines); this computer is not among them, it always exists. Not on the wire:

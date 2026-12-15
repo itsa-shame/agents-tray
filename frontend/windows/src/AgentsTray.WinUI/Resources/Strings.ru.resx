@@ -222,9 +222,6 @@
     <data name="MainAccountName" xml:space="preserve">
     <value>Основная</value>
   </data>
-    <data name="TokenBadge" xml:space="preserve">
-    <value>токен</value>
-  </data>
     <data name="DefaultBadge" xml:space="preserve">
     <value>По умолчанию</value>
   </data>
@@ -345,9 +342,6 @@
     <data name="WindowNotFound" xml:space="preserve">
     <value>Не удалось найти окно этой сессии</value>
   </data>
-    <data name="ClaudeNotFound" xml:space="preserve">
-    <value>Claude Code не найден</value>
-  </data>
     <data name="AgentNotFound" xml:space="preserve">
     <value>{0} не найден</value>
   </data>
@@ -393,29 +387,14 @@
     <data name="Exit" xml:space="preserve">
     <value>Выход</value>
   </data>
-    <data name="AddTitle" xml:space="preserve">
-    <value>Добавить подписку Claude</value>
-  </data>
     <data name="AddName" xml:space="preserve">
     <value>Название</value>
-  </data>
-    <data name="AddToken" xml:space="preserve">
-    <value>Токен</value>
-  </data>
-    <data name="AddGetToken" xml:space="preserve">
-    <value>Получить токен…</value>
-  </data>
-    <data name="AddHelp" xml:space="preserve">
-    <value>«Получить токен» запускает claude setup-token в терминале. Войдите в браузере под другим аккаунтом (приватное окно сохранит основной вход), скопируйте токен из терминала и вставьте сюда. Он хранится зашифрованным и доступен только вашей учётной записи.</value>
-  </data>
-    <data name="AddButton" xml:space="preserve">
-    <value>Добавить</value>
   </data>
     <data name="RemoveTitle" xml:space="preserve">
     <value>Удалить подписку?</value>
   </data>
     <data name="RemoveText" xml:space="preserve">
-    <value>Подписка «{0}» и её сохранённый токен будут удалены.</value>
+    <value>Подписка «{0}» будет удалена из трея.</value>
   </data>
     <data name="ErrNameRequired" xml:space="preserve">
     <value>Введите название</value>
@@ -425,9 +404,6 @@
   </data>
     <data name="ErrNameTaken" xml:space="preserve">
     <value>Такое название уже есть</value>
-  </data>
-    <data name="ErrTokenInvalid" xml:space="preserve">
-    <value>Это не похоже на токен Claude (sk-ant-…)</value>
   </data>
     <data name="ErrNotFound" xml:space="preserve">
     <value>Подписка не найдена</value>
@@ -490,7 +466,7 @@
     <value>папка данных логи конфиг настройки файлы</value>
   </data>
     <data name="SearchWordsAgents" xml:space="preserve">
-    <value>агент подписки аккаунт токен название имя переименовать добавить удалить войти по умолчанию</value>
+    <value>агент подписки аккаунт эталон синхронизировать название имя переименовать добавить удалить войти по умолчанию</value>
   </data>
     <data name="SearchWordsLaunch" xml:space="preserve">
     <value>запуск старт</value>
@@ -517,8 +493,8 @@
     <value>У неё будет своя папка Codex (CODEX_HOME) в папке данных приложения: свой вход, сессии и история. После добавления в терминале запустится codex login: войдите в браузере под другим аккаунтом ChatGPT (приватное окно сохранит основной вход; ссылка есть в терминале).</value>
   </data>
     <data name="CodexCopyField" xml:space="preserve">
-    <value>Скопировать из основной папки Codex:</value>
-  </data>
+        <value>Скопировать из {0}, эталонной подписки Codex:</value>
+    </data>
     <data name="CodexSeedConfig" xml:space="preserve">
     <value>Настройки (config.toml): модель, MCP-серверы, доверенные проекты</value>
   </data>
@@ -544,10 +520,10 @@
     <value>Удалить «{0}»?</value>
   </data>
     <data name="FolderKeep" xml:space="preserve">
-    <value>Удалить, папку {0} оставить</value>
+    <value>Оставить папку {0}</value>
   </data>
     <data name="FolderDelete" xml:space="preserve">
-    <value>Удалить вместе с папкой (вход, история)</value>
+    <value>Удалить и папку (вход, история)</value>
   </data>
     <data name="FolderNotDeleted" xml:space="preserve">
     <value>Подписка удалена, но её папку удалить не удалось: {0}</value>
@@ -565,8 +541,8 @@
     <value>Риск для аккаунта Google: условия Antigravity называют нарушением доступ через сторонние инструменты и использование нескольких аккаунтов, чтобы обойти квоты или объединить их; Google блокировал аккаунты и за то, и за другое. Ответы на форуме, а не официальные правила, разрешают вручную переключаться между отдельно оплаченными аккаунтами. Приложение запускает официальный agy со своим входом способом, который Google не документирует. Решение о добавлении за вами.</value>
   </data>
     <data name="AgyCopyField" xml:space="preserve">
-    <value>Скопировать из основной папки Antigravity:</value>
-  </data>
+        <value>Скопировать из {0}, эталонной подписки Antigravity:</value>
+    </data>
     <data name="AgySeedSettings" xml:space="preserve">
     <value>Настройки (settings.json): доверенные папки, модель; status line прописывается в любом случае</value>
   </data>
@@ -1274,9 +1250,6 @@
   </data>
     <data name="TrayVariableWhenFrozen" xml:space="preserve">
     <value>пока обновления заморожены (Установки)</value>
-  </data>
-    <data name="TrayVariableClaudeCodeOauthToken" xml:space="preserve">
-    <value>Токен подписки из claude setup-token.</value>
   </data>
     <data name="TrayVariableAgentsTrayAccount" xml:space="preserve">
     <value>Сообщает строке статуса, на какой подписке идёт сессия.</value>
@@ -2286,9 +2259,6 @@
   <data name="InstallNoMethod" xml:space="preserve">
     <value>Для {0} нет способа установки {1}: установите его вручную, затем вернитесь и выберите машину снова.</value>
   </data>
-  <data name="TokenOnServerNote" xml:space="preserve">
-    <value>Подписка хранится {0}, в собственном списке сервера; «Получить токен…» запускает claude setup-token там.</value>
-  </data>
   <data name="SignInIntro" xml:space="preserve">
     <value>Вход в {0} {1} ещё не выполнен: добавляется основная подписка. «Войти» запустит вход {1} в терминале; завершите его в браузере.</value>
   </data>
@@ -2430,4 +2400,133 @@
   <data name="SignInNameHelp" xml:space="preserve">
     <value>Название подписки в трее. Если оставить пустым, название не меняется.</value>
   </data>
+    <data name="ClaudeAddTitle" xml:space="preserve">
+        <value>Добавить подписку Claude</value>
+    </data>
+    <data name="ClaudeAddHelp" xml:space="preserve">
+        <value>У неё будет своя папка Claude Code (CLAUDE_CONFIG_DIR) в папке данных приложения: свой полноценный вход (работает Remote Control), настройки, сессии и история. После добавления в терминале запустится claude auth login: войдите в браузере под другим аккаунтом Claude (приватное окно сохранит основной вход; ссылка есть в терминале).</value>
+    </data>
+    <data name="ClaudeCopyField" xml:space="preserve">
+        <value>Скопировать из {0}, эталонной подписки Claude:</value>
+    </data>
+    <data name="ClaudeSeedSettings" xml:space="preserve">
+        <value>Настройки (settings.json): разрешения, хуки, модель</value>
+    </data>
+    <data name="ClaudeSeedInstructions" xml:space="preserve">
+        <value>Инструкции (CLAUDE.md)</value>
+    </data>
+    <data name="ClaudeSeedRules" xml:space="preserve">
+        <value>Правила (rules)</value>
+    </data>
+    <data name="ClaudeSeedSkills" xml:space="preserve">
+        <value>Навыки (skills, кроме синхронизированных с claude.ai)</value>
+    </data>
+    <data name="ClaudeSeedAgents" xml:space="preserve">
+        <value>Субагенты (agents)</value>
+    </data>
+    <data name="ClaudeSeedCommands" xml:space="preserve">
+        <value>Команды (commands)</value>
+    </data>
+    <data name="ClaudeSeedOutputStyles" xml:space="preserve">
+        <value>Стили вывода (output-styles)</value>
+    </data>
+    <data name="ClaudeSeedMcp" xml:space="preserve">
+        <value>MCP-серверы (mcpServers из .claude.json)</value>
+    </data>
+    <data name="ClaudeSeedNothing" xml:space="preserve">
+        <value>В эталонной подписке нечего копировать: Claude Code начнёт с настроек по умолчанию.</value>
+    </data>
+    <data name="MasterBadge" xml:space="preserve">
+        <value>эталон</value>
+    </data>
+    <data name="MakeMaster" xml:space="preserve">
+        <value>Сделать эталоном</value>
+    </data>
+    <data name="TakeFromMaster" xml:space="preserve">
+        <value>Взять из эталона</value>
+    </data>
+    <data name="GiveToMaster" xml:space="preserve">
+        <value>Отдать в эталон</value>
+    </data>
+    <data name="SyncTitleFrom" xml:space="preserve">
+        <value>Из {0} (эталон) в {1}</value>
+    </data>
+    <data name="SyncTitleTo" xml:space="preserve">
+        <value>Из {0} в {1} (эталон)</value>
+    </data>
+    <data name="SyncHelp" xml:space="preserve">
+        <value>{0} станет копией {1} по отмеченным пунктам: чего нет в {1}, будет удалено из {0}. Заменяемые и удаляемые файлы сначала копируются в резервную папку. Сессии, память и вход не меняются.</value>
+    </data>
+    <data name="SyncItemsField" xml:space="preserve">
+        <value>Пункты:</value>
+    </data>
+    <data name="SyncChangesField" xml:space="preserve">
+        <value>Изменения:</value>
+    </data>
+    <data name="SyncNothing" xml:space="preserve">
+        <value>Менять нечего.</value>
+    </data>
+    <data name="SyncApply" xml:space="preserve">
+        <value>Синхронизировать</value>
+    </data>
+    <data name="SyncAdded" xml:space="preserve">
+        <value>добавится</value>
+    </data>
+    <data name="SyncReplaced" xml:space="preserve">
+        <value>заменится</value>
+    </data>
+    <data name="SyncRemoved" xml:space="preserve">
+        <value>удалится</value>
+    </data>
+    <data name="SyncDone" xml:space="preserve">
+        <value>Готово: изменений {0}. Резервная копия: {1}</value>
+    </data>
+    <data name="SyncDoneNoBackup" xml:space="preserve">
+        <value>Готово: изменений {0}.</value>
+    </data>
+    <data name="TrayVariableClaudeConfigDir" xml:space="preserve">
+        <value>Своя папка Claude Code у подписки: вход, настройки и сессии.</value>
+    </data>
+    <data name="BrowserProfileField" xml:space="preserve">
+        <value>Профиль браузера:</value>
+    </data>
+    <data name="BrowserProfileNone" xml:space="preserve">
+        <value>Нет</value>
+    </data>
+    <data name="OpenBrowser" xml:space="preserve">
+        <value>Открыть браузер</value>
+    </data>
+    <data name="NewBrowserProfile" xml:space="preserve">
+        <value>Новый профиль</value>
+    </data>
+    <data name="BrowserProfileHelpClaude" xml:space="preserve">
+        <value>Claude in Chrome подключается к сессии того аккаунта, в который вошло расширение: войдите в расширение в этом профиле аккаунтом этой подписки. Тогда Claude Code запускается с инструментами браузера (CLAUDE_CODE_ENABLE_CFC).</value>
+    </data>
+    <data name="BrowserProfileHelpCodex" xml:space="preserve">
+        <value>Трей только открывает этот профиль. Codex работает в том профиле, где активно его расширение Chrome.</value>
+    </data>
+    <data name="BrowserProfileHelpAntigravity" xml:space="preserve">
+        <value>Трей только открывает этот профиль. /browser в Antigravity работает в том Chrome, где разрешена удалённая отладка.</value>
+    </data>
+    <data name="NoBrowsers" xml:space="preserve">
+        <value>Chrome и Edge на этом компьютере не найдены.</value>
+    </data>
+    <data name="BrowserProfileMissing" xml:space="preserve">
+        <value>не найден</value>
+    </data>
+    <data name="TrayVariableClaudeCodeEnableCfc" xml:space="preserve">
+        <value>Claude in Chrome включён: расширение в профиле браузера подписки подключается к этой сессии.</value>
+    </data>
+    <data name="TrayVariableWhenBrowserProfile" xml:space="preserve">
+        <value>для подписки с профилем браузера</value>
+    </data>
+    <data name="BrowserStepIntro" xml:space="preserve">
+        <value>Выберите профиль браузера для {0} или закройте окно, чтобы пропустить шаг (позже он есть в Настройки › Подписки).</value>
+    </data>
+    <data name="BrowserStepDone" xml:space="preserve">
+        <value>Готово</value>
+    </data>
+    <data name="UnmapConfirm" xml:space="preserve">
+        <value>Прекратить</value>
+    </data>
 </root>

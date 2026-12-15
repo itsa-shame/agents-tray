@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from .._wire import BOOL, DATETIME, INT, STR, Codec, Field, dict_of, enum_of, list_of, obj, opt, register, union_of
@@ -104,6 +104,8 @@ class ServerScan:
     installed: tuple[AgentKind, ...] = ()
     signed_in: tuple[AgentKind, ...] = ()
     main_plan: str | None = None
+    plans: Mapping[str, str] = field(default_factory=dict[str, str])
+    """The server's signed-in Claude subscriptions in folders of their own (as SessionsSnapshot.plans)."""
     error: str | None = None
     stale: bool = False
 
@@ -123,6 +125,8 @@ class SessionsSnapshot:
     now: datetime
     installed: tuple[AgentKind, ...]
     signed_in: tuple[AgentKind, ...]
+    plans: Mapping[str, str] = field(default_factory=dict[str, str])
+    """This computer's signed-in Claude subscriptions in folders of their own, by id, with their plan ("" unknown)."""
     servers: tuple[ServerScan, ...] = ()
 
 
@@ -243,6 +247,7 @@ register(
         Field("now", "now", DATETIME),
         Field("installed", "installed", list_of(enum_of(AgentKind))),
         Field("signed_in", "signedIn", list_of(enum_of(AgentKind))),
+        Field("plans", "plans", dict_of(STR, STR)),
         Field("servers", "servers", list_of(obj(ServerScan))),
     ),
 )
@@ -256,6 +261,7 @@ register(
         Field("installed", "installed", list_of(enum_of(AgentKind))),
         Field("signed_in", "signedIn", list_of(enum_of(AgentKind))),
         Field("main_plan", "mainPlan", opt(STR)),
+        Field("plans", "plans", dict_of(STR, STR)),
         Field("error", "error", opt(STR)),
         Field("stale", "stale", BOOL),
     ),

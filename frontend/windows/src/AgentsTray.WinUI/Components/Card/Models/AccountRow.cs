@@ -30,6 +30,12 @@ public sealed record AccountRow(
 
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
+    /// <summary>A folder of its own (<see cref="Domain.Accounts.Account.HasFolder" />): its removal asks about the folder.</summary>
+    public bool HasFolder { get; init; }
+
+    /// <summary>Its agent's master on its machine (<see cref="Domain.Accounts.Account.IsMaster" />).</summary>
+    public bool IsMaster { get; init; }
+
     /// <summary>The machine of the subscription; null = this computer. Calls about it name it.</summary>
     public string? MachineId { get; init; }
 

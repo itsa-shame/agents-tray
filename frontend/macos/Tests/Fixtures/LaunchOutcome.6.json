@@ -1,4 +1,5 @@
 {
-  "kind": "appMissing",
-  "appId": "wezterm"
+  "kind": "helperMissing",
+  "appId": "rider",
+  "name": "Rider 2026.3"
 }

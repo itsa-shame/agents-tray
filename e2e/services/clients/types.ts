@@ -9,7 +9,6 @@ export type ClientOs = 'windows' | 'macos' | 'linux';
 export type TrayKind = 'notification-area' | 'menu-bar' | 'status-notifier';
 
 /** How the client keeps a subscription's token in its database: DPAPI, or AES-GCM under a key in the OS key ring. */
-export type TokenProtection = 'dpapi' | 'aes-gcm-keyring';
 
 /** An option of the Installations page's "Install with" select. */
 export interface InstallMethodOption {
@@ -59,7 +58,6 @@ export interface ClientTarget {
   readonly globalHotkeys: boolean;
   /** The settings tree's pages, in order (SettingsPageId). */
   readonly settingsPages: readonly string[];
-  readonly tokenProtection: TokenProtection;
   readonly osInstallMethod: OsInstallMethod | null;
   /** The client's open issues (docs/testing/KNOWN-ISSUES.md) by id, with what each breaks. */
   readonly knownIssues: Readonly<Record<string, string>>;

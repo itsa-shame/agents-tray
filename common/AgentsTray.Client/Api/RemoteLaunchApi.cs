@@ -24,11 +24,6 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
         return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchLaunch, RpcArgs.Of("request", request));
     }
 
-    public Task<LaunchOutcome> SetupTokenAsync(string? machineId)
-    {
-        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchSetupToken, RpcArgs.Of("machineId", machineId));
-    }
-
     public Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method)
     {
         return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchInstall,

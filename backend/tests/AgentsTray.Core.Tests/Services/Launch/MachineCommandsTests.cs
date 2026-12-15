@@ -83,7 +83,7 @@ public sealed class MachineCommandsTests : IDisposable
     }
 
     [Fact]
-    public void Without_the_cli_or_claude_there_is_no_command_but_its_refusal()
+    public void Without_the_cli_there_is_no_command_but_its_refusal()
     {
         var commands = new MachineCommands(AgentsService.Default(),
             () => AgentVersionPrefs.None.With(AgentKind.Claude, new AgentVersionPref(_dir.Combine("claude"), null)),
@@ -91,8 +91,6 @@ public sealed class MachineCommandsTests : IDisposable
 
         Assert.IsType<LaunchOutcome.CliMissing>(commands.Install(AgentKind.Claude, InstallMethod.Native).Refusal);
         Assert.IsType<LaunchOutcome.CliMissing>(commands.SignIn(AgentKind.Codex, "codex").Refusal);
-        var token = commands.SetupToken();
-        Assert.True(token.Refusal is LaunchOutcome.ClaudeNotFound || token.Spec?.Arguments[0] == "setup-token");
     }
 
     [Fact]

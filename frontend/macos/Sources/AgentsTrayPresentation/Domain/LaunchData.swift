@@ -87,7 +87,7 @@ public enum LaunchData {
     }
 
     /// Variables a configuration may not set (compared without case).
-    public static let reservedVariables: Set<String> = ["AGENTS_TRAY_ACCOUNT", "AGY_CLI_DISABLE_AUTO_UPDATE", "CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_SESSION_ID", "CLAUDE_PID", "CODEX_HOME", "CODEX_SANDBOX", "CODEX_SESSION_ID", "CODEX_THREAD_ID", "DISABLE_AUTOUPDATER", "DISABLE_UPDATES", "PATH", "SSH_CLIENT", "SSH_CONNECTION", "SSH_TTY"]
+    public static let reservedVariables: Set<String> = ["AGENTS_TRAY_ACCOUNT", "AGY_CLI_DISABLE_AUTO_UPDATE", "CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_ENABLE_CFC", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CONFIG_DIR", "CLAUDE_PID", "CODEX_HOME", "CODEX_SANDBOX", "CODEX_SESSION_ID", "CODEX_THREAD_ID", "DISABLE_AUTOUPDATER", "DISABLE_UPDATES", "PATH", "SSH_CLIENT", "SSH_CONNECTION", "SSH_TTY"]
 
     /// The ready-made configurations each agent starts with (none of them the default).
     public static func presets(_ agent: AgentKind) -> [LaunchConfig] {

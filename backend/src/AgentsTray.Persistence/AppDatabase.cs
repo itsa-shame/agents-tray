@@ -27,7 +27,7 @@ public sealed class AppDatabase(string file)
     ///     The schema this build writes: the number of its migrations, kept in the file's <c>user_version</c> once they
     ///     are applied. A test keeps it in step with Migrations.
     /// </summary>
-    public const int SchemaVersion = 7;
+    public const int SchemaVersion = 9;
 
     private readonly string _connectionString = ConnectionString(file);
     private readonly DbContextOptions<AppDbContext> _options = Options(ConnectionString(file));
@@ -40,8 +40,8 @@ public sealed class AppDatabase(string file)
     }
 
     /// <summary>
-    ///     Creates the folder and the database when they are missing, applies the migrations it lacks and switches it to
-    ///     WAL. A file already at <see cref="SchemaVersion" /> (or newer: a later version wrote it) is left as it is
+    ///     Creates the folder and the database when they are missing, applies the migrations it lacks, switches it to WAL
+    ///     and compacts a file that was there before (<see cref="Compact" />). A file already at <see cref="SchemaVersion" /> (or newer: a later version wrote it) is left as it is
     ///     without starting EF Core: the CLI opens the database on every agent launch. The app and the CLI both call it
     ///     before their first use; EF Core's migration lock lets one of them migrate at a time. A migration (or a new
     ///     file) is logged with its schemas and how long it took, since an upgrade changes the user's settings file once
@@ -66,6 +66,7 @@ public sealed class AppDatabase(string file)
             }
 
             Pragma("journal_mode = wal");
+            if (!created) Compact(logger);
             Pragma("user_version = " + SchemaVersion.ToString(CultureInfo.InvariantCulture));
             LogMigrated(logger, created ? null : from, Stopwatch.GetElapsedTime(started));
         });
@@ -107,6 +108,35 @@ public sealed class AppDatabase(string file)
         else
             logger.LogInformation("settings database: created schema {To} in {Milliseconds} ms", SchemaVersion,
                 milliseconds);
+    }
+
+    /// <summary>
+    ///     Rewrites a migrated file without its free pages and empties the WAL: what a migration dropped (schema 8: the
+    ///     encrypted setup tokens of the column <c>accounts.protected_token</c>) leaves the file instead of staying in
+    ///     pages SQLite has not reused yet. A file another process keeps busy past the busy timeout stays as it is,
+    ///     logged: the migration itself is done, and a failed compaction must not stop the app.
+    /// </summary>
+    private void Compact(ILogger logger)
+    {
+        try
+        {
+            Execute("vacuum");
+            Pragma("wal_checkpoint(truncate)");
+        }
+        catch (SqliteException error)
+        {
+            logger.LogWarning(error, "settings database: migrated, but could not compact it");
+        }
+    }
+
+    /// <summary>Runs a statement on a plain connection, past EF Core.</summary>
+    private void Execute(string sql)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
     }
 
     /// <summary>Runs a pragma on a plain connection, past EF Core; its first value, as a number (0 when it has none).</summary>

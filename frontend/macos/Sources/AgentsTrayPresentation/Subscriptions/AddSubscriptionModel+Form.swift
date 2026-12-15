@@ -1,41 +1,48 @@
 import AgentsTrayProtocol
 import Foundation
 
-/// The subscription on the chosen machine: Claude's name and setup token (Get a token… runs `claude setup-token` there);
-/// for Codex or Antigravity signed in there, another subscription with a folder of its own (then its sign-in); not signed
-/// in, the main subscription's sign-in in a terminal, then a wait until the scan sees it. A server that is still
+/// The subscription on the chosen machine: a subscription with a folder of its own, what it copies from the agent's
+/// master ticked (skills and rules at first), then its sign-in in a terminal (Claude's `claude auth login`). Codex or
+/// Antigravity not signed in there gets the main subscription's sign-in first, then a wait until the scan sees it. A server that is still
 /// connecting (right after its setup) is waited for first. A subscription added closes the window; the card shows its
 /// tile.
 extension AddSubscriptionModel {
-    public var showTokenForm: Bool { form == .token }
     public var showFolderForm: Bool { form == .folder }
     public var showSignIn: Bool { form == .signIn }
-    /// The step's Add: Claude's form, or another folder's.
-    public var showAddButton: Bool { form == .token || form == .folder }
-
-    /// Under Claude's form on a server: the token's terminal runs there, the subscription is the server's.
-    public var tokenNote: String { target == nil ? "" : Texts.format(texts.tokenOnServerNote, place(target)) }
+    /// The step's Add: the folder's form; Done after it, on the browser profile's.
+    public var showAddButton: Bool { form == .folder || form == .browser }
 
     /// "Codex is not signed in on build box yet: …"
     public var signInIntro: String { Texts.format(texts.signInIntro, agentName, place(target)) }
 
     public var doneText: String { signedIn ? Texts.format(texts.signedInDone, agentName, place(target)) : "" }
 
-    /// The step's action: Add (Claude), Add and sign in (another folder).
-    public var addText: String { form == .folder ? texts.codexAddButton : texts.addButton }
+    /// The step's action: Add and sign in; Done on the browser profile's form.
+    public var addText: String { form == .browser ? texts.browserStepDone : texts.codexAddButton }
 
     public var canAdd: Bool {
         switch form {
-        case .token: !addBusy
         case .folder: !addBusy && seedsRead
+        case .browser: !creatingBrowserProfile
         default: false
         }
     }
 
     public var canSignIn: Bool { showSignIn && !signedIn }
 
-    public func getToken() {
-        actions.openSetupToken(machineId: target)
+    /// The name of the agent's master on the chosen machine, which a new folder copies from.
+    public var masterName: String {
+        facts.accounts?.master(on: target, agent: agent).map(texts.accountName) ?? ""
+    }
+
+    /// "Copy from Main, the master Claude subscription:"
+    public var copyField: String {
+        let format = switch agent {
+        case .claude: texts.claudeCopyField
+        case .antigravity: texts.agyCopyField
+        default: texts.codexCopyField
+        }
+        return Texts.format(format, masterName)
     }
 
     public func toggleSeed(_ key: String) {
@@ -44,14 +51,11 @@ extension AddSubscriptionModel {
 
     public func add() {
         guard canAdd else { return }
+        if form == .browser { return finishBrowserForm() }
         addBusy = true
         let machine = target
         Task {
-            if form == .token {
-                await addToken(machine)
-            } else {
-                await addFolder(machine)
-            }
+            await addFolder(machine)
             addBusy = false
         }
     }
@@ -86,9 +90,6 @@ extension AddSubscriptionModel {
     }
 
     func enterSubscription() {
-        token = ""
-        tokenName = ""
-        tokenError = nil
         folderName = ""
         folderError = nil
         seeds = []
@@ -107,7 +108,7 @@ extension AddSubscriptionModel {
         guard WizardMachines.isReady(facts, target) else { return }
         let loggedIn = WizardMachines.isSignedIn(facts, target, agent)
         switch form {
-        case .waiting where agent == .claude: form = .token
+        case .waiting where agent == .claude: startFolderForm()
         case .waiting where loggedIn: startFolderForm()
         case .signIn where loggedIn && !signInStarted: startFolderForm()
         case .waiting: form = .signIn
@@ -121,23 +122,18 @@ extension AddSubscriptionModel {
         return signInStarted && !signedIn ? texts.waitingForSignIn : ""
     }
 
-    /// Another subscription's form, offering what the main folder there has to copy.
+    /// Another subscription's form, offering what the agent's master there has to copy (skills and rules ticked).
     private func startFolderForm() {
         form = .folder
+        seeds = []
+        seedsRead = false
         let machine = target
         Task {
             let items = (try? await api.subscriptions.seedChoices(machineId: machine, agent: agent)) ?? []
             guard isSubscriptionStep, machine == target, form == .folder else { return }
-            seeds = items.map { (item: $0, text: texts.seedName($0), chosen: true) }
+            seeds = items.map { (item: $0, text: texts.seedName($0), chosen: SeedRules.tickedAtFirst($0)) }
             seedsRead = true
         }
-    }
-
-    private func addToken(_ machine: String?) async {
-        tokenError = await actions.addClaude(name: tokenName, token: token, machineId: machine)
-        guard tokenError == nil else { return }
-        token = ""
-        close()
     }
 
     /// A new folder subscription is added, then signed in on its machine at once (as the settings' form does).
@@ -151,7 +147,12 @@ extension AddSubscriptionModel {
             }
             let id = change.value?.accounts.last { SubscriptionKeys.sameMachine($0.machineId, machine) }?.id
                 ?? AppIds.main(agent)
-            close()
+            // This computer's subscription goes on to its browser profile; a server's is done.
+            if MachineIds.isLocal(machine) {
+                startBrowserForm(id: id, name: folderName.trimmingCharacters(in: .whitespacesAndNewlines))
+            } else {
+                close()
+            }
             await startSignIn(id, machine)
         } catch {
             folderError = "\(texts.actionError): \(error.localizedDescription)"

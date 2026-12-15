@@ -29,7 +29,6 @@ class BackendErrorCode(enum.StrEnum):
     """Why a backend call failed (common/AgentsTray.Protocol/BackendErrorCode.cs)."""
 
     STORAGE = "storage"
-    TOKEN_PROTECTION = "tokenProtection"
     NETWORK = "network"
     INVALID_ARGUMENT = "invalidArgument"
     FAILED = "failed"

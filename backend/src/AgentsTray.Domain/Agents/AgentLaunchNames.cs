@@ -6,8 +6,20 @@ namespace AgentsTray.Domain.Agents;
 /// </summary>
 public static class AgentLaunchNames
 {
-    /// <summary>A Claude subscription's token, for a subscription besides the main one.</summary>
+    /// <summary>
+    ///     Claude Code's token variable: cleared for every launch, since a token inherited from the environment would take
+    ///     the place of the subscription's own sign-in.
+    /// </summary>
     public const string ClaudeTokenVariable = "CLAUDE_CODE_OAUTH_TOKEN";
+
+    /// <summary>The configuration folder of a Claude subscription in a folder of its own.</summary>
+    public const string ClaudeConfigDirVariable = "CLAUDE_CONFIG_DIR";
+
+    /// <summary>
+    ///     Claude Code's switch for Claude in Chrome (<c>1</c>: on), set for a subscription with a browser profile; a
+    ///     configuration's <c>--no-chrome</c> still wins.
+    /// </summary>
+    public const string ClaudeChromeVariable = "CLAUDE_CODE_ENABLE_CFC";
 
     /// <summary>The subscription a Claude session runs under, read back by the status line.</summary>
     public const string TrayAccountVariable = "AGENTS_TRAY_ACCOUNT";

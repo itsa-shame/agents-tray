@@ -281,13 +281,15 @@ def tile(
     tile_settings: Callable[[], None],
     configurations: Sequence[MenuEntry],
     launch_methods: Sequence[MenuEntry] | None = None,
+    open_browser: Callable[[], None] | None = None,
 ) -> tuple[MenuEntry, ...]:
     """A right click on a tile: its "Configuration" entries (`tile_config`), its "Launch in" entries (`tile_launch`;
-    None while the apps are not known), hide it, its background (the current one checked), the tiles page of the
-    settings."""
+    None while the apps are not known), "Open browser" (`open_browser`: opens the subscription's browser profile; None
+    when it has none), hide it, its background (the current one checked), the tiles page of the settings."""
     return (
         SubMenu(texts.configuration_menu, tuple(configurations)),
         *((SubMenu(texts.launch_method_menu, tuple(launch_methods)),) if launch_methods is not None else ()),
+        *((MenuCommand(texts.open_browser, open_browser),) if open_browser is not None else ()),
         MenuSeparator(),
         MenuCommand(texts.hide_tile, hide),
         SubMenu(

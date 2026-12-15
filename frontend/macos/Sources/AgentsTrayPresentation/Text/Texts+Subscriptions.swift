@@ -29,7 +29,6 @@ extension Texts {
     public var installNoMethod: String { text("InstallNoMethod") }
 
     // The subscription.
-    public var tokenOnServerNote: String { text("TokenOnServerNote") }
     public var signInIntro: String { text("SignInIntro") }
     public var signInNameHelp: String { text("SignInNameHelp") }
     public var waitingForSignIn: String { text("WaitingForSignIn") }

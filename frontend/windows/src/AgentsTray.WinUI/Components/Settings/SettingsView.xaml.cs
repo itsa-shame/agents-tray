@@ -12,7 +12,6 @@ public sealed partial class SettingsView : UserControl
     /// <summary>The window's size in device-independent units: the tree beside a page that fits without scrolling.</summary>
     public static readonly Size WindowSize = new(800, 560);
 
-    private bool _claudeFormShown;
     private bool _folderFormShown;
 
     public SettingsView(SettingsViewModel viewModel)
@@ -40,9 +39,7 @@ public sealed partial class SettingsView : UserControl
     /// </summary>
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SettingsViewModel.ShowAddForm))
-            _claudeFormShown = RevealWhenOpened(ClaudeForm, ViewModel.ShowAddForm, _claudeFormShown);
-        else if (e.PropertyName == nameof(SettingsViewModel.ShowFolderAddForm))
+        if (e.PropertyName == nameof(SettingsViewModel.ShowFolderAddForm))
             _folderFormShown = RevealWhenOpened(FolderForm, ViewModel.ShowFolderAddForm, _folderFormShown);
     }
 

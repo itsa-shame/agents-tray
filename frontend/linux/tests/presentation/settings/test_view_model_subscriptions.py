@@ -82,23 +82,23 @@ def test_a_new_claude_subscription_is_added_in_the_form_under_the_table() -> Non
         view_model = opened.view_model
 
         view_model.add_row()
-        assert view_model.show_add_form and not view_model.can_add_row
-        view_model.add.name = "Team"
-        view_model.add.token = "sk-ant-token"
-        view_model.add.get_token()
-        view_model.add.confirm()
-        assert view_model.add.busy and not view_model.add.can_confirm
         await settle()
-        assert view_model.add.error == "That name is taken" and view_model.show_add_form
-        assert not view_model.add.busy
+        # "+" opens the folder form, copying from the master.
+        assert view_model.show_folder_add_form and not view_model.can_add_row
+        t = view_model.t
+        assert view_model.add_folder.copy_field == t.format_with(t.claude_copy_field, "Main")
+        view_model.add_folder.name = "Team"
+        view_model.add_folder.confirm()
+        assert view_model.add_folder.busy and not view_model.add_folder.can_confirm
+        await settle()
+        assert view_model.add_folder.error == "That name is taken" and view_model.show_folder_add_form
+        assert not view_model.add_folder.busy
 
         actions.add_error = None
-        view_model.add.confirm()
+        view_model.add_folder.confirm()
         await settle()
-        assert not view_model.show_add_form
-        assert view_model.add.token == ""
-        assert actions.named("add_account") == [(None, "Team", "sk-ant-token"), (None, "Team", "sk-ant-token")]
-        assert actions.named("open_setup_token") == [(None,)]
+        assert not view_model.show_folder_add_form
+        assert actions.named("add_folder_account") == [(None, AgentKind.CLAUDE, "Team", ())] * 2
 
     run(scenario)
 
@@ -185,8 +185,10 @@ def test_codex_signs_in_first_then_adds_subscriptions_in_folders() -> None:
             "Settings (config.toml): model, MCP servers, trusted projects",
             "Skills (skills)",
         ]
-        assert [choice.is_checked for choice in form.choices] == [True, True]
+        # Skills and rules are ticked at first, settings are the person's choice.
+        assert [choice.is_checked for choice in form.choices] == [False, True]
         assert form.title != "" and not form.has_warning
+        form.choices[0].toggle()
         form.choices[1].toggle()
         form.name = "Work"
         form.confirm()

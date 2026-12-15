@@ -163,7 +163,6 @@ public struct Texts: Sendable {
 
     public var mainAccountName: String { text("MainAccountName") }
 
-    public var tokenBadge: String { text("TokenBadge") }
 
     public var defaultBadge: String { text("DefaultBadge") }
 
@@ -232,7 +231,6 @@ public struct Texts: Sendable {
 
     public var windowNotFound: String { text("WindowNotFound") }
 
-    public var claudeNotFound: String { text("ClaudeNotFound") }
 
     public var agentNotFound: String { text("AgentNotFound") }
 
@@ -264,17 +262,12 @@ public struct Texts: Sendable {
 
     public var exit: String { text("Exit") }
 
-    public var addTitle: String { text("AddTitle") }
 
     public var addName: String { text("AddName") }
 
-    public var addToken: String { text("AddToken") }
 
-    public var addGetToken: String { text("AddGetToken") }
 
-    public var addHelp: String { text("AddHelp") }
 
-    public var addButton: String { text("AddButton") }
 
     public var removeTitle: String { text("RemoveTitle") }
 
@@ -286,7 +279,6 @@ public struct Texts: Sendable {
 
     public var errNameTaken: String { text("ErrNameTaken") }
 
-    public var errTokenInvalid: String { text("ErrTokenInvalid") }
 
     public var errNotFound: String { text("ErrNotFound") }
 
@@ -856,7 +848,6 @@ public struct Texts: Sendable {
 
     public var trayVariableWhenFrozen: String { text("TrayVariableWhenFrozen") }
 
-    public var trayVariableClaudeCodeOauthToken: String { text("TrayVariableClaudeCodeOauthToken") }
 
     public var trayVariableAgentsTrayAccount: String { text("TrayVariableAgentsTrayAccount") }
 
@@ -869,6 +860,67 @@ public struct Texts: Sendable {
     public var configurationTip: String { text("ConfigurationTip") }
 
     public var agentDefaultNone: String { text("AgentDefaultNone") }
+
+    public var claudeAddTitle: String { text("ClaudeAddTitle") }
+
+    public var claudeAddHelp: String { text("ClaudeAddHelp") }
+
+    public var claudeCopyField: String { text("ClaudeCopyField") }
+
+    public var claudeSeedSettings: String { text("ClaudeSeedSettings") }
+
+    public var claudeSeedInstructions: String { text("ClaudeSeedInstructions") }
+
+    public var claudeSeedRules: String { text("ClaudeSeedRules") }
+
+    public var claudeSeedSkills: String { text("ClaudeSeedSkills") }
+
+    public var claudeSeedAgents: String { text("ClaudeSeedAgents") }
+
+    public var claudeSeedCommands: String { text("ClaudeSeedCommands") }
+
+    public var claudeSeedOutputStyles: String { text("ClaudeSeedOutputStyles") }
+
+    public var claudeSeedMcp: String { text("ClaudeSeedMcp") }
+
+    public var claudeSeedNothing: String { text("ClaudeSeedNothing") }
+
+
+
+    public var masterBadge: String { text("MasterBadge") }
+
+    public var makeMaster: String { text("MakeMaster") }
+
+    public var takeFromMaster: String { text("TakeFromMaster") }
+
+    public var giveToMaster: String { text("GiveToMaster") }
+
+    public var syncTitleFrom: String { text("SyncTitleFrom") }
+
+    public var syncTitleTo: String { text("SyncTitleTo") }
+
+    public var syncHelp: String { text("SyncHelp") }
+
+    public var syncItemsField: String { text("SyncItemsField") }
+
+    public var syncChangesField: String { text("SyncChangesField") }
+
+    public var syncNothing: String { text("SyncNothing") }
+
+    public var syncApply: String { text("SyncApply") }
+
+    public var syncAdded: String { text("SyncAdded") }
+
+    public var syncReplaced: String { text("SyncReplaced") }
+
+    public var syncRemoved: String { text("SyncRemoved") }
+
+    public var syncDone: String { text("SyncDone") }
+
+    public var syncDoneNoBackup: String { text("SyncDoneNoBackup") }
+
+    public var trayVariableClaudeConfigDir: String { text("TrayVariableClaudeConfigDir") }
+
 }
 
 private let englishTexts: [String: String] = [
@@ -938,7 +990,6 @@ private let englishTexts: [String: String] = [
     "Subscriptions": "Subscriptions",
     "AddSubscription": "Add subscription",
     "MainAccountName": "Main",
-    "TokenBadge": "token",
     "DefaultBadge": "Default",
     "RemoveAccount": "Remove",
     "FiveHourLimit": "5-hour",
@@ -979,7 +1030,6 @@ private let englishTexts: [String: String] = [
     "FolderMapRefused": "The folder could not be prepared on the server: {0}",
     "ActionError": "That didn't work",
     "WindowNotFound": "Couldn't find the window of this session",
-    "ClaudeNotFound": "Claude Code was not found",
     "AgentNotFound": "{0} was not found",
     "TerminalNotAllowed": "Agents Tray may not control Terminal",
     "TerminalNotAllowedText": "macOS did not let Agents Tray open Terminal: its question about it was declined or not answered. Try again and answer Allow (OK); if macOS does not ask any more, turn on Terminal under Agents Tray in System Settings > Privacy & Security > Automation.",
@@ -995,18 +1045,12 @@ private let englishTexts: [String: String] = [
     "OpenDataFolder": "Open data folder",
     "OpenCard": "Open card",
     "Exit": "Exit",
-    "AddTitle": "Add a Claude subscription",
     "AddName": "Name",
-    "AddToken": "Token",
-    "AddGetToken": "Get a token…",
-    "AddHelp": "“Get a token” runs claude setup-token in a terminal. Sign in with the other account in the browser (a private window keeps your main login), then copy the token from the terminal and paste it here. It is stored encrypted, readable only by your user account.",
-    "AddButton": "Add",
     "RemoveTitle": "Remove subscription?",
-    "RemoveText": "“{0}” and its stored token will be removed.",
+    "RemoveText": "“{0}” leaves the tray.",
     "ErrNameRequired": "Enter a name",
     "ErrNameTooLong": "The name is too long",
     "ErrNameTaken": "This name is already used",
-    "ErrTokenInvalid": "This doesn't look like a Claude token (sk-ant-…)",
     "ErrNotFound": "This subscription is gone",
     "ErrMainImmutable": "The main subscription can't be removed",
     "LanguageName": "English",
@@ -1027,7 +1071,7 @@ private let englishTexts: [String: String] = [
     "SearchWordsSystem": "system general common",
     "SearchWordsLanguage": "language interface",
     "SearchWordsDataFolder": "data folder logs config settings files",
-    "SearchWordsAgents": "default agent subscriptions account token name rename add remove sign in claude codex antigravity",
+    "SearchWordsAgents": "default agent subscriptions account master sync name rename add remove sign in claude codex antigravity",
     "SearchWordsLaunch": "launch start run",
     "SearchWordsFolders": "default folder directory last used recent pin pinned always",
     "SearchWordsTerminal": "terminal wt window tab console",
@@ -1036,7 +1080,7 @@ private let englishTexts: [String: String] = [
     "AddCodexSubscription": "Add Codex subscription",
     "CodexAddTitle": "Add a Codex subscription",
     "CodexAddHelp": "It gets a Codex folder of its own (CODEX_HOME) in the app's data folder, with its own sign-in, sessions and history. After adding, a terminal runs codex login: sign in with the other ChatGPT account in the browser (a private window keeps your main login; the terminal shows the link).",
-    "CodexCopyField": "Copy from the main Codex folder:",
+    "CodexCopyField": "Copy from {0}, the master Codex subscription:",
     "CodexSeedConfig": "Settings (config.toml): model, MCP servers, trusted projects",
     "CodexSeedInstructions": "Instructions (AGENTS.md)",
     "CodexSeedSkills": "Skills (skills)",
@@ -1052,7 +1096,7 @@ private let englishTexts: [String: String] = [
     "AgyAddTitle": "Add an Antigravity subscription",
     "AgyAddHelp": "It gets a folder of its own in the app's data folder, with its own sign-in, conversations and settings. Antigravity keeps this login in a file in that folder, which it does when it runs over SSH: SSH_CONNECTION is set for it and for the commands it runs. After adding, a terminal runs agy: sign in with the other Google account in the browser (a private window keeps your main login).",
     "AgyAddWarning": "Risk to your Google account: Antigravity's terms call access through third-party tools a breach, and using several accounts to get around quotas or pool them a violation; Google has suspended accounts for both. Forum answers, not official policy, allow switching by hand between separately paid accounts. This app starts the official agy on a login of its own in a way Google does not document. You decide whether to add it.",
-    "AgyCopyField": "Copy from the main Antigravity folder:",
+    "AgyCopyField": "Copy from {0}, the master Antigravity subscription:",
     "AgySeedSettings": "Settings (settings.json): trusted folders, model; the status line is set either way",
     "AgySeedMcp": "MCP servers (mcp_config.json)",
     "AgySeedNothing": "The main Antigravity folder has nothing to copy: Antigravity starts with its defaults.",
@@ -1301,7 +1345,6 @@ private let englishTexts: [String: String] = [
     "TrayVariableWhenOtherSubscription": "for subscriptions besides the main one",
     "TrayVariableWhenAlways": "for every launch from the tray",
     "TrayVariableWhenFrozen": "while updates are frozen (Installations)",
-    "TrayVariableClaudeCodeOauthToken": "The subscription's token from claude setup-token.",
     "TrayVariableAgentsTrayAccount": "Tells the status line which subscription the session runs on.",
     "TrayVariableCodexHome": "The subscription's own Codex folder: its sign-in, sessions and config.",
     "TrayVariableSshConnection": "agy keeps the sign-in in a file of its folder, not in the system's credential store, only in an SSH session; this marker makes the session one, so a subscription besides the main one keeps its own sign-in. agy and the commands it runs see an SSH session.",
@@ -1344,6 +1387,48 @@ private let englishTexts: [String: String] = [
     "HelperSilentText": "{0} opened the folder but did not start the agent. If the plugin was installed just now, restart {0}; also check that the plugin is enabled.",
     "OpenMethodSettings": "Open Settings",
     "SearchWordsMethod": "launch method terminal ide vs code vscode cursor jetbrains rider idea intellij webstorm pycharm clion goland plugin wezterm alacritty iterm ghostty kitty console",
+    "ClaudeAddTitle": "Add a Claude subscription",
+    "ClaudeAddHelp": "It gets a Claude Code folder of its own (CLAUDE_CONFIG_DIR) in the app's data folder, with its own full sign-in (Remote Control works), settings, sessions and history. After adding, a terminal runs claude auth login: sign in with the other Claude account in the browser (a private window keeps your main login; the terminal shows the link).",
+    "ClaudeCopyField": "Copy from {0}, the master Claude subscription:",
+    "ClaudeSeedSettings": "Settings (settings.json): permissions, hooks, model",
+    "ClaudeSeedInstructions": "Instructions (CLAUDE.md)",
+    "ClaudeSeedRules": "Rules (rules)",
+    "ClaudeSeedSkills": "Skills (skills, without those synced from claude.ai)",
+    "ClaudeSeedAgents": "Subagents (agents)",
+    "ClaudeSeedCommands": "Commands (commands)",
+    "ClaudeSeedOutputStyles": "Output styles (output-styles)",
+    "ClaudeSeedMcp": "MCP servers (mcpServers of .claude.json)",
+    "ClaudeSeedNothing": "The master has nothing to copy: Claude Code starts with its defaults.",
+    "MasterBadge": "master",
+    "MakeMaster": "Make master",
+    "TakeFromMaster": "Take from master",
+    "GiveToMaster": "Give to master",
+    "SyncTitleFrom": "From {0} (master) into {1}",
+    "SyncTitleTo": "From {0} into {1} (master)",
+    "SyncHelp": "{0} becomes a copy of {1} for the ticked items: what {1} lacks is removed from {0}. Files that are replaced or removed are copied to a backup folder first. Sessions, memory and the sign-in are not touched.",
+    "SyncItemsField": "Items:",
+    "SyncChangesField": "Changes:",
+    "SyncNothing": "Nothing to change.",
+    "SyncApply": "Sync",
+    "SyncAdded": "added",
+    "SyncReplaced": "replaced",
+    "SyncRemoved": "removed",
+    "SyncDone": "Done: {0} changes. Backup: {1}",
+    "SyncDoneNoBackup": "Done: {0} changes.",
+    "TrayVariableClaudeConfigDir": "The subscription's own Claude Code folder: its sign-in, settings and sessions.",
+    "BrowserProfileField": "Browser profile:",
+    "BrowserProfileNone": "None",
+    "OpenBrowser": "Open browser",
+    "NewBrowserProfile": "New profile",
+    "BrowserProfileHelpClaude": "Claude in Chrome connects to the session of the account it is signed in to: sign in to the extension in this profile with this subscription's account. Claude Code then starts with the browser tools on (CLAUDE_CODE_ENABLE_CFC).",
+    "BrowserProfileHelpCodex": "The tray only opens this profile. Codex works in the profile where its Chrome extension is active.",
+    "BrowserProfileHelpAntigravity": "The tray only opens this profile. Antigravity's /browser works in the Chrome that runs with remote debugging allowed.",
+    "NoBrowsers": "Chrome or Edge was not found on this computer.",
+    "BrowserProfileMissing": "not found",
+    "BrowserStepIntro": "Choose a browser profile for {0}, or close the window to skip it (Settings › Subscriptions has it later).",
+    "BrowserStepDone": "Done",
+    "TrayVariableClaudeCodeEnableCfc": "Claude in Chrome on: the extension in the subscription's browser profile connects to this session.",
+    "TrayVariableWhenBrowserProfile": "for a subscription with a browser profile",
 ]
 
 private let russianTexts: [String: String] = [
@@ -1413,7 +1498,6 @@ private let russianTexts: [String: String] = [
     "Subscriptions": "Подписки",
     "AddSubscription": "Добавить подписку",
     "MainAccountName": "Основная",
-    "TokenBadge": "токен",
     "DefaultBadge": "По умолчанию",
     "RemoveAccount": "Удалить",
     "FiveHourLimit": "5 часов",
@@ -1454,7 +1538,6 @@ private let russianTexts: [String: String] = [
     "FolderMapRefused": "Не удалось подготовить папку на сервере: {0}",
     "ActionError": "Не получилось",
     "WindowNotFound": "Не удалось найти окно этой сессии",
-    "ClaudeNotFound": "Claude Code не найден",
     "AgentNotFound": "{0} не найден",
     "TerminalNotAllowed": "Agents Tray не может управлять Terminal",
     "TerminalNotAllowedText": "macOS не дала Agents Tray открыть Terminal: вопрос об этом отклонён или остался без ответа. Попробуйте снова и ответьте «Разрешить» (OK); если macOS больше не спрашивает, включите Terminal у Agents Tray в Системных настройках > Конфиденциальность и безопасность > Автоматизация.",
@@ -1470,18 +1553,12 @@ private let russianTexts: [String: String] = [
     "OpenDataFolder": "Открыть папку данных",
     "OpenCard": "Открыть карточку",
     "Exit": "Выход",
-    "AddTitle": "Добавить подписку Claude",
     "AddName": "Название",
-    "AddToken": "Токен",
-    "AddGetToken": "Получить токен…",
-    "AddHelp": "«Получить токен» запускает claude setup-token в терминале. Войдите в браузере под другим аккаунтом (приватное окно сохранит основной вход), скопируйте токен из терминала и вставьте сюда. Он хранится зашифрованным и доступен только вашей учётной записи.",
-    "AddButton": "Добавить",
     "RemoveTitle": "Удалить подписку?",
-    "RemoveText": "Подписка «{0}» и её сохранённый токен будут удалены.",
+    "RemoveText": "Подписка «{0}» будет удалена из трея.",
     "ErrNameRequired": "Введите название",
     "ErrNameTooLong": "Слишком длинное название",
     "ErrNameTaken": "Такое название уже есть",
-    "ErrTokenInvalid": "Это не похоже на токен Claude (sk-ant-…)",
     "ErrNotFound": "Подписка не найдена",
     "ErrMainImmutable": "Основную подписку удалить нельзя",
     "LanguageName": "Русский",
@@ -1502,7 +1579,7 @@ private let russianTexts: [String: String] = [
     "SearchWordsSystem": "системные общие основные",
     "SearchWordsLanguage": "язык интерфейс",
     "SearchWordsDataFolder": "папка данных логи конфиг настройки файлы",
-    "SearchWordsAgents": "агент подписки аккаунт токен название имя переименовать добавить удалить войти по умолчанию",
+    "SearchWordsAgents": "агент подписки аккаунт эталон синхронизировать название имя переименовать добавить удалить войти по умолчанию",
     "SearchWordsLaunch": "запуск старт",
     "SearchWordsFolders": "папка каталог последняя недавняя закрепить всегда",
     "SearchWordsTerminal": "терминал окно вкладка консоль",
@@ -1511,7 +1588,7 @@ private let russianTexts: [String: String] = [
     "AddCodexSubscription": "Добавить подписку Codex",
     "CodexAddTitle": "Добавить подписку Codex",
     "CodexAddHelp": "У неё будет своя папка Codex (CODEX_HOME) в папке данных приложения: свой вход, сессии и история. После добавления в терминале запустится codex login: войдите в браузере под другим аккаунтом ChatGPT (приватное окно сохранит основной вход; ссылка есть в терминале).",
-    "CodexCopyField": "Скопировать из основной папки Codex:",
+    "CodexCopyField": "Скопировать из {0}, эталонной подписки Codex:",
     "CodexSeedConfig": "Настройки (config.toml): модель, MCP-серверы, доверенные проекты",
     "CodexSeedInstructions": "Инструкции (AGENTS.md)",
     "CodexSeedSkills": "Навыки (skills)",
@@ -1527,7 +1604,7 @@ private let russianTexts: [String: String] = [
     "AgyAddTitle": "Добавить подписку Antigravity",
     "AgyAddHelp": "У неё будет своя папка в папке данных приложения: свой вход, разговоры и настройки. Antigravity хранит этот вход в файле в этой папке, как делает при работе по SSH: для него и запускаемых им команд задаётся SSH_CONNECTION. После добавления в терминале запустится agy: войдите в браузере под другим аккаунтом Google (приватное окно сохранит основной вход).",
     "AgyAddWarning": "Риск для аккаунта Google: условия Antigravity называют нарушением доступ через сторонние инструменты и использование нескольких аккаунтов, чтобы обойти квоты или объединить их; Google блокировал аккаунты и за то, и за другое. Ответы на форуме, а не официальные правила, разрешают вручную переключаться между отдельно оплаченными аккаунтами. Приложение запускает официальный agy со своим входом способом, который Google не документирует. Решение о добавлении за вами.",
-    "AgyCopyField": "Скопировать из основной папки Antigravity:",
+    "AgyCopyField": "Скопировать из {0}, эталонной подписки Antigravity:",
     "AgySeedSettings": "Настройки (settings.json): доверенные папки, модель; status line прописывается в любом случае",
     "AgySeedMcp": "MCP-серверы (mcp_config.json)",
     "AgySeedNothing": "В основной папке Antigravity нечего копировать: Antigravity начнёт с настроек по умолчанию.",
@@ -1776,7 +1853,6 @@ private let russianTexts: [String: String] = [
     "TrayVariableWhenOtherSubscription": "для подписок, кроме основной",
     "TrayVariableWhenAlways": "при каждом запуске из трея",
     "TrayVariableWhenFrozen": "пока обновления заморожены (Установки)",
-    "TrayVariableClaudeCodeOauthToken": "Токен подписки из claude setup-token.",
     "TrayVariableAgentsTrayAccount": "Сообщает строке статуса, на какой подписке идёт сессия.",
     "TrayVariableCodexHome": "Своя папка Codex у подписки: вход, сессии и конфиг.",
     "TrayVariableSshConnection": "agy хранит вход в файле своей папки, а не в системном хранилище, только в SSH-сессии; эта метка делает сессию такой, и у подписки, кроме основной, остаётся свой вход. agy и запущенные им команды видят SSH-сессию.",
@@ -1819,4 +1895,46 @@ private let russianTexts: [String: String] = [
     "HelperSilentText": "{0} открыл папку, но не запустил агента. Если плагин только что установлен, перезапустите {0}; также проверьте, что плагин включён.",
     "OpenMethodSettings": "Открыть настройки",
     "SearchWordsMethod": "способ запуска терминал среда разработки иде плагин консоль",
+    "ClaudeAddTitle": "Добавить подписку Claude",
+    "ClaudeAddHelp": "У неё будет своя папка Claude Code (CLAUDE_CONFIG_DIR) в папке данных приложения: свой полноценный вход (работает Remote Control), настройки, сессии и история. После добавления в терминале запустится claude auth login: войдите в браузере под другим аккаунтом Claude (приватное окно сохранит основной вход; ссылка есть в терминале).",
+    "ClaudeCopyField": "Скопировать из {0}, эталонной подписки Claude:",
+    "ClaudeSeedSettings": "Настройки (settings.json): разрешения, хуки, модель",
+    "ClaudeSeedInstructions": "Инструкции (CLAUDE.md)",
+    "ClaudeSeedRules": "Правила (rules)",
+    "ClaudeSeedSkills": "Навыки (skills, кроме синхронизированных с claude.ai)",
+    "ClaudeSeedAgents": "Субагенты (agents)",
+    "ClaudeSeedCommands": "Команды (commands)",
+    "ClaudeSeedOutputStyles": "Стили вывода (output-styles)",
+    "ClaudeSeedMcp": "MCP-серверы (mcpServers из .claude.json)",
+    "ClaudeSeedNothing": "В эталонной подписке нечего копировать: Claude Code начнёт с настроек по умолчанию.",
+    "MasterBadge": "эталон",
+    "MakeMaster": "Сделать эталоном",
+    "TakeFromMaster": "Взять из эталона",
+    "GiveToMaster": "Отдать в эталон",
+    "SyncTitleFrom": "Из {0} (эталон) в {1}",
+    "SyncTitleTo": "Из {0} в {1} (эталон)",
+    "SyncHelp": "{0} станет копией {1} по отмеченным пунктам: чего нет в {1}, будет удалено из {0}. Заменяемые и удаляемые файлы сначала копируются в резервную папку. Сессии, память и вход не меняются.",
+    "SyncItemsField": "Пункты:",
+    "SyncChangesField": "Изменения:",
+    "SyncNothing": "Менять нечего.",
+    "SyncApply": "Синхронизировать",
+    "SyncAdded": "добавится",
+    "SyncReplaced": "заменится",
+    "SyncRemoved": "удалится",
+    "SyncDone": "Готово: изменений {0}. Резервная копия: {1}",
+    "SyncDoneNoBackup": "Готово: изменений {0}.",
+    "TrayVariableClaudeConfigDir": "Своя папка Claude Code у подписки: вход, настройки и сессии.",
+    "BrowserProfileField": "Профиль браузера:",
+    "BrowserProfileNone": "Нет",
+    "OpenBrowser": "Открыть браузер",
+    "NewBrowserProfile": "Новый профиль",
+    "BrowserProfileHelpClaude": "Claude in Chrome подключается к сессии того аккаунта, в который вошло расширение: войдите в расширение в этом профиле аккаунтом этой подписки. Тогда Claude Code запускается с инструментами браузера (CLAUDE_CODE_ENABLE_CFC).",
+    "BrowserProfileHelpCodex": "Трей только открывает этот профиль. Codex работает в том профиле, где активно его расширение Chrome.",
+    "BrowserProfileHelpAntigravity": "Трей только открывает этот профиль. /browser в Antigravity работает в том Chrome, где разрешена удалённая отладка.",
+    "NoBrowsers": "Chrome и Edge на этом компьютере не найдены.",
+    "BrowserProfileMissing": "не найден",
+    "BrowserStepIntro": "Выберите профиль браузера для {0} или закройте окно, чтобы пропустить шаг (позже он есть в Настройки › Подписки).",
+    "BrowserStepDone": "Готово",
+    "TrayVariableClaudeCodeEnableCfc": "Claude in Chrome включён: расширение в профиле браузера подписки подключается к этой сессии.",
+    "TrayVariableWhenBrowserProfile": "для подписки с профилем браузера",
 ]

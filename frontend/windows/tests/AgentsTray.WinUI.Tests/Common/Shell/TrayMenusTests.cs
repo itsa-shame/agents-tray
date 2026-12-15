@@ -50,6 +50,20 @@ public class TrayMenusTests
     }
 
     [Fact]
+    public void A_tile_with_a_browser_profile_offers_to_open_it_and_one_without_does_not()
+    {
+        var opened = 0;
+        var texts = Texts.For(Language.En);
+
+        var with = TrayMenus.Tile(texts, TileLook.Default, () => { }, _ => { }, () => { }, [], null, () => opened++);
+        var without = TrayMenus.Tile(texts, TileLook.Default, () => { }, _ => { }, () => { }, [], null);
+        with.OfType<MenuCommand>().Single(command => command.Text == texts.OpenBrowser).Run();
+
+        Assert.Equal(1, opened);
+        Assert.DoesNotContain(without.OfType<MenuCommand>(), command => command.Text == texts.OpenBrowser);
+    }
+
+    [Fact]
     public void Add_subscription_offers_every_agent_installed_or_not_each_opening_the_window_for_it()
     {
         var opened = new List<AgentKind>();

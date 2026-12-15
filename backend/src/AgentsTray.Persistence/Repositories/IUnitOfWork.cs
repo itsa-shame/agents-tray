@@ -48,5 +48,7 @@ public interface IUnitOfWork : IDisposable
 
     ITelemetryAllowanceRepository TelemetryAllowed { get; }
 
+    IBrowserProfileRepository BrowserProfiles { get; }
+
     void Commit();
 }

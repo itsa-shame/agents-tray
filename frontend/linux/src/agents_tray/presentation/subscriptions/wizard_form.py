@@ -1,8 +1,12 @@
-"""The subscription on the chosen machine (the Windows client's AddSubscriptionViewModel.Form.cs): Claude's name and
-setup token (Get a token… runs `claude setup-token` there); for Codex or Antigravity signed in there, another
-subscription with a folder of its own (then its sign-in); not signed in, the main subscription's sign-in in a terminal
-(with the name it gets in the tray, when one is typed: it is "Main" otherwise), then a wait until the scan sees it. A server that is still connecting (right after its setup) is waited for first. A
-subscription added closes the window; the card shows its tile."""
+"""The subscription on the chosen machine (the Windows client's AddSubscriptionViewModel.Form.cs).
+
+Claude's in a folder of its own (then `claude auth login` there); for Codex or Antigravity signed in there, another
+subscription with a folder of its own
+(then its sign-in); not signed in, the main subscription's sign-in in a terminal (with the name it gets in the tray,
+when one is typed: it is "Main" otherwise), then a wait until the scan sees it. A server that is still connecting (right
+after its setup) is waited for first. A subscription added on this computer goes on to its browser profile
+(wizard_browser.py); a server's closes the window, and the card shows its tile.
+"""
 
 from __future__ import annotations
 
@@ -13,20 +17,16 @@ from agents_tray.presentation.settings.editors import SeedChoice
 from agents_tray.presentation.settings.vm_support import start
 from agents_tray.presentation.subscriptions import wizard_machines
 from agents_tray.presentation.subscriptions.models import AddSubscriptionStep, SubscriptionForm
-from agents_tray.presentation.subscriptions.wizard_base import WizardBase
+from agents_tray.presentation.subscriptions.wizard_browser import BrowserPart
 from agents_tray.protocol.models import AgentKind
 
 _log = logging.getLogger(__name__)
 
 
-class FormPart(WizardBase):
+class FormPart(BrowserPart):
     @property
     def form(self) -> SubscriptionForm:
         return self._form
-
-    @property
-    def show_token_form(self) -> bool:
-        return self._form == SubscriptionForm.TOKEN
 
     @property
     def show_folder_form(self) -> bool:
@@ -38,15 +38,8 @@ class FormPart(WizardBase):
 
     @property
     def show_add_button(self) -> bool:
-        """The step's Add: Claude's form, or another folder's."""
-        return self._form in (SubscriptionForm.TOKEN, SubscriptionForm.FOLDER)
-
-    @property
-    def token_note(self) -> str:
-        """Under Claude's form on a server: the token's terminal runs there, the subscription is the server's."""
-        if self._target is None:
-            return ""
-        return self._texts.format_with(self._texts.token_on_server_note, self._place(self._target))
+        """The step's Add: the folder's form; Done after it, on the browser profile's."""
+        return self._form in (SubscriptionForm.FOLDER, SubscriptionForm.BROWSER)
 
     @property
     def sign_in_intro(self) -> str:
@@ -66,16 +59,16 @@ class FormPart(WizardBase):
 
     @property
     def add_text(self) -> str:
-        """The step's action: Add (Claude), Add and sign in (another folder)."""
-        return self._texts.codex_add_button if self._form == SubscriptionForm.FOLDER else self._texts.add_button
+        """The step's action: Add and sign in; Done on the browser profile's form."""
+        return self._texts.browser_step_done if self._form == SubscriptionForm.BROWSER else self._texts.codex_add_button
 
     @property
     def can_add(self) -> bool:
         match self._form:
-            case SubscriptionForm.TOKEN:
-                return not self.token.busy
             case SubscriptionForm.FOLDER:
                 return not self.folder.busy and self._seeds_read
+            case SubscriptionForm.BROWSER:
+                return not self._creating_browser_profile
             case _:
                 return False
 
@@ -86,8 +79,8 @@ class FormPart(WizardBase):
     def add(self) -> None:
         if not self.can_add:
             return
-        if self._form == SubscriptionForm.TOKEN:
-            self.token.confirm()
+        if self._form == SubscriptionForm.BROWSER:
+            self._finish_browser_form()
         else:
             self.folder.confirm()
 
@@ -142,7 +135,6 @@ class FormPart(WizardBase):
             self.changed("has_sign_in_error")
 
     def _enter_subscription(self) -> None:
-        self.token.reset()
         self._seeds_read = False
         self._sign_in_started = False
         self._set_signed_in(False)
@@ -150,7 +142,7 @@ class FormPart(WizardBase):
         self._set_sign_in_error(None)
         self._set_form(SubscriptionForm.WAITING)
         self._go_to(AddSubscriptionStep.SUBSCRIPTION)
-        self.changed("token_note", "sign_in_intro")
+        self.changed("sign_in_intro")
         self._follow_form()
         self._refresh()
 
@@ -161,7 +153,7 @@ class FormPart(WizardBase):
         signed_in = wizard_machines.is_signed_in(self._facts, self._target, self.agent)
         match self._form:
             case SubscriptionForm.WAITING if self.agent == AgentKind.CLAUDE:
-                self._set_form(SubscriptionForm.TOKEN)
+                self._start_folder_form()
             case SubscriptionForm.WAITING if signed_in:
                 self._start_folder_form()
             case SubscriptionForm.SIGN_IN if signed_in and not self._sign_in_started:
@@ -184,31 +176,25 @@ class FormPart(WizardBase):
             self.changed("done_text", "close_text", "can_sign_in")
 
     def _start_folder_form(self) -> None:
-        """Another subscription's form, offering what the main folder there has to copy."""
-        self.folder.reset(self.agent, self._texts, ())
+        """Another subscription's form, offering what the agent's master there has to copy."""
+        self._seeds_read = False
+        self.folder.reset(self.agent, self._texts, (), self._actions.master_name(self._target, self.agent))
         self._set_form(SubscriptionForm.FOLDER)
-        start(self._load_seeds(self._target), _log, "add subscription: what the main folder has")
+        start(self._load_seeds(self._target), _log, "add subscription: what the master has")
 
     async def _load_seeds(self, machine: str | None) -> None:
         seeds = await self._actions.seed_choices(machine, self.agent)
         if not self.is_subscription_step or machine != self._target or self._form != SubscriptionForm.FOLDER:
             return
         t = self._texts
-        self.folder.reset(self.agent, t, tuple(SeedChoice(item, t.seed_name(item)) for item in seeds))
+        self.folder.reset(
+            self.agent,
+            t,
+            tuple(SeedChoice(item, t.seed_name(item)) for item in seeds),
+            self._actions.master_name(machine, self.agent),
+        )
         self._seeds_read = True
         self._raise_buttons()
-
-    async def _confirm_token(self) -> None:
-        token = self.token
-        token.busy = True
-        try:
-            token.error = await self._actions.add_account(self._target, token.name, token.token)
-        finally:
-            token.busy = False
-        if token.error is not None:
-            return
-        token.reset()
-        self.close()
 
     async def _confirm_folder(self) -> None:
         folder = self.folder
@@ -218,4 +204,8 @@ class FormPart(WizardBase):
         finally:
             folder.busy = False
         if folder.error is None:
-            self.close()
+            # This computer's subscription goes on to its browser profile; a server's is done.
+            if self._target is None:
+                self._start_browser_form(folder.name.strip())
+            else:
+                self.close()

@@ -13,7 +13,7 @@ internal static class SampleLaunch
 
     public static string Install => Path.Combine(Path.GetTempPath(), "agents", "codex");
 
-    public static Account CodexWork => new Account("work", "Work", false, null, Created) { Agent = AgentKind.Codex };
+    public static Account CodexWork => new Account("work", "Work", false, Created) { Agent = AgentKind.Codex };
 
     public static LaunchConfig Plan => new("plan", "Plan",
         [new LaunchArgument("--model", "gpt-5"), new LaunchArgument("--search", null)],

@@ -5,7 +5,6 @@ using AgentsTray.Core.Services.Installations.Helpers;
 using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Launch.Terminals;
-using AgentsTray.Core.Services.Subscriptions.Models;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Launch;
@@ -17,18 +16,18 @@ namespace AgentsTray.Core.Services.Launch.Run;
 
 /// <summary>
 ///     From a run request and what the tray app's settings say about it to the agent's process: the chosen install (else
-///     the agent's own search), a Claude subscription's token in claude's environment (never on a command line), a Codex or
-///     Antigravity subscription's own folder, the launch configuration checked again, the agent's telemetry off as the
-///     settings say (<see cref="TelemetryOptOut" />), and the Antigravity CLI's updater off while its updates are frozen. On a server the agent's notes are written first and Codex without a configuration
-///     gets its sandbox with requests (<see cref="ServerAgentNotes" />).
+///     the agent's own search), a subscription's own folder (Claude's CLAUDE_CONFIG_DIR, Codex's CODEX_HOME, Antigravity's
+///     --gemini_dir), the launch
+///     configuration checked again, the agent's telemetry off as the settings say (<see cref="TelemetryOptOut" />), Claude
+///     in Chrome on for a Claude subscription with a browser profile, and
+///     the Antigravity CLI's updater off while its updates are frozen. On a server the agent's notes are written first and
+///     Codex without a configuration gets its sandbox with requests (<see cref="ServerAgentNotes" />).
 /// </summary>
-/// <param name="protector">Made when a token is read: on macOS and Linux it opens the key store.</param>
 /// <param name="logger">The run's own lines: a configuration left out is reported there.</param>
 /// <param name="server">The server's account the agent runs as; null on this computer.</param>
 public sealed class RunPlanner(
     IAgentsService agents,
     AppPaths paths,
-    Func<ITokenProtector> protector,
     IUserEnvironment userEnvironment,
     ILogger logger,
     ServerAgentNotes? server = null)
@@ -41,17 +40,12 @@ public sealed class RunPlanner(
                          ?? throw new RunRefusedException(
                              $"{AgentKinds.DisplayName(request.Agent)} ({agent.CommandName}) was not found in its install folder or on PATH.");
 
-        string? token;
         string? accountFolder;
         try
         {
-            token = request.Agent == AgentKind.Claude ? TokenFor(settings.Account, request.AccountId) : null;
-            accountFolder = AgentKinds.HasFolders(request.Agent)
-                ? FolderFor(settings.Account, request.Agent, request.AccountId)
-                : null;
+            accountFolder = FolderFor(settings.Account, request.Agent, request.AccountId);
         }
-        catch (Exception error) when (error is InvalidOperationException or TokenProtectionException or IOException
-                                          or UnauthorizedAccessException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             throw new RunRefusedException(error.Message, error);
         }
@@ -63,24 +57,17 @@ public sealed class RunPlanner(
             config ??= ServerAgentNotes.DefaultConfig(request.Agent);
         }
 
-        var spec = AgentCommand.For(request.Agent, executable, request.Folder, request.AccountId, token,
+        var spec = AgentCommand.For(request.Agent, executable, request.Folder, request.AccountId,
             request.ResumeId, request.SignIn, accountFolder, config, request.DeviceAuth);
         spec = TelemetryOptOut.Apply(spec, request.Agent, settings.Telemetry);
+        if (request.Agent == AgentKind.Claude && !request.SignIn && settings.Browser is not null)
+            spec = ClaudeCommand.WithBrowser(spec);
+
         return LaunchChoice.WithFreeze(spec, request.Agent, userEnvironment);
     }
 
-    private string? TokenFor(Account? account, string accountId)
-    {
-        if (accountId == AccountsState.MainId) return null;
-
-        if (account is not { Agent: AgentKind.Claude, ProtectedToken: { } protectedToken })
-            throw new RunRefusedException($"The Claude subscription '{accountId}' is not set up in the tray app.");
-
-        return protector().Unprotect(protectedToken);
-    }
-
     /// <summary>
-    ///     The folder of a Codex or Antigravity subscription (created if missing); null for the main one, which is the
+    ///     The folder of a subscription besides the main one (created if missing); null for the main one, which is the
     ///     agent's own.
     /// </summary>
     /// <param name="account">The subscription with <paramref name="accountId" />, if there is one.</param>

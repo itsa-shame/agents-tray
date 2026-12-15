@@ -25,8 +25,11 @@ public interface ISettingsActions
     /// <summary>Removes a subscription after asking (Codex, Antigravity: keep or delete its folder).</summary>
     Task RemoveAccountAsync(AccountRow row);
 
-    /// <summary>Adds a Claude subscription; returns the error text, or null when it was added.</summary>
-    Task<string?> AddAccountAsync(string name, string token);
+    /// <summary>
+    ///     Adds a Claude subscription with a folder of its own, then opens its sign-in; returns the error text, or null when
+    ///     it was added.
+    /// </summary>
+    Task<string?> AddAccountAsync(string name);
 
     /// <summary>What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity).</summary>
     Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent);
@@ -36,9 +39,6 @@ public interface ISettingsActions
     ///     error text, or null when it was added.
     /// </summary>
     Task<string?> AddFolderAccountAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items);
-
-    /// <summary>Opens a terminal running <c>claude setup-token</c>.</summary>
-    void OpenSetupToken();
 
     /// <summary>Signs Codex or Antigravity in, in a terminal.</summary>
     void SignIn(AgentKind agent);

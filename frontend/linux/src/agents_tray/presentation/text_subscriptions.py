@@ -36,7 +36,6 @@ class SubscriptionTexts(TextsBase):
     install_no_method = Text("InstallNoMethod")
 
     # The subscription.
-    token_on_server_note = Text("TokenOnServerNote")
     sign_in_intro = Text("SignInIntro")
     sign_in_name_help = Text("SignInNameHelp")
     waiting_for_sign_in = Text("WaitingForSignIn")

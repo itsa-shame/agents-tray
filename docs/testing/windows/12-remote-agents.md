@@ -58,7 +58,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 | REM-23 | ✅ `clean` | the real server's snapshot (accounts, packages, sudoers.d) |
 | REM-24 | ✅ `machines-page` | — |
 | REM-25 | ✅ `language` (Russian on the main path) | themes, 150 %, text cut or overlapping |
-| REM-26 | ✅ `add-subscription`: the server's row, the install path, Claude's form there | adding the token there: macOS and Linux only (real server backend; skipped on Windows) |
+| REM-26 | ✅ `add-subscription`: the server's row, the install path, Claude's form there | adding the subscription there: macOS and Linux only (real server backend; skipped on Windows) |
 | REM-27 | ✅ `add-subscription` | a real server's setup through the window |
 | REM-28 | — | all of it: a real server, the agents' own requests |
 | REM-29 | ✅ `folders` (REM-18's test): the row's and the details' time and side after edits both ways, the history's side after a branch kept | each side told apart on a real server, the marks after a restart |
@@ -349,7 +349,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 **Needs:** REM-15's mapping.
 
 1. Add `*.log` to the folder's patterns, **Save patterns**. Type `[broken` on a new line, Save.
-2. Click **−** on the folders table: **Keep the copy**. Map the folder again from **+**, then **−** with **Delete the copy**.
+2. Click **−** on the folders table: **Keep the copy** (picked), **Stop**. Map the folder again from **+**, then **−** with **Delete the copy**.
 
 **Expect:**
 - Saving `*.log` makes a new `.log` file here stay here; `[broken` is refused with **Not a pattern: [broken**.
@@ -430,20 +430,21 @@ REM-09).
 ### REM-26 · A stored server in the Add subscription window
 `P2` · `account` `config`
 
-**Needs:** set-up server with Claude only (REM-07 with Codex unticked); a token from `claude setup-token` of a second
-account.
+**Needs:** set-up server with Claude only (REM-07 with Codex unticked); the server's Claude account may stay signed out.
 
 1. Open the card; "+" → **Codex…**. Read build box's row; choose it.
-2. **Cancel**. "+" → **Claude…**; choose build box; **Next**. Read the step; click **Get a token…** and get a token
-   there; name it `Team`, paste it, **Add**.
+2. **Cancel**. "+" → **Claude…**; choose build box; **Next**. Read the step; name the subscription `Team`, click
+   **Add and sign in**.
 3. Make build box unreachable (stop its `sshd`, REM-20) and open "+" → **Claude…** again; then start `sshd`.
 
 **Expect:**
 - Step 1: build box's row reads "<login>@<server> · Codex is not installed: the next step installs it"; chosen, the
   header shows "Machine, Install Codex, Subscription".
-- Step 2: "The subscription is kept on build box, in the server's own list; Get a token… runs claude setup-token there."
-  **Get a token…** opens a terminal running `ssh -t … claude setup-token` on the server. **Add** closes the window; a
-  "Team" tile with the server mark appears on the card; Settings › Subscriptions on build box lists it; this computer's
+- Step 2: Claude shows its folder form there, as on this computer: the help, **Name**, and what the server's master
+  Claude subscription has to copy ("Copy from <master>, the master Claude subscription:"), **Add and sign in**. The
+  subscription is kept on build box, in the server's own list. **Add and sign in** closes the window and opens a
+  terminal that runs the sign-in on the server through `ssh -t` (`run --sign-in`, Claude's `auth login`). A
+  tile "build box/team" with the server mark appears on the card; Settings › Subscriptions on build box lists it; this computer's
   `accounts` has no `team` row.
 - Step 3: build box's row is greyed with "build box is not connected: unreachable" and cannot be chosen.
 

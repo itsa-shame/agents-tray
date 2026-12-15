@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
@@ -74,7 +75,7 @@ public class AddSubscriptionViewModelTests
     }
 
     [Fact]
-    public void Claude_here_adds_its_token_subscription_on_this_computer_and_closes()
+    public void Claude_starts_with_a_folder_of_its_own_from_the_master_skills_ticked_and_signs_in()
     {
         var wizard = Wizard(AgentKind.Claude, Facts());
         var closed = false;
@@ -82,52 +83,62 @@ public class AddSubscriptionViewModelTests
         Choose(wizard, MachineIds.Local);
         wizard.NextCommand.Execute(null);
 
-        Assert.Equal(AddSubscriptionStep.Subscription, wizard.Step);
-        Assert.True(wizard.ShowTokenForm);
-        Assert.False(wizard.HasTokenNote);
-        wizard.Token.GetTokenCommand.Execute(null);
-        wizard.Token.Name = "Work";
-        wizard.Token.Token = "sk-ant-oat01-test";
+        Assert.True(wizard.ShowFolderForm);
+        Assert.Contains("Main", wizard.Folder.CopyField);
+        Assert.Equal([false, true], wizard.Folder.Choices.Select(choice => choice.IsChecked));
+        wizard.Folder.Name = "Team";
         wizard.AddCommand.Execute(null);
 
-        Assert.Equal([(null, "Work", "sk-ant-oat01-test")], _actions.Tokens);
-        Assert.Equal([null], _actions.SetupTokens);
-        Assert.True(closed);
-        Assert.Equal("", wizard.Token.Token);
-    }
-
-    [Fact]
-    public void A_refused_token_stays_in_the_form_with_its_error()
-    {
-        _actions.AddError = "Name taken";
-        var wizard = Wizard(AgentKind.Claude, Facts());
-        var closed = false;
-        wizard.CloseRequested += (_, _) => closed = true;
-        Choose(wizard, MachineIds.Local);
-        wizard.NextCommand.Execute(null);
-        wizard.Token.Name = "Work";
-        wizard.Token.Token = "sk-ant-oat01-test";
-        wizard.AddCommand.Execute(null);
-
+        Assert.Equal([(null, AgentKind.Claude, "Team", 1)], _actions.Folders);
+        // This computer's subscription goes on to its browser profile; closing skips it.
+        Assert.True(wizard.ShowBrowserForm);
         Assert.False(closed);
-        Assert.Equal("Name taken", wizard.Token.Error);
-        Assert.Equal("sk-ant-oat01-test", wizard.Token.Token);
+        wizard.CloseCommand.Execute(null);
+        Assert.True(closed);
+        Assert.Empty(_actions.BrowserProfiles);
     }
 
     [Fact]
-    public void Claude_on_a_server_adds_there_and_says_where_the_subscription_is_kept()
+    public void A_subscription_added_here_chooses_its_browser_profile_and_done_saves_it()
     {
         var wizard = Wizard(AgentKind.Claude, Facts());
-        Choose(wizard, Build);
+        var closed = false;
+        wizard.CloseRequested += (_, _) => closed = true;
+        Choose(wizard, MachineIds.Local);
         wizard.NextCommand.Execute(null);
-        wizard.Token.GetTokenCommand.Execute(null);
-        wizard.Token.Name = "Team";
-        wizard.Token.Token = "sk-ant-oat01-test";
+        wizard.Folder.Name = "Team";
         wizard.AddCommand.Execute(null);
 
-        Assert.Contains("on build box", wizard.TokenNote);
-        Assert.Equal([Build], _actions.SetupTokens);
-        Assert.Equal(Build, _actions.Tokens.Single().Machine);
+        Assert.True(wizard.ShowBrowserForm && wizard.ShowAddButton);
+        Assert.False(wizard.CanGoBack);
+        Assert.Equal(En.BrowserStepDone, wizard.AddText);
+        Assert.Equal(En.Close, wizard.CloseText);
+        Assert.Contains("Team", wizard.BrowserIntro);
+        Assert.Contains("CLAUDE_CODE_ENABLE_CFC", wizard.BrowserHelp);
+        Assert.Equal(["", "chrome/Default", "chrome/Profile 2"], wizard.BrowserOptions.Select(option => option.Value));
+        Assert.EndsWith("Claude in Chrome", wizard.BrowserOptions[2].Text);
+        wizard.ChooseBrowserProfileCommand.Execute("chrome/Profile 2");
+        Assert.Equal("chrome/Profile 2", wizard.SelectedBrowserOption);
+        wizard.AddCommand.Execute(null);
+
+        Assert.Equal([(AgentKind.Claude, "Team", new BrowserProfile(BrowserKind.Chrome, "Profile 2"))],
+            _actions.BrowserProfiles);
+        Assert.True(closed);
+    }
+
+    [Fact]
+    public void New_profile_is_made_in_the_browser_and_chosen_for_the_subscription()
+    {
+        var wizard = Wizard(AgentKind.Claude, Facts());
+        Choose(wizard, MachineIds.Local);
+        wizard.NextCommand.Execute(null);
+        wizard.Folder.Name = "Team";
+        wizard.AddCommand.Execute(null);
+
+        wizard.NewBrowserProfileCommand.Execute(null);
+
+        Assert.Equal([(BrowserKind.Chrome, AgentKind.Claude, "team")], _actions.Created);
+        Assert.Equal("chrome/AgentsTray-team", wizard.SelectedBrowserOption);
     }
 
     [Fact]
@@ -191,11 +202,16 @@ public class AddSubscriptionViewModelTests
 
         Assert.True(wizard.ShowFolderForm);
         Assert.Equal(En.CodexAddButton, wizard.AddText);
-        Assert.Single(wizard.Folder.Choices);
+        Assert.Equal(2, wizard.Folder.Choices.Count);
+        var closed = false;
+        wizard.CloseRequested += (_, _) => closed = true;
         wizard.Folder.Name = "Second";
         wizard.AddCommand.Execute(null);
 
         Assert.Equal([(Build, AgentKind.Codex, "Second", 1)], _actions.Folders);
+        // A server's subscription: no browser profile here, the window closes.
+        Assert.False(wizard.ShowBrowserForm);
+        Assert.True(closed);
     }
 
     [Fact]

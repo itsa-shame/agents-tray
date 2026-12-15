@@ -18,8 +18,6 @@ public protocol CardActions: AnyObject {
     func openDataFolder()
     /// Signs the main Codex or Antigravity subscription of a machine in, in a terminal (a server's through ssh there).
     func signIn(_ agent: AgentKind, machineId: String?)
-    /// A terminal running `claude setup-token` on a machine (nil: this computer).
-    func openSetupToken(machineId: String?)
 
     // Settings changed from the card.
     func setSubscriptionView(_ view: TileMode)
@@ -37,9 +35,16 @@ public protocol CardActions: AnyObject {
     func setHistoryFolders(_ folders: HistoryFolders)
     /// The card's folder menu: a folder left out of "New agent in" (saved at once).
     func setHiddenFolders(_ folders: [String])
-    /// A Claude subscription from a setup token on a machine (nil: this computer): the error to show, or nil when it was
-    /// added.
-    func addClaude(name: String, token: String, machineId: String?) async -> String?
+
+    // This computer's browsers (docs/chrome-profiles/PLAN.md).
+    /// The browsers found here; none when the backend cannot say.
+    func listBrowsers() async -> BrowserInventory
+    /// The browser started on a profile; a failure is told.
+    func openBrowser(_ profile: BrowserProfile)
+    /// A new profile for a subscription of this computer, made by the browser; nil when it could not (told).
+    func createBrowserProfile(browser: BrowserKind, agent: AgentKind, accountId: String) async -> BrowserProfile?
+    /// The profile of a subscription of this computer, saved with the other subscriptions' profiles.
+    func setBrowserProfile(accountId: String, profile: BrowserProfile)
 
     // Questions (the test engine answers them while it drives).
     func alert(_ title: String, _ message: String) async

@@ -310,7 +310,7 @@ Result: [AccountsChange](types.md#accountschange).
 
 ### `subscriptions.deleteFolder`
 
-Deletes a removed Codex or Antigravity subscription's folder.
+Deletes a removed subscription's folder.
 
 | Parameter | Type |
 |---|---|
@@ -322,7 +322,7 @@ Result: `null`.
 
 ### `subscriptions.seedChoices`
 
-What the agent's main folder can copy into a new subscription's folder.
+What the agent's master (`subscriptions.setMaster`) can copy into a new subscription's folder.
 
 | Parameter | Type |
 |---|---|
@@ -333,7 +333,9 @@ Result: [SeedItem](types.md#seeditem)[].
 
 ### `subscriptions.addWithFolder`
 
-A Codex or Antigravity subscription in a folder of its own, with the chosen items copied in.
+A subscription in a folder of its own, of any agent (Claude's is a `CLAUDE_CONFIG_DIR` with a full sign-in), with the
+chosen items of the agent's master copied in; the folder also gets the app's status line and the agent's update
+freeze.
 
 | Parameter | Type |
 |---|---|
@@ -344,17 +346,45 @@ A Codex or Antigravity subscription in a folder of its own, with the chosen item
 
 Result: [AccountsChange](types.md#accountschange).
 
-### `subscriptions.addWithToken`
+### `subscriptions.setMaster`
 
-A Claude subscription with its setup token (kept protected; a server's backend protects it with its own key file).
+Makes the subscription its agent's master on its machine: the subscription a new one copies its folder's items from
+(`subscriptions.seedChoices`, `subscriptions.addWithFolder`) and the sync compares with. One per agent and machine;
+the agent's main one until another is made the master, and again when the master is removed.
 
 | Parameter | Type |
 |---|---|
 | `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
-| `name` | string |
-| `token` | string |
+| `id` | string |
 
 Result: [AccountsChange](types.md#accountschange).
+
+### `subscriptions.syncPreview`
+
+What a sync of the subscription with its agent's master would change: the chosen items of the source mirrored into
+the target. Nothing is written.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string: the subscription, not the master |
+| `direction` | [SyncDirection](types.md#syncdirection) |
+| `items` | [SeedItem](types.md#seeditem)[] (optional): the items to compare, by `key`; absent or null = all the agent's items (the result's `items` lists them) |
+
+Result: [SyncReport](types.md#syncreport) without a `backupFolder`. Errors: `invalidArgument` for the master itself or
+an unknown id; `storage` when an item cannot be read (a settings file that is not JSON) or holds more
+than 5000 files or 200 MB.
+
+### `subscriptions.sync`
+
+Mirrors the chosen items between the subscription and its agent's master, as `subscriptions.syncPreview` shows: the
+target gets what the source has and loses what the source lacks. Each file replaced or removed is copied first into a
+new folder under the data folder's `sync-backups/`, named `<yyyyMMdd-HHmmss>-<agent>-<target id>`. Then the app's
+status line is put back into the target's settings and the target takes the agent's update freeze. Skills synced from
+claude.ai, Claude's `skills/.trash` and Codex's `skills/.system` are never compared, copied or removed.
+
+Parameters: as `subscriptions.syncPreview`. Result: [SyncReport](types.md#syncreport). Errors: as
+`subscriptions.syncPreview`; `storage` when a write fails (what was written before stays, the backup holds the rest).
 
 ## Settings
 
@@ -633,18 +663,6 @@ and nothing opens here.
 Result: [LaunchOutcome](types.md#launchoutcome): `appMissing` when the method's app is gone, `helperMissing` when the
 IDE lacks the tray's helper.
 
-### `launch.setupToken`
-
-A terminal running `claude setup-token`, for a new Claude subscription; on a server, the server's claude through
-`ssh -t` (the window stays: the token is read from it, then added with `subscriptions.addWithToken` and that
-`machineId`).
-
-| Parameter | Type |
-|---|---|
-| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
-
-Result: [LaunchOutcome](types.md#launchoutcome).
-
 ### `launch.install`
 
 On a server, the server's CLI through `ssh -t`, as `launch.switch` and `launch.uninstall` (the install's `machineId`).
@@ -742,7 +760,7 @@ Result: boolean: false when neither is known (the call answered, or the launch s
 
 ### Terminals on a server
 
-A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on a server run in a terminal on this computer
+A sign-in and a CLI's install, switch or uninstall on a server run in a terminal on this computer
 (`docs/remote-agents/PLAN.md`, Launching): the local backend asks the server what it would run (the machine
 protocol's `machine.commands.*`, [relay.md](relay.md#what-a-machines-terminals-would-run), which clients do not
 speak), then opens a terminal (a sign-in: the subscription's launch method, by its
@@ -751,14 +769,41 @@ key; the others: the default method; an IDE or a method that is not here: the sy
 service user's home, `env` with the command's variables, then the program by its absolute path (never the login shell's
 PATH). The command's PATH puts the tray's `~/.local/bin` first, the Antigravity CLI's commands carry its freeze, and
 Codex signs in through its remote flow (`run --sign-in --device-auth`). On Windows the terminal runs that ssh through
-the CLI, `agents-tray-cli ssh [--keep] -- <ssh's arguments>`, which ends with the server's exit code read from ssh's
-log (Windows' own ssh crashes as it exits): the tab closes after a command that worked, stays until Enter after one
-that failed, and with `--keep` (setup-token, whose token is read from it) always. The server's next scan shows the
-result. A refusal of the server (no claude, no CLI, the agent not found, a bad request) is the launch's outcome; a server that is
+the CLI, `agents-tray-cli ssh -- <ssh's arguments>`, which ends with the server's exit code read from ssh's log
+(Windows' own ssh crashes as it exits): the tab closes after a command that worked and stays until Enter after one that
+failed. The server's next scan shows the result. A refusal of the server (no CLI, the agent not found, a bad request) is
+the launch's outcome; a server that is
 not connected or does not answer is `machineUnavailable`.
 
 Closing such a terminal (or losing its connection) ends the command on the server too: sshd closes the command's pseudo
 terminal and the hang-up ends it and what it started.
+
+## Browsers
+
+Chrome and Edge on this computer and their profiles (`docs/chrome-profiles/PLAN.md`). A subscription's profile is a
+setting: [AppConfig](types.md#appconfig) `browsers`, changed through `settings.apply` (the draft's `browsers`). Claude in
+Chrome pairs with the Claude Code session of the account it is signed in to, so a Claude subscription with a profile
+starts with the browser tools on (`CLAUDE_CODE_ENABLE_CFC=1`); for Codex and Antigravity the profile is only opened.
+Always this computer's browsers: no `machineId`.
+
+### `browsers.list`
+
+The browsers installed here (found on PATH, else where they install), each with the profiles of its `Local State`,
+the default first, and whether Claude in Chrome is installed in each. Read when asked; nothing is written. No
+parameters. Result: [BrowserInventory](types.md#browserinventory).
+
+### `browsers.open`
+
+The browser started on a profile (a folder that is not there yet is made by the browser). Parameters: `profile`
+([BrowserProfile](types.md#browserprofile)). Result: [LaunchOutcome](types.md#launchoutcome): `started`, or `failed`
+when the browser is not installed or did not start.
+
+### `browsers.create`
+
+A new profile for a subscription: the browser started on a new folder `AgentsTray-<accountId>` (numbered when taken),
+for Claude with the extension's store page open. The client then drafts it as the subscription's profile. Parameters:
+`browser` ([BrowserKind](types.md#browserkind)), `agent` ([AgentKind](types.md#agentkind)), `accountId` (string).
+Result: [NewBrowserProfile](types.md#newbrowserprofile).
 
 ## Folders
 

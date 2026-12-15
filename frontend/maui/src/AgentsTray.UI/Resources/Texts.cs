@@ -146,7 +146,6 @@ public sealed partial class Texts
     public string Subscriptions => Get();
     public string AddSubscription => Get();
     public string MainAccountName => Get();
-    public string TokenBadge => Get();
     public string DefaultBadge => Get();
     public string RemoveAccount => Get();
     public string FiveHourLimit => Get();
@@ -179,7 +178,6 @@ public sealed partial class Texts
     public string LaunchError => Get();
     public string ActionError => Get();
     public string WindowNotFound => Get();
-    public string ClaudeNotFound => Get();
     public string AgentNotFound => Get();
 
     // macOS: osascript could not open Terminal (the Automation permission was refused, or its question timed out).
@@ -272,8 +270,6 @@ public sealed partial class Texts
     // Add-subscription dialog.
     public string AddTitle => Get();
     public string AddName => Get();
-    public string AddToken => Get();
-    public string AddGetToken => Get();
     public string AddHelp => Get();
     public string AddButton => Get();
     public string RemoveTitle => Get();
@@ -283,7 +279,6 @@ public sealed partial class Texts
     public string ErrNameRequired => Get();
     public string ErrNameTooLong => Get();
     public string ErrNameTaken => Get();
-    public string ErrTokenInvalid => Get();
     public string ErrNotFound => Get();
     public string ErrMainImmutable => Get();
 
@@ -413,7 +408,6 @@ public sealed partial class Texts
             AccountError.NameRequired => ErrNameRequired,
             AccountError.NameTooLong => ErrNameTooLong,
             AccountError.NameTaken => ErrNameTaken,
-            AccountError.TokenInvalid => ErrTokenInvalid,
             AccountError.NotFound => ErrNotFound,
             AccountError.MainImmutable => ErrMainImmutable,
             _ => ActionError

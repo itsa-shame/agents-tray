@@ -34,9 +34,20 @@ internal sealed class RemoteMachineSubscriptions(RpcConnection machine) : IMachi
             RpcArgs.Of("agent", agent, "name", name, "items", items));
     }
 
-    public Task<AccountsChange> AddWithTokenAsync(string name, string token)
+    public Task<AccountsChange> SetMasterAsync(string id)
     {
-        return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsAddWithToken,
-            RpcArgs.Of("name", name, "token", token));
+        return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsSetMaster, RpcArgs.Of("id", id));
+    }
+
+    public Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
+    {
+        return machine.CallAsync<SyncReport>(MachineProtocol.SubscriptionsSyncPreview,
+            RpcArgs.Of("id", id, "direction", direction, "items", items));
+    }
+
+    public Task<SyncReport> SyncAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
+    {
+        return machine.CallAsync<SyncReport>(MachineProtocol.SubscriptionsSync,
+            RpcArgs.Of("id", id, "direction", direction, "items", items));
     }
 }

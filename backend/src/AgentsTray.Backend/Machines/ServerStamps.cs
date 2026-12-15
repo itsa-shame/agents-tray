@@ -14,7 +14,7 @@ public static class ServerStamps
 {
     public static Account Stamp(Account account, string machineId)
     {
-        return account with { MachineId = machineId, ProtectedToken = null };
+        return account with { MachineId = machineId };
     }
 
     public static AccountsChange Stamp(AccountsChange change, string machineId)

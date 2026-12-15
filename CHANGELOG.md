@@ -5,11 +5,34 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 
 ## Unreleased
 
-### Adding a subscription
+### Claude subscriptions in folders of their own
 
-- Windows and Linux: **Get a token…** for Claude keeps its terminal open after `claude setup-token` ends, until Enter,
-  so the token it prints once can be copied. Before, the window closed with the token as soon as setup-token was done.
-  The same for a token on a server, from Linux.
+- A Claude subscription besides the main one has a Claude Code folder of its own (`CLAUDE_CONFIG_DIR` in the app's
+  data folder) with a full sign-in: **Add and sign in** runs `claude auth login` there. Unlike a setup token, it works
+  with Remote Control, Claude in Chrome and cloud sessions. Its sessions, history and plan are read from its folder,
+  and Resume runs there.
+- A subscription can have a browser profile (Chrome or Edge), chosen in Settings › Subscriptions under the table and
+  opened from there or from the tile's menu (**Open browser**); **New profile** makes one for it. The Add subscription
+  window ends with this choice for a subscription added on this computer. Claude in Chrome
+  connects to the session of the account its extension is signed in to, so a Claude subscription with a profile starts
+  Claude Code with the browser tools on (`CLAUDE_CODE_ENABLE_CFC=1`); for Codex and Antigravity the profile is only
+  opened.
+- The card's subscription details no longer have a remove button: a subscription is removed in Settings ›
+  Subscriptions.
+- Windows: removing a subscription with a folder, and unmapping a folder, ask with options (keep the folder or the
+  copy, picked; delete it) above the dialog's row of **Remove** / **Stop** and **Cancel**, instead of a row of long
+  buttons the narrow card cut. The removal question no longer mentions a stored token.
+- Setup-token subscriptions are gone, with **Get a token…**, the token's encryption and its key in the Keychain or the
+  Secret Service; `secret-tool` is no longer needed on Linux. One added earlier keeps its name, default, tile colour
+  and launch method and becomes a folder subscription: its tile reads **Not signed in** until **New agent** on it signs
+  in. The token itself is dropped, with its encrypted copy: the settings database is compacted after the upgrade, and
+  `accounts.json.imported` (left by 0.8.0 and earlier) loses it. The token stays valid at Anthropic until it expires.
+- Each agent has a **master** subscription, the main one at first. A new subscription's folder copies the ticked items
+  from it: Claude's settings, CLAUDE.md, rules, skills, subagents, commands, output styles and MCP servers; Codex's
+  config, AGENTS.md, skills, prompts and rules. Skills and rules are ticked at first.
+- Settings › Subscriptions: **Make master**, **Take from master** and **Give to master**. A sync lists what the ticked
+  items change, then makes the target a copy of the source for them; what it replaces or removes is copied to
+  `sync-backups` in the data folder first. Skills synced from claude.ai are left alone.
 
 ## 0.11.1 — 2026-12-13
 

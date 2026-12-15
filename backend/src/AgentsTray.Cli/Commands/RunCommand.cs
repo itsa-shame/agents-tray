@@ -15,7 +15,6 @@ using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Core.Services.ServerSessions;
 using AgentsTray.Core.Services.Sessions.Helpers;
 using AgentsTray.Core.Services.Sessions.Models;
-using AgentsTray.Core.Services.Subscriptions.Protection;
 using AgentsTray.Domain;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
@@ -31,13 +30,12 @@ namespace AgentsTray.Cli.Commands;
 
 /// <summary>
 ///     Runs inside the new terminal tab: starts the agent in the folder and waits for it. For Claude it
-///     also puts the subscription's token into claude's environment (never on a command line) and
-///     writes a launch marker; a Codex or Antigravity subscription besides the main one runs on its own
-///     folder (CODEX_HOME; --gemini_dir with the login in a file there). While the agent runs it is the session's runner
+///     also writes a launch marker; a subscription in a folder of its own runs there
+///     (CLAUDE_CONFIG_DIR; CODEX_HOME; --gemini_dir with the login in a file there). While the agent runs it is the session's runner
 ///     (<see cref="RunnerSession" />): attached to the backend, which asks it to bring the tab forward or stop the session.
 ///     A stop the backend asked for ends the run as a success, so the terminal closes the tab. With --machine it is the
 ///     local runner of a server's session (<see cref="ServerSessionRun" />); with --server-launch it is the server's run
-///     inside that session's tmux, which protects tokens with the data folder's key file (a server has no key ring).
+///     inside that session's tmux.
 /// </summary>
 internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Command
 {
@@ -48,7 +46,8 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
         run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>] [--sign-in [--device-auth]]
             [--config <id>] [--launch <id>] [--machine <id> [--new --server-cwd <folder>]] [--server-launch <id>]
             Starts the agent in the folder (default: the current one) and waits for it; --account picks the
-            subscription (default: the main one), --sign-in runs codex login instead (Codex only; --device-auth: its
+            subscription (default: the main one), --sign-in runs its sign-in instead (claude auth login, codex login;
+            Antigravity asks on its start; --device-auth: Codex's
             remote flow, a code typed in a browser on another machine), --config adds the
             flags and variables of a launch configuration (the tray app's settings), --launch names the IDE launch
             request the run came from (the IDE helpers pass it); its one-time pass is used up, so a terminal the IDE
@@ -86,8 +85,7 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
         var serverLaunch =
             arguments.Optional(AttachCommands.ServerLaunchOption, IdeRequest.IsId, "a server session's launch id");
         if (serverLaunch is not null) UseServerPath();
-        var planner = new RunPlanner(agents, paths, serverLaunch is null ? TokenProtectors.ForCurrentHost : ServerTokens,
-            UserEnvironments.For(Host.Current, Host.HomeDirectory()), logger,
+        var planner = new RunPlanner(agents, paths, UserEnvironments.For(Host.Current, Host.HomeDirectory()), logger,
             serverLaunch is null ? null : new ServerAgentNotes(Host.HomeDirectory(), SudoTakesNoPassword(logger)));
         ProcessStartSpec spec;
         try
@@ -143,17 +141,6 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
               ?? throw arguments.BadValue(AttachCommands.ServerFolderOption, "the server's folder that --new needs")
             : null;
         return await new ServerSessionRun(paths, logger).RunAsync(request, machine, launch, serverFolder);
-    }
-
-    /// <summary>
-    ///     A server's tokens (docs/protocol/relay.md, The server mode): the data folder's key file, and a refusal instead
-    ///     of an abort where OpenSSL is missing.
-    /// </summary>
-    private ITokenProtector ServerTokens()
-    {
-        return OpenSsl.IsAvailable(Host.Current)
-            ? TokenProtectors.ForServer(paths)
-            : new RefusingTokenProtector(OpenSsl.MissingMessage);
     }
 
     /// <summary>How long the check of the service user's sudo may take.</summary>

@@ -74,10 +74,11 @@ def test_the_folder_form_takes_the_agent_s_texts_and_offers_what_to_copy() -> No
     heard: list[str] = []
     form.watch_all(heard.append)
 
-    form.reset(AgentKind.ANTIGRAVITY, T, (SeedChoice(MCP, T.seed_name(MCP)),))
+    form.reset(AgentKind.ANTIGRAVITY, T, (SeedChoice(MCP, T.seed_name(MCP)),), "Main")
 
     assert form.agent == AgentKind.ANTIGRAVITY
-    assert form.has_warning and form.title == T.agy_add_title and form.copy_field == T.agy_copy_field
+    assert form.has_warning and form.title == T.agy_add_title
+    assert form.copy_field == T.format_with(T.agy_copy_field, "Main")
     assert form.nothing_text == T.agy_seed_nothing and form.help == T.agy_add_help
     assert form.chosen == (MCP,)
     form.choices[0].toggle()

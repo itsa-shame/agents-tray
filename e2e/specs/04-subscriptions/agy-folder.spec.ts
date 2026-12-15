@@ -37,6 +37,7 @@ test.describe('Subscriptions: an Antigravity subscription', () => {
         await wizard.seed('agy-settings').click();
         await wizard.seed('agy-settings').waitFor({ match: { isChecked: false } });
         await wizard.addFolder('Second');
+        await wizard.skipBrowserProfile();
         await wizard.waitClosed();
 
         const cliSettings = path.join(folder, 'antigravity-cli', 'settings.json');

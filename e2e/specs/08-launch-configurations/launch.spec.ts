@@ -1,5 +1,4 @@
 import * as path from 'node:path';
-import { setupToken } from '../../data/claude';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { defaultConfig } from '../../helpers/db';
@@ -115,12 +114,10 @@ test.describe('Launch configurations: a subscription\'s own choice', () => {
   test.use({ agents: ['claude'] });
 
   test('CFG-29 · the subscription\'s choice wins over the agent\'s default', cases('CFG-29'), async ({
-    addSubscription, card, configurations: page, hub, sandbox,
+    api, card, configurations: page, hub, sandbox,
   }) => {
-    await test.step('a second subscription, "Work", from a setup token', async () => {
-      await card.open();
-      await card.addSubscriptionFor('claude');
-      await addSubscription.addTokenHere('Work', setupToken());
+    await test.step('a second subscription, "Work", with a folder of its own', async () => {
+      await api.call('subscriptions.addWithFolder', { agent: 'claude', name: 'Work', items: [] });
       await card.open();
       await card.tile('work').waitFor({ state: 'visible', timeoutMs: 15_000 });
     });

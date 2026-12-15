@@ -58,8 +58,6 @@ Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Libra
   tile_looks"`; reading while the app runs is fine, editing rows only with the app quit. An unreadable database is made
   with `chmod 000` (restore with `chmod 600`). The app imports 0.8.0's `config.json` and `accounts.json` once and keeps
   them as `*.imported` (INS-30).
-- Subscription tokens are AES-GCM encrypted (`v1:` in `accounts.protected_token`) with the key in the login Keychain, item
-  `AgentsTray` / `token-key`.
 - The release archive holds only `Agents Tray.app`, signed ad hoc, with its helper inside (`Contents/Helpers`); it is
   moved into `/Applications` by hand. At every start the app copies the helper to `<cli>` when that is missing or
   older, and after each copy points the status lines at it (INS-02, INS-07, INS-38). A browser download is quarantined:
@@ -96,8 +94,7 @@ Once per run, before any `config` case:
 6. For a run that starts agents, reach **Terminal control** (Fixtures) before the first such case.
 
 After the run: quit the app, replace `<data>` with `$b/data`, put the settings files, `~/.zprofile` and
-`~/.claude/history.jsonl` (if a recipe changed it) back, start the app. The Keychain item `AgentsTray` / `token-key`
-stays; delete it only together with `<data>/agents-tray.db`. The Automation permission stays too; reset it, if wanted,
+`~/.claude/history.jsonl` (if a recipe changed it) back, start the app. The Automation permission stays; reset it, if wanted,
 with `tccutil reset AppleEvents app.agentstray.tray`.
 
 ## Recipes
@@ -152,13 +149,13 @@ light).
 | **Terminal control** | Agents Tray may control Terminal: the person answers **Allow** when the source installer (run in Terminal) has macOS ask (INS-35); after an install from the archive (and after each update of one) or over SSH, start one agent from the card (**New agent**) and let the person answer macOS's consent "“Agents Tray” wants access to control “Terminal”" with Allow (System Settings → Privacy & Security → Automation → Agents Tray → Terminal shows it). Unanswered, the prompt times out after about 2 minutes and no Terminal window opens |
 | **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes (native installer / Homebrew / npm), each main login signed in and past its first-run screens; the card shows three main tiles |
 | **claude only** | only Claude Code found: rename the other executables and data folders (`~/.codex`, `~/.gemini`) away for the case |
-| **second Claude subscription** | a Claude subscription added with a token from `claude setup-token` |
+| **second Claude subscription** | a Claude subscription added with "+" in a folder of its own (SUB-43), signed in with a second account |
 | **second Codex subscription** | a Codex subscription besides the main one, signed in: `<data>/codex/<id>/auth.json` exists |
 | **second Antigravity subscription** | an Antigravity subscription besides the main one, signed in: `<data>/agy/<id>/antigravity-cli/antigravity-oauth-token` exists |
 | **live sessions** | from the tray: one idle Claude session in `<work>/site-a`, one Codex session with one prompt sent in `<work>/site-b`, one idle `agy` session in `<work>/folder with spaces` |
 | **finished sessions** | at least 3 finished sessions per agent across `site-a`, `site-b` and `folder with spaces` (Claude and Codex keep a session only once it had a prompt) |
 | **prompt history** | Claude prompts in `site-a`, `site-b`, `folder with spaces`, `проект` and a missing folder, without spending quota: see the recipe above |
-| **many subscriptions** | 17 or more subscriptions in total (Claude tokens can repeat under different names) |
+| **many subscriptions** | 17 or more subscriptions in total (Claude folder subscriptions can repeat under different names) |
 | **server** | a Debian 12+ or Ubuntu 22.04+ machine with systemd, reachable over SSH, with a throwaway sudo login (`<login>`, `<password>`) and no other tray's server part; [12-remote-agents](12-remote-agents.md) sets it up and cleans it back |
 | **demo data** | `<app> --screenshots <folder>` renders the README images from made-up data |
 
@@ -170,7 +167,6 @@ Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#paylo
 |---|---|
 | a process's command line | `ps -o pid,command -p <pid>` or `pgrep -fl codex` |
 | a process's environment | `ps eww -o command -p <pid>` (own processes only) |
-| the Keychain key | `security find-generic-password -s AgentsTray -a token-key` (exists; never print it with `-w`) |
 | autostart | `~/Library/LaunchAgents/app.agentstray.tray.plist`, `launchctl list \| grep agentstray` |
 | the Automation permission | System Settings → Privacy & Security → Automation; a timed-out prompt shows in `log show --last 10m --predicate 'process == "tccd"' \| grep -i agentstray` |
 | the bundle's owner and signature | `ls -ld "<bundle>"`, `codesign -dv "<bundle>" 2>&1 \| grep Signature` |

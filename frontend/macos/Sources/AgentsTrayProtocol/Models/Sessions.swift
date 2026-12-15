@@ -465,10 +465,12 @@ public struct SessionsSnapshot: WireModel {
     public let now: Date
     public let installed: [AgentKind]
     public let signedIn: [AgentKind]
+    /// This computer's signed-in Claude subscriptions in folders of their own, by id, with their plan ("" unknown).
+    public let plans: [String: String]
     /// Each server's part (what it has installed and signed in, its plan), in the order the servers were added.
     public let servers: [ServerScan]
 
-    public init(sessions: [ActiveSession] = [], error: String? = nil, usage: [String: AccountUsage] = [:], mainPlan: String? = nil, recent: [RecentSession] = [], recentFolders: [String] = [], detailed: Bool, now: Date, installed: [AgentKind] = [], signedIn: [AgentKind] = [], servers: [ServerScan] = []) {
+    public init(sessions: [ActiveSession] = [], error: String? = nil, usage: [String: AccountUsage] = [:], mainPlan: String? = nil, recent: [RecentSession] = [], recentFolders: [String] = [], detailed: Bool, now: Date, installed: [AgentKind] = [], signedIn: [AgentKind] = [], plans: [String: String] = [:], servers: [ServerScan] = []) {
         self.sessions = sessions
         self.error = error
         self.usage = usage
@@ -479,6 +481,7 @@ public struct SessionsSnapshot: WireModel {
         self.now = now
         self.installed = installed
         self.signedIn = signedIn
+        self.plans = plans
         self.servers = servers
     }
 
@@ -493,6 +496,7 @@ public struct SessionsSnapshot: WireModel {
         case now
         case installed
         case signedIn
+        case plans
         case servers
     }
 
@@ -508,6 +512,7 @@ public struct SessionsSnapshot: WireModel {
         now = try container.decode(Date.self, forKey: .now)
         installed = try container.decodeIfPresent([AgentKind].self, forKey: .installed) ?? []
         signedIn = try container.decodeIfPresent([AgentKind].self, forKey: .signedIn) ?? []
+        plans = try container.decodeIfPresent([String: String].self, forKey: .plans) ?? [:]
         servers = try container.decodeIfPresent([ServerScan].self, forKey: .servers) ?? []
     }
 
@@ -523,6 +528,7 @@ public struct SessionsSnapshot: WireModel {
         try container.encode(now, forKey: .now)
         try container.encode(installed, forKey: .installed)
         try container.encode(signedIn, forKey: .signedIn)
+        try container.encode(plans, forKey: .plans)
         try container.encode(servers, forKey: .servers)
     }
 }
@@ -534,16 +540,19 @@ public struct ServerScan: WireModel {
     public let installed: [AgentKind]
     public let signedIn: [AgentKind]
     public let mainPlan: String?
+    /// The server's signed-in Claude subscriptions in folders of their own (as `SessionsSnapshot.plans`).
+    public let plans: [String: String]
     public let error: String?
     public let stale: Bool
 
     public init(machineId: String, readAt: Date, installed: [AgentKind] = [], signedIn: [AgentKind] = [],
-                mainPlan: String? = nil, error: String? = nil, stale: Bool = false) {
+                mainPlan: String? = nil, plans: [String: String] = [:], error: String? = nil, stale: Bool = false) {
         self.machineId = machineId
         self.readAt = readAt
         self.installed = installed
         self.signedIn = signedIn
         self.mainPlan = mainPlan
+        self.plans = plans
         self.error = error
         self.stale = stale
     }
@@ -554,6 +563,7 @@ public struct ServerScan: WireModel {
         case installed
         case signedIn
         case mainPlan
+        case plans
         case error
         case stale
     }
@@ -565,6 +575,7 @@ public struct ServerScan: WireModel {
         installed = try container.decodeIfPresent([AgentKind].self, forKey: .installed) ?? []
         signedIn = try container.decodeIfPresent([AgentKind].self, forKey: .signedIn) ?? []
         mainPlan = try container.decodeIfPresent(String.self, forKey: .mainPlan)
+        plans = try container.decodeIfPresent([String: String].self, forKey: .plans) ?? [:]
         error = try container.decodeIfPresent(String.self, forKey: .error)
         stale = try container.decode(Bool.self, forKey: .stale)
     }
@@ -576,6 +587,7 @@ public struct ServerScan: WireModel {
         try container.encode(installed, forKey: .installed)
         try container.encode(signedIn, forKey: .signedIn)
         try container.encodeIfPresent(mainPlan, forKey: .mainPlan)
+        try container.encode(plans, forKey: .plans)
         try container.encodeIfPresent(error, forKey: .error)
         try container.encode(stale, forKey: .stale)
     }

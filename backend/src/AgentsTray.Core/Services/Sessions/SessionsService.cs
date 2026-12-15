@@ -56,7 +56,10 @@ public sealed class SessionsService : ISessionsService
         return new SessionsScan(
             new ScanResult(sessions, scans.SelectMany(scan => scan.StatusRecords).ToList(), error),
             usage, scans.Select(scan => scan.MainPlan).FirstOrDefault(plan => plan is not null), installed, signedIn,
-            scans, now);
+            scans, now)
+        {
+            Plans = scans.SelectMany(scan => scan.Plans).ToDictionary(StringComparer.Ordinal)
+        };
     }
 
     public IReadOnlyList<AgentKind> Installed()

@@ -1,3 +1,4 @@
 {
-  "kind": "claudeNotFound"
+  "kind": "appMissing",
+  "appId": "wezterm"
 }

@@ -102,7 +102,7 @@ ssh -F <data>/ssh/config -T -o BatchMode=yes agents-tray-<id> -- "exec '.local/l
 - An agent on the server runs in a terminal here whose program is the local runner; its ssh is
   `ssh -F <config> -t -o ServerAliveInterval=5 -o ServerAliveCountMax=3 agents-tray-<id> -- "exec '.local/lib/agents-tray/current/agents-tray-cli' 'attach' …"`
   ([`attach`](#agents-tray-cli-attach), [runner.md](runner.md#a-servers-session)).
-- A terminal for a server (a sign-in, `claude setup-token`, a CLI's install, switch or uninstall) is a second ssh of the
+- A terminal for a server (a sign-in, a CLI's install, switch or uninstall) is a second ssh of the
   same configuration: `ssh -F <config> -t agents-tray-<id> -- "cd <home> && exec env <variables> <program> <args>"`, the
   command being what the server answered to `machine.commands.*`.
 
@@ -169,8 +169,7 @@ the runners of the sessions in the tray's tmux.
 | SIGTERM, SIGINT | a clean stop: connections let go, the socket removed, `server: exiting (stopped)`, exit 0 |
 | Start | the database, then the channel: a backend never meets a server part that cannot answer yet |
 | Data folder | 0700 before the log is opened (made, or narrowed) |
-| Token key | `<data>/token.key`, 64 hex digits, 0600 from its creation; a key file others may read is refused |
-| OpenSSL missing (no `libssl.so.3`) | an error in the log at the start; token protection and downloads refuse as `unsupported` instead of aborting the process |
+| OpenSSL missing (no `libssl.so.3`) | an error in the log at the start; downloads refuse as `unsupported` instead of aborting the process |
 | PATH | `~/.local/bin` first (the agents the tray installed win over a machine's own copies); the CLI named by its path through `current` |
 | The agents' status lines | written at its start (Claude Code always, the Antigravity CLI when it is there), naming the CLI through `current`, where the block is free or the tray's already |
 | Refused calls | each answered `BackendException` leaves a warning in `server-*.log` (method, kind, message; never a secret) |
@@ -201,7 +200,9 @@ server's id on what it merges and takes it off what it sends.
 | `machine.subscriptions.deleteFolder` | `agent`, `id` | — |
 | `machine.subscriptions.seedChoices` | `agent` | `SeedItem[]` |
 | `machine.subscriptions.addWithFolder` | `agent`, `name`, `items` | `AccountsChange` |
-| `machine.subscriptions.addWithToken` | `name`, `token` | `AccountsChange`; the token is protected with the machine's own key |
+| `machine.subscriptions.setMaster` | `id` | `AccountsChange` |
+| `machine.subscriptions.syncPreview` | `id`, `direction`, `items` | `SyncReport` |
+| `machine.subscriptions.sync` | `id`, `direction`, `items` | `SyncReport`; the backup folder is the server's |
 | `machine.installations.snapshot` | | `VersionsSnapshot` |
 | `machine.installations.scan` | `agent` | `AgentInstalls` |
 | `machine.installations.cachedFeed` | `agent` | `AgentFeed` or null |
@@ -213,7 +214,6 @@ server's id on what it merges and takes it off what it sends.
 | `machine.installations.setFreeze` | `agent`, `frozen` | `AgentInstalls` as they stand with the freeze |
 | `machine.settings.setSubscriptionConfig` | `agent`, `accountId`, `choice` | — |
 | `machine.settings.setVersionPref` | `agent`, `pref` | — |
-| `machine.commands.setupToken` | | `LaunchCommand`: what the machine's terminal would run, or why not |
 | `machine.commands.signIn` | `agent`, `accountId` | `LaunchCommand` |
 | `machine.commands.install` | `agent`, `method` | `LaunchCommand` |
 | `machine.commands.switch` | `install`, `version` | `LaunchCommand` |
@@ -237,8 +237,7 @@ first, the Antigravity CLI's carry its freeze, and Codex signs in through its re
 
 | Method | The command |
 |---|---|
-| `machine.commands.setupToken` | `<claude> setup-token` (the chosen install, else the agent's search; `claudeNotFound` without one) |
-| `machine.commands.signIn` | `<cli> run --agent <agent> [--account <id>] --sign-in [--device-auth]` (Codex and Antigravity; `agentNotFound` without the agent) |
+| `machine.commands.signIn` | `<cli> run --agent <agent> [--account <id>] --sign-in [--device-auth]` (`--device-auth` for Codex; `agentNotFound` without the agent) |
 | `machine.commands.install` | `<cli> install --agent <agent> --method <method>` |
 | `machine.commands.switch` | `<cli> switch --agent <agent> --install <path> --to <version>` |
 | `machine.commands.uninstall` | `<cli> uninstall --agent <agent> --install <path>` |

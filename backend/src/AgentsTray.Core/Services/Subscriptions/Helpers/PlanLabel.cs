@@ -31,6 +31,32 @@ public static partial class PlanLabel
         }
     }
 
+    /// <summary>
+    ///     A Claude folder's sign-in as its .claude.json tells it, on every OS (the credentials may be in the macOS
+    ///     Keychain): null when it is not signed in, else its plan (<c>oauthAccount.planDisplayName</c>), "" when that is
+    ///     not given. Reads only the account's plan fields.
+    /// </summary>
+    public static string? FromGlobalConfig(string json)
+    {
+        using var document = JsonRead.TryParse(json);
+        if (document?.RootElement.Obj("oauthAccount") is not { } account) return null;
+
+        var plan = account.Str("planDisplayName")?.Trim();
+        return string.IsNullOrEmpty(plan) || plan.Length > 32 ? "" : plan;
+    }
+
+    public static string? FromGlobalConfigFile(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? FromGlobalConfig(SharedFile.ReadAllText(path)) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     [GeneratedRegex(@"_(\d{1,3}x)\z")]
     private static partial Regex Multiplier();
 }

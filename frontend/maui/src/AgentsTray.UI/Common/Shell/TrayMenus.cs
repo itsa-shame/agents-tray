@@ -113,8 +113,8 @@ public static class TrayMenus
     }
 
     /// <summary>
-    ///     The card's "+": which installed agent to add a subscription for. Claude adds a setup-token subscription; Codex and
-    ///     Antigravity sign their main subscription in, then add more (their form in the settings).
+    ///     The card's "+": which installed agent to add a subscription for. Claude adds a subscription with a folder of its
+    ///     own; Codex and Antigravity sign their main subscription in, then add more (their form in the settings).
     /// </summary>
     public static IReadOnlyList<MenuEntry> AddSubscription(IReadOnlyList<AgentKind> installed,
         IReadOnlyList<AgentKind> signedIn, Action addClaude,

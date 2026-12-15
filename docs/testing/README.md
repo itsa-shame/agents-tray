@@ -132,8 +132,7 @@ Results: `pass`, `fail` (with what was seen), `blocked` (a need could not be met
   spends quota.
 - Close only the terminals a case opened. Stop agent sessions with the agent's own exit (`/exit`, `/quit`, Ctrl+C
   twice) unless the case tests **Stop**. Where that does not work, close the terminal window: Claude Code's
-  first-run theme picker ignores Ctrl+C, its sign-in screen needs two presses within about a second (exit code 1),
-  and `claude setup-token` ignores Ctrl+C and Esc at "Paste code here".
+  first-run theme picker ignores Ctrl+C, its sign-in screen needs two presses within about a second (exit code 1).
 - A one-word prompt keeps quota use small, but its reply takes 1–2 s, about one refresh of the card. To see
   "working", open the card right after sending and screenshot at once; agy shows it longer while it runs a command.
 - Prefer files as evidence (the settings database, `status/`, `logs/app-*.log`, `logs/backend-*.log`, `logs/cli-*.log`) over

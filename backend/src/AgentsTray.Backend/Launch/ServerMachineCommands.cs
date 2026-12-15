@@ -12,12 +12,6 @@ namespace AgentsTray.Backend.Launch;
 /// </summary>
 internal sealed class ServerMachineCommands(ServerMachineHost server)
 {
-    /// <summary><c>claude setup-token</c>, by the server's chosen claude.</summary>
-    public Task<LaunchCommand> SetupTokenAsync()
-    {
-        return server.AskAsync((machine, _) => machine.Commands.SetupTokenAsync());
-    }
-
     /// <summary>The CLI's <c>run --sign-in</c> of a Codex or Antigravity subscription.</summary>
     public Task<LaunchCommand> SignInAsync(AgentKind agent, string accountId)
     {

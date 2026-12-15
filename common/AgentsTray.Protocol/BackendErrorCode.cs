@@ -6,9 +6,6 @@ public enum BackendErrorCode
     /// <summary>A file or the settings database could not be read or written (a change is not saved).</summary>
     Storage,
 
-    /// <summary>A subscription's token could not be protected (DPAPI, the key ring).</summary>
-    TokenProtection,
-
     /// <summary>A download (a version list) failed or was cut off.</summary>
     Network,
 

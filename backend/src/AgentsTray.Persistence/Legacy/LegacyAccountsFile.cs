@@ -92,14 +92,17 @@ internal sealed class LegacyAccountsFile(string path)
         var created = entry.CreatedAt ?? now;
         return agent switch
         {
+            // accounts.json kept a Claude subscription as a setup token: it becomes one with a folder of its own, signed
+            // in there later; the token is not kept. An entry without a token was a broken one.
             AgentKind.Claude when !entry.IsMain && !string.IsNullOrWhiteSpace(entry.ProtectedToken) =>
-                new Account(ClaudeId(entry.Id!, accounts, fileIds), name, false, entry.ProtectedToken, created),
+                new Account(ClaudeId(entry.Id!, accounts, fileIds), name, false, created),
+            AgentKind.Claude => null,
             { } folders when AgentKinds.HasFolders(folders) && entry.IsMain &&
                              entry.Id == AccountsState.MainIdOf(folders) =>
                 Account.MainOf(folders, created) with { Name = name },
             { } folders when AgentKinds.HasFolders(folders) && !entry.IsMain &&
                              !AccountsState.ReservedIds.Contains(entry.Id!) =>
-                new Account(entry.Id!, name, false, null, created) { Agent = folders },
+                new Account(entry.Id!, name, false, created) { Agent = folders },
             _ => null
         };
     }

@@ -60,7 +60,6 @@ struct RemoteDataTests {
             == "11111111-2222-4333-8444-555555555569")
         #expect(try read(ServerSettings.self, "ServerSettings.1.json") == server)
         #expect(try read(BackendWelcome.self, "BackendWelcome.1.json").state == state)
-        #expect(!String(decoding: try WireJSON.encoder().encode(state), as: UTF8.self).contains("protectedToken"))
     }
 
     @Test func aServersSessionInTheTraysTmuxNamesItsLaunchAndSaysWhenItIsDetached() throws {
@@ -98,10 +97,11 @@ struct RemoteDataTests {
         #expect(command.spec?.environment["PATH"]??.hasPrefix("/home/agents-tray/.local/bin:") == true)
         #expect(command.refusal == nil)
         #expect(refused.spec == nil)
-        guard case .claudeNotFound = refused.refusal else {
-            Issue.record("not claudeNotFound: \(String(describing: refused.refusal))")
+        guard case .cliMissing(let missing) = refused.refusal else {
+            Issue.record("not cliMissing: \(String(describing: refused.refusal))")
             return
         }
+        #expect(missing.path == "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli")
     }
 
     private func read<T: WireModel>(_ type: T.Type, _ name: String) throws -> T {

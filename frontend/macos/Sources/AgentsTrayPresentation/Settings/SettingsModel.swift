@@ -56,19 +56,36 @@ public final class SettingsModel {
 
     // Subscriptions.
     public internal(set) var agentType: AgentKind?
-    public internal(set) var selectedRowId: String?
+    public internal(set) var selectedRowId: String? { didSet { loadBrowsersIfNeeded() } }
     public internal(set) var renamingId: String?
     public var renameText = ""
     public internal(set) var renameError: String?
-    public internal(set) var addingClaude = false
-    public var claudeName = ""
-    public var claudeToken = ""
-    public internal(set) var claudeError: String?
     public internal(set) var addBusy = false
     public internal(set) var folderForm: AgentKind?
     public var folderName = ""
     public internal(set) var folderError: String?
     public internal(set) var seeds: [(item: SeedItem, text: String, chosen: Bool)] = []
+    /// The sync with the master under the table: the subscription's key while it is open.
+    public internal(set) var syncKey: String?
+    var syncDirection = SyncDirection.fromMaster
+    public internal(set) var syncTitle = ""
+    public internal(set) var syncHelp = ""
+    /// The agent's items, ticked or not, as the preview listed them.
+    public internal(set) var syncChoices: [(item: SeedItem, text: String, chosen: Bool)] = []
+    var syncAll: [SyncChange] = []
+    public internal(set) var syncLoaded = false
+    public internal(set) var syncBusy = false
+    public internal(set) var syncError: String?
+    /// What the sync did; "" before.
+    public internal(set) var syncDone = ""
+    var syncDoneChanges: [SyncChange]?
+    /// Why the last master change was refused.
+    public internal(set) var subscriptionsError: String?
+    /// The browsers found on this computer (SettingsModel+Browsers); read once a subscription of this computer is selected.
+    public internal(set) var browsers = BrowserInventory.none
+    var browsersRead = false
+    var loadingBrowsers = false
+    public internal(set) var creatingBrowserProfile = false
 
     // Installations.
     public internal(set) var versionAgent: AgentKind?
@@ -189,6 +206,7 @@ public final class SettingsModel {
         cancelEditing()
         machinesPage.cancelEditing()
         forgetVersionPicks()
+        forgetBrowsers()
         installNotes = [:]
         methodScope = MethodsPage.allScope
         query = ""
@@ -316,6 +334,7 @@ public final class SettingsModel {
         updateSubscriptions()
         updateVersions()
         updateConfigurations()
+        loadBrowsersIfNeeded()
     }
 
     // MARK: Language, system, folders
@@ -353,13 +372,14 @@ extension SettingsDraft {
     func with(language: Language? = nil, folder: FolderPin? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil,
               history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs? = nil,
               defaultChoice: DefaultChoice? = nil, methods: LaunchMethods? = nil,
-              stop: StopAction? = nil, hidden: [String]? = nil, telemetry: [String]? = nil) -> SettingsDraft
+              stop: StopAction? = nil, hidden: [String]? = nil, telemetry: [String]? = nil,
+              browsers: [SubscriptionBrowser]? = nil) -> SettingsDraft
     {
         SettingsDraft(language: language ?? self.language, default: defaultChoice ?? self.default,
                       folder: folder ?? self.folder, terminal: terminal, hotkeys: hotkeys, view: view ?? self.view,
                       tiles: tiles ?? self.tiles, history: history ?? self.history,
                       versions: versions ?? self.versions, launch: launch ?? self.launch, terminalApp: terminalApp,
                       methods: methods ?? self.methods, stop: stop ?? self.stop, hidden: hidden ?? self.hidden,
-                      telemetry: telemetry ?? self.telemetry)
+                      telemetry: telemetry ?? self.telemetry, browsers: browsers ?? self.browsers)
     }
 }

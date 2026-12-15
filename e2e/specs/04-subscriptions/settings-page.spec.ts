@@ -1,8 +1,8 @@
-import { setupToken } from '../../data/claude';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { selectOptions } from '../../pages/settings/settings-window';
 
+const SIGN_IN_TIMEOUT_MS = 30_000;
 const DEFAULT_HELP = 'The marked one is the default: the tray menu, Resume and the tile selected when the card opens use it.';
 
 test.describe('Subscriptions: the settings page', () => {
@@ -18,7 +18,7 @@ test.describe('Subscriptions: the settings page', () => {
       await test.step('SUB-36: a second Claude subscription through the form under the table', async () => {
         expect((await subscriptions.add.query())?.tooltip).toBe('Add Claude subscription');
         await subscriptions.add.click();
-        await subscriptions.claudeForm.add('Work', setupToken());
+        await subscriptions.folderForm.add('Work');
         await subscriptions.row('work').waitFor({ state: 'visible', timeoutMs: 15_000 });
       });
 
@@ -26,11 +26,13 @@ test.describe('Subscriptions: the settings page', () => {
         const rows = await subscriptions.rows();
         expect(rows.map((row) => row.id)).toEqual(['subscription:main', 'subscription:work']);
         expect(rows.map((row) => row.IsDefault)).toEqual([true, false]);
-        expect(rows[1]).toMatchObject({ Name: 'Work', Plan: 'token' });
+        expect(rows[1]).toMatchObject({ Name: 'Work' });
+        // Its own sign-in (the stand-in's claude auth login) gives it its plan.
+        await expect.poll(async () => (await subscriptions.rows())[1]?.Plan, { timeout: SIGN_IN_TIMEOUT_MS }).toBe('Max');
         expect((await subscriptions.help.query())?.text).toBe(DEFAULT_HELP);
       });
 
-      await test.step('SUB-33: the main one cannot be removed; the token one can', async () => {
+      await test.step('SUB-33: the main one cannot be removed; the other one can', async () => {
         await subscriptions.selectRow('main');
         expect(await subscriptions.remove.query()).toMatchObject({ enabled: false, tooltip: 'Remove' });
         await subscriptions.selectRow('work');

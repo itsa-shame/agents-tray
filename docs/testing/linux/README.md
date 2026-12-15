@@ -67,8 +67,6 @@ Shell for the steps: bash.
   ptyxis, gnome-terminal, kgx, konsole, xfce4-terminal, tilix, xterm; the **Terminal emulator** field of Settings → Launch → Terminal (`general_settings.terminal_app`) overrides it. The
   terminal runs `agents-tray-cli run --cwd <folder> …` directly, without a shell.
 - **Go to window** works only under Hyprland (`hyprctl`); elsewhere it reports that the window was not found.
-- Subscription tokens are AES-GCM encrypted (`v1:` in `accounts.protected_token`) with the key in the Secret Service through
-  `secret-tool` (package `libsecret-tools` / `libsecret`), attributes `service AgentsTray`, `account token-key`.
 - Autostart is `~/.config/autostart/agents-tray.desktop`; the menu entry is `~/.local/share/applications/agents-tray.desktop`.
 - The Antigravity update freeze writes `~/.config/environment.d/agents-tray.conf`.
 
@@ -98,7 +96,7 @@ Once per run, before any `config` case:
    python3 -c 'import gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1"); from gi.repository import Gtk, Adw; from gi.events import GLibEventLoopPolicy; import cairo' && echo ok
    ```
 
-   and `command -v secret-tool`, on GNOME `command -v xprop xwininfo` (package `x11-utils`, for CARD-01), `command -v sqlite3` (`sudo apt install sqlite3`; the cases read
+   and, on GNOME `command -v xprop xwininfo` (package `x11-utils`, for CARD-01), `command -v sqlite3` (`sudo apt install sqlite3`; the cases read
    the settings database `<data>/agents-tray.db` with it, also while the app runs, but edit it only with the app quit), and that the panel shows tray icons of other apps.
 6. Start the app: from the app menu (Agents tray) or `~/.local/lib/agents-tray/current/agents-tray &` in a terminal of
    the desktop session.
@@ -164,14 +162,14 @@ with `sudo mv /usr/bin/xdg-terminal-exec /usr/bin/xdg-terminal-exec.off` (if it 
 | **clean data** | app quit, `<data>` renamed away, app started: the first-run state (`agents-tray.db` with empty tables, no `general_settings` row until a setting changes, no `accounts` rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
 | **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes, each main login signed in and past its first-run screens; the card shows three main tiles |
 | **claude only** | only Claude Code found: rename the other executables and data folders (`~/.codex`, `~/.gemini`) away for the case |
-| **second Claude subscription** | a Claude subscription added with a token from `claude setup-token` |
+| **second Claude subscription** | a Claude subscription added with "+" in a folder of its own (SUB-43), signed in with a second account |
 | **second Codex subscription** | a Codex subscription besides the main one, signed in: `<data>/codex/<id>/auth.json` exists |
 | **second Antigravity subscription** | an Antigravity subscription besides the main one, signed in: `<data>/agy/<id>/antigravity-cli/antigravity-oauth-token` exists |
 | **live sessions** | from the tray: one idle Claude session in `<work>/site-a`, one Codex session with one prompt sent in `<work>/site-b`, one idle `agy` session in `<work>/folder with spaces` |
 | **finished sessions** | at least 3 finished sessions per agent across `site-a`, `site-b` and `folder with spaces` (Claude and Codex keep a session only once it had a prompt) |
 | **prompt history** | Claude prompts in `site-a`, `site-b`, `folder with spaces`, `проект`, `my_project` and a missing folder, without spending quota: see the recipe above |
 | **server** | a Debian 12+ or Ubuntu 22.04+ machine with systemd, reachable over SSH (this computer through `localhost` will do), with a throwaway sudo login (`<login>`, `<password>`) and no other tray's server part; [12-remote-agents](12-remote-agents.md) sets it up and cleans it back |
-| **many subscriptions** | 17 or more subscriptions in total (Claude tokens can repeat under different names) |
+| **many subscriptions** | 17 or more subscriptions in total (Claude folder subscriptions can repeat under different names) |
 | **demo data** | not on Linux yet: the Python client has no `--screenshots` run (cases that need it are not run) |
 
 Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#payloads).
@@ -182,7 +180,6 @@ Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#paylo
 |---|---|
 | a process's command line | `tr '\0' ' ' < /proc/<pid>/cmdline` or `pgrep -a codex` |
 | a process's environment | `tr '\0' '\n' < /proc/<pid>/environ \| grep CODEX_HOME` |
-| the Secret Service key | `secret-tool search service AgentsTray` shows the item (never paste its secret) |
 | the tray registration | `busctl --user call org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.freedesktop.DBus.Properties Get ss org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems` (the app's item is `org.kde.StatusNotifierItem-<pid>-1`) |
 | the tray tooltip (hosts that show none) | `busctl --user get-property org.kde.StatusNotifierItem-<pid>-1 /StatusNotifierItem org.kde.StatusNotifierItem ToolTip` |
 | the tray menu's entries | `busctl --user call org.kde.StatusNotifierItem-<pid>-1 /MenuBar com.canonical.dbusmenu GetLayout iias 0 -1 0` |

@@ -33,7 +33,7 @@ public class LaunchSettingsMapperTests
                 new AgentLaunchConfigs([SampleLaunch.Plan, SampleLaunch.Review], "plan")),
             Telemetry = new TelemetryChoices(["claude-error-reports"])
         };
-        var team = new Account("team", "Team", false, "protected-token", Now);
+        var team = new Account("team", "Team", false, Now);
         var accounts = AccountsState.Initial(Now) with
         {
             Accounts = [.. AccountsState.Initial(Now).Accounts, team, SampleLaunch.CodexWork]

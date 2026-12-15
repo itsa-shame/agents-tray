@@ -11,7 +11,6 @@ class AccountError(enum.StrEnum):
     NAME_REQUIRED = "nameRequired"
     NAME_TOO_LONG = "nameTooLong"
     NAME_TAKEN = "nameTaken"
-    TOKEN_INVALID = "tokenInvalid"
     NOT_FOUND = "notFound"
     MAIN_IMMUTABLE = "mainImmutable"
 
@@ -29,6 +28,13 @@ class AutomationPermission(enum.StrEnum):
     NOT_RUNNING = "notRunning"
     NO_ANSWER = "noAnswer"
     FAILED = "failed"
+
+
+class BrowserKind(enum.StrEnum):
+    """A browser the tray opens a subscription's profile in: the two Claude in Chrome supports."""
+
+    CHROME = "chrome"
+    EDGE = "edge"
 
 
 class ExistingInstallKind(enum.StrEnum):
@@ -263,3 +269,18 @@ register_flags(
         ("shift", HotkeyModifiers.SHIFT),
     ),
 )
+
+
+class SyncDirection(enum.StrEnum):
+    """Which way a sync with the agent's master copies."""
+
+    FROM_MASTER = "fromMaster"
+    TO_MASTER = "toMaster"
+
+
+class SyncChangeKind(enum.StrEnum):
+    """What a sync does to one file (or value) of the target."""
+
+    ADDED = "added"
+    REPLACED = "replaced"
+    REMOVED = "removed"

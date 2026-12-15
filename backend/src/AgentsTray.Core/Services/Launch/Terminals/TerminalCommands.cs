@@ -84,13 +84,6 @@ public static class TerminalCommands
         return ["install", "--agent", AgentKinds.Code(request.Agent), "--method", InstallPlans.Code(request.Method)];
     }
 
-    /// <summary>The CLI arguments that run <c>claude setup-token</c> with this Claude and keep the window until Enter.</summary>
-    internal static List<string> SetupTokenArguments(HostOs os, string claudePath)
-    {
-        RequireFullPath(os, claudePath, nameof(claudePath));
-        return ["setup-token", "--claude", claudePath];
-    }
-
     internal static List<string> UninstallArguments(HostOs os, UninstallRequest request)
     {
         RequireFullPath(os, request.Install, nameof(request));
@@ -121,9 +114,8 @@ public static class TerminalCommands
         if (request.ConfigId is not null && !LaunchConfigs.IsId(request.ConfigId))
             throw new ArgumentException("The configuration id is not valid.", nameof(request));
 
-        if (request.SignIn && (request.Agent == AgentKind.Claude || request.ResumeSessionId is not null))
-            throw new ArgumentException("Only Codex and Antigravity sign in from the tray, and not while resuming.",
-                nameof(request));
+        if (request.SignIn && request.ResumeSessionId is not null)
+            throw new ArgumentException("A sign-in does not resume a session.", nameof(request));
     }
 
     internal static void RequireFullPath(HostOs os, string path, string parameter)

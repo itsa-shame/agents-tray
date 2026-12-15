@@ -7,10 +7,11 @@ chosen command runs once the menu has closed.
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from functools import partial
 from typing import TYPE_CHECKING
 
-from agents_tray.domain import hidden_folders, history, machine_views
+from agents_tray.domain import browsers, hidden_folders, history, machine_views
 from agents_tray.presentation.card.view_model import CardViewModel
 from agents_tray.presentation.menu import MenuEntry
 from agents_tray.presentation.menus.folder_menu import FolderMenu
@@ -161,8 +162,18 @@ class CardMenus:
                 self._tile_settings,
                 self.tile_config(key),
                 self.tile_launch(key),
+                self._open_browser_of(key),
             )
         )
+
+    def _open_browser_of(self, key: str) -> Callable[[], None] | None:
+        """A tile's "Open browser": the tile's subscription has a browser profile; None otherwise."""
+        controller = self._controller
+        backend, actions = controller.backend, controller.actions
+        if backend is None or actions is None:
+            return None
+        profile = browsers.profile_for(backend.state.config.browsers, key)
+        return None if profile is None else partial(actions.open_browser, profile)
 
     def _history_tab_menu(self, folder: str) -> None:
         controller = self._controller

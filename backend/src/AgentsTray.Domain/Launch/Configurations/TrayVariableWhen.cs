@@ -10,5 +10,8 @@ public enum TrayVariableWhen
     Always,
 
     /// <summary>While the agent's updates are frozen (Installations).</summary>
-    Frozen
+    Frozen,
+
+    /// <summary>For a subscription with a browser profile (Settings › Subscriptions).</summary>
+    BrowserProfile
 }

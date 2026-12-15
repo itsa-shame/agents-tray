@@ -15,8 +15,9 @@ extension AgentKind {
         }
     }
 
-    /// Whether a subscription besides the main one lives in a folder of its own (Codex, Antigravity), not in a token.
-    public var hasFolders: Bool { self == .codex || self == .antigravity }
+    /// Whether a subscription besides the main one lives in a folder of its own: every agent's does (Claude's in a
+    /// CLAUDE_CONFIG_DIR).
+    public var hasFolders: Bool { true }
 
     /// The agent "New agent" starts without a tile: the chosen default while it is installed, else the first installed.
     public static func launchDefault(_ chosen: AgentKind, installed: [AgentKind]) -> AgentKind {

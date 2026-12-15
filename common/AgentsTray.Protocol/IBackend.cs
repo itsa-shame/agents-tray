@@ -26,4 +26,6 @@ public interface IBackend
     ILaunchApi Launch { get; }
 
     IFoldersApi Folders { get; }
+
+    IBrowsersApi Browsers { get; }
 }

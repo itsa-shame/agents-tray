@@ -27,11 +27,11 @@ public sealed class SshCommandLineTests
     public void A_terminal_s_ssh_asks_for_a_terminal_on_the_server_through_the_tray_s_configuration()
     {
         var spec = SshCommandLine.Terminal(Ssh, new SshTarget(Config, "agents-tray-build"),
-            new RemoteCommand("exec '/home/agents-tray/.local/bin/claude' 'setup-token'"));
+            new RemoteCommand("exec '/home/agents-tray/.local/bin/claude' 'auth' 'login'"));
 
         Assert.Equal(Ssh, spec.FileName);
         Assert.Equal(
-            ["-F", Config, "-t", "agents-tray-build", "--", "exec '/home/agents-tray/.local/bin/claude' 'setup-token'"],
+            ["-F", Config, "-t", "agents-tray-build", "--", "exec '/home/agents-tray/.local/bin/claude' 'auth' 'login'"],
             spec.Arguments);
         Assert.DoesNotContain("BatchMode=yes", spec.Arguments);
     }

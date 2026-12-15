@@ -1,0 +1,21 @@
+{
+  "changes": [
+    {
+      "itemKey": "claude-rules",
+      "path": "rules/sql.md",
+      "kind": "replaced"
+    },
+    {
+      "itemKey": "claude-skills",
+      "path": "skills/review/SKILL.md",
+      "kind": "added"
+    },
+    {
+      "itemKey": "claude-mcp",
+      "path": ".claude.json › mcpServers",
+      "kind": "removed"
+    }
+  ],
+  "backupFolder": "/home/user/.local/share/AgentsTray/sync-backups/20261215-120000-claude-work",
+  "items": []
+}

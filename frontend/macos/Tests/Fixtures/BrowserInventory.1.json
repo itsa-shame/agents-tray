@@ -1,0 +1,19 @@
+{
+  "browsers": [
+    {
+      "browser": "chrome",
+      "profiles": [
+        {
+          "folder": "Default",
+          "name": "Personal",
+          "hasClaudeExtension": false
+        },
+        {
+          "folder": "Profile 2",
+          "name": "Work",
+          "hasClaudeExtension": true
+        }
+      ]
+    }
+  ]
+}

@@ -34,13 +34,15 @@ Machines (shown on Subscriptions and Installations once a server is stored): `ha
 show_folders(folders), show_folder(machine_id, local_folder) and show_page(page, machine_id).
 
 Subscriptions: `selected_subscriptions_machine` (a machine id), `subscriptions_machine_note`,
-`has_subscriptions_machine_note`; choose_subscriptions_machine(id). `agent_type_options` (SelectOption[AgentKind]),
+`has_subscriptions_machine_note`; choose_subscriptions_machine(id). Browser profile of the selected subscription of this
+computer (docs/chrome-profiles/PLAN.md): `show_browser`, `browser_options` (SelectOption[str]: `browser/folder`, "" for
+none), `selected_browser_option`, `browser_help`, `has_no_browsers`, `can_open_browser`, `can_create_browser_profile`;
+choose_browser_profile(key), open_browser(), new_browser_profile(). `agent_type_options` (SelectOption[AgentKind]),
 `selected_agent_type`, `rows` (SubscriptionRow, id = the subscription key, `machine/id` on a server:
 choose_default(id), select_row(id), start_rename(id); the row being renamed has `editor`, a RenameEditor: `name`,
 `error`, `has_error`, save(), cancel()), `has_rows`, `has_no_rows`, `empty_text`, `can_add_row`, `add_tip`,
-`can_remove_row`, `can_rename_row`, `show_add_form`, `show_folder_add_form`; choose_agent_type(agent), add_row(),
-remove_row(), rename_row(). `add` (AddSubscriptionEditor: `name`, `token`, `error`, `has_error`, `busy`,
-`can_confirm`; confirm(), cancel(), get_token()); `add_folder` (AddFolderEditor: `title`, `help`, `warning`,
+`can_remove_row`, `can_rename_row`, `show_folder_add_form`; choose_agent_type(agent), add_row(), remove_row(),
+rename_row(). `add_folder` (AddFolderEditor: `title`, `help`, `warning`,
 `has_warning`, `copy_field`, `nothing_text`, `name`, `choices` (SeedChoice: `text`, `is_checked`, toggle()),
 `has_choices`, `has_no_choices`, `error`, `has_error`, `busy`, `can_confirm`; confirm(), cancel()).
 
@@ -105,11 +107,13 @@ from agents_tray.presentation.card.settings_port import PublishedState
 from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.select_option import SelectOption
 from agents_tray.presentation.settings.vm_base import NO_SERVER_VERSIONS
+from agents_tray.presentation.settings.vm_browsers import BrowsersPart
 from agents_tray.presentation.settings.vm_config_commands import ConfigCommandsPart
 from agents_tray.presentation.settings.vm_history import HistoryPart
 from agents_tray.presentation.settings.vm_hotkeys import NO_PROBLEMS, HotkeysPart
 from agents_tray.presentation.settings.vm_launch_folders import LaunchFoldersPart
 from agents_tray.presentation.settings.vm_machines import MachinesPart
+from agents_tray.presentation.settings.vm_master import MasterPart
 from agents_tray.presentation.settings.vm_methods import MethodsPart
 from agents_tray.presentation.settings.vm_navigation import NavigationPart
 from agents_tray.presentation.settings.vm_subscriptions import SubscriptionsPart
@@ -126,6 +130,8 @@ _log = logging.getLogger(__name__)
 class SettingsViewModel(
     NavigationPart,
     SubscriptionsPart,
+    MasterPart,
+    BrowsersPart,
     TilesPart,
     HistoryPart,
     LaunchFoldersPart,
@@ -160,6 +166,8 @@ class SettingsViewModel(
         )
         self._init_navigation()
         self._init_subscriptions()
+        self._init_master()
+        self._init_browsers()
         self._init_tiles()
         self._init_history()
         self._init_launch_folders()
@@ -241,6 +249,7 @@ class SettingsViewModel(
         texts = texts_for(state.config.language)
         if texts is not self._t:
             self._machines_model.show_texts(texts)
+            self._show_master_texts()
         self._set("t", texts)
         self._set("data_folder", state.info.data_dir)
         self._draft = drafts.against(self._draft, state.config, self._saved_default_id)
@@ -268,6 +277,7 @@ class SettingsViewModel(
         self._forget_history()
         self._forget_version_picks()
         self._forget_methods()
+        self._forget_browsers()
         self._automatic_terminal = None
         self.query = ""
         self._show_settings()

@@ -1,7 +1,7 @@
 """The Add subscription window (docs/remote-agents/ui.md, Add subscription; the Windows client's
 Components/Subscriptions/ViewModels/AddSubscriptionViewModel.cs), opened for one agent from the card's "+" or the tray
 menu: the machine (this computer, a stored server, a new server), then the agent's install where it is missing, or Add
-machine's steps for a new server (its own view model, embedded), then the subscription there — Claude's setup token,
+machine's steps for a new server (its own view model, embedded), then the subscription there —
 another Codex or Antigravity folder, or the main subscription's sign-in. The shell gives it the machines and every scan
 (`show`); the waits (an install, a sign-in, a server connecting) end when they show what was waited for.
 
@@ -16,10 +16,14 @@ What a view watches (each raised through `changed(name)`):
     machine: machine_step_help, machine_options (MachineOption), can_next, server (an AddMachineViewModel while a new
         server's steps run, else None)
     install: install_intro, method_options (MethodOption), install_help, can_install
-    subscription: form, show_token_form, show_folder_form, show_sign_in, show_add_button, token (AddSubscriptionEditor),
-        folder (AddFolderEditor), token_note, sign_in_intro, signed_in, done_text, add_text, can_add, can_sign_in
+    subscription: form, show_folder_form, show_sign_in, show_browser_form, show_add_button, folder (AddFolderEditor),
+        sign_in_intro, signed_in, done_text, add_text, can_add, can_sign_in
+    browser profile (after a subscription added on this computer): browser_intro, browser_help, browser_options
+        (SelectOption[str]: `browser/folder`, "" for none), selected_browser_option, has_no_browsers,
+        can_create_browser_profile
 
-Its controls: choose_machine(value), next(), choose_method(method), install(), add(), sign_in(), go_back(), close().
+Its controls: choose_machine(value), next(), choose_method(method), install(), add(), sign_in(),
+choose_browser_profile(key), new_browser_profile(), go_back(), close().
 Event: `close_requested` (Signal). The shell calls show(facts) with every scan and machines' change, closed() when the
 window closes and show_texts(texts) when the language changes.
 """
@@ -31,7 +35,7 @@ from collections.abc import Callable
 from agents_tray.events import Signal
 from agents_tray.presentation.machines.add_machine_view_model import AddMachineViewModel
 from agents_tray.presentation.machines.models import AddMachineEmbedding
-from agents_tray.presentation.settings.editors import AddFolderEditor, AddSubscriptionEditor
+from agents_tray.presentation.settings.editors import AddFolderEditor
 from agents_tray.presentation.subscriptions.actions import AddSubscriptionActions
 from agents_tray.presentation.subscriptions.models import AddSubscriptionStep, MachineFacts
 from agents_tray.presentation.subscriptions.wizard_base import Route
@@ -57,11 +61,7 @@ class AddSubscriptionViewModel(FormPart, InstallPart, MachinePart):
         self._texts = texts
         self._new_server = new_server
         self.close_requested = Signal()
-        self.token = AddSubscriptionEditor(
-            self._confirm_token, self.close, lambda: actions.open_setup_token(self._target)
-        )
         self.folder = AddFolderEditor(self._confirm_folder, self.close)
-        self.token.watch_all(lambda _: self._raise_buttons())
         self.folder.watch_all(lambda _: self._raise_buttons())
         self._show_machines()
         self._refresh()
@@ -84,16 +84,15 @@ class AddSubscriptionViewModel(FormPart, InstallPart, MachinePart):
         self._show_machines()
         if self.is_agent_step:
             self._show_pick()
-        self.changed(
-            "t", "title", "machine_step_help", "install_intro", "token_note", "sign_in_intro", "done_text", "add_text"
-        )
+        self.changed("t", "title", "machine_step_help", "install_intro", "sign_in_intro", "done_text", "add_text")
+        if self.show_browser_form:
+            self._raise_browser_form()
         self._refresh()
 
     def closed(self) -> None:
-        """The window closed: a new server's session ends (its password forgotten), the token is dropped."""
+        """The window closed: a new server's session ends (its password forgotten)."""
         if self._server is not None:
             self._server.closed()
-        self.token.reset()
 
     def go_back(self) -> None:
         if not self.can_go_back:

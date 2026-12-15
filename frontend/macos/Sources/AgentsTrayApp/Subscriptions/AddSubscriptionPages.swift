@@ -77,48 +77,51 @@ struct InstallPage: View {
     }
 }
 
-/// The subscription: Claude's token, another Codex or Antigravity folder, or the main subscription's sign-in.
+/// The subscription: another folder, or the main subscription's sign-in.
 struct SubscriptionPage: View {
     @Bindable var model: AddSubscriptionModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.showTokenForm { tokenForm }
             if model.showFolderForm { folderForm }
             if model.showSignIn { signIn }
+            if model.showBrowserForm { browserForm }
         }
     }
 
-    private var tokenForm: some View {
-        let texts = model.texts
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(texts.addHelp).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if !model.tokenNote.isEmpty { HelpText(id: "add-subscription-token-note", text: model.tokenNote) }
-            FillField(id: "add-subscription-name", placeholder: texts.addName, text: $model.tokenName)
-            FillField(id: "add-subscription-token", placeholder: texts.addToken, text: $model.token, secure: true) {
-                model.add()
-            }
-            Button(texts.addGetToken) { model.getToken() }.buttonStyle(.link)
-                .control("add-subscription-get-token", text: texts.addGetToken,
-                         actions: ControlActions(click: { model.getToken() }))
-            if let error = model.tokenError { HelpText(id: "add-subscription-token-error", text: error, color: .red) }
+    /// After a subscription of this computer: its browser profile (Done saves it, closing skips it).
+    private var browserForm: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HelpText(id: "add-subscription-browser-intro", text: model.browserIntro, color: .primary)
+            BrowserProfileRow(prefix: "add-subscription", texts: model.texts, options: model.browserOptions,
+                              selected: model.selectedBrowserOption, help: model.browserHelp,
+                              hasNoBrowsers: model.hasNoBrowsers, canCreate: model.canCreateBrowserProfile,
+                              choose: { model.chooseBrowserProfile($0) }, create: { model.newBrowserProfile() })
         }
+        .control("add-subscription-browser")
     }
 
     private var folderForm: some View {
         let texts = model.texts
         let isAgy = model.agent == .antigravity
+        let help = switch model.agent {
+        case .claude: texts.claudeAddHelp
+        case .antigravity: texts.agyAddHelp
+        default: texts.codexAddHelp
+        }
+        let nothing = switch model.agent {
+        case .claude: texts.claudeSeedNothing
+        case .antigravity: texts.agySeedNothing
+        default: texts.codexSeedNothing
+        }
         return VStack(alignment: .leading, spacing: 8) {
-            Text(isAgy ? texts.agyAddHelp : texts.codexAddHelp).font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(help).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if isAgy { HelpText(id: "add-subscription-folder-warning", text: texts.agyAddWarning, color: .orange) }
             FillField(id: "add-subscription-folder-name", placeholder: texts.addName, text: $model.folderName) {
                 model.add()
             }
-            Text(isAgy ? texts.agyCopyField : texts.codexCopyField)
-            if model.seeds.isEmpty {
-                Text(isAgy ? texts.agySeedNothing : texts.codexSeedNothing).foregroundStyle(.secondary)
-            }
+            Text(model.copyField)
+            if model.seeds.isEmpty { Text(nothing).foregroundStyle(.secondary) }
             ForEach(model.seeds, id: \.item.key) { seed in
                 CheckChoice(id: "seed:\(seed.item.key)", text: seed.text, isChecked: seed.chosen) {
                     model.toggleSeed(seed.item.key)

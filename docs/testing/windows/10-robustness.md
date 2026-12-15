@@ -134,7 +134,7 @@ first start of the new version after 0.8.0.
 
 ## Secrets
 
-### ROB-07 · A Claude token never appears on a command line
+### ROB-07 · A Claude agent's command line holds no credentials
 `P2` · `account` `agent`
 
 **Needs:** second Claude subscription.
@@ -144,20 +144,20 @@ first start of the new version after 0.8.0.
    `Get-CimInstance Win32_Process | ? { $_.Name -match 'claude|agents-tray-cli|WindowsTerminal|OpenConsole' } | Select ProcessId, CommandLine`
 
 **Expect:**
-- No command line contains `sk-ant-`. The CLI's line has `run … --account <id>`, the agent's line has no token.
+- No command line contains `sk-ant-`. The CLI's line has `run … --account <id>`, the agent's line has no token; the
+  subscription's folder travels in `CLAUDE_CONFIG_DIR`, not in the arguments.
 - The session's row in **Active sessions** names the second subscription.
 
-### ROB-08 · No token in the app's files and logs
+### ROB-08 · No credentials in the app's files and logs
 `P2` · `safe`
 
-**Needs:** ROB-07 done (a session ran on a token subscription).
+**Needs:** ROB-07 done (a session ran on a folder subscription).
 
 1. Search the data folder for the token prefix:
    `Get-ChildItem "$env:LOCALAPPDATA\AgentsTray" -Recurse -File | Select-String -Pattern 'sk-ant-' -List | Select Path`
 
 **Expect:**
 - No hit: not in `agents-tray.db`, `config.json.imported`, `accounts.json.imported` (where they exist), `logs\app-*.log`, `logs\backend-*.log`, `logs\cli-*.log`, `status\`, `launches\`.
-- `accounts.protected_token` holds the token only as a DPAPI blob (base64, no `sk-ant-`).
 
 ### ROB-09 · An agent started from the tray is not a child of a Claude session
 `P2` · `agent`

@@ -255,7 +255,7 @@ and a second freeze place.
 - Step 2: `--agent: 'gemini' is not one of claude|codex|antigravity.` and `Press Enter to close this window.`; exit
   code 2.
 
-### CLI-14 · run --account for Claude passes the token only in the environment
+### CLI-14 · run --account for Claude starts on that subscription, with no token on the command line
 `P2` · `agent` `config`
 
 **Needs:** the **second Claude subscription** fixture (`<id>`).

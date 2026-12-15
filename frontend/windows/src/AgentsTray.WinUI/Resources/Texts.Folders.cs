@@ -112,6 +112,7 @@ public sealed partial class Texts
     public string UnmapText => Get();
     public string UnmapKeepCopy => Get();
     public string UnmapDeleteCopy => Get();
+    public string UnmapConfirm => Get();
 
     // The review before a folder's first copy to a server.
     public string ReviewTitle => Get();

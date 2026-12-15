@@ -7,7 +7,6 @@ namespace AgentsTray.WinUI.Components.Card.ViewModels;
 ///     (and are not rebuilt) while their data stays the same.
 /// </summary>
 public sealed class RowCommands(
-    ICommand removeAccount,
     ICommand focus,
     ICommand openFolder,
     ICommand stop,
@@ -18,7 +17,6 @@ public sealed class RowCommands(
     ICommand togglePin,
     ICommand resolve)
 {
-    public ICommand RemoveAccount { get; } = removeAccount;
     public ICommand Focus { get; } = focus;
     public ICommand OpenFolder { get; } = openFolder;
     public ICommand Stop { get; } = stop;

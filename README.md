@@ -28,7 +28,9 @@ Linux: start agents, watch every subscription's limits and every running session
 - **Subscriptions**: a tile per Claude, Codex and Antigravity account, whose rings fill with its 5-hour and weekly
   limits. Several accounts of one agent work side by side, each chosen per process: no credential files are swapped.
   "+" on the card asks for the agent and the machine (this computer, a server, or a new server set up on the way),
-  installs the agent there if it is missing, then takes the token or runs the sign-in.
+  installs the agent there if it is missing, then gives the subscription a folder of its own (with what to copy from
+  the agent's master: skills and rules ticked) and runs its sign-in. Settings › Subscriptions marks each agent's master and syncs a subscription with it either way, after
+  showing what changes.
 - **Active sessions**: every running session of every agent, also the ones started by hand, with its title, state
   (working, idle, waiting for approval) and context fill. A click brings its terminal tab forward; Stop ends it with
   everything it started.
@@ -92,7 +94,7 @@ check boxes for the sign-ins, transcripts and project copies; Remove only makes 
 **Signing in** happens on the server, with each agent's own sign-in, in a terminal here through `ssh -t`: "+" on the
 card with the server chosen as the machine, **+** on Settings › Subscriptions with the server picked in **Machine**, or
 **New agent** on the server's tile of an agent not
-signed in there yet (`claude setup-token`, `codex login --device-auth`; Antigravity asks on its first start). A server has its own subscriptions; the tray copies no token or sign-in folder between
+signed in there yet (`claude auth login`, `codex login --device-auth`; Antigravity asks on its first start). A server has its own subscriptions; the tray copies no token or sign-in folder between
 machines. The server is for your own agents: the providers' terms, including who may use an account and from where,
 apply there as they do on this computer.
 
@@ -129,7 +131,7 @@ Download the archive for your system from **Releases** and check it against its 
 |---|---|---|
 | `agents-tray-<version>-win-x64.zip` | Windows 10/11, x64 | the [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (`winget install Microsoft.DotNet.Runtime.10`) |
 | `agents-tray-<version>-macos-arm64.tar.gz` | macOS 14+, Apple silicon | nothing else |
-| `agents-tray-<version>-linux-x64.tar.gz` | Linux, x64 | Python 3.12+, PyGObject 3.50+, GTK 4, libadwaita and pycairo from the distribution (Ubuntu 26.04 and later); a tray (StatusNotifierItem); `secret-tool` with a Secret Service for subscriptions |
+| `agents-tray-<version>-linux-x64.tar.gz` | Linux, x64 | Python 3.12+, PyGObject 3.50+, GTK 4, libadwaita and pycairo from the distribution (Ubuntu 26.04 and later); a tray (StatusNotifierItem) |
 
 ```powershell
 # Windows: installs into %LOCALAPPDATA%\Programs\AgentsTray and starts it (-Autostart: also at login)

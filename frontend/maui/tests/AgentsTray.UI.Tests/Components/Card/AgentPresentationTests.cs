@@ -142,8 +142,8 @@ public class AgentPresentationTests
     public void Claude_rows_name_the_agent_only_when_others_are_listed()
     {
         Assert.Equal("Claude · Max 5x", CardRows.Account(Account.Main(Now), "Max 5x", null, true, En, Now, true).Plan);
-        Assert.Equal("Claude · token",
-            CardRows.Account(new Account("work", "Work", false, "c", Now), null, null, false, En, Now, true).Plan);
+        Assert.Equal("Claude · Not signed in",
+            CardRows.Account(new Account("work", "Work", false, Now), En.NotSignedIn, null, false, En, Now, true).Plan);
         Assert.Equal("Max 5x", CardRows.Account(Account.Main(Now), "Max 5x", null, true, En, Now).Plan);
     }
 
@@ -151,7 +151,7 @@ public class AgentPresentationTests
     [Fact]
     public void Session_rows_name_the_agent_and_a_pending_approval()
     {
-        var accounts = new AccountsState([Account.Main(Now), new Account("work", "Work", false, "c", Now)], "main");
+        var accounts = new AccountsState([Account.Main(Now), new Account("work", "Work", false, Now)], "main");
         var session = new ActiveSession(7, "c1", "Sketch screens", SessionStatus.Waiting, @"D:\Projects\mobile",
             "antigravity", 9, 94_000, 1_048_576,
             null, Now, null) { Agent = AgentKind.Antigravity };

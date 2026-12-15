@@ -28,6 +28,7 @@ from agents_tray.protocol.models import (
     AppConfig,
     BackendInfo,
     BackendWelcome,
+    BrowserInventory,
     FoldersChange,
     HelperSilence,
     Language,
@@ -36,6 +37,7 @@ from agents_tray.protocol.models import (
     LaunchSettled,
     MachineProgress,
     MachinesChange,
+    NewBrowserProfile,
     PublishedState,
     ScriptFailure,
     SessionFocusOutcome,
@@ -127,6 +129,7 @@ class ScriptedBackend(RemoteBackend):
         self.installations = api.InstallationsApi(self._call)
         self.launch = api.LaunchApi(self._call)
         self.folders = api.FoldersApi(self._call)
+        self.browsers = api.BrowsersApi(self._call)
 
     def publish_accounts(self, state: AccountsState) -> None:
         """The backend's state.changed after a change of the subscriptions."""
@@ -159,6 +162,12 @@ class ScriptedBackend(RemoteBackend):
             return SessionFocusOutcome(handled=False)
         if method == api.FOLDERS_LIST:
             return ()
+        if method == api.BROWSERS_LIST:
+            return BrowserInventory()
+        if method == api.BROWSERS_OPEN:
+            return LaunchOutcomeStarted()
+        if method == api.BROWSERS_CREATE:
+            return NewBrowserProfile(outcome=LaunchOutcomeStarted())
         return None
 
 
@@ -314,7 +323,9 @@ async def settle() -> None:
         await asyncio.gather(*pending)
 
 
-def tile(account_id: str, agent: AgentKind = AgentKind.CLAUDE, name: str = "Work") -> AccountRow:
+def tile(
+    account_id: str, agent: AgentKind = AgentKind.CLAUDE, name: str = "Work", has_folder: bool = False
+) -> AccountRow:
     return AccountRow(
         id=account_id,
         name=name,
@@ -325,6 +336,7 @@ def tile(account_id: str, agent: AgentKind = AgentKind.CLAUDE, name: str = "Work
         no_data_text=None,
         updated_text="",
         agent=agent,
+        has_folder=has_folder,
     )
 
 

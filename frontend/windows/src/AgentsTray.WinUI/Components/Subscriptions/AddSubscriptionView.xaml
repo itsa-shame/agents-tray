@@ -86,35 +86,8 @@
                                AutomationProperties.AutomationId="add-subscription-install-help" />
                 </StackPanel>
 
-                <!-- 3. The subscription: Claude's token, another folder, or the main subscription's sign-in. -->
+                <!-- 3. The subscription: another folder, or the main subscription's sign-in. -->
                 <StackPanel Visibility="{x:Bind ViewModel.IsSubscriptionStep, Mode=OneWay}">
-                    <StackPanel Visibility="{x:Bind ViewModel.ShowTokenForm, Mode=OneWay}">
-                        <TextBlock Text="{x:Bind ViewModel.T.AddHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}" />
-                        <TextBlock Text="{x:Bind ViewModel.TokenNote, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                                   Visibility="{x:Bind ViewModel.HasTokenNote, Mode=OneWay}"
-                                   Margin="{StaticResource SettingsEditorMargin}"
-                                   AutomationProperties.AutomationId="add-subscription-token-note" />
-                        <TextBlock Text="{x:Bind ViewModel.T.AddName, Mode=OneWay}" Style="{StaticResource TypeBody}"
-                                   Margin="{StaticResource SettingsFieldLabelMargin}" />
-                        <TextBox Text="{x:Bind ViewModel.Token.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 MaxLength="32" Style="{StaticResource Field}" controls:FocusOnShow.Enabled="True"
-                                 AutomationProperties.AutomationId="add-subscription-name" />
-                        <Grid Margin="{StaticResource SettingsFieldLabelMargin}">
-                            <TextBlock Text="{x:Bind ViewModel.T.AddToken, Mode=OneWay}" Style="{StaticResource TypeBody}" />
-                            <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.AddGetToken, Mode=OneWay}"
-                                                 HorizontalAlignment="Right" AutomationProperties.AutomationId="add-subscription-get-token"
-                                                 Command="{x:Bind ViewModel.Token.GetTokenCommand}" />
-                        </Grid>
-                        <PasswordBox Password="{x:Bind ViewModel.Token.Token, Mode=TwoWay}"
-                                     AutomationProperties.AutomationId="add-subscription-token"
-                                     controls:Submit.Command="{x:Bind ViewModel.AddCommand}" />
-                        <TextBlock Text="{x:Bind ViewModel.Token.Error, Mode=OneWay}"
-                                   Visibility="{x:Bind ViewModel.Token.HasError, Mode=OneWay}"
-                                   AutomationProperties.AutomationId="add-subscription-token-error"
-                                   Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
-                                   Margin="{StaticResource SettingsEditorMargin}" />
-                    </StackPanel>
-
                     <StackPanel Visibility="{x:Bind ViewModel.ShowFolderForm, Mode=OneWay}">
                         <TextBlock Text="{x:Bind ViewModel.Folder.Help, Mode=OneWay}" Style="{StaticResource TypeWrap}" />
                         <TextBlock Text="{x:Bind ViewModel.Folder.Warning, Mode=OneWay}"
@@ -148,6 +121,32 @@
                                    AutomationProperties.AutomationId="add-subscription-folder-error"
                                    Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
                                    Margin="{StaticResource SettingsEditorMargin}" />
+                    </StackPanel>
+
+                    <!-- After a subscription of this computer: its browser profile (Done saves it, closing skips it). -->
+                    <StackPanel Visibility="{x:Bind ViewModel.ShowBrowserForm, Mode=OneWay}" Spacing="8"
+                                AutomationProperties.AutomationId="add-subscription-browser">
+                        <TextBlock Text="{x:Bind ViewModel.BrowserIntro, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                   AutomationProperties.AutomationId="add-subscription-browser-intro" />
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource FormLabelSpacing}">
+                            <TextBlock Text="{x:Bind ViewModel.T.BrowserProfileField, Mode=OneWay}"
+                                       Style="{StaticResource TypeBody}" VerticalAlignment="Center" />
+                            <controls:SelectBox MinWidth="{StaticResource SelectWidth}"
+                                                AutomationProperties.AutomationId="add-subscription-browser-profile"
+                                                Options="{x:Bind ViewModel.BrowserOptions, Mode=OneWay}"
+                                                SelectedValue="{x:Bind ViewModel.SelectedBrowserOption, Mode=OneWay}"
+                                                ChooseCommand="{x:Bind ViewModel.ChooseBrowserProfileCommand}" />
+                            <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.NewBrowserProfile, Mode=OneWay}"
+                                                 AutomationProperties.AutomationId="add-subscription-new-browser-profile"
+                                                 Command="{x:Bind ViewModel.NewBrowserProfileCommand}"
+                                                 IsEnabled="{x:Bind ViewModel.CanCreateBrowserProfile, Mode=OneWay}" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Bind ViewModel.T.NoBrowsers, Mode=OneWay}"
+                                   Visibility="{x:Bind ViewModel.HasNoBrowsers, Mode=OneWay}"
+                                   Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}"
+                                   AutomationProperties.AutomationId="add-subscription-no-browsers" />
+                        <TextBlock Text="{x:Bind ViewModel.BrowserHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                   AutomationProperties.AutomationId="add-subscription-browser-help" />
                     </StackPanel>
 
                     <StackPanel Visibility="{x:Bind ViewModel.ShowSignIn, Mode=OneWay}" Spacing="8">

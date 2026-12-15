@@ -97,7 +97,7 @@ public static class CardRows
         Texts texts, DateTimeOffset now,
         bool showAgent = false, string machineName = "")
     {
-        var plan = planLabel ?? (account.IsMain || account.Agent != AgentKind.Claude ? "" : texts.TokenBadge);
+        var plan = planLabel ?? "";
         var limits = Limits(usage, texts, now);
         return new AccountRow(
             account.Id,
@@ -112,6 +112,8 @@ public static class CardRows
         {
             Agent = account.Agent,
             MachineId = account.MachineId,
+            HasFolder = account.HasFolder,
+            IsMaster = account.IsMaster,
             PlanName = plan,
             MachineName = machineName,
             MachineTip = machineName.Length > 0 ? Texts.Fill(texts.MachineTip, machineName) : ""

@@ -105,6 +105,6 @@ public class EntityRepositoryTests
 
     private static Account Claude(string id)
     {
-        return new Account(id, id.ToUpperInvariant(), false, "cipher", Now);
+        return new Account(id, id.ToUpperInvariant(), false, Now);
     }
 }

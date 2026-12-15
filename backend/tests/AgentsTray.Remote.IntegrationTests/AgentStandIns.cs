@@ -3,7 +3,7 @@ namespace AgentsTray.Remote.IntegrationTests;
 /// <summary>
 ///     What stands in for the agents' CLIs on a test server (R4): small POSIX scripts that play the terminal side of what
 ///     the tray runs there — Claude Code's native launcher (<c>--version</c>, <c>install &lt;version&gt;</c>,
-///     <c>setup-token</c>, which prints its link, reads the pasted code and prints a token), Codex (<c>login
+///     <c>auth login</c>, which prints its link, reads the pasted code and writes the sign-in into its folder), Codex (<c>login
 ///     --device-auth</c>, which prints its link and code and writes its sign-in), and <c>curl</c> serving Claude's
 ///     installer. No account and no network are involved. The e2e sandbox's emulators play the same parts with a hub
 ///     behind them (model calls, token exchanges), which these tests do not run.
@@ -15,8 +15,8 @@ internal static class AgentStandIns
     /// <summary>Where the originals are kept, read-only for the service user.</summary>
     public const string Stash = "/opt/agents-tray-stand-ins";
 
-    /// <summary>The token the setup-token stand-in prints for the code <c>CODE1234</c>.</summary>
-    public const string Token = "sk-ant-oat01-CODE1234-0123456789abcdef0123456789";
+    /// <summary>The plan the <c>auth login</c> stand-in signs a folder in with.</summary>
+    public const string Plan = "Max";
 
     private const string Claude =
         """
@@ -32,13 +32,19 @@ internal static class AgentStandIns
             chmod 755 "$HOME/.local/share/claude/versions/$2"
             ln -sfn "$HOME/.local/share/claude/versions/$2" "$HOME/.local/bin/claude"
             echo "Claude Code $2 installed" ;;
-          setup-token)
+          auth)
+            # The sign-in into the folder Claude Code runs on (CLAUDE_CONFIG_DIR, else ~/.claude): its link, the code
+            # pasted, then the account in .claude.json, where the tray reads the plan.
+            [ "$2" = login ] || { echo "stand-in claude: $*"; exit 0; }
             echo "Browser didn't open? Use the url below to sign in:"
             echo "https://claude.ai/oauth/authorize?code=true&client_id=stand-in"
             printf 'Paste code here if prompted > '
             read code
             echo
-            echo "sk-ant-oat01-$(printf %s "$code" | tr -cd 'A-Za-z0-9')-0123456789abcdef0123456789" ;;
+            folder=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+            mkdir -p "$folder"
+            printf '{"oauthAccount":{"emailAddress":"user@example.com","planDisplayName":"Max"}}' > "$folder/.claude.json"
+            echo "Login successful." ;;
           "")
             # A session (R5): the session file the server's scan reads, then a prompt that answers each line typed.
             # "write <name>" plays a turn (R6): busy, the file made in the folder, idle again.

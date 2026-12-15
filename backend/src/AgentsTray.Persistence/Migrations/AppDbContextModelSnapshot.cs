@@ -36,6 +36,10 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("is_main");
 
+                    b.Property<bool>("IsMaster")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_master");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -44,10 +48,6 @@ namespace AgentsTray.Persistence.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("INTEGER")
                         .HasColumnName("position");
-
-                    b.Property<string>("ProtectedToken")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("protected_token");
 
                     b.HasKey("AccountId")
                         .HasName("pk_accounts");
@@ -338,6 +338,34 @@ namespace AgentsTray.Persistence.Migrations
                         .HasName("pk_machines");
 
                     b.ToTable("machines", (string)null);
+                });
+
+            modelBuilder.Entity("AgentsTray.Persistence.Entities.Settings.BrowserProfileEntity", b =>
+                {
+                    b.Property<string>("MachineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("local")
+                        .HasColumnName("machine_id");
+
+                    b.Property<string>("AccountId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("Browser")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("browser");
+
+                    b.Property<string>("Folder")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("folder");
+
+                    b.HasKey("MachineId", "AccountId")
+                        .HasName("pk_browser_profiles");
+
+                    b.ToTable("browser_profiles", (string)null);
                 });
 
             modelBuilder.Entity("AgentsTray.Persistence.Entities.Settings.GeneralSettingsEntity", b =>

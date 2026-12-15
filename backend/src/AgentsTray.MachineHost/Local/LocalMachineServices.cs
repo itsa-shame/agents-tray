@@ -16,7 +16,6 @@ using AgentsTray.Core.Services.Sessions.Processes;
 using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
-using AgentsTray.Core.Services.Subscriptions.Protection;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.MachineHost.Runners;
 using AgentsTray.MachineHost.Sessions;
@@ -33,7 +32,6 @@ namespace AgentsTray.MachineHost.Local;
 ///     before this, what differs where it runs; what it left out gets the default here:
 ///     <list type="bullet">
 ///         <item><see cref="OpenedState" />: the saved state of the user's data folder;</item>
-///         <item><c>Func&lt;ITokenProtector&gt;</c>: this host's key ring (a server: its key file);</item>
 ///         <item><see cref="IHttpText" />: the network (a server without OpenSSL: a refusal);</item>
 ///         <item><see cref="IInstallationService" /> and <see cref="ISessionSource" />: the machine's own (a screenshot
 ///         run: made-up ones);</item>
@@ -53,11 +51,11 @@ public static class LocalMachineServices
 
         services.TryAddSingleton<SettingsService>();
         services.TryAddSingleton<ISettingsService>(sp => sp.GetRequiredService<SettingsService>());
-        services.TryAddSingleton<Func<ITokenProtector>>(_ => TokenProtectors.ForCurrentHost);
         services.TryAddSingleton<ISubscriptionsService>(sp => new SubscriptionsService(
             sp.GetRequiredService<IAgentsService>(), sp.GetRequiredService<AppState>(),
-            sp.GetRequiredService<Func<ITokenProtector>>(), sp.GetRequiredService<TrayCli>(),
-            sp.GetRequiredService<ILogger<SubscriptionsService>>()));
+            sp.GetRequiredService<TrayCli>(),
+            sp.GetRequiredService<ILogger<SubscriptionsService>>(),
+            (agent, folder) => sp.GetRequiredService<IInstallationService>().FollowFreeze(agent, folder)));
         services.TryAddSingleton<IHttpText, HttpText>();
         services.TryAddSingleton<IInstallationService>(sp =>
         {
@@ -106,7 +104,7 @@ public static class LocalMachineServices
             agent => agents.Find(agent).FindExecutable() is not null || installations.Last?.For(agent).IsEmpty == false,
             services.GetRequiredService<ILogger<SessionsService>>());
         return new LiveSessionSource(sessions,
-            new HistoryService(sessions, services.GetRequiredService<ILogger<HistoryService>>()), agents.Claude.Paths);
+            new HistoryService(sessions, services.GetRequiredService<ILogger<HistoryService>>()));
     }
 
     /// <summary>What this machine's terminals would run, with the variables the options name.</summary>

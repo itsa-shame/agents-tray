@@ -1,5 +1,6 @@
 using System.Reflection;
 using AgentsTray.Backend.Tests.Machines;
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
@@ -46,12 +47,11 @@ public sealed class MachineProtocolTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_welcome_tells_the_protocol_the_build_and_the_state_without_tokens()
+    public void The_welcome_tells_the_protocol_the_build_and_the_state()
     {
         Assert.Equal(MachineProtocol.Version, _remote.Protocol);
         Assert.Equal(BackendBuild.Current, _remote.Build);
         Assert.Contains(_remote.State.Current.Accounts, account => account.Id == "work");
-        Assert.All(_remote.State.Current.Accounts, account => Assert.Null(account.ProtectedToken));
         Assert.Equal(_local.State.Current.Versions, _remote.State.Current.Versions);
     }
 
@@ -109,9 +109,23 @@ public sealed class MachineProtocolTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_master_and_a_sync_go_through_the_channel()
+    {
+        var master = await _remote.Subscriptions.SetMasterAsync(AccountsState.MainId);
+        var refused = await Assert.ThrowsAsync<BackendException>(() =>
+            _remote.Subscriptions.SyncPreviewAsync(AccountsState.MainId, SyncDirection.ToMaster,
+                [new SeedItem("claude-rules", "rules", true)]));
+
+        Assert.True(master.IsOk);
+        Assert.True(master.Value!.Accounts.Single(account => account.Id == AccountsState.MainId).IsMaster);
+        Assert.Equal(BackendErrorCode.InvalidArgument, refused.Code);
+    }
+
+    [Fact]
     public async Task The_machine_s_own_refusal_comes_back_typed()
     {
-        var refused = await Assert.ThrowsAsync<BackendException>(() => _remote.Commands.SetupTokenAsync());
+        var refused = await Assert.ThrowsAsync<BackendException>(
+            () => _remote.Commands.SignInAsync(AgentKind.Codex, "codex"));
 
         Assert.Equal(BackendErrorCode.Unsupported, refused.Code);
         Assert.Equal(NoCommands.Why, refused.Message);
@@ -147,8 +161,6 @@ public sealed class MachineProtocolTests : IAsyncLifetime
     private sealed class NoCommands : IMachineCommands
     {
         public const string Why = "This machine opens no terminals.";
-
-        public Task<LaunchCommand> SetupTokenAsync() => Refused();
 
         public Task<LaunchCommand> SignInAsync(AgentKind agent, string accountId) => Refused();
 

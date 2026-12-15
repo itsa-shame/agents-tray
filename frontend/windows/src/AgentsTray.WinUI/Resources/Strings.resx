@@ -222,9 +222,6 @@
     <data name="MainAccountName" xml:space="preserve">
     <value>Main</value>
   </data>
-    <data name="TokenBadge" xml:space="preserve">
-    <value>token</value>
-  </data>
     <data name="DefaultBadge" xml:space="preserve">
     <value>Default</value>
   </data>
@@ -345,9 +342,6 @@
     <data name="WindowNotFound" xml:space="preserve">
     <value>Couldn't find the window of this session</value>
   </data>
-    <data name="ClaudeNotFound" xml:space="preserve">
-    <value>Claude Code was not found</value>
-  </data>
     <data name="AgentNotFound" xml:space="preserve">
     <value>{0} was not found</value>
   </data>
@@ -393,29 +387,14 @@
     <data name="Exit" xml:space="preserve">
     <value>Exit</value>
   </data>
-    <data name="AddTitle" xml:space="preserve">
-    <value>Add a Claude subscription</value>
-  </data>
     <data name="AddName" xml:space="preserve">
     <value>Name</value>
-  </data>
-    <data name="AddToken" xml:space="preserve">
-    <value>Token</value>
-  </data>
-    <data name="AddGetToken" xml:space="preserve">
-    <value>Get a token…</value>
-  </data>
-    <data name="AddHelp" xml:space="preserve">
-    <value>“Get a token” runs claude setup-token in a terminal. Sign in with the other account in the browser (a private window keeps your main login), then copy the token from the terminal and paste it here. It is stored encrypted, readable only by your user account.</value>
-  </data>
-    <data name="AddButton" xml:space="preserve">
-    <value>Add</value>
   </data>
     <data name="RemoveTitle" xml:space="preserve">
     <value>Remove subscription?</value>
   </data>
     <data name="RemoveText" xml:space="preserve">
-    <value>“{0}” and its stored token will be removed.</value>
+    <value>“{0}” leaves the tray.</value>
   </data>
     <data name="ErrNameRequired" xml:space="preserve">
     <value>Enter a name</value>
@@ -425,9 +404,6 @@
   </data>
     <data name="ErrNameTaken" xml:space="preserve">
     <value>This name is already used</value>
-  </data>
-    <data name="ErrTokenInvalid" xml:space="preserve">
-    <value>This doesn't look like a Claude token (sk-ant-…)</value>
   </data>
     <data name="ErrNotFound" xml:space="preserve">
     <value>This subscription is gone</value>
@@ -490,7 +466,7 @@
     <value>data folder logs config settings files</value>
   </data>
     <data name="SearchWordsAgents" xml:space="preserve">
-    <value>default agent subscriptions account token name rename add remove sign in claude codex antigravity</value>
+    <value>default agent subscriptions account master sync name rename add remove sign in claude codex antigravity</value>
   </data>
     <data name="SearchWordsLaunch" xml:space="preserve">
     <value>launch start run</value>
@@ -517,8 +493,8 @@
     <value>It gets a Codex folder of its own (CODEX_HOME) in the app's data folder, with its own sign-in, sessions and history. After adding, a terminal runs codex login: sign in with the other ChatGPT account in the browser (a private window keeps your main login; the terminal shows the link).</value>
   </data>
     <data name="CodexCopyField" xml:space="preserve">
-    <value>Copy from the main Codex folder:</value>
-  </data>
+        <value>Copy from {0}, the master Codex subscription:</value>
+    </data>
     <data name="CodexSeedConfig" xml:space="preserve">
     <value>Settings (config.toml): model, MCP servers, trusted projects</value>
   </data>
@@ -544,10 +520,10 @@
     <value>Remove “{0}”?</value>
   </data>
     <data name="FolderKeep" xml:space="preserve">
-    <value>Remove, keep its {0} folder</value>
+    <value>Keep its {0} folder</value>
   </data>
     <data name="FolderDelete" xml:space="preserve">
-    <value>Remove and delete its folder (sign-in, history)</value>
+    <value>Delete its folder too (sign-in, history)</value>
   </data>
     <data name="FolderNotDeleted" xml:space="preserve">
     <value>The subscription was removed, but its folder could not be deleted: {0}</value>
@@ -565,8 +541,8 @@
     <value>Risk to your Google account: Antigravity's terms call access through third-party tools a breach, and using several accounts to get around quotas or pool them a violation; Google has suspended accounts for both. Forum answers, not official policy, allow switching by hand between separately paid accounts. This app starts the official agy on a login of its own in a way Google does not document. You decide whether to add it.</value>
   </data>
     <data name="AgyCopyField" xml:space="preserve">
-    <value>Copy from the main Antigravity folder:</value>
-  </data>
+        <value>Copy from {0}, the master Antigravity subscription:</value>
+    </data>
     <data name="AgySeedSettings" xml:space="preserve">
     <value>Settings (settings.json): trusted folders, model; the status line is set either way</value>
   </data>
@@ -1274,9 +1250,6 @@
   </data>
     <data name="TrayVariableWhenFrozen" xml:space="preserve">
     <value>while updates are frozen (Installations)</value>
-  </data>
-    <data name="TrayVariableClaudeCodeOauthToken" xml:space="preserve">
-    <value>The subscription's token from claude setup-token.</value>
   </data>
     <data name="TrayVariableAgentsTrayAccount" xml:space="preserve">
     <value>Tells the status line which subscription the session runs on.</value>
@@ -2286,9 +2259,6 @@
   <data name="InstallNoMethod" xml:space="preserve">
     <value>{0} has no install method {1}: install it by hand, then go back and choose the machine again.</value>
   </data>
-  <data name="TokenOnServerNote" xml:space="preserve">
-    <value>The subscription is kept {0}, in the server's own list; Get a token… runs claude setup-token there.</value>
-  </data>
   <data name="SignInIntro" xml:space="preserve">
     <value>{0} is not signed in {1} yet: this adds its main subscription. Sign in runs the sign-in {1} in a terminal; finish it in the browser.</value>
   </data>
@@ -2430,4 +2400,133 @@
   <data name="SignInNameHelp" xml:space="preserve">
     <value>The subscription's name in the tray. Left empty, it keeps the name it has.</value>
   </data>
+    <data name="ClaudeAddTitle" xml:space="preserve">
+        <value>Add a Claude subscription</value>
+    </data>
+    <data name="ClaudeAddHelp" xml:space="preserve">
+        <value>It gets a Claude Code folder of its own (CLAUDE_CONFIG_DIR) in the app's data folder, with its own full sign-in (Remote Control works), settings, sessions and history. After adding, a terminal runs claude auth login: sign in with the other Claude account in the browser (a private window keeps your main login; the terminal shows the link).</value>
+    </data>
+    <data name="ClaudeCopyField" xml:space="preserve">
+        <value>Copy from {0}, the master Claude subscription:</value>
+    </data>
+    <data name="ClaudeSeedSettings" xml:space="preserve">
+        <value>Settings (settings.json): permissions, hooks, model</value>
+    </data>
+    <data name="ClaudeSeedInstructions" xml:space="preserve">
+        <value>Instructions (CLAUDE.md)</value>
+    </data>
+    <data name="ClaudeSeedRules" xml:space="preserve">
+        <value>Rules (rules)</value>
+    </data>
+    <data name="ClaudeSeedSkills" xml:space="preserve">
+        <value>Skills (skills, without those synced from claude.ai)</value>
+    </data>
+    <data name="ClaudeSeedAgents" xml:space="preserve">
+        <value>Subagents (agents)</value>
+    </data>
+    <data name="ClaudeSeedCommands" xml:space="preserve">
+        <value>Commands (commands)</value>
+    </data>
+    <data name="ClaudeSeedOutputStyles" xml:space="preserve">
+        <value>Output styles (output-styles)</value>
+    </data>
+    <data name="ClaudeSeedMcp" xml:space="preserve">
+        <value>MCP servers (mcpServers of .claude.json)</value>
+    </data>
+    <data name="ClaudeSeedNothing" xml:space="preserve">
+        <value>The master has nothing to copy: Claude Code starts with its defaults.</value>
+    </data>
+    <data name="MasterBadge" xml:space="preserve">
+        <value>master</value>
+    </data>
+    <data name="MakeMaster" xml:space="preserve">
+        <value>Make master</value>
+    </data>
+    <data name="TakeFromMaster" xml:space="preserve">
+        <value>Take from master</value>
+    </data>
+    <data name="GiveToMaster" xml:space="preserve">
+        <value>Give to master</value>
+    </data>
+    <data name="SyncTitleFrom" xml:space="preserve">
+        <value>From {0} (master) into {1}</value>
+    </data>
+    <data name="SyncTitleTo" xml:space="preserve">
+        <value>From {0} into {1} (master)</value>
+    </data>
+    <data name="SyncHelp" xml:space="preserve">
+        <value>{0} becomes a copy of {1} for the ticked items: what {1} lacks is removed from {0}. Files that are replaced or removed are copied to a backup folder first. Sessions, memory and the sign-in are not touched.</value>
+    </data>
+    <data name="SyncItemsField" xml:space="preserve">
+        <value>Items:</value>
+    </data>
+    <data name="SyncChangesField" xml:space="preserve">
+        <value>Changes:</value>
+    </data>
+    <data name="SyncNothing" xml:space="preserve">
+        <value>Nothing to change.</value>
+    </data>
+    <data name="SyncApply" xml:space="preserve">
+        <value>Sync</value>
+    </data>
+    <data name="SyncAdded" xml:space="preserve">
+        <value>added</value>
+    </data>
+    <data name="SyncReplaced" xml:space="preserve">
+        <value>replaced</value>
+    </data>
+    <data name="SyncRemoved" xml:space="preserve">
+        <value>removed</value>
+    </data>
+    <data name="SyncDone" xml:space="preserve">
+        <value>Done: {0} changes. Backup: {1}</value>
+    </data>
+    <data name="SyncDoneNoBackup" xml:space="preserve">
+        <value>Done: {0} changes.</value>
+    </data>
+    <data name="TrayVariableClaudeConfigDir" xml:space="preserve">
+        <value>The subscription's own Claude Code folder: its sign-in, settings and sessions.</value>
+    </data>
+    <data name="BrowserProfileField" xml:space="preserve">
+        <value>Browser profile:</value>
+    </data>
+    <data name="BrowserProfileNone" xml:space="preserve">
+        <value>None</value>
+    </data>
+    <data name="OpenBrowser" xml:space="preserve">
+        <value>Open browser</value>
+    </data>
+    <data name="NewBrowserProfile" xml:space="preserve">
+        <value>New profile</value>
+    </data>
+    <data name="BrowserProfileHelpClaude" xml:space="preserve">
+        <value>Claude in Chrome connects to the session of the account it is signed in to: sign in to the extension in this profile with this subscription's account. Claude Code then starts with the browser tools on (CLAUDE_CODE_ENABLE_CFC).</value>
+    </data>
+    <data name="BrowserProfileHelpCodex" xml:space="preserve">
+        <value>The tray only opens this profile. Codex works in the profile where its Chrome extension is active.</value>
+    </data>
+    <data name="BrowserProfileHelpAntigravity" xml:space="preserve">
+        <value>The tray only opens this profile. Antigravity's /browser works in the Chrome that runs with remote debugging allowed.</value>
+    </data>
+    <data name="NoBrowsers" xml:space="preserve">
+        <value>Chrome or Edge was not found on this computer.</value>
+    </data>
+    <data name="BrowserProfileMissing" xml:space="preserve">
+        <value>not found</value>
+    </data>
+    <data name="TrayVariableClaudeCodeEnableCfc" xml:space="preserve">
+        <value>Claude in Chrome on: the extension in the subscription's browser profile connects to this session.</value>
+    </data>
+    <data name="TrayVariableWhenBrowserProfile" xml:space="preserve">
+        <value>for a subscription with a browser profile</value>
+    </data>
+    <data name="BrowserStepIntro" xml:space="preserve">
+        <value>Choose a browser profile for {0}, or close the window to skip it (Settings › Subscriptions has it later).</value>
+    </data>
+    <data name="BrowserStepDone" xml:space="preserve">
+        <value>Done</value>
+    </data>
+    <data name="UnmapConfirm" xml:space="preserve">
+        <value>Stop</value>
+    </data>
 </root>

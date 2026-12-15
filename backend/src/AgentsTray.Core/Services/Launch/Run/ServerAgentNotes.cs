@@ -57,12 +57,12 @@ public sealed record ServerAgentNotes(string Home, bool Sudo)
     }
 
     /// <summary>The agent's global instructions file: Claude's CLAUDE.md, Codex's AGENTS.md, Antigravity's GEMINI.md.</summary>
-    /// <param name="accountFolder">A Codex or Antigravity subscription's own folder; null for the main one.</param>
+    /// <param name="accountFolder">A subscription's own folder; null for the main one (and a Claude token).</param>
     public string FileFor(AgentKind agent, string? accountFolder)
     {
         return agent switch
         {
-            AgentKind.Claude => Path.Combine(Home, ".claude", "CLAUDE.md"),
+            AgentKind.Claude => Path.Combine(accountFolder ?? Path.Combine(Home, ".claude"), "CLAUDE.md"),
             AgentKind.Codex => Path.Combine(accountFolder ?? Path.Combine(Home, ".codex"), "AGENTS.md"),
             _ => Path.Combine(accountFolder ?? Path.Combine(Home, ".gemini"), "GEMINI.md")
         };

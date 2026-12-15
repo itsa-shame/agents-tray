@@ -264,7 +264,7 @@ launch_agents"` prints nothing).
 
 **Expect:**
 - Every row is read-only, tagged **session only, removed after**, with a help that ends in when it is set:
-  - Claude: `CLAUDE_CODE_OAUTH_TOKEN` `••••••••` (for subscriptions besides the main one), `AGENTS_TRAY_ACCOUNT`
+  - Claude: `CLAUDE_CONFIG_DIR` `<subscription folder>` (for subscriptions besides the main one), `AGENTS_TRAY_ACCOUNT`
     `<subscription>` (for every launch from the tray).
   - Codex: `CODEX_HOME` `<data>/codex/<subscription>` (for subscriptions besides the main one).
   - Antigravity: `SSH_CONNECTION` `127.0.0.1 0 127.0.0.1 22` (for subscriptions besides the main one),

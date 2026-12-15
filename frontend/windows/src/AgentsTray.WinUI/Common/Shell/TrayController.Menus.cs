@@ -22,7 +22,8 @@ internal sealed partial class TrayController
         _viewModel.TileMenuRequested += (_, key) => ShowCardMenu(
             TrayMenus.Tile(_state.Texts, _viewModel.LookOf(key), () => _viewModel.HideTile(key),
                 color => _viewModel.SetTileColor(key, color), ShowTileSettings, TileConfigMenu(key),
-                TileLaunchMenu(key)));
+                TileLaunchMenu(key),
+                _state.Config.Browsers.For(key) is { } profile ? () => _actions.OpenBrowser(profile) : null));
         _viewModel.ConfigMenuRequested += (_, key) => ShowCardMenu(TileConfigMenu(key));
         _viewModel.FoldersMenuRequested += (_, _) => ShowFoldersMenu();
     }

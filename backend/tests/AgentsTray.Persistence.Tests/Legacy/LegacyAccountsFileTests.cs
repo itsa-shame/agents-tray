@@ -82,7 +82,8 @@ public class LegacyAccountsFileTests
 
         var moved = state.Accounts.Single(a => a.Agent == AgentKind.Claude && !a.IsMain);
         Assert.Equal("codex-2", moved.Id);
-        Assert.Equal("c", moved.ProtectedToken);
+        // accounts.json kept it as a setup token: it is a folder subscription now, the token not kept.
+        Assert.True(moved.HasFolder);
         Assert.Equal("codex-2", state.Default.Id);
         Assert.Equal(AgentKind.Codex, state.Find("codex")!.Agent);
     }

@@ -8,18 +8,19 @@ public struct Account: WireModel {
     public let id: String
     public let name: String
     public let isMain: Bool
-    public let protectedToken: String?
     public let createdAt: Date
     public let agent: AgentKind
+    /// The agent's master on its machine (none marked: the main one is).
+    public let isMaster: Bool
     public let machineId: String?
 
-    public init(id: String, name: String, isMain: Bool, protectedToken: String? = nil, createdAt: Date, agent: AgentKind, machineId: String? = nil) {
+    public init(id: String, name: String, isMain: Bool, createdAt: Date, agent: AgentKind, isMaster: Bool = false, machineId: String? = nil) {
         self.id = id
         self.name = name
         self.isMain = isMain
-        self.protectedToken = protectedToken
         self.createdAt = createdAt
         self.agent = agent
+        self.isMaster = isMaster
         self.machineId = machineId
     }
 
@@ -27,9 +28,9 @@ public struct Account: WireModel {
         case id
         case name
         case isMain
-        case protectedToken
         case createdAt
         case agent
+        case isMaster
         case machineId
     }
 
@@ -38,9 +39,9 @@ public struct Account: WireModel {
         id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
         isMain = try container.decode(Bool.self, forKey: .isMain)
-        protectedToken = try container.decodeIfPresent(String.self, forKey: .protectedToken)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         agent = try container.decode(AgentKind.self, forKey: .agent)
+        isMaster = try container.decodeIfPresent(Bool.self, forKey: .isMaster) ?? false
         machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
@@ -49,9 +50,9 @@ public struct Account: WireModel {
         try container.encode(id, forKey: .id)
         try container.encode(name, forKey: .name)
         try container.encode(isMain, forKey: .isMain)
-        try container.encodeIfPresent(protectedToken, forKey: .protectedToken)
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(agent, forKey: .agent)
+        try container.encode(isMaster, forKey: .isMaster)
         try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
@@ -61,7 +62,6 @@ public enum AccountError: String, WireEnum {
     case nameRequired
     case nameTooLong
     case nameTaken
-    case tokenInvalid
     case notFound
     case mainImmutable
 }
@@ -167,5 +167,65 @@ public struct SeedItem: WireModel {
         try container.encode(relativePath, forKey: .relativePath)
         try container.encode(isFolder, forKey: .isFolder)
         try container.encodeIfPresent(skipChild, forKey: .skipChild)
+    }
+}
+
+/// AgentsTray.Domain.Accounts.SyncDirection
+public enum SyncDirection: String, WireEnum {
+    case fromMaster
+    case toMaster
+}
+
+/// AgentsTray.Domain.Accounts.SyncChangeKind
+public enum SyncChangeKind: String, WireEnum {
+    case added
+    case replaced
+    case removed
+}
+
+/// AgentsTray.Domain.Accounts.SyncChange
+public struct SyncChange: WireModel {
+    public let itemKey: String
+    public let path: String
+    public let kind: SyncChangeKind
+
+    public init(itemKey: String, path: String, kind: SyncChangeKind) {
+        self.itemKey = itemKey
+        self.path = path
+        self.kind = kind
+    }
+}
+
+/// AgentsTray.Domain.Accounts.SyncReport
+public struct SyncReport: WireModel {
+    public let changes: [SyncChange]
+    public let backupFolder: String?
+    /// Every item of the agent, in its order: what a sync form offers to tick.
+    public let items: [SeedItem]
+
+    public init(changes: [SyncChange] = [], backupFolder: String? = nil, items: [SeedItem] = []) {
+        self.changes = changes
+        self.backupFolder = backupFolder
+        self.items = items
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case changes
+        case backupFolder
+        case items
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        changes = try container.decodeIfPresent([SyncChange].self, forKey: .changes) ?? []
+        backupFolder = try container.decodeIfPresent(String.self, forKey: .backupFolder)
+        items = try container.decodeIfPresent([SeedItem].self, forKey: .items) ?? []
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(changes, forKey: .changes)
+        try container.encodeIfPresent(backupFolder, forKey: .backupFolder)
+        try container.encode(items, forKey: .items)
     }
 }

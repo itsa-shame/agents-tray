@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from .._wire import BOOL, DATETIME, FLOAT, STR, Field, enum_of, list_of, obj, opt, register
-from .enums import AccountError, AgentKind, LimitWindow
+from .enums import AccountError, AgentKind, LimitWindow, SyncChangeKind
 from .machines import is_local_machine
 
 SUBSCRIPTION_KEY_SEPARATOR = "/"
@@ -23,9 +23,10 @@ class Account:
     id: str
     name: str
     is_main: bool
-    protected_token: str | None = None
     created_at: datetime
     agent: AgentKind
+    is_master: bool = False
+    """The agent's master on its machine (none marked: the main one is)."""
     machine_id: str | None = None
 
     @property
@@ -37,6 +38,11 @@ class Account:
     def is_local(self) -> bool:
         """Not on the wire: a subscription of this computer."""
         return is_local_machine(self.machine_id)
+
+    @property
+    def has_folder(self) -> bool:
+        """Not on the wire: a folder of its own in the app's data folder: every subscription besides the main one."""
+        return not self.is_main
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -99,9 +105,9 @@ register(
         Field("id", "id", STR),
         Field("name", "name", STR),
         Field("is_main", "isMain", BOOL),
-        Field("protected_token", "protectedToken", opt(STR)),
         Field("created_at", "createdAt", DATETIME),
         Field("agent", "agent", enum_of(AgentKind)),
+        Field("is_master", "isMaster", BOOL),
         Field("machine_id", "machineId", opt(STR)),
     ),
 )
@@ -175,5 +181,44 @@ register(
         Field("percent", "percent", FLOAT),
         Field("resets_at", "resetsAt", opt(DATETIME)),
         Field("is_reset", "isReset", BOOL),
+    ),
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SyncChange:
+    """AgentsTray.Domain.Accounts.SyncChange: one change a sync with the master makes in the target folder."""
+
+    item_key: str
+    path: str
+    kind: SyncChangeKind
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SyncReport:
+    """AgentsTray.Domain.Accounts.SyncReport: what a sync with the master changes (a preview) or changed; `items`: every
+    item of the agent, what a sync form offers to tick."""
+
+    changes: tuple[SyncChange, ...] = ()
+    backup_folder: str | None = None
+    items: tuple[SeedItem, ...] = ()
+
+
+register(
+    SyncChange,
+    (
+        Field("item_key", "itemKey", STR),
+        Field("path", "path", STR),
+        Field("kind", "kind", enum_of(SyncChangeKind)),
+    ),
+)
+
+
+register(
+    SyncReport,
+    (
+        Field("changes", "changes", list_of(obj(SyncChange))),
+        Field("backup_folder", "backupFolder", opt(STR)),
+        Field("items", "items", list_of(obj(SeedItem))),
     ),
 )

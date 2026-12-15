@@ -6,36 +6,16 @@
         "name": "Main",
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "claude"
+        "agent": "claude",
+        "isMaster": true
       },
       {
         "id": "work",
         "name": "Work",
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "claude"
-      },
-      {
-        "id": "codex",
-        "name": "Main",
-        "isMain": true,
-        "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "codex"
-      },
-      {
-        "id": "codex-team",
-        "name": "Team",
-        "isMain": false,
-        "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "claude"
-      },
-      {
-        "id": "main",
-        "name": "Main",
-        "isMain": true,
-        "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "machineId": "build-server"
+        "isMaster": false
       },
       {
         "id": "codex",
@@ -43,7 +23,33 @@
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
-        "machineId": "build-server"
+        "isMaster": true
+      },
+      {
+        "id": "codex-team",
+        "name": "Team",
+        "isMain": false,
+        "createdAt": "2026-11-17T12:03:20+00:00",
+        "agent": "claude",
+        "isMaster": false
+      },
+      {
+        "id": "main",
+        "name": "Main",
+        "isMain": true,
+        "createdAt": "2026-11-17T12:03:20+00:00",
+        "agent": "claude",
+        "machineId": "build-server",
+        "isMaster": true
+      },
+      {
+        "id": "codex",
+        "name": "Main",
+        "isMain": true,
+        "createdAt": "2026-11-17T12:03:20+00:00",
+        "agent": "codex",
+        "machineId": "build-server",
+        "isMaster": true
       }
     ],
     "defaultAccountId": "work",

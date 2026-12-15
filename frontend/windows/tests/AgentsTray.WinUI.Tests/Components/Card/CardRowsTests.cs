@@ -28,7 +28,7 @@ public class CardRowsTests
     private static AccountsState TwoAccounts()
     {
         return new AccountsState(
-            [Account.Main(Now), new Account("work", "Work", false, "cipher", Now)], "work");
+            [Account.Main(Now), new Account("work", "Work", false, Now)], "work");
     }
 
     [Trait("Paths", "Windows")]
@@ -62,7 +62,7 @@ public class CardRowsTests
     [Fact]
     public void A_server_s_session_names_the_server_s_subscription_not_this_computer_s_of_the_same_id()
     {
-        var accounts = TwoAccounts().WithServer("build", [new Account("work", "Office", false, null, Now)]);
+        var accounts = TwoAccounts().WithServer("build", [new Account("work", "Office", false, Now)]);
 
         var local = CardRows.Session(Session(85, account: "work"), En, accounts);
         var remote = CardRows.Session(Session(85, account: "work") with { MachineId = "build" }, En, accounts);
@@ -147,7 +147,7 @@ public class CardRowsTests
             Now);
 
         var row = CardRows.Account(Account.Main(Now), "Max 5x", usage, true, En, Now);
-        var empty = CardRows.Account(new Account("work", "Work", false, "c", Now), null, null, false, En, Now);
+        var empty = CardRows.Account(new Account("work", "Work", false, Now), null, null, false, En, Now);
 
         Assert.Equal(AgentKind.Claude, row.Agent);
         Assert.Equal(23.4, row.FiveHourRing!.Percent, 6);
@@ -155,13 +155,13 @@ public class CardRowsTests
         Assert.Equal("Main · Max 5x\n5-hour 23% · Weekly 61%", row.Tooltip);
         Assert.Null(empty.FiveHourRing);
         Assert.Null(empty.LongRing);
-        Assert.Equal("Work · token", empty.Tooltip);
+        Assert.Equal("Work", empty.Tooltip);
     }
 
     [Fact]
     public void New_agent_starts_the_selected_tiles_agent_on_its_subscription()
     {
-        var work = CardRows.Account(new Account("work", "Work", false, "c", Now), null, null, false, En, Now);
+        var work = CardRows.Account(new Account("work", "Work", false, Now), null, null, false, En, Now);
         var agy = CardRows.Account(Account.AntigravityMain(Now), null, null, false, En, Now);
 
         Assert.Equal(new LaunchRequest(@"D:\Projects", "work", null), work.NewAgentRequest(@"D:\Projects"));
@@ -172,11 +172,12 @@ public class CardRowsTests
     }
 
     [Fact]
-    public void Token_accounts_without_data_explain_where_limits_come_from()
+    public void A_subscription_without_data_explains_where_limits_come_from()
     {
-        var row = CardRows.Account(new Account("work", "Work", false, "c", Now), null, null, false, Ru, Now);
+        var row = CardRows.Account(new Account("work", "Work", false, Now), null, null, false, Ru, Now);
 
-        Assert.Equal("токен", row.Plan);
+        Assert.Equal("", row.Plan);
+        Assert.True(row.HasFolder);
         Assert.True(row.CanRemove);
         Assert.Null(row.FiveHour);
         Assert.Equal(Ru.NoUsageYet, row.NoDataText);

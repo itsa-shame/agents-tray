@@ -4,8 +4,8 @@ import Observation
 
 /// The Add subscription window (docs/remote-agents/ui.md, Add subscription), opened for one agent from the card's "+" or
 /// the tray menu: the machine (this computer, a stored server, a new server), then the agent's install where it is
-/// missing, or Add machine's steps for a new server (its own model, embedded), then the subscription there — Claude's
-/// setup token, another Codex or Antigravity folder, or the main subscription's sign-in. The app gives it the machines
+/// missing, or Add machine's steps for a new server (its own model, embedded), then the subscription there — another
+/// folder, or the main subscription's sign-in. The app gives it the machines
 /// and every scan (`show`); the waits (an install, a sign-in, a server connecting) end when they show what was waited
 /// for. The Windows client's AddSubscriptionViewModel.
 @MainActor
@@ -52,10 +52,6 @@ public final class AddSubscriptionModel {
 
     // The subscription.
     public internal(set) var form = SubscriptionForm.waiting
-    public var tokenName = ""
-    /// The token being typed; cleared when the window closes or the subscription was added.
-    public var token = ""
-    public internal(set) var tokenError: String?
     public var folderName = ""
     public internal(set) var seeds: [(item: SeedItem, text: String, chosen: Bool)] = []
     var seedsRead = false
@@ -69,6 +65,15 @@ public final class AddSubscriptionModel {
     /// Why the name was refused (taken, too long); nil otherwise.
     public internal(set) var signInError: String?
     var signInStarted = false
+
+    // The added subscription's browser profile (AddSubscriptionModel+Browser).
+    /// The subscription just added here and the name it was given.
+    var addedId = ""
+    var addedName = ""
+    public internal(set) var browsers = BrowserInventory.none
+    var browsersRead = false
+    public internal(set) var browserProfile: BrowserProfile?
+    public internal(set) var creatingBrowserProfile = false
 
     let actions: any CardActions
     let api: BackendAPI
@@ -126,10 +131,10 @@ public final class AddSubscriptionModel {
     public var isBusy: Bool { !busyText.isEmpty }
 
     /// Back: from the install or the subscription to the machine (Add machine's steps have their own Back).
-    public var canGoBack: Bool { (isAgentStep || isSubscriptionStep) && !addBusy }
+    public var canGoBack: Bool { (isAgentStep || isSubscriptionStep) && !addBusy && form != .browser }
 
     /// The last button: Close once the sign-in was seen, else Cancel.
-    public var closeText: String { signedIn ? texts.close : texts.cancel }
+    public var closeText: String { signedIn || form == .browser ? texts.close : texts.cancel }
 
     /// A new server's setup is running: Esc keeps the window, which also goes on in the backend if closed.
     public var isRunning: Bool { server?.run.isRunning == true }
@@ -147,10 +152,9 @@ public final class AddSubscriptionModel {
         seeds = seeds.map { ($0.item, texts.seedName($0.item), $0.chosen) }
     }
 
-    /// The window closed: a new server's session ends (its password forgotten), the token is dropped.
+    /// The window closed: a new server's session ends (its password forgotten).
     public func closed() {
         server?.closed()
-        token = ""
     }
 
     public func close() {

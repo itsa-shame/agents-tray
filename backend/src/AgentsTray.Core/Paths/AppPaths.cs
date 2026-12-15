@@ -32,8 +32,17 @@ public sealed record AppPaths(string DataDir)
     /// <summary>Where the macOS app installs the CLI it carries in its bundle, at a path that outlives app updates.</summary>
     public string BinDir => Path.Combine(DataDir, "bin");
 
+    /// <summary>The Claude Code folders (CLAUDE_CONFIG_DIR) of the Claude subscriptions in folders of their own.</summary>
+    public string ClaudeHomesDir => Path.Combine(DataDir, "claude");
+
     /// <summary>The Codex folders (CODEX_HOME) of the Codex subscriptions besides the main one.</summary>
     public string CodexHomesDir => Path.Combine(DataDir, "codex");
+
+    /// <summary>
+    ///     What a sync with a master replaced or removed, one folder per sync (<c>&lt;time&gt;-&lt;agent&gt;-&lt;id&gt;</c>), in
+    ///     the items' own layout.
+    /// </summary>
+    public string SyncBackupsDir => Path.Combine(DataDir, "sync-backups");
 
     /// <summary>
     ///     The folders (--gemini_dir) of the Antigravity subscriptions besides the main one; not
@@ -127,6 +136,7 @@ public sealed record AppPaths(string DataDir)
     {
         return agent switch
         {
+            AgentKind.Claude => ClaudeHomesDir,
             AgentKind.Codex => CodexHomesDir,
             AgentKind.Antigravity => AntigravityHomesDir,
             _ => throw new ArgumentException($"{AgentKinds.DisplayName(agent)} subscriptions are not folders.",

@@ -45,12 +45,12 @@ class SubscriptionForm(enum.Enum):
 
     WAITING = "waiting"
     """The machine is not ready yet (a server connecting, its scan not read): a wait."""
-    TOKEN = "token"
-    """Claude: a name and a setup token."""
     FOLDER = "folder"
-    """Codex or Antigravity signed in there: another subscription with a folder of its own."""
+    """Claude, or Codex or Antigravity signed in there: another subscription with a folder of its own."""
     SIGN_IN = "signIn"
     """Codex or Antigravity not signed in there: the main subscription's sign-in in a terminal."""
+    BROWSER = "browser"
+    """A subscription of this computer was added: its browser profile (docs/chrome-profiles/PLAN.md)."""
 
 
 @dataclass(frozen=True, slots=True)

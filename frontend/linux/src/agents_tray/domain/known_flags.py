@@ -171,6 +171,8 @@ _RESERVED_VARIABLES: frozenset[str] = frozenset(
     fold(name)
     for name in (
         launch_names.CLAUDE_TOKEN_VARIABLE,
+        launch_names.CLAUDE_CONFIG_DIR_VARIABLE,
+        launch_names.CLAUDE_CHROME_VARIABLE,
         launch_names.TRAY_ACCOUNT_VARIABLE,
         launch_names.CODEX_HOME_VARIABLE,
         launch_names.SSH_VARIABLE,

@@ -1,6 +1,6 @@
 # Robustness
 
-Broken and hand-edited data files, missing agents and folders, secrets and the Secret Service key, crashes, the
+Broken and hand-edited data files, missing agents and folders, secrets, crashes, the
 Russian interface, themes, displays and long-term behaviour on Linux. Feature behaviour lives in the area files; this
 file checks how the app holds up around it. The status-line command's own robustness is in [09-cli.md](09-cli.md);
 the tray host restarting is in [02-tray.md](02-tray.md).
@@ -126,7 +126,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 ## Secrets
 
-### ROB-07 · A Claude token never appears on a command line
+### ROB-07 · A Claude agent's command line holds no credentials
 `P2` · `account` `agent`
 
 **Needs:** second Claude subscription.
@@ -136,11 +136,11 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Expect:**
 - No command line contains `sk-ant-`. The CLI's line has `run --cwd <folder> … --account <id>`.
-- `tr '\0' '\n' < /proc/<claude pid>/environ | grep -c CLAUDE_CODE_OAUTH_TOKEN` is 1 (the token travels only in the
-  environment; do not print the value).
+- `tr '\0' '\n' < /proc/<claude pid>/environ | grep -c CLAUDE_CODE_OAUTH_TOKEN` is 0 (the tray clears an inherited
+  token), and `CLAUDE_CONFIG_DIR` names the subscription's folder.
 - The session's row in **Active sessions** names the second subscription.
 
-### ROB-08 · No token in the app's files and logs
+### ROB-08 · No credentials in the app's files and logs
 `P2` · `safe`
 
 **Needs:** ROB-07 done.
@@ -150,35 +150,6 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 **Expect:**
 - No hit: not in `agents-tray.db` (`grep -c sk-ant- "$D/agents-tray.db"` prints 0), `config.json.imported`, `logs/`, `status/`,
   `launches/`.
-- `accounts.protected_token` holds the token only as a `v1:` value (AES-GCM): `sqlite3 "$D/agents-tray.db" "select account_id, substr(protected_token, 1, 3) from accounts"` shows `v1:` for the token subscription.
-
-### ROB-33 · The Secret Service key is gone
-`P3` · `system` `account`
-
-**Needs:** second Claude subscription; a test machine (the stored tokens become unreadable).
-
-1. `secret-tool clear service AgentsTray account token-key`
-2. Select the second Claude subscription's tile; click **New agent**.
-3. Remove that subscription and add it again with its token.
-
-**Expect:**
-- Step 2: the terminal prints `There is no encryption key in the Secret Service (secret-tool); add the subscription
-  again.` and `Press Enter to close this window.`; no `claude` starts.
-- Step 3 creates a new key (`secret-tool search service AgentsTray` finds it) and the subscription launches again.
-
-### ROB-34 · No `secret-tool`
-`P3` · `system` `account`
-
-**Needs:** clean data or no Claude token subscription yet; a test machine.
-
-1. Make `secret-tool` unavailable (uninstall `libsecret-tools`, or start the app with a `PATH` that lacks it).
-2. Add a Claude subscription with a valid token (card **+** → **Claude**).
-3. Make `secret-tool` available again.
-
-**Expect:**
-- Step 2 fails with an error naming the Secret Service (`Could not store the encryption key in the Secret Service
-  (secret-tool): …`); no subscription is added and `accounts` has no new row.
-- After step 3 adding works.
 
 ## Folders and names
 

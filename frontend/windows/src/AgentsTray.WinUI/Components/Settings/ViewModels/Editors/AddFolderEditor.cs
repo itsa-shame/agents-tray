@@ -16,6 +16,7 @@ public sealed class AddFolderEditor : ObservableObject
     private bool _busy;
     private IReadOnlyList<SeedChoice> _choices = [];
     private string? _error;
+    private string _master = "";
     private string _name = "";
     private (string Title, string Help, string Warning, string CopyField, string Nothing) _texts = ("", "", "", "", "");
 
@@ -92,13 +93,17 @@ public sealed class AddFolderEditor : ObservableObject
 
     public ICommand CancelCommand { get; }
 
-    /// <summary>An empty form for <paramref name="agent" /> offering <paramref name="choices" />.</summary>
-    public void Reset(AgentKind agent, Texts texts, IReadOnlyList<SeedChoice> choices)
+    /// <summary>
+    ///     An empty form for <paramref name="agent" /> offering <paramref name="choices" />, which are copied from the
+    ///     master <paramref name="master" /> (its name).
+    /// </summary>
+    public void Reset(AgentKind agent, Texts texts, IReadOnlyList<SeedChoice> choices, string master = "")
     {
         Agent = agent;
         Name = "";
         Error = null;
         Choices = choices;
+        _master = master;
         Raise(nameof(Agent));
         ShowTexts(texts);
     }
@@ -106,7 +111,8 @@ public sealed class AddFolderEditor : ObservableObject
     /// <summary>The language changed: the agent's texts in it, the name and the choices kept.</summary>
     public void ShowTexts(Texts texts)
     {
-        _texts = texts.FolderForm(Agent);
+        var form = texts.FolderForm(Agent);
+        _texts = form with { CopyField = Texts.Fill(form.CopyField, _master) };
         Raise(nameof(Title));
         Raise(nameof(Help));
         Raise(nameof(Warning));

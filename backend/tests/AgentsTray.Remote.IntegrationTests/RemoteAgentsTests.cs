@@ -16,7 +16,7 @@ namespace AgentsTray.Remote.IntegrationTests;
 /// <summary>
 ///     Stage R4's done-when (docs/remote-agents/PLAN.md) through the local backend's API, against a server set up by R3's
 ///     flow: the server's subscriptions, installs, usage and sessions in the local answers stamped with its machine; a CLI
-///     installed, switched and uninstalled there and a sign-in and setup-token there, each through the terminal command
+///     installed, switched and uninstalled there and the sign-ins of a Claude folder and of Codex there, each through the terminal command
 ///     the backend would open (run here through ssh with a terminal on the server); a subscription id on both machines;
 ///     the link's states when the server's backend is killed, the server part is missing, the server freezes or needs an
 ///     update; this computer's answers never held back meanwhile; removing the machine dropping its data.
@@ -52,7 +52,7 @@ public sealed class RemoteAgentsTests(ServerPackage package, ITestOutputHelper o
         await TheServersSubscriptionsAreMergedAsync(backend, machine);
         await TheStatusLineNamesTheServersCliAsync(server);
         await CliControlManagesTheServersClaudeAsync(backend, machine);
-        await SetupTokenAndSignInRunThereAsync(backend, server, machine);
+        await SignInsRunThereAsync(backend, server, machine);
         await UsageAndSessionsComeThroughAsync(backend, server, machine);
         await AFocusWithNoTerminalAndAnUnknownMachineAsync(backend, machine);
         await KilledGoneAndFrozenServersHoldNothingBackAsync(backend, server, machine);
@@ -122,16 +122,22 @@ public sealed class RemoteAgentsTests(ServerPackage package, ITestOutputHelper o
         Assert.True((await backend.Client.Installations.SnapshotAsync(machine.Id)).FreezeOf(AgentKind.Antigravity).IsFrozen);
     }
 
-    /// <summary>setup-token and Codex's sign-in run on the server in a terminal here; their results show there.</summary>
-    private async Task SetupTokenAndSignInRunThereAsync(TestBackend backend, SetupServer server, ServerMachine machine)
+    /// <summary>
+    ///     A Claude subscription in a folder of its own and Codex's sign-in run on the server in a terminal here; their
+    ///     results show there.
+    /// </summary>
+    private async Task SignInsRunThereAsync(TestBackend backend, SetupServer server, ServerMachine machine)
     {
-        var token = await TerminalAsync(backend, () => backend.Client.Launch.SetupTokenAsync(machine.Id),
-            "Paste code here", "CODE1234");
-        Assert.Contains(AgentStandIns.Token, token, StringComparison.Ordinal);
-        var added = await backend.Client.Subscriptions.AddWithTokenAsync(machine.Id, "Work", AgentStandIns.Token);
+        var added = await backend.Client.Subscriptions.AddWithFolderAsync(machine.Id, AgentKind.Claude, "Work", []);
         Assert.True(added.IsOk, added.Error?.ToString());
         await UntilAsync(() => backend.Client.State.Accounts.Find(machine.Id, "work") is not null);
-        Assert.True(await server.HoldsAsync($"test -s {Home}/.local/share/AgentsTray/token.key"));
+        var claude = await TerminalAsync(backend, () => backend.Client.Launch.LaunchAsync(
+                new LaunchRequest(Home, "work", null, AgentKind.Claude, true) { MachineId = machine.Id }),
+            "Paste code here", "CODE1234");
+        Assert.Contains("Login successful", claude, StringComparison.Ordinal);
+        Assert.True(await server.HoldsAsync($"test -s {Home}/.local/share/AgentsTray/claude/work/.claude.json"));
+        await UntilScanAsync(backend, s => s.FolderPlanOf(backend.Client.State.Accounts.Find(machine.Id, "work")!) ==
+                                           AgentStandIns.Plan);
 
         var signIn = await TerminalAsync(backend, () => backend.Client.Launch.LaunchAsync(
             new LaunchRequest(Home, AccountsState.CodexMainId, null, AgentKind.Codex, true) { MachineId = machine.Id }));

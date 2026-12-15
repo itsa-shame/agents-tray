@@ -245,7 +245,7 @@ public sealed partial class SettingsViewModel
         Add.Busy = true;
         try
         {
-            Add.Error = await _actions.AddAccountAsync(Add.Name, Add.Token);
+            Add.Error = await _actions.AddAccountAsync(Add.Name);
             if (Add.Error is null) CancelAdd();
         }
         finally

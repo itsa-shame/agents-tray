@@ -121,13 +121,13 @@ public class LaunchConfigTests
         var agyFolder = dir.Combine("agy", "work");
         var model = new LaunchConfig("m", "M", [new LaunchArgument("--model", "x")], [new EnvVariable("FOO", "1")]);
 
-        var claude = AgentCommand.For(AgentKind.Claude, "claude", "/p", "main", null,
+        var claude = AgentCommand.For(AgentKind.Claude, "claude", "/p", "main",
             "11111111-2222-4333-8444-555555555555", config: model);
-        var codexNew = AgentCommand.For(AgentKind.Codex, "codex", "/p", "codex", null, null, config: model);
-        var codexResume = AgentCommand.For(AgentKind.Codex, "codex", "/p", "codex", null,
+        var codexNew = AgentCommand.For(AgentKind.Codex, "codex", "/p", "codex", null, config: model);
+        var codexResume = AgentCommand.For(AgentKind.Codex, "codex", "/p", "codex",
             "11111111-2222-4333-8444-555555555555", config: model);
-        var codexLogin = AgentCommand.For(AgentKind.Codex, "codex", "/p", "codex", null, null, true, config: model);
-        var agy = AgentCommand.For(AgentKind.Antigravity, "agy", "/p", "work", null, null, accountFolder: agyFolder,
+        var codexLogin = AgentCommand.For(AgentKind.Codex, "codex", "/p", "codex", null, true, config: model);
+        var agy = AgentCommand.For(AgentKind.Antigravity, "agy", "/p", "work", null, accountFolder: agyFolder,
             config: model);
 
         Assert.Equal(["--resume", "11111111-2222-4333-8444-555555555555", "--model", "x"], claude.Arguments);

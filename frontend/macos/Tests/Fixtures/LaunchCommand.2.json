@@ -1,5 +1,6 @@
 {
   "refusal": {
-    "kind": "claudeNotFound"
+    "kind": "cliMissing",
+    "path": "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli"
   }
 }

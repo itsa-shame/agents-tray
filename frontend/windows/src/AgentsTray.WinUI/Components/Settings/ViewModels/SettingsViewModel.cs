@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using AgentsTray.Protocol;
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
@@ -152,14 +153,19 @@ public sealed partial class SettingsViewModel : ObservableObject
         _rename = new RelayCommand<string>(StartRename);
         _selectRow = new RelayCommand<string>(SelectRow);
         ChooseAgentTypeCommand = new RelayCommand<AgentKind>(ChooseAgentType);
+        ChooseBrowserProfileCommand = new RelayCommand<string>(ChooseBrowserProfile);
+        OpenBrowserCommand = new RelayCommand(OpenBrowser);
+        NewBrowserProfileCommand = new RelayCommand(() => _ = NewBrowserProfileAsync());
         ChooseSubscriptionsMachineCommand = new RelayCommand<string>(ChooseSubscriptionsMachine);
         AddRowCommand = new RelayCommand(AddRow);
         RemoveRowCommand = new RelayCommand(RemoveRow);
         RenameRowCommand = new RelayCommand(RenameRow);
         _renameEditor = new RenameEditor(SaveRename, CancelRename);
-        Add = new AddSubscriptionEditor(ConfirmAddAsync, CancelAdd,
-            () => _actions.OpenSetupToken(ShownSubscriptionsMachine));
         AddFolder = new AddFolderEditor(ConfirmAddFolderAsync, CancelAddFolder);
+        Sync = new SyncEditor(texts, ConfirmSyncAsync, CancelSync);
+        MakeMasterCommand = new RelayCommand(() => _ = MakeMasterAsync());
+        TakeFromMasterCommand = new RelayCommand(() => StartSync(SyncDirection.FromMaster));
+        GiveToMasterCommand = new RelayCommand(() => StartSync(SyncDirection.ToMaster));
         _record = new RelayCommand<HotkeyAction>(action => _ = RecordAsync(action));
         _toggleShortcutGroup = new RelayCommand<ShortcutGroup>(ToggleShortcutGroup);
         _selectShortcut = new RelayCommand<HotkeyAction>(SelectShortcut);
@@ -244,6 +250,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ForgetHistory();
         ForgetVersionPicks();
         ForgetMethods();
+        ForgetBrowsers();
         _automaticTerminal = null;
         Query = "";
         ShowSettings();

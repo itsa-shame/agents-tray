@@ -328,4 +328,5 @@ hotkey) and `<data>/accounts.json` with a second subscription; no `<data>/agents
   The card looks as it did with 0.8.0.
 - Step 3: the new `config.json` is not imported (the database already has settings): the file stays where it is and the
   language in the database is unchanged.
-- The `.imported` files are never read again.
+- The `.imported` files are never read again; `accounts.json.imported` has no `protectedToken` (a Claude setup-token
+  subscription is a folder one now, and 0.8.0 would need its token again).

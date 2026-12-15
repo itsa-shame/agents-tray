@@ -1,13 +1,12 @@
 # agents-tray-cli
 
 The helper next to the app: `statusline` (what Claude Code and the Antigravity CLI run), `run` (what every terminal the
-tray opens runs), `switch`, `install`, `uninstall`, `setup-token` (Claude's token, SUB-24 in
-[04-subscriptions.md](04-subscriptions.md)), `versions`, `install-statusline` and `uninstall-statusline`. This file starts
+tray opens runs), `switch`, `install`, `uninstall`, `versions`, `install-statusline` and `uninstall-statusline`. This file starts
 with status-line payloads that other files use to feed limits and states without spending quota. The tray's use of
 `run` is checked in [03-card.md](03-card.md) and [08-launch-configurations.md](08-launch-configurations.md); the
 versions page that opens `switch`, `install` and `uninstall` in [07-installations.md](07-installations.md).
 
-Run the steps in Windows PowerShell 5.1 from a Windows Terminal tab. `switch`, `install`, `uninstall` and `setup-token`
+Run the steps in Windows PowerShell 5.1 from a Windows Terminal tab. `switch`, `install` and `uninstall`
 always end with `Press Enter to close this window.`; `run` only when the helper itself fails (bad arguments, agent not found,
 subscription not set up, could not start), not when the agent exits: press Enter, then read `$LASTEXITCODE`.
 
@@ -275,7 +274,7 @@ and a second freeze place.
 - Step 1 starts Codex, then the Antigravity CLI twice (`agy` is accepted as a short name).
 - Step 2 prints `--agent: 'gemini' is not one of claude|codex|antigravity.`; exit code 2 after Enter.
 
-### CLI-14 · run --account for Claude passes the token only in the environment
+### CLI-14 · run --account for Claude starts on that subscription, with no token on the command line
 `P2` · `agent` `config`
 
 **Needs:** the **second Claude subscription** fixture (`<id>`).
@@ -538,7 +537,7 @@ These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`
 ### CLI-28 · cli-*.log holds no secrets
 `P2` · `safe`
 
-**Needs:** CLI-14 done (a Claude run on a token subscription).
+**Needs:** CLI-14 done (a Claude run on a folder subscription).
 
 1. `Select-String -Path "$data\logs\cli-*.log", "$data\logs\app-*.log" -Pattern 'sk-ant', 'CLAUDE_CODE_OAUTH_TOKEN='`
 

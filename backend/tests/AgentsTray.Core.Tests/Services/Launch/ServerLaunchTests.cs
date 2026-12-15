@@ -100,9 +100,9 @@ public sealed class ServerLaunchTests
         var ssh = new ProcessStartSpec(@"C:\Windows\System32\OpenSSH\ssh.exe", ["-t", "agents-tray-build"],
             ProcessStartSpec.NoEnvironment, null);
 
-        Assert.Equal(new LaunchOutcome.Started(), service.OpenCommand("install", AgentKind.Claude, ssh, false));
+        Assert.Equal(new LaunchOutcome.Started(), service.OpenCommand("install", AgentKind.Claude, ssh));
         Assert.Equal(new LaunchOutcome.Started(),
-            service.OpenCommand("sign-in", AgentKind.Codex, ssh, false, "build/codex"));
+            service.OpenCommand("sign-in", AgentKind.Codex, ssh, "build/codex"));
         Assert.All(started, spec => Assert.Equal("wt.exe", spec.FileName));
         Assert.All(started, spec => Assert.Equal(["-t", "agents-tray-build"], spec.Arguments.TakeLast(2)));
     }

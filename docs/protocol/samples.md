@@ -307,7 +307,54 @@ a change to a sample changes them by hand, in the same change.
       }
     ]
   },
-  "stopAction": "closeWindow"
+  "stopAction": "closeWindow",
+  "browsers": [
+    {
+      "accountId": "work",
+      "profile": {
+        "browser": "chrome",
+        "folder": "Profile 2"
+      }
+    }
+  ]
+}
+```
+
+## `browsers`: [BrowserInventory](types.md#browserinventory)
+
+```json
+{
+  "browsers": [
+    {
+      "browser": "chrome",
+      "profiles": [
+        {
+          "folder": "Default",
+          "name": "Personal",
+          "hasClaudeExtension": false
+        },
+        {
+          "folder": "Profile 2",
+          "name": "Work",
+          "hasClaudeExtension": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+## `newProfile`: [NewBrowserProfile](types.md#newbrowserprofile)
+
+```json
+{
+  "profile": {
+    "browser": "edge",
+    "folder": "AgentsTray-work"
+  },
+  "outcome": {
+    "kind": "started"
+  }
 }
 ```
 
@@ -321,28 +368,32 @@ a change to a sample changes them by hand, in the same change.
       "name": "Main",
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
-      "agent": "claude"
+      "agent": "claude",
+      "isMaster": true
     },
     {
       "id": "work",
       "name": "Work",
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
-      "agent": "claude"
+      "agent": "claude",
+      "isMaster": false
     },
     {
       "id": "codex",
       "name": "Main",
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
-      "agent": "codex"
+      "agent": "codex",
+      "isMaster": true
     },
     {
       "id": "codex-team",
       "name": "Team",
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
-      "agent": "claude"
+      "agent": "claude",
+      "isMaster": false
     },
     {
       "id": "main",
@@ -350,6 +401,7 @@ a change to a sample changes them by hand, in the same change.
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
+      "isMaster": true,
       "machineId": "build-server"
     },
     {
@@ -358,12 +410,39 @@ a change to a sample changes them by hand, in the same change.
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "codex",
+      "isMaster": true,
       "machineId": "build-server"
     }
   ],
   "defaultAccountId": "work",
   "defaultCodexAccountId": "build-server/codex",
   "defaultAntigravityAccountId": "antigravity"
+}
+```
+
+## `sync`: [SyncReport](types.md#syncreport): a sync with the master that replaced a rule, added a skill and removed the MCP servers
+
+```json
+{
+  "changes": [
+    {
+      "itemKey": "claude-rules",
+      "path": "rules/sql.md",
+      "kind": "replaced"
+    },
+    {
+      "itemKey": "claude-skills",
+      "path": "skills/review/SKILL.md",
+      "kind": "added"
+    },
+    {
+      "itemKey": "claude-mcp",
+      "path": ".claude.json › mcpServers",
+      "kind": "removed"
+    }
+  ],
+  "backupFolder": "/home/user/.local/share/AgentsTray/sync-backups/20261215-120000-claude-work",
+  "items": []
 }
 ```
 
@@ -476,6 +555,9 @@ a change to a sample changes them by hand, in the same change.
   "signedIn": [
     "claude"
   ],
+  "plans": {
+    "work": "Max"
+  },
   "servers": [
     {
       "machineId": "build-server",
@@ -488,6 +570,9 @@ a change to a sample changes them by hand, in the same change.
         "codex"
       ],
       "mainPlan": "Pro",
+      "plans": {
+        "team": ""
+      },
       "stale": true
     }
   ]
@@ -623,9 +708,6 @@ a change to a sample changes them by hand, in the same change.
     "kind": "agentNotFound",
     "agent": "codex",
     "command": "codex"
-  },
-  {
-    "kind": "claudeNotFound"
   },
   {
     "kind": "appMissing",
@@ -1306,7 +1388,16 @@ a change to a sample changes them by hand, in the same change.
         }
       ]
     },
-    "stopAction": "closeWindow"
+    "stopAction": "closeWindow",
+    "browsers": [
+      {
+        "accountId": "work",
+        "profile": {
+          "browser": "chrome",
+          "folder": "Profile 2"
+        }
+      }
+    ]
   },
   "accounts": {
     "accounts": [
@@ -1315,28 +1406,32 @@ a change to a sample changes them by hand, in the same change.
         "name": "Main",
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "claude"
+        "agent": "claude",
+        "isMaster": true
       },
       {
         "id": "work",
         "name": "Work",
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "claude"
+        "agent": "claude",
+        "isMaster": false
       },
       {
         "id": "codex",
         "name": "Main",
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "codex"
+        "agent": "codex",
+        "isMaster": true
       },
       {
         "id": "codex-team",
         "name": "Team",
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "claude"
+        "agent": "claude",
+        "isMaster": false
       },
       {
         "id": "main",
@@ -1344,6 +1439,7 @@ a change to a sample changes them by hand, in the same change.
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
+        "isMaster": true,
         "machineId": "build-server"
       },
       {
@@ -1352,6 +1448,7 @@ a change to a sample changes them by hand, in the same change.
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
+        "isMaster": true,
         "machineId": "build-server"
       }
     ],
@@ -1415,7 +1512,8 @@ a change to a sample changes them by hand, in the same change.
   },
   {
     "refusal": {
-      "kind": "claudeNotFound"
+      "kind": "cliMissing",
+      "path": "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli"
     }
   }
 ]

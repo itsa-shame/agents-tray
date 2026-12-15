@@ -101,6 +101,7 @@ class RemoteBackend:
         self.installations = api.InstallationsApi(self._call)
         self.launch = api.LaunchApi(self._call)
         self.folders = api.FoldersApi(self._call)
+        self.browsers = api.BrowsersApi(self._call)
 
     @classmethod
     async def connect(cls, options: BackendClientOptions, connector: BackendConnector | None = None) -> RemoteBackend:

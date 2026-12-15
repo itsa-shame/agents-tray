@@ -19,6 +19,8 @@ from agents_tray.presentation.card.view_model_state import CardState
 from agents_tray.presentation.machines import machine_states
 from agents_tray.presentation.texts import Texts
 from agents_tray.protocol.models import (
+    Account,
+    AccountUsage,
     AgentKind,
     LaunchAppsSnapshot,
     Machine,
@@ -51,10 +53,7 @@ def account_rows(
             if agent not in sessions.installed_on(snapshot, subscription.machine_id):
                 continue
             usage = sessions.usage_for(snapshot, subscription)
-            if subscription.agent == AgentKind.CLAUDE:
-                plan = sessions.main_plan_of(snapshot, subscription.machine_id) if subscription.is_main else None
-            else:
-                plan = usage.plan if usage is not None else None
+            plan = _plan(subscription, usage, snapshot, texts)
             is_default = (
                 default_agent == subscription.agent
                 and subscription.key == account_rules.default_for(state.accounts, subscription.agent).key
@@ -106,6 +105,21 @@ def account_rows(
                 )
             )
     return rows
+
+
+def _plan(subscription: Account, usage: AccountUsage | None, snapshot: SessionsSnapshot, texts: Texts) -> str | None:
+    """A tile's plan: a Claude main one from its credentials, a Claude folder from its sign-in ("Not signed in" before
+    one), a token none (the row says "token"), a Codex or Antigravity one as the agent reports it."""
+    if subscription.agent != AgentKind.CLAUDE:
+        return usage.plan if usage is not None else None
+    if subscription.is_main:
+        return sessions.main_plan_of(snapshot, subscription.machine_id)
+    if not subscription.has_folder:
+        return None
+    signed_in = sessions.folder_plan_of(snapshot, subscription)
+    if signed_in is None:
+        return texts.not_signed_in
+    return signed_in or None
 
 
 class TilesMixin(CardState):

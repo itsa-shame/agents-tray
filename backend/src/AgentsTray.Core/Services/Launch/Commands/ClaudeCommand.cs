@@ -9,7 +9,10 @@ namespace AgentsTray.Core.Services.Launch.Commands;
 /// <summary>The claude process the CLI launcher starts inside the terminal.</summary>
 public static class ClaudeCommand
 {
-    /// <summary>Claude Code's variable for a long-lived token from <c>claude setup-token</c>.</summary>
+    /// <summary>
+    ///     Claude Code's token variable, cleared: a token inherited from the environment would take the place of the
+    ///     subscription's own sign-in.
+    /// </summary>
     public const string TokenVariable = AgentLaunchNames.ClaudeTokenVariable;
 
     /// <summary>Tells the status-line helper which subscription the session runs on.</summary>
@@ -22,20 +25,51 @@ public static class ClaudeCommand
         "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "CODEX_MANAGED_PACKAGE_ROOT"
     ];
 
-    public static ProcessStartSpec For(string claudePath, string folder, string accountId, string? token,
-        string? resumeSessionId)
+    /// <summary>Claude Code's variable for its configuration folder (settings, sessions, the login).</summary>
+    public const string ConfigDirVariable = AgentLaunchNames.ClaudeConfigDirVariable;
+
+    /// <summary>Claude in Chrome on (<c>1</c>), for a subscription with a browser profile.</summary>
+    public const string ChromeVariable = AgentLaunchNames.ClaudeChromeVariable;
+
+    /// <summary>
+    ///     The launch with Claude in Chrome on: the extension in the subscription's browser profile pairs with the session
+    ///     of the account it is signed in to.
+    /// </summary>
+    public static ProcessStartSpec WithBrowser(ProcessStartSpec spec)
     {
-        var isMain = accountId == AccountsState.MainId;
-        if (!isMain && string.IsNullOrEmpty(token))
-            throw new ArgumentException($"The subscription '{accountId}' needs a token.", nameof(token));
+        var environment = new Dictionary<string, string?>(spec.Environment, StringComparer.OrdinalIgnoreCase)
+        {
+            [ChromeVariable] = "1"
+        };
+        return spec with { Environment = environment };
+    }
+
+    /// <param name="configDir">
+    ///     A subscription in a folder of its own: its CLAUDE_CONFIG_DIR, with its own login. Null: the main folder (an
+    ///     inherited CLAUDE_CONFIG_DIR stays, as it names Claude Code's own folder).
+    /// </param>
+    /// <param name="signIn">Sign in instead: <c>claude auth login</c> into the folder.</param>
+    public static ProcessStartSpec For(string claudePath, string folder, string accountId, string? resumeSessionId,
+        string? configDir = null, bool signIn = false)
+    {
+        if (accountId != AccountsState.MainId && configDir is null)
+            throw new ArgumentException($"The subscription '{accountId}' needs its folder.", nameof(configDir));
 
         var environment = new Dictionary<string, string?>
         {
-            // The main subscription is Claude Code's own login, so an inherited token must not override it.
-            [TokenVariable] = isMain ? null : token,
+            // The main subscription is Claude Code's own login and a folder has its own, so an inherited token must not
+            // override either.
+            [TokenVariable] = null,
             [AccountVariable] = accountId
         };
-        string[] arguments = resumeSessionId is null ? [] : ["--resume", resumeSessionId];
+        if (configDir is not null) environment[ConfigDirVariable] = configDir;
+
+        string[] arguments = (signIn, resumeSessionId) switch
+        {
+            (true, _) => ["auth", "login"],
+            (_, null) => [],
+            _ => ["--resume", resumeSessionId]
+        };
         return new ProcessStartSpec(claudePath, arguments, environment, folder);
     }
 

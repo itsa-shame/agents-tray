@@ -298,12 +298,6 @@ public sealed class CardViewModel : ObservableObject
         set => Set(ref _accountName, value);
     }
 
-    /// <summary>The token being typed; cleared whenever the panel closes or the subscription was added.</summary>
-    public string AccountToken
-    {
-        get => _accountToken;
-        set => Set(ref _accountToken, value);
-    }
 
     public string? AddError
     {
@@ -342,8 +336,6 @@ public sealed class CardViewModel : ObservableObject
     public ICommand CancelAddCommand { get; }
 
     public ICommand ConfirmAddCommand { get; }
-
-    public ICommand GetTokenCommand { get; }
 
     public ICommand OpenSearchCommand { get; }
 
@@ -413,7 +405,6 @@ public sealed class CardViewModel : ObservableObject
     private readonly ICommand _goToPage;
     private readonly RowCommands _rows;
     private string _accountName = "";
-    private string _accountToken = "";
     private IReadOnlyList<AccountItem> _accounts = [];
     private string? _addError;
     private bool _adding;
@@ -488,7 +479,6 @@ public sealed class CardViewModel : ObservableObject
         NextPageCommand = new Command(() => GoToPage(_tilePage + 1));
         _actions = actions;
         CancelAddCommand = new Command(CloseAdd);
-        GetTokenCommand = new Command(actions.OpenSetupToken);
         ConfirmAddCommand = new Command(async () => await ConfirmAddAsync(actions), () => !Busy);
     }
 
@@ -589,7 +579,6 @@ public sealed class CardViewModel : ObservableObject
 
     public void CloseAdd()
     {
-        AccountToken = "";
         AccountName = "";
         AddError = null;
         Adding = false;
@@ -731,12 +720,11 @@ public sealed class CardViewModel : ObservableObject
         Busy = true;
         try
         {
-            AddError = await actions.AddAccountAsync(AccountName, AccountToken);
+            AddError = await actions.AddAccountAsync(AccountName);
             if (AddError is null) CloseAdd();
         }
         finally
         {
-            AccountToken = AddError is null ? "" : AccountToken;
             Busy = false;
         }
     }

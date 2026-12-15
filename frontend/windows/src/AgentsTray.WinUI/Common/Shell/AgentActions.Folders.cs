@@ -59,7 +59,7 @@ public sealed partial class AgentActions
         using (host.HoldOpen())
         {
             choice = await dialogs.ChooseAsync(host.DialogRoot(), Texts.Fill(T.UnmapTitle, Path.GetFileName(
-                    folder.LocalFolder.TrimEnd('\\', '/'))), T.Cancel, T.UnmapDeleteCopy, [T.UnmapKeepCopy],
+                    folder.LocalFolder.TrimEnd('\\', '/'))), T.UnmapConfirm, T.Cancel, [T.UnmapKeepCopy, T.UnmapDeleteCopy],
                 Texts.Fill(T.UnmapText, machine));
         }
 

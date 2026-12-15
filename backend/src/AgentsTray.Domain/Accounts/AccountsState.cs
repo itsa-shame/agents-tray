@@ -81,6 +81,33 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
                ?? throw new InvalidOperationException($"{AgentKinds.DisplayName(agent)} has no subscriptions.");
     }
 
+    /// <summary>
+    ///     This computer's master subscription of the agent (<see cref="Account.IsMaster" />; a server's own state: the
+    ///     server's): the one marked, else its main one.
+    /// </summary>
+    public Account MasterOf(AgentKind agent)
+    {
+        return Accounts.FirstOrDefault(account =>
+                   account is { IsMaster: true, IsLocal: true } && account.Agent == agent)
+               ?? MainOf(agent);
+    }
+
+    /// <summary>
+    ///     The agent's master on <paramref name="machineId" /> (null = this computer) as published: the one marked, else
+    ///     that machine's main one (a server of an earlier version marks none); null when the machine lists none.
+    /// </summary>
+    public Account? MasterOn(string? machineId, AgentKind agent)
+    {
+        var listed = Accounts.Where(account => account.Agent == agent &&
+                                               Config.Machines.MachineIds.IsLocal(account.MachineId) ==
+                                               Config.Machines.MachineIds.IsLocal(machineId) &&
+                                               (Config.Machines.MachineIds.IsLocal(machineId) ||
+                                                account.MachineId == machineId))
+            .ToList();
+        return listed.FirstOrDefault(account => account.IsMaster)
+               ?? listed.FirstOrDefault(account => account.IsMain);
+    }
+
     /// <summary>The agent's subscriptions, of every machine listed.</summary>
     public IReadOnlyList<Account> Of(AgentKind agent)
     {
@@ -117,23 +144,9 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
         };
     }
 
-    /// <summary>A Claude subscription from a <c>claude setup-token</c> token, which is stored protected.</summary>
-    public AccountsChange AddWithToken(string name, string token, ITokenProtector protector, DateTimeOffset now)
-    {
-        var cleanName = name.Trim();
-        if (ValidateName(AgentKind.Claude, cleanName, null) is { } nameError) return AccountsChange.Fail(nameError);
-
-        var cleanToken = token.Trim();
-        if (!Account.IsValidToken(cleanToken)) return AccountsChange.Fail(AccountError.TokenInvalid);
-
-        var account = new Account(NewId(cleanName), cleanName, false, protector.Protect(cleanToken), now);
-        return AccountsChange.Ok(this with { Accounts = [.. Accounts, account] });
-    }
-
     /// <summary>
-    ///     A subscription of an agent whose other subscriptions live in folders of their own (
-    ///     <see cref="AgentKinds.HasFolders" />): a name only, the login lives in its folder. It is the new state's
-    ///     last account.
+    ///     A subscription in a folder of its own (<see cref="AgentKinds.HasFolders" />; Claude's: a CLAUDE_CONFIG_DIR): a
+    ///     name only, the login lives in its folder. It is the new state's last account.
     /// </summary>
     public AccountsChange AddWithFolder(AgentKind agent, string name, DateTimeOffset now)
     {
@@ -144,7 +157,7 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
         var cleanName = name.Trim();
         if (ValidateName(agent, cleanName, null) is { } nameError) return AccountsChange.Fail(nameError);
 
-        var account = new Account(NewId(cleanName), cleanName, false, null, now) { Agent = agent };
+        var account = new Account(NewId(cleanName), cleanName, false, now) { Agent = agent };
         return AccountsChange.Ok(this with { Accounts = [.. Accounts, account] });
     }
 
@@ -161,7 +174,26 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
         });
     }
 
-    /// <summary>A main subscription stays; a removed default gives way to its agent's main one.</summary>
+    /// <summary>
+    ///     Makes this computer's subscription the master of its agent, the others of that agent on this computer no longer
+    ///     are.
+    /// </summary>
+    public AccountsChange SetMaster(string id)
+    {
+        if (Find(id) is not { } account) return AccountsChange.Fail(AccountError.NotFound);
+
+        return AccountsChange.Ok(this with
+        {
+            Accounts = Accounts.Select(a => a.IsLocal && a.Agent == account.Agent
+                    ? a with { IsMaster = a.Id == id }
+                    : a)
+                .ToList()
+        });
+    }
+
+    /// <summary>
+    ///     A main subscription stays; a removed default gives way to its agent's main one, and so does a removed master.
+    /// </summary>
     public AccountsChange Remove(string id)
     {
         var account = Find(id);
@@ -169,9 +201,16 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
 
         if (account.IsMain) return AccountsChange.Fail(AccountError.MainImmutable);
 
+        var left = Accounts.Where(a => a.Id != id || !a.IsLocal).ToList();
+        if (account.IsMaster)
+            left = left.Select(a => a is { IsMain: true, IsLocal: true } && a.Agent == account.Agent
+                    ? a with { IsMaster = true }
+                    : a)
+                .ToList();
+
         return AccountsChange.Ok(this with
         {
-            Accounts = Accounts.Where(a => a.Id != id || !a.IsLocal).ToList(),
+            Accounts = left,
             DefaultAccountId = DefaultAccountId == id ? MainId : DefaultAccountId,
             DefaultCodexAccountId = DefaultCodexAccountId == id ? CodexMainId : DefaultCodexAccountId,
             DefaultAntigravityAccountId = DefaultAntigravityAccountId == id

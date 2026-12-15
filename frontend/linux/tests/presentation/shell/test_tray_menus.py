@@ -47,6 +47,10 @@ def _noop_agent(_: AgentKind) -> None:
     pass
 
 
+def _noop_color(_: TileColor) -> None:
+    pass
+
+
 def _add_entries() -> tuple[MenuEntry, ...]:
     """The expected "Add subscription ▸" entries: every agent, installed or not."""
     return (
@@ -356,6 +360,22 @@ def test_a_tile_menu_checks_its_background() -> None:
     )
     _choose(menu, T.tile_background_menu, T.tile_color_name(TileColor.GREEN))
     assert picked == [TileColor.GREEN]
+
+
+def test_a_tile_with_a_browser_profile_offers_to_open_it_and_one_without_does_not() -> None:
+    opened: list[str] = []
+    look = TileLook(hidden=False, color=TileColor.BLUE)
+
+    with_profile = tray_menus.tile(T, look, _noop, _noop_color, _noop, (), None, lambda: opened.append("chrome"))
+    without = tray_menus.tile(T, look, _noop, _noop_color, _noop, (), None)
+    command = next(entry for entry in with_profile if isinstance(entry, MenuCommand) and entry.text == T.open_browser)
+    command.run()
+
+    assert opened == ["chrome"]
+    assert not any(isinstance(entry, MenuCommand) and entry.text == T.open_browser for entry in without)
+    # After the launch methods, before the hide separator.
+    names = [entry.text for entry in with_profile if isinstance(entry, MenuCommand | SubMenu)]
+    assert names.index(T.open_browser) < names.index(T.hide_tile)
 
 
 def test_the_card_s_folder_menu_hides_every_folder_but_the_default_one() -> None:

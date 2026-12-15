@@ -122,7 +122,7 @@ public class SettingsSearchTests
     public void Subscriptions_are_found_by_what_can_be_done_with_them()
     {
         Assert.Equal([SettingsPageId.Agents, SettingsPageId.Subscriptions], Find("rename").Pages);
-        Assert.Contains(SettingsKeys.Subscriptions, Find("token").Keys);
+        Assert.Contains(SettingsKeys.Subscriptions, Find("master").Keys);
         Assert.Contains(SettingsKeys.Subscriptions, Find("переименовать").Keys);
     }
 

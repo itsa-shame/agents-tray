@@ -6,7 +6,7 @@
   agent's mark inside two limit rings, outer 5-hour, inner weekly or monthly, the name under it with a dot on the
   default one), more turning pages of 4 (dots between two arrows); 5 to 16 square icons in two rows in the same height;
   more than 16 a search box over a list. A right click opens the tile's menu; a click shows its details: plan,
-  "Default", remove, every limit window with its reset time. The same layout as the MAUI client's SubscriptionsView.
+  "Default", every limit window with its reset time. The same layout as the MAUI client's SubscriptionsView.
 -->
 <UserControl x:Class="AgentsTray.WinUI.Components.Card.SubscriptionsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -192,7 +192,8 @@
                 <DataTemplate x:DataType="cardvm:AccountItem">
                     <StackPanel Opacity="{x:Bind controls:Ui.Seen(IsSelected)}" IsHitTestVisible="{x:Bind IsSelected}"
                                 AutomationProperties.AutomationId="{x:Bind controls:Ui.DetailsId(Row.Key)}">
-                        <!-- Name and plan on the left, the configuration, "Default" and remove on the right. -->
+                        <!-- Name and plan on the left, the configuration and "Default" on the right (removing is in the
+                             settings). -->
                         <Grid ColumnSpacing="{StaticResource LaunchLineSpacing}" MinHeight="{StaticResource ControlHeight}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -216,11 +217,6 @@
                                 <TextBlock Text="{x:Bind T.DefaultBadge}" Visibility="{x:Bind Row.IsDefault}"
                                            Style="{StaticResource TypeCaption}"
                                            Foreground="{StaticResource AccentTextBrush}" />
-                                <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Delete}"
-                                                     Visibility="{x:Bind Row.CanRemove}"
-                                                     Command="{x:Bind Commands.RemoveAccount}"
-                                                     CommandParameter="{x:Bind Row}"
-                                                     ToolTipService.ToolTip="{x:Bind T.RemoveAccount}" />
                             </StackPanel>
                         </Grid>
                         <!-- One pool (Claude, Codex): label · percentage · reset across the width. -->

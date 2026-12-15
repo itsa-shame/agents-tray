@@ -33,6 +33,7 @@ class When(enum.Enum):
     OTHER_SUBSCRIPTION = enum.auto()
     ALWAYS = enum.auto()
     FROZEN = enum.auto()
+    BROWSER_PROFILE = enum.auto()
 
 
 class PascalWhen(enum.Enum):
@@ -51,7 +52,6 @@ class TrayVariable:
     name: str
     value: str
     when: When | PascalWhen
-    is_secret: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,7 +126,7 @@ def test_account_error_texts_exist_for_every_error() -> None:
 
 def test_the_main_account_keeps_its_translated_name_until_renamed() -> None:
     main = Account(id="main", name="Main", is_main=True, created_at=EPOCH, agent=AgentKind.CLAUDE)
-    work = Account(id="work", name="Work", is_main=False, protected_token="c", created_at=EPOCH, agent=AgentKind.CLAUDE)
+    work = Account(id="work", name="Work", is_main=False, created_at=EPOCH, agent=AgentKind.CLAUDE)
     renamed = Account(id="main", name="Home", is_main=True, created_at=EPOCH, agent=AgentKind.CLAUDE)
 
     assert RU.account_name(main) == "Основная"
@@ -233,14 +233,21 @@ def test_agent_default_names_the_configuration_or_none() -> None:
 
 
 def test_tray_variables_say_what_they_are_for_and_when() -> None:
-    token = TrayVariable("CLAUDE_CODE_OAUTH_TOKEN", "••••", When.OTHER_SUBSCRIPTION, is_secret=True)
+    folder = TrayVariable("CLAUDE_CONFIG_DIR", "<subscription folder>", When.OTHER_SUBSCRIPTION)
     frozen = TrayVariable("AGY_CLI_DISABLE_AUTO_UPDATE", "true", When.FROZEN)
     always = TrayVariable("AGENTS_TRAY_ACCOUNT", "<subscription>", When.ALWAYS)
 
-    assert EN.tray_variable_help(token) == (
-        "The subscription's token from claude setup-token. (for subscriptions besides the main one)"
+    assert EN.tray_variable_help(folder) == (
+        "The subscription's own Claude Code folder: its sign-in, settings and sessions. "
+        "(for subscriptions besides the main one)"
     )
     assert EN.tray_variable_help(frozen).endswith("(while updates are frozen (Installations))")
+    chrome = TrayVariable("CLAUDE_CODE_ENABLE_CFC", "1", When.BROWSER_PROFILE)
+    assert EN.tray_variable_help(chrome) == (
+        "Claude in Chrome on: the extension in the subscription's browser profile connects to this session. "
+        "(for a subscription with a browser profile)"
+    )
+    assert RU.tray_variable_help(chrome).endswith("(для подписки с профилем браузера)")
     assert RU.tray_variable_help(always).endswith("(при каждом запуске из трея)")
 
 

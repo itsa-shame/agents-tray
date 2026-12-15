@@ -84,11 +84,6 @@ export function workFolder(sandbox: Sandbox, name: string): string {
   return folder;
 }
 
-/** The sandbox's key ring (`keyring.json`): what the security / secret-tool stand-ins keep for the app. */
-export function keyRing(sandbox: Sandbox): Record<string, string> {
-  return JSON.parse(fs.readFileSync(path.join(sandbox.root, 'keyring.json'), 'utf8')) as Record<string, string>;
-}
-
 export function createSandbox(options: SandboxOptions = {}): Sandbox {
   const root = path.join(runRoot, crypto.randomBytes(3).toString('hex'));
   const home = path.join(root, 'home');
@@ -132,7 +127,7 @@ export function createSandbox(options: SandboxOptions = {}): Sandbox {
 }
 
 /**
- * The programs the client starts by absolute path (macOS: /usr/bin/osascript, /usr/bin/security), mapped to the
+ * The programs the client starts by absolute path (macOS: /usr/bin/osascript), mapped to the
  * sandbox's stand-ins that installShellTools copies into `bin`. Clients that find theirs on PATH map none.
  */
 function absolutePrograms(bin: string): Record<string, string> {

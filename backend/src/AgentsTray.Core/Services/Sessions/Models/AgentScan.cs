@@ -21,4 +21,10 @@ public record AgentScan(
 
     /// <summary>The main subscription's plan when the agent's files tell it (Claude's credentials).</summary>
     public string? MainPlan { get; init; }
+
+    /// <summary>
+    ///     The signed-in Claude subscriptions in folders of their own, by id, with their plan ("" when the folder does
+    ///     not tell it). One not listed is not signed in.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Plans { get; init; } = new Dictionary<string, string>();
 }

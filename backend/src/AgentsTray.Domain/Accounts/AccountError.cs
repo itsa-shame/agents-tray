@@ -6,7 +6,6 @@ public enum AccountError
     NameRequired,
     NameTooLong,
     NameTaken,
-    TokenInvalid,
     NotFound,
     MainImmutable
 }

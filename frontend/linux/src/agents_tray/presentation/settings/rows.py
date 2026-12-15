@@ -60,10 +60,16 @@ class SubscriptionRow:
     is_editing: bool
     editor: RenameEditor | None
     t: Texts
+    is_master: bool = False
 
     @property
     def is_shown(self) -> bool:
         return not self.is_editing
+
+    @property
+    def master_text(self) -> str:
+        """The master's mark after the name; "" for the others."""
+        return self.t.master_badge if self.is_master else ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

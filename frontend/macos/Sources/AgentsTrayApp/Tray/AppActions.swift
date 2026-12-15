@@ -92,9 +92,11 @@ final class AppActions: CardActions {
             return
         }
         let claude = backend.state.accounts.defaultFor(.claude)
-        let account = recent.agent.hasFolders
+        // A session in a subscription's own folder resumes there; one of Claude's main folder on its default subscription
+        // (a token runs there too).
+        let account = recent.agent != .claude || recent.accountId != nil
             ? recent.accountId ?? AppActions.mainId(recent.agent)
-            : claude.flatMap { SubscriptionKeys.sameMachine($0.machineId, recent.machineId) ? $0.id : nil }
+            : claude.flatMap { SubscriptionKeys.sameMachine($0.machineId, recent.machineId) && !$0.hasFolder ? $0.id : nil }
             ?? AppActions.mainId(.claude)
         launch(LaunchRequest(folder: folder, accountId: account, resumeSessionId: recent.sessionId,
                              agent: recent.agent, machineId: recent.machineId))
@@ -178,10 +180,6 @@ final class AppActions: CardActions {
                              signIn: true, machineId: MachineIds.isLocal(machineId) ? nil : machineId))
     }
 
-    func openSetupToken(machineId: String?) {
-        run(texts.launchError) { [backend] in try await backend.api.launch.setupToken(machineId: machineId) }
-    }
-
     // MARK: Settings changed from the card
 
     func setSubscriptionView(_ view: TileMode) {
@@ -236,16 +234,6 @@ final class AppActions: CardActions {
 
     func setHistoryFolders(_ folders: HistoryFolders) {
         change { [backend] in try await backend.api.settings.setHistoryFolders(folders: folders) }
-    }
-
-    func addClaude(name: String, token: String, machineId: String?) async -> String? {
-        do {
-            let change = try await backend.api.subscriptions.addWithToken(machineId: machineId, name: name, token: token)
-            return change.error.map(texts.errorText)
-        } catch {
-            ClientLog.shared.error("subscriptions: add failed: \(error.localizedDescription)")
-            return error.localizedDescription
-        }
     }
 
     // MARK: Questions
@@ -392,7 +380,7 @@ final class AppActions: CardActions {
 
     /// A terminal or file-manager request; what went wrong, if anything, is told. Nil: nothing was asked (a review was
     /// cancelled), nothing to tell.
-    private func run(_ errorTitle: String, _ request: @escaping @MainActor () async throws -> LaunchOutcome?) {
+    func run(_ errorTitle: String, _ request: @escaping @MainActor () async throws -> LaunchOutcome?) {
         Task {
             let outcome: LaunchOutcome?
             do {
@@ -423,7 +411,7 @@ final class AppActions: CardActions {
         }
     }
 
-    private func tell(_ outcome: LaunchOutcome, errorTitle: String) async {
+    func tell(_ outcome: LaunchOutcome, errorTitle: String) async {
         let texts = texts
         switch outcome {
         case .appMissing(let missing):
@@ -439,7 +427,6 @@ final class AppActions: CardActions {
         let (title, detail): (String, String) = switch outcome {
         case .started: ("", "")
         case .agentNotFound(let missing): (Texts.format(texts.agentNotFound, missing.agent.displayName), missing.command)
-        case .claudeNotFound: (texts.claudeNotFound, "")
         case .folderMissing(let missing): (errorTitle, missing.folder)
         case .cliMissing(let missing): (errorTitle, missing.path)
         case .failed(let failed): (errorTitle, failed.error)

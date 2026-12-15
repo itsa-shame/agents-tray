@@ -43,7 +43,7 @@ from agents_tray.domain import config, history, sessions, tile_looks
 from agents_tray.domain.text import distinct_ignore_case, fold
 from agents_tray.presentation.card import card_rows, recent_list
 from agents_tray.presentation.card.items import RowCommands, SessionItem
-from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
+from agents_tray.presentation.card.models import RecentRow, SessionRow
 from agents_tray.presentation.card.recent_places import RecentPlaces
 from agents_tray.presentation.card.settings_port import CardSettings, PublishedState
 from agents_tray.presentation.card.view_model_launching import LaunchingMixin
@@ -80,7 +80,6 @@ class CardViewModel(MachinesMixin, PanelsMixin, LaunchingMixin):
         CaptionFixedOnTop (Windows)."""
         super().__init__(actions, texts, search_in_card, settings_in_card, settings, show_hotkeys, caption_fixed_on_top)
         self._rows = RowCommands(
-            remove_account=self._remove_account,
             focus=self._focus,
             open_folder=actions.open_folder,
             stop=self._stop,
@@ -192,9 +191,6 @@ class CardViewModel(MachinesMixin, PanelsMixin, LaunchingMixin):
     def _known_folders(self) -> list[str]:
         """The project folders the settings' history page offers: the recent ones and every folder the history read."""
         return distinct_ignore_case([history.key(folder) for folder in (*self._recent_folders, *self._search.folders)])
-
-    def _remove_account(self, row: AccountRow) -> None:
-        spawn(self._actions.remove_account(row), _log, "removing a subscription")
 
     def _stop(self, row: SessionRow) -> None:
         spawn(self._actions.stop(row), _log, "stopping a session")

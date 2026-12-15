@@ -1,10 +1,5 @@
 import * as crypto from 'node:crypto';
 
-/** A token shaped like one from `claude setup-token` (the app checks the prefix and the length only). */
-export function setupToken(): string {
-  return `sk-ant-oat01-${crypto.randomBytes(60).toString('base64url')}`;
-}
-
 /** A subscription window of Claude's status line: percent used, and seconds until it resets (negative: passed). */
 export interface LimitWindow {
   readonly used: number;

@@ -50,6 +50,24 @@ public class ProtocolJsonTests
         Assert.Equal([AgentKind.Claude], back.SignedIn);
         Assert.Equal(Samples.Sessions.Error, back.Error);
         Assert.Equal(Samples.Sessions.Now, back.Now);
+        Assert.Equal(Samples.Sessions.Plans, back.Plans);
+        Assert.Equal(Samples.Sessions.Servers[0].Plans, back.Servers[0].Plans);
+    }
+
+    [Fact]
+    public void A_master_and_a_sync_report_come_back_equal()
+    {
+        var accounts = RoundTrip(Samples.Accounts.SetMaster("codex-team").Value!);
+        var sync = RoundTrip(Samples.Sync);
+        var json = JsonSerializer.Serialize(Samples.Sync, ProtocolJson.Options);
+
+        Assert.True(accounts.Find("codex-team")!.IsMaster);
+        Assert.False(accounts.Find("main")!.IsMaster);
+        Assert.Equal(Samples.Sync.Changes, sync.Changes);
+        Assert.Equal(Samples.Sync.BackupFolder, sync.BackupFolder);
+        Assert.Contains("\"kind\":\"replaced\"", json);
+        Assert.Contains("\"itemKey\":\"claude-rules\"", json);
+        Assert.Equal("\"toMaster\"", JsonSerializer.Serialize(SyncDirection.ToMaster, ProtocolJson.Options));
     }
 
     [Fact]
@@ -88,6 +106,17 @@ public class ProtocolJsonTests
         Assert.Contains("\"subscriptions\":[{\"agent\":\"claude\",\"accountId\":\"build-server/main\",\"appId\":\"foot\"}," +
                         "{\"agent\":\"claude\",\"accountId\":\"work\",\"appId\":\"vscode\"}",
             JsonSerializer.Serialize(Samples.Config.LaunchMethods, ProtocolJson.Options));
+    }
+
+    [Fact]
+    public void The_browsers_and_the_subscriptions_profiles_come_back_equal()
+    {
+        Assert.Equal(Samples.Config.Browsers, RoundTrip(Samples.Config).Browsers);
+        Assert.Equal(Samples.Browsers, RoundTrip(Samples.Browsers));
+        Assert.Equal(Samples.NewProfile, RoundTrip(Samples.NewProfile));
+        Assert.Equal("[{\"accountId\":\"work\",\"profile\":{\"browser\":\"chrome\",\"folder\":\"Profile 2\"}}]",
+            JsonSerializer.Serialize(Samples.Config.Browsers, ProtocolJson.Options));
+        Assert.Contains("\"hasClaudeExtension\":true", JsonSerializer.Serialize(Samples.Browsers, ProtocolJson.Options));
     }
 
     [Fact]
@@ -242,8 +271,8 @@ public class ProtocolJsonTests
         Assert.All(Samples.Commands, command => Assert.Equal(
             JsonSerializer.Serialize(command, ProtocolJson.Options),
             JsonSerializer.Serialize(RoundTrip(command), ProtocolJson.Options)));
-        Assert.Equal(new LaunchOutcome.ClaudeNotFound(), RoundTrip(Samples.Commands[1]).Refusal);
-        Assert.Contains("\"refusal\":{\"kind\":\"claudeNotFound\"}",
+        Assert.Equal(new LaunchOutcome.CliMissing(Samples.ServerCli), RoundTrip(Samples.Commands[1]).Refusal);
+        Assert.Contains("\"refusal\":{\"kind\":\"cliMissing\"",
             JsonSerializer.Serialize(Samples.Commands[1], ProtocolJson.Options), StringComparison.Ordinal);
     }
 

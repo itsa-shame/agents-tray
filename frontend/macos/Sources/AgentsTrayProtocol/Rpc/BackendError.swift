@@ -4,8 +4,6 @@ import Foundation
 public enum BackendErrorCode: String, Sendable {
     /// A file or the settings database could not be read or written: the change is not saved.
     case storage
-    /// A subscription's token could not be protected (the key ring).
-    case tokenProtection
     /// A download (a version list) failed or was cut off.
     case network
     /// The call named something the backend does not know.

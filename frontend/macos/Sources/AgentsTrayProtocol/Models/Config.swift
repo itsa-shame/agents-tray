@@ -56,8 +56,10 @@ public struct AppConfig: WireModel {
     public let hiddenFolders: [String]
     /// The telemetry switches left on, by id; every other one is off at launch.
     public let telemetry: [String]
+    /// Each subscription's browser profile; a Claude subscription of this computer with one starts with Claude in Chrome on.
+    public let browsers: [SubscriptionBrowser]
 
-    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, hiddenFolders: [String] = [], telemetry: [String] = []) {
+    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, hiddenFolders: [String] = [], telemetry: [String] = [], browsers: [SubscriptionBrowser] = []) {
         self.language = language
         self.home = home
         self.terminal = terminal
@@ -76,6 +78,7 @@ public struct AppConfig: WireModel {
         self.stopAction = stopAction
         self.hiddenFolders = hiddenFolders
         self.telemetry = telemetry
+        self.browsers = browsers
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -97,6 +100,7 @@ public struct AppConfig: WireModel {
         case stopAction
         case hiddenFolders
         case telemetry
+        case browsers
     }
 
     public init(from decoder: any Decoder) throws {
@@ -119,6 +123,7 @@ public struct AppConfig: WireModel {
         stopAction = try container.decodeIfPresent(StopAction.self, forKey: .stopAction) ?? .closeTab
         hiddenFolders = try container.decodeIfPresent([String].self, forKey: .hiddenFolders) ?? []
         telemetry = try container.decodeIfPresent([String].self, forKey: .telemetry) ?? []
+        browsers = try container.decodeIfPresent([SubscriptionBrowser].self, forKey: .browsers) ?? []
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -141,6 +146,7 @@ public struct AppConfig: WireModel {
         try container.encode(stopAction, forKey: .stopAction)
         try container.encode(hiddenFolders, forKey: .hiddenFolders)
         try container.encode(telemetry, forKey: .telemetry)
+        try container.encode(browsers, forKey: .browsers)
     }
 }
 

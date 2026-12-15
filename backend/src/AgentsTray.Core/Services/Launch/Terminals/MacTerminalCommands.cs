@@ -20,9 +20,6 @@ public sealed class MacTerminalCommands : ITerminalCommands
     /// <summary>macOS's open: an app with arguments (<c>open -na &lt;app&gt; --args …</c>), a folder in an app.</summary>
     public const string Open = "/usr/bin/open";
 
-    /// <summary>When claude is not found in the usual places the login shell's PATH resolves it.</summary>
-    public const string BareClaude = "claude";
-
     /// <summary>
     ///     Cursor home, screen and scrollback cleared: login's "Last login" line and the typed command, which the window
     ///     shows twice (echoed while the shell starts, then after its prompt), go before the tool's first line.
@@ -44,8 +41,7 @@ public sealed class MacTerminalCommands : ITerminalCommands
     ///     profile keeps a window whose command ended ("[Process completed]"), while a switch or an install ends with "Press
     ///     Enter to close this window", as Windows Terminal and Linux terminals do. A window closed earlier (by hand, or by a
     ///     profile that closes it) ends the wait without a word. An agent's window closes when its run ends with 0 (the
-    ///     backend, told by the runner: <see cref="CloseWhenDone" />) and stays after a failure; setup-token keeps its window:
-    ///     its last output matters.
+    ///     backend, told by the runner: <see cref="CloseWhenDone" />) and stays after a failure.
     /// </summary>
     private static readonly string[] ScriptClosingWhenDone =
     [
@@ -115,15 +111,6 @@ public sealed class MacTerminalCommands : ITerminalCommands
         return Osa($"{ClearScreen} && cd {ShellQuote.Posix(folder)} && unset NVIM && exec {ShellQuote.Posix(program)}");
     }
 
-    /// <summary>Terminal keeps the window itself (no closing script), so no CLI runs between: <paramref name="cliPath" /> is unused.</summary>
-    public ProcessStartSpec ForSetupToken(string claudePath, string cliPath, string folder)
-    {
-        TerminalCommands.RequireFullPath(HostOs.MacOS, folder, nameof(folder));
-        if (claudePath != BareClaude) TerminalCommands.RequireFullPath(HostOs.MacOS, claudePath, nameof(claudePath));
-
-        return Osa($"{ClearScreen} && cd {ShellQuote.Posix(folder)} && {ShellQuote.Posix(claudePath)} setup-token");
-    }
-
     public ProcessStartSpec ForSwitch(SwitchRequest request, string cliPath)
     {
         TerminalCommands.RequireFullPath(HostOs.MacOS, cliPath, nameof(cliPath));
@@ -151,13 +138,13 @@ public sealed class MacTerminalCommands : ITerminalCommands
             ScriptClosingWhenDone);
     }
 
-    public ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder, bool keepWindow)
+    public ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder)
     {
         TerminalCommands.RequireFullPath(HostOs.MacOS, program, nameof(program));
         TerminalCommands.RequireFullPath(HostOs.MacOS, folder, nameof(folder));
         var command =
             $"{ClearScreen} && cd {ShellQuote.Posix(folder)} && exec {ShellQuote.Posix(program)} {ShellQuote.Join(arguments)}";
-        return keepWindow ? Osa(command) : Osa(command, ScriptClosingWhenDone);
+        return Osa(command, ScriptClosingWhenDone);
     }
 
     /// <summary>The window of the tab on <paramref name="tty" />, closed once its run has ended (<see cref="CloseTtyWhenDone" />).</summary>

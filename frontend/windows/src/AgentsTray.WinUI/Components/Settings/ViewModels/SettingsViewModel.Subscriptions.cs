@@ -14,8 +14,9 @@ namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 /// <summary>
 ///     The agents page, like an IDE's table settings: a select picks the machine (shown once a server is added: this
 ///     computer or a server, decision 4: a server has its own subscriptions), a select picks the agent type (the ones
-///     installed there), the table lists its subscriptions there. The toolbar adds ("+": a subscription in the form under
-///     the table; for Codex and Antigravity the main one's sign-in first), removes and renames the selected row; a double
+///     installed there), the table lists its subscriptions there. The toolbar adds ("+": a subscription with a folder of
+///     its own in the form under the table; for Codex and Antigravity the main one's sign-in first), removes and renames
+///     the selected row; a double
 ///     click renames too. The radio drafts the default (a subscription key: a server's is <c>machine/id</c>); adding,
 ///     renaming and removing happen at once on the machine shown (they have their own confirmations). A search hit on
 ///     another type's or machine's row switches the selects. A server that is not connected shows its last subscriptions
@@ -28,7 +29,6 @@ public sealed partial class SettingsViewModel
     private readonly ICommand _rename;
     private readonly RenameEditor _renameEditor;
     private readonly ICommand _selectRow;
-    private bool _adding;
     private bool _addingFolder;
     private AgentKind? _agentType;
     private IReadOnlyList<SelectOption> _agentTypes = [];
@@ -71,12 +71,8 @@ public sealed partial class SettingsViewModel
 
     public bool HasSubscriptionsMachineNote => SubscriptionsMachineNote.Length > 0;
 
-    /// <summary>"+": another Claude subscription; for Codex and Antigravity the main one's sign-in, then more subscriptions.</summary>
-    public bool CanAddRow => ShownAgentType switch
-    {
-        AgentKind.Claude => !_adding,
-        var agent => !IsSignedIn(agent) || !ShowFolderAddForm
-    };
+    /// <summary>"+": another subscription in the form under the table (for Codex and Antigravity not signed in, the main one's sign-in first).</summary>
+    public bool CanAddRow => !IsSignedIn(ShownAgentType) || !ShowFolderAddForm;
 
     public string AddTip => ShownAgentType switch
     {
@@ -90,15 +86,10 @@ public sealed partial class SettingsViewModel
 
     public bool CanRenameRow => SelectedTile is { } tile && AgentKinds.HasSubscriptions(tile.Agent);
 
-    public bool ShowAddForm => _adding && ShownAgentType == AgentKind.Claude;
-
-    /// <summary>The form of a new Codex or Antigravity subscription, while the table shows that agent.</summary>
+    /// <summary>The form of a new subscription, while the table shows its agent.</summary>
     public bool ShowFolderAddForm => _addingFolder && ShownAgentType == AddFolder.Agent;
 
-    /// <summary>The new Claude subscription's form under the table.</summary>
-    public AddSubscriptionEditor Add { get; }
-
-    /// <summary>The new Codex or Antigravity subscription's form under the table.</summary>
+    /// <summary>The new subscription's form under the table.</summary>
     public AddFolderEditor AddFolder { get; }
 
     public ICommand ChooseAgentTypeCommand { get; }
@@ -135,10 +126,10 @@ public sealed partial class SettingsViewModel
     /// <summary>Esc in the settings: stops a rename or an add in progress first. True when there was one.</summary>
     public bool CancelEditing()
     {
-        var editing = _renamingKey is not null || _adding || _addingFolder;
+        var editing = _renamingKey is not null || _addingFolder || _syncKey is not null;
         CancelRename();
-        CancelAdd();
         CancelAddFolder();
+        CancelSync();
         return Machines.CancelEditing() || editing;
     }
 
@@ -181,8 +172,8 @@ public sealed partial class SettingsViewModel
     private void StopSubscriptionEdits()
     {
         CancelRename();
-        CancelAdd();
         CancelAddFolder();
+        CancelSync();
     }
 
     private void SelectRow(string key)
@@ -204,11 +195,10 @@ public sealed partial class SettingsViewModel
     private void AddRow()
     {
         var agent = ShownAgentType;
-        if (agent == AgentKind.Claude)
-            StartAdd();
-        else if (!IsSignedIn(agent))
+        if (!IsSignedIn(agent))
             _actions.SignIn(ShownSubscriptionsMachine, agent);
-        else if (AgentKinds.HasFolders(agent)) StartAddFolder(agent);
+        else
+            StartAddFolder(agent);
     }
 
     private void RemoveRow()
@@ -225,8 +215,8 @@ public sealed partial class SettingsViewModel
     {
         if (Tile(key) is not { } tile || !AgentKinds.HasSubscriptions(tile.Agent)) return;
 
-        CancelAdd();
         CancelAddFolder();
+        CancelSync();
         _selectedRowKey = key;
         _renamingKey = key;
         _renameEditor.Name = tile.Name;
@@ -260,39 +250,7 @@ public sealed partial class SettingsViewModel
         UpdateSubscriptions();
     }
 
-    private void StartAdd()
-    {
-        CancelRename();
-        CancelAddFolder();
-        Add.Reset();
-        _adding = true;
-        UpdateSubscriptions();
-    }
-
-    private async Task ConfirmAddAsync()
-    {
-        Add.Busy = true;
-        try
-        {
-            Add.Error = await _actions.AddAccountAsync(ShownSubscriptionsMachine, Add.Name, Add.Token);
-            if (Add.Error is null) CancelAdd();
-        }
-        finally
-        {
-            Add.Busy = false;
-        }
-    }
-
-    private void CancelAdd()
-    {
-        if (!_adding) return;
-
-        _adding = false;
-        Add.Reset();
-        UpdateSubscriptions();
-    }
-
-    /// <summary>Opens the agent's form, offering what its main folder on the machine shown has to copy.</summary>
+    /// <summary>Opens the agent's form, offering what its master on the machine shown has to copy.</summary>
     private void StartAddFolder(AgentKind agent)
     {
         _ = StartAddFolderAsync(agent);
@@ -302,8 +260,9 @@ public sealed partial class SettingsViewModel
     {
         var seeds = await _actions.SeedChoicesAsync(ShownSubscriptionsMachine, agent);
         CancelRename();
-        CancelAdd();
-        AddFolder.Reset(agent, T, seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList());
+        CancelSync();
+        AddFolder.Reset(agent, T, seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList(),
+            _actions.MasterName(ShownSubscriptionsMachine, agent));
         _addingFolder = true;
         UpdateSubscriptions();
     }
@@ -343,6 +302,7 @@ public sealed partial class SettingsViewModel
         if (_renamingKey is { } renaming && Tile(renaming) is null)
             // Removed meanwhile.
             _renamingKey = null;
+        if (_syncKey is { } syncing && Tile(syncing) is null) _syncKey = null;
 
         MachineOptions = MachineChoices();
         FollowSearch();
@@ -365,8 +325,9 @@ public sealed partial class SettingsViewModel
         Raise(nameof(AddTip));
         Raise(nameof(CanRemoveRow));
         Raise(nameof(CanRenameRow));
-        Raise(nameof(ShowAddForm));
         Raise(nameof(ShowFolderAddForm));
+        RaiseMaster();
+        UpdateBrowser();
     }
 
     /// <summary>A search that finds rows only under another agent type or machine shows that one.</summary>
@@ -387,6 +348,7 @@ public sealed partial class SettingsViewModel
             tile.Key,
             tile.Name,
             tile.PlanName.Length > 0 ? tile.PlanName : T.SignedIn,
+            tile.IsMaster,
             tile.Key == ShownDefaultId,
             tile.Key == _selectedRowKey,
             _match.Keys.Contains(SettingsKeys.Agent(tile.Key)),

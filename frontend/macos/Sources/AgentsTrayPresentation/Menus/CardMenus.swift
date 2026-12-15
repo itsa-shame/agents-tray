@@ -128,14 +128,17 @@ public enum CardMenus {
         return entries
     }
 
-    /// A right click on a tile: its configuration, hide it, its background (the current one checked), the tiles page.
+    /// A right click on a tile: its configuration, its launch method, "Open browser" (only when its subscription has a
+    /// browser profile: `openBrowser`), hide it, its background (the current one checked), the tiles page.
     public static func tile(_ row: AccountRow, look: TileLook, configs: AgentLaunchConfigs, texts: Texts,
-                            actions: any CardActions, launchMethods: [MenuEntry]? = nil) -> [MenuEntry]
+                            actions: any CardActions, launchMethods: [MenuEntry]? = nil,
+                            openBrowser: (@MainActor () -> Void)? = nil) -> [MenuEntry]
     {
         [
             .submenu(texts.configurationMenu, tileConfig(configs, agent: row.agent, machineId: row.machineId,
                                                          accountId: row.id, texts: texts, actions: actions))
-        ] + (launchMethods.map { [MenuEntry.submenu(texts.launchMethodMenu, $0)] } ?? []) + [
+        ] + (launchMethods.map { [MenuEntry.submenu(texts.launchMethodMenu, $0)] } ?? [])
+            + (openBrowser.map { [MenuEntry.command(texts.openBrowser, id: "open-browser", run: $0)] } ?? []) + [
             .separator,
             .command(texts.hideTile, id: "hide-tile") {
                 actions.setTileLook(row, TileLook(hidden: true, color: look.color))

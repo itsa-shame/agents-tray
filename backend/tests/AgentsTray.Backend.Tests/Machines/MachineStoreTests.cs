@@ -69,7 +69,7 @@ public sealed class MachineStoreTests
                 .WithSubscription(AgentKind.Claude, "main", "foot"),
             PinnedSessions = PinnedSessions.None.Pin(pin).Pin(pin with { MachineId = "build" })
         });
-        _state.UpdateAccounts(_state.Accounts.SetDefaultTo(new Account("main", "Main", true, null,
+        _state.UpdateAccounts(_state.Accounts.SetDefaultTo(new Account("main", "Main", true,
             DateTimeOffset.UnixEpoch) { MachineId = "build" }).Value!);
 
         store.Remove("build");

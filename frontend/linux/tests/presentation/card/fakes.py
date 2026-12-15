@@ -146,7 +146,6 @@ class RecordingRows:
 
     def commands(self) -> RowCommands:
         return RowCommands(
-            remove_account=lambda row: self.calls.append(("remove_account", row.id)),
             focus=lambda row: self.calls.append(("focus", row.session_id)),
             open_folder=lambda folder: self.calls.append(("open_folder", folder)),
             stop=lambda row: self.calls.append(("stop", row.session_id)),

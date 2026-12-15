@@ -90,7 +90,7 @@ final class MachineWindows {
 
     /// The machines and the last scan, for the Add subscription window.
     private var facts: MachineFacts {
-        MachineFacts(machines: actions.machines?() ?? [], scan: lastSnapshot())
+        MachineFacts(machines: actions.machines?() ?? [], scan: lastSnapshot(), accounts: backend.state.accounts)
     }
 
     /// Add machine, opened or brought forward. Closing it (Cancel, Close, its close button) ends an unused setup

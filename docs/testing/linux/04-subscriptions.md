@@ -41,7 +41,7 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 ### SUB-02 · Icons for five to sixteen subscriptions, a list for more
 `P2` · `config`
 
-**Needs:** 5 to 16 subscriptions in total (Claude tokens under different names, SUB-26), later **many subscriptions**
+**Needs:** 5 to 16 subscriptions in total (Claude folder subscriptions under different names, SUB-43), later **many subscriptions**
 (17 or more); `subscriptionView` absent; the app restarted after adding them.
 
 1. Open the card with 5 to 16 subscriptions. Then with 17 or more.
@@ -59,7 +59,7 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 **Needs:** 5 subscriptions, one of them hidden (SUB-19), so the card shows 4; `general_settings.subscription_view` set to NULL (`sqlite3 <data>/agents-tray.db "update general_settings set subscription_view = null"`,
 app quit) before the app started; the card shows tiles.
 
-1. View menu → **Show hidden tiles (1)** (or add a fifth subscription, SUB-26). Open the card.
+1. View menu → **Show hidden tiles (1)** (or add a fifth subscription, SUB-43). Open the card.
 2. Read `sqlite3 <data>/agents-tray.db "select subscription_view from general_settings"`.
 3. Open the view menu, choose **Tiles**.
 4. Wait 15 s, close and reopen the card.
@@ -138,13 +138,13 @@ app quit) before the app started; the card shows tiles.
 ### SUB-08 · List search
 `P2` · `safe`
 
-**Needs:** view **List** with subscriptions of all three agents, among them a Claude token subscription "Work".
+**Needs:** view **List** with subscriptions of all three agents, among them a signed-in Claude folder subscription "Work" on the Max plan.
 
-1. Type `work` in **Search subscriptions**. Then `codex`. Then `claude token`. Then `claude plus`. Clear the box.
+1. Type `work` in **Search subscriptions**. Then `codex`. Then `claude max`. Then `claude plus`. Clear the box.
 
 **Expect:**
 - `work`: only lines whose name, agent or plan contains "work" (case ignored).
-- `codex`: the Codex subscriptions. `claude token`: Claude subscriptions with the plan "token" (every word must match).
+- `codex`: the Codex subscriptions. `claude max`: Claude subscriptions with the plan "Max" (every word must match).
 - `claude plus`: only lines holding both words; none when no Claude plan is "Plus".
 - An empty box lists every subscription again.
 
@@ -232,11 +232,11 @@ app quit) before the app started; the card shows tiles.
 1. Select "Main". Then "Work".
 
 **Expect:**
-- First line: the name in strong text, the plan beside it ("token" for "Work"), then the configuration button
+- First line: the name in strong text, the plan beside it (for "Work": its plan, or "Not signed in"), then the configuration button
   ("No configuration" or the configuration's name, tooltip `Configuration: <that text>`). A configuration name too
   long for the button is cut at the button's edge (on GTK without "…", see the README); the name keeps room beside it.
-- "Main" shows **Default** in the accent and no remove button; "Work" shows a remove button (tooltip **Remove**)
-  and no **Default**.
+- "Main" shows **Default** in the accent; "Work" no **Default**. Neither has a remove button: a subscription is
+  removed in Settings › Subscriptions (SUB-37).
 - Then the limit windows (SUB-09) or the no-data text (SUB-11).
 
 ### SUB-16 · The selection survives refreshes; the default is selected at start
@@ -367,72 +367,68 @@ installed with its native installer.
 - **Claude…** hides the card and opens the window **Add Claude subscription**: the header "1 Machine 2 Subscription",
   **This computer (<host>)** chosen ("Claude is installed"), **A new server…**, then **Back** (greyed), **Cancel** and
   **Next**.
-- **Next** shows the form: the help ("“Get a token” runs claude setup-token in a terminal…"), **Name**, **Token**
-  (masked) with **Get a token…**, and **Add** at the bottom; **Back** returns to the machine.
-- **Cancel** closes the window; opened again, both boxes are empty.
+- **Next** shows the only form Claude has, for a subscription in a folder of its own (SUB-43): its help, **Name**,
+  "Copy from Main, the master Claude subscription:" with what the master has (skills and rules ticked), and
+  **Add and sign in** at the bottom; **Back** returns to the machine. There is no link to a token form.
+- **Cancel** closes the window; opened again, the **Name** box is empty.
 - **Codex…** / **Antigravity…**: after **Next**, the main subscription's sign-in while it is not signed in (SUB-28),
   else the form for another subscription (SUB-29).
 
-### SUB-24 · Get a token
-`P2` · `agent`
-
-1. In the window's Claude form (SUB-23), click **Get a token…**.
-
-**Expect:**
-- A terminal window opens in the home folder running
-  `agents-tray-cli setup-token --claude <path>` (the install chosen on **Installations**, else the one found): it prints
-  `Agents tray: a token for a new Claude subscription` and `> <path> setup-token`, then Claude's own setup-token runs.
-- When setup-token ends, the window stays: after a token, `Copy the token above into the Add subscription window: Claude
-  Code shows it only once.`; after a failure or a cancel, `claude exited with code <n>.`; then
-  `Press Enter to close this window.`, and Enter closes the window. `cli-*.log` holds those lines and no token.
-- With Claude Code not installed, the alert "Claude Code was not found" appears instead.
-- Close the terminal window without finishing (`setup-token` ignores Ctrl+C and Esc at "Paste code here").
-
-### SUB-25 · Validation of Claude's form
+### SUB-25 · Validation of the name in Claude's folder form
 `P2` · `safe`
 
-1. Leave **Name** empty, type a token, click **Add**.
-2. Name `main`, valid-looking token `sk-ant-oat01-` followed by 80 letters, **Add**.
-3. Name `Work`, token `abc`, **Add**.
-4. Type 40 characters into **Name**.
+**Needs:** the window's folder form (SUB-23).
+
+1. Leave **Name** empty, click **Add and sign in**.
+2. Name `main`, **Add and sign in**. Then `MAIN`, and the name of an existing Claude subscription in other letters.
+3. Type 33 characters into **Name**, click **Add and sign in**.
 
 **Expect:**
-- 1: "Enter a name". 2: "This name is already used" (names compare without case; the main one is "Main").
-- 3: "This doesn't look like a Claude token (sk-ant-…)"; the token stays in its box after an error.
-- 4: the box stops at 32 characters.
-- No subscription was added (`select count(*) from accounts` unchanged).
+- 1: "Enter a name", under the form.
+- 2: "This name is already used" (names of one agent compare without case; the main one is "Main").
+- 3: a name longer than 32 characters is refused as too long (the box may also stop at 32).
+- The window stays open with the form filled; no subscription was added (`select count(*) from accounts` unchanged), no
+  terminal opened, no folder made under `<data>/claude`.
 
-### SUB-26 · Add a Claude subscription
+### SUB-26 · A setup-token subscription from an earlier version becomes a folder subscription
 `P1` · `account` `config`
 
-**Needs:** a token from `claude setup-token` of a second account, entered by the person.
+**Needs:** a data folder from version 0.11.x or earlier that holds a Claude setup-token subscription "Work" (the
+default, with a tile colour and a launch method), and the app of this version installed over it. The app is not
+running.
 
-1. "+" → **Claude…**, **Next**. Name `Work`, paste the token, **Add**.
-2. Read `sqlite3 <data>/agents-tray.db "select account_id, name, protected_token from accounts"` and the newest `<data>/logs/app-*.log`.
+1. Start the app. Read `sqlite3 <data>/agents-tray.db "select account_id, name, is_master from accounts"` and `sqlite3 <data>/agents-tray.db "pragma table_info(accounts)"`.
+2. Look at the folder `<data>/claude/work` and its `settings.json`.
+3. Open the card: select "Work", click **New agent**; sign in with Claude Code's own login. Open the card again.
 
 **Expect:**
-- The window closes; open the card: a "Work" tile appears after Claude's other tiles, plan "token", no limit data
-  yet.
-- `accounts` has a row with `account_id` `work`, `name` `Work` and a `protected_token` that is
-  `v1:` followed by base64 and does not contain `sk-ant-`.
-- The Secret Service holds the key: `secret-tool lookup service AgentsTray account token-key` prints it.
-- Without `secret-tool` (or with the Secret Service locked and the unlock refused) the form shows "That didn't work: …"
-  naming the Secret Service, and nothing is saved.
-- Neither `agents-tray.db` (`grep -c sk-ant- <data>/agents-tray.db` prints 0) nor any log contains the token; `backend-*.log` has "accounts: added a subscription".
+- The database is at schema 8: `accounts` has no column `protected_token`; the row `work` keeps its name "Work", is
+  still the default, and keeps its tile colour and launch method. The token is dropped, and no copy of it stays: the
+  database file is compacted after the migration (a byte search for the old `protected_token` value in `agents-tray.db`
+  and `agents-tray.db-wal` finds nothing), and an `accounts.json.imported` left by 0.8.0 has no `protectedToken`.
+- At the backend's start `<data>/claude/work` is made, with `settings.json` holding the tray's status line (and the update
+  freeze when one is on).
+- Before the sign-in the "Work" tile reads "Not signed in"; **New agent** on it starts Claude Code in that folder
+  (`CLAUDE_CONFIG_DIR`), which asks to sign in. After the sign-in the tile shows the account's plan.
+- The old token stays valid at Anthropic until it expires; the tray no longer has it.
 
-### SUB-27 · A token subscription's agent gets the token only in its environment
+### SUB-27 · An inherited CLAUDE_CODE_OAUTH_TOKEN never reaches a Claude agent
 `P2` · `agent`
 
-**Needs:** **second Claude subscription** "Work".
+**Needs:** **second Claude subscription** "Work" (a folder subscription, SUB-43). A throwaway value such as
+`CLAUDE_CODE_OAUTH_TOKEN=sk-ant-test` set in the user's environment; the app restarted afterwards.
 
-1. Select "Work", click **New agent**. Note the new `claude` process's id.
-2. Read its command line: `tr '\0' ' ' < /proc/<pid>/cmdline`.
-3. Read `<data>/launches/<pid>.json`.
+1. Select "Main", click **New agent**. Note the new `claude` process's id.
+2. Select "Work", click **New agent**. Note that process's id.
+3. For each process read `<data>/launches/<pid>.json`. Read its environment with `tr '\0' '\n' < /proc/<pid>/environ | grep -E 'CLAUDE_CODE_OAUTH_TOKEN|CLAUDE_CONFIG_DIR'`.
 
 **Expect:**
-- The command line holds no token and no `sk-ant-`.
-- The launch marker names the subscription `work`; the session's row names "Work" (see [05](05-sessions.md)).
-- `/exit` the session.
+- Neither process has `CLAUDE_CODE_OAUTH_TOKEN`: an inherited token would replace the subscription's own sign-in, so
+  the tray clears it for every Claude launch.
+- The "Work" process has `CLAUDE_CONFIG_DIR` pointing at its folder and `AGENTS_TRAY_ACCOUNT=work`; the main one has no
+  `CLAUDE_CONFIG_DIR`.
+- The launch markers name `main` and `work`; the sessions' rows name "Main" and "Work" (see [05](05-sessions.md)).
+- `/exit` both sessions, then remove the variable from the user's environment.
 
 ### SUB-28 · "+" signs the main Codex or Antigravity subscription in
 `P2` · `account` `agent`
@@ -465,7 +461,7 @@ folder, so a change of `lastFolder` would show.
 
 **Expect:**
 - The window's Subscription step shows the form for another Codex subscription: its help, **Name**, what to copy from
-  the main folder (only the items it has), **Add and sign in**.
+  the master (only the items it has; skills and rules ticked), **Add and sign in**.
 - For Antigravity the same form with the risk to the Google account in the caution colour.
 
 ### SUB-41 · Every agent in "+" and the tray menu; the window asks for the machine
@@ -504,6 +500,73 @@ folder, so a change of `lastFolder` would show.
   to the subscription: the sign-in (Codex is not signed in yet).
 - The card shows Codex's main tile afterwards.
 
+## A Claude subscription in a folder of its own
+
+### SUB-43 · Add a Claude subscription in a folder of its own
+`P1` · `account` `agent` `config`
+
+**Needs:** a second Claude account the person signs in with in the browser (a private window keeps the main login).
+`~/.claude` holds `CLAUDE.md`, `rules/` and `skills/` (one skill of the user's, and if the account syncs skills from
+claude.ai, one with a `.bucket-…` file inside).
+
+1. "+" → **Claude…**, **Next**. Read the form; leave the ticks as they are; Name `Team`, **Add and sign in**.
+2. In the terminal that opens, sign in (the browser opens claude.com; the terminal ends with "Login successful.").
+3. Open the card; select "Team", **New agent**; in the session run `/status`. Then `/exit`.
+4. Read `<data>/claude/team` and `<data>/agents-tray.db` (`select account_id, name, is_master from accounts`).
+
+**Expect:**
+- The form: "Copy from Main, the master Claude subscription:" with only what `~/.claude` has; **Skills** and **Rules**
+  ticked, the rest (settings, CLAUDE.md, agents, commands, output styles, MCP servers) not.
+- **Add and sign in** closes the window and opens a terminal running `<cli> run --account team --sign-in`, which runs
+  `claude auth login` with `CLAUDE_CONFIG_DIR` set to the folder; the main login is untouched (`claude auth status` in
+  another terminal still names the main account).
+- The folder holds `rules/` and `skills/` (without the claude.ai one and without `.trash`), `settings.json` with the
+  tray's status line, after the sign-in `.claude.json` with the account and `.credentials.json` (on macOS the
+  credentials are in the Keychain instead). No `CLAUDE.md`: it was not ticked.
+- The card's "Team" tile shows the plan read from `.claude.json` (`oauthAccount.planDisplayName`); before the sign-in
+  it reads "Not signed in".
+- The session started on "Team" runs on the second account (`/status`), its row in the card names "Team", and the
+  tile gets limits after its first answer. Its process has `CLAUDE_CONFIG_DIR` and no `CLAUDE_CODE_OAUTH_TOKEN`.
+- Remote Control works in that session (`/remote-control`).
+
+### SUB-44 · The master of each agent
+`P2` · `config`
+
+**Needs:** "Team" (SUB-43), a second folder subscription "Work".
+
+1. Settings › Agents › Subscriptions, agent **Claude**. Select each row in turn and read the toolbar.
+2. Select "Team", click **Make master**. Then "+" and read the folder form's copy line; **Cancel**.
+3. Remove "Team" (keep its folder).
+
+**Expect:**
+- "Main" carries the mark "master"; with it selected **Make master**, **Take from master** and **Give to master** are
+  greyed. "Team" and "Work" enable all three: any subscription can be the master.
+- Step 2: the mark moves to "Team" (`accounts.is_master` is 1 on `team` only); the form copies "from Team, the master
+  Claude subscription".
+- Step 3: the mark is back on "Main".
+
+### SUB-45 · Take from the master, give to the master
+`P2` · `config`
+
+**Needs:** "Team" (SUB-43); "Main" is the master. In `~/.claude/rules/` add `a.md`; in the Team folder's `rules/` add
+`b.md`; in its `skills/` change a skill's `SKILL.md`.
+
+1. Select "Team", click **Take from master**. Read the form; untick **Skills**, then tick it again.
+2. Click **Sync**. Read the form and the folders.
+3. Change `a.md` in the Team folder; select "Team", **Give to master**, tick only **Rules**, **Sync**.
+
+**Expect:**
+- The form under the table: "From Main (master) into Team", what it does ("Team becomes a copy of Main for the ticked
+  items: what Main lacks is removed from Team…"), the agent's items with **Skills** and **Rules** ticked, and the
+  changes: "added · rules/a.md", "removed · rules/b.md", "replaced · skills/<skill>/SKILL.md". Unticking **Skills**
+  drops its line; nothing to change reads "Nothing to change." with **Sync** greyed.
+- Step 2: "Done: 3 changes. Backup: <data>/sync-backups/<time>-claude-team"; the Team folder has `a.md`, no
+  `b.md`, the master's skill; the backup holds `rules/b.md` and the old `SKILL.md`. The button reads **Close**.
+- Step 3: "From Team into Main (master)"; afterwards `~/.claude/rules/a.md` is Team's; the main folder's own
+  `settings.json` keeps the tray's status line. A skill synced from claude.ai is never listed or touched.
+
+## Codex and Antigravity forms
+
 ### SUB-30 · Add a Codex subscription
 `P1` · `account` `agent` `config`
 
@@ -511,13 +574,13 @@ folder, so a change of `lastFolder` would show.
 inside). A fresh Codex has no `AGENTS.md` and maybe no skill of the user's: make a one-line `AGENTS.md` and
 `skills/test-skill/SKILL.md` for the case and remove them afterwards (`system`).
 
-1. Open Codex's form (SUB-29). Name `Work`, leave every check box ticked, click **Add and sign in**.
+1. Open Codex's form (SUB-29). Name `Work`, tick every check box (only **Skills** is ticked at first), click **Add and sign in**.
 2. Sign in with the second ChatGPT account in the browser (the person does this).
 3. Look at `<data>/codex/work/` and `<home>/.codex/auth.json`.
 
 **Expect:**
 - The form lists **Settings (config.toml): model, MCP servers, trusted projects**, **Instructions (AGENTS.md)**,
-  **Skills (skills)**, all ticked; items the main folder lacks are not offered.
+  **Skills (skills)**, only **Skills** ticked at first (with **Rules** when the master has `rules/`); items the master lacks are not offered.
 - After **Add and sign in**: `<data>/codex/work/` holds copies of `config.toml`, `AGENTS.md` and `skills/` without
   `.system`; `accounts` has a row with `account_id` `work`, `agent` `codex`; the "Work" tile appears at once with no data.
 - A terminal opens running `codex login` for that folder; after the sign-in `<data>/codex/work/auth.json` exists and
@@ -531,7 +594,7 @@ inside). A fresh Codex has no `AGENTS.md` and maybe no skill of the user's: make
 
 1. Open Codex's form while the main Codex folder has none of the items (a fresh Codex install, or the items moved
    away for the test and put back afterwards).
-2. Open it with all items present, untick **Skills (skills)**, add `Lean`.
+2. Open it with all items present and ticked, untick **Skills (skills)**, add `Lean`.
 
 **Expect:**
 - 1: "The main Codex folder has nothing to copy: Codex starts with its defaults." and no check boxes.
@@ -572,7 +635,7 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 - The select lists the installed agents (and any agent with saved subscriptions).
 - Under **Subscriptions:** a toolbar "+ − ✎" and a table with the columns **Default**, **Name**, **Plan**; the help
   "The marked one is the default: the tray menu, Resume and the tile selected when the card opens use it."
-- Claude: "Main" (its plan or "Signed in") and "Work" ("token"). The default row's radio is checked.
+- Claude: "Main" (its plan or "Signed in") and "Work" (its plan, or "Not signed in"). The default row's radio is checked.
 - Selecting "Main" disables "−" (the main one cannot be removed); "Work" enables it. Tooltips: "+" **Add Claude
   subscription** (Codex: **Add Codex subscription**; not signed in: **Sign in**), "−" **Remove**, "✎" **Rename**.
 - A Codex not signed in shows an empty table reading "Not signed in".
@@ -615,14 +678,15 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 ### SUB-36 · Claude's form under the table
 `P2` · `account` `config`
 
-1. Agent **Claude**, click "+": the form opens under the table, scrolled into sight.
-2. Check the same validation as SUB-25 (with a name no subscription has, such as `Spare`, where SUB-25 uses `Work`:
-   after SUB-26 "Work" exists and would only give "This name is already used"), then add a subscription with a real
-   token (the person enters it).
+1. Agent **Claude**, click "+": Claude's folder form opens under the table, scrolled into sight (SUB-43), the same
+   form as for Codex's other subscriptions: **Name**, the copy line with its ticks, **Add and sign in**, **Cancel**.
+2. Check the same validation as SUB-25 (for a new subscription use a name no subscription has, such as `Spare`),
+   then add a subscription with **Add and sign in**.
 3. Open the form again and press Esc.
 
 **Expect:**
-- Same messages as SUB-25; a valid token adds the row and the tile at once, without **Apply**.
+- Same messages as SUB-25; a valid name adds the row and the tile at once, without **Apply**, and opens the sign-in
+  terminal (SUB-43).
 - Esc closes the form and leaves the settings window open; a second Esc closes the window.
 
 ## Removing
@@ -630,21 +694,21 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 ### SUB-37 · Remove a Claude subscription
 `P2` · `config`
 
-**Needs:** **second Claude subscription** "Work", made the default (SUB-34).
+**Needs:** **second Claude subscription** "Work" (a folder subscription), made the default (SUB-34).
 
 1. Settings: select "Work", click "−".
-2. In the alert **Remove subscription?** ("“Work” and its stored token will be removed.") click **Cancel**.
-3. Click "−" again, then **Remove**.
+2. In the question **Remove “Work”?** click **Cancel**.
+3. Click "−" again, then **Remove, keep its Claude folder**. Add "Work" again (SUB-43) and remove it once more with
+   **Remove and delete its folder (sign-in, history)**.
 
 **Expect:**
-- After **Cancel** nothing changed.
-- After **Remove** the row, the tile and the `accounts` row with its `protected_token` are gone;
-  the Claude default in `default_accounts` is back to `main`.
-- The alert appears over the settings window, not in the card.
-- Removing from the card (select the tile, the remove button in its details) asks the same over the card; afterwards
-  the default tile is selected.
+- The question is the one of SUB-38: delete the folder, keep the folder, Cancel. After **Cancel** nothing changed.
+- After either remove the row, the tile and the `accounts` row are gone; `default_accounts` for `claude` is back to
+  `main` (or has no row). Keep leaves `<data>/claude/work` as it was; delete removes it.
+- The alert appears over the settings window, not elsewhere.
+- The card's details offer no remove: removing is the settings' (the card selects the default tile afterwards).
 
-### SUB-38 · Remove a Codex or Antigravity subscription: keep or delete its folder
+### SUB-38 · Remove a subscription with a folder of its own: keep or delete its folder
 `P2` · `config`
 
 **Needs:** **second Codex subscription** "Work" and a second Antigravity subscription.

@@ -12,6 +12,7 @@ using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.Settings.State;
+using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Rpc;
@@ -44,6 +45,8 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     public ILaunchApi Launch { get; }
 
     public IFoldersApi Folders { get; }
+
+    public IBrowsersApi Browsers { get; }
 
     /// <summary>This computer as a machine (<see cref="IMachineHost" />): what its side of the machine contract answers.</summary>
     internal IMachineHost LocalMachine { get; }
@@ -78,6 +81,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     private readonly ServiceProvider _services;
     private readonly ISessionSource _sessions;
     private readonly ServerSetupService? _setup;
+    private readonly ISubscriptionsService _subscriptions;
     private readonly SshConfigSync? _sshConfig;
 
     /// <param name="services">The backend's parts, each made once; this backend owns the provider.</param>
@@ -92,6 +96,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         Installations = services.GetRequiredService<IInstallationsApi>();
         Launch = services.GetRequiredService<ILaunchApi>();
         Folders = services.GetRequiredService<IFoldersApi>();
+        Browsers = services.GetRequiredService<IBrowsersApi>();
         LocalMachine = services.GetRequiredService<IMachineHost>();
         Runners = services.GetRequiredService<RunnerRegistry>();
         RunnerActions = services.GetRequiredService<RunnerActions>();
@@ -101,6 +106,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         Remote = services.GetRequiredService<IRemoteService>();
         _sessions = services.GetRequiredService<ISessionSource>();
         _installations = services.GetRequiredService<IInstallationService>();
+        _subscriptions = services.GetRequiredService<ISubscriptionsService>();
         _logger = services.GetRequiredService<ILogger<LocalBackend>>();
         // Only a backend with servers has these (a screenshot run has none).
         _sshConfig = services.GetService<SshConfigSync>();
@@ -136,6 +142,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     {
         _ = Task.Run(Housekeeping);
         _ = Task.Run(LogInstalls);
+        _ = Task.Run(_subscriptions.PrepareMissingFolders);
         _sshConfig?.Start();
     }
 

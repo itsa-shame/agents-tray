@@ -26,20 +26,23 @@ public static class AgentCommand
 
     /// <param name="executable">The agent's executable (a native binary, or an npm .cmd shim on Windows).</param>
     /// <param name="accountId">The subscription.</param>
-    /// <param name="token">The subscription's token (Claude, non-main subscriptions only).</param>
     /// <param name="resumeSessionId">The session (Codex thread, Antigravity conversation) to resume.</param>
-    /// <param name="signIn">Sign in instead: <c>codex login</c>; Antigravity has no such command and asks on start.</param>
+    /// <param name="signIn">
+    ///     Sign in instead: <c>claude auth login</c>, <c>codex login</c>; Antigravity has no such command and asks on
+    ///     start.
+    /// </param>
     /// <param name="accountFolder">
-    ///     The folder of a Codex or Antigravity subscription besides the main one: Codex's CODEX_HOME; Antigravity's
-    ///     --gemini_dir, with the login kept in a file there (<see cref="SshVariable" />). Null = the agent's own.
+    ///     The folder of a subscription in a folder of its own: Claude's CLAUDE_CONFIG_DIR, Codex's CODEX_HOME;
+    ///     Antigravity's --gemini_dir, with the login kept in a file there (<see cref="SshVariable" />). Null = the agent's
+    ///     own.
     /// </param>
     /// <param name="config">The launch configuration whose flags and variables the agent gets (none for a sign-in).</param>
     /// <param name="deviceAuth">Codex's sign-in through its remote flow (<c>--device-auth</c>: a code typed in a browser elsewhere).</param>
     public static ProcessStartSpec For(AgentKind kind, string executable, string folder, string accountId,
-        string? token, string? resumeSessionId,
+        string? resumeSessionId,
         bool signIn = false, string? accountFolder = null, LaunchConfig? config = null, bool deviceAuth = false)
     {
-        var spec = Plain(kind, executable, folder, accountId, token, resumeSessionId, signIn, accountFolder, deviceAuth);
+        var spec = Plain(kind, executable, folder, accountId, resumeSessionId, signIn, accountFolder, deviceAuth);
         return config is null || signIn ? spec : WithConfig(kind, spec, config, resumeSessionId);
     }
 
@@ -64,7 +67,7 @@ public static class AgentCommand
     }
 
     private static ProcessStartSpec Plain(AgentKind kind, string executable, string folder, string accountId,
-        string? token, string? resumeSessionId,
+        string? resumeSessionId,
         bool signIn, string? accountFolder, bool deviceAuth)
     {
         if (resumeSessionId is not null && !Ids.IsSessionId(resumeSessionId))
@@ -73,7 +76,8 @@ public static class AgentCommand
         if (accountFolder is not null && !Path.IsPathFullyQualified(accountFolder))
             throw new ArgumentException($"Not a full path: {accountFolder}", nameof(accountFolder));
 
-        if (kind == AgentKind.Claude) return ClaudeCommand.For(executable, folder, accountId, token, resumeSessionId);
+        if (kind == AgentKind.Claude)
+            return ClaudeCommand.For(executable, folder, accountId, resumeSessionId, accountFolder, signIn);
 
         // The ids are checked above, so nothing here needs quoting even when an npm .cmd shim re-parses the line.
         string[] session = (kind, resumeSessionId) switch

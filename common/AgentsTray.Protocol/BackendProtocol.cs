@@ -62,7 +62,9 @@ public static class BackendProtocol
     public const string SubscriptionsDeleteFolder = "subscriptions.deleteFolder";
     public const string SubscriptionsSeedChoices = "subscriptions.seedChoices";
     public const string SubscriptionsAddWithFolder = "subscriptions.addWithFolder";
-    public const string SubscriptionsAddWithToken = "subscriptions.addWithToken";
+    public const string SubscriptionsSetMaster = "subscriptions.setMaster";
+    public const string SubscriptionsSyncPreview = "subscriptions.syncPreview";
+    public const string SubscriptionsSync = "subscriptions.sync";
 
     // ISettingsApi.
     public const string SettingsApply = "settings.apply";
@@ -94,7 +96,6 @@ public static class BackendProtocol
 
     // ILaunchApi.
     public const string LaunchLaunch = "launch.launch";
-    public const string LaunchSetupToken = "launch.setupToken";
     public const string LaunchInstall = "launch.install";
     public const string LaunchSwitch = "launch.switch";
     public const string LaunchUninstall = "launch.uninstall";
@@ -104,6 +105,11 @@ public static class BackendProtocol
     public const string LaunchApps = "launch.apps";
     public const string LaunchInstallHelper = "launch.installHelper";
     public const string LaunchCancel = "launch.cancel";
+
+    // The browsers on this computer and their profiles (docs/chrome-profiles/PLAN.md).
+    public const string BrowsersList = "browsers.list";
+    public const string BrowsersOpen = "browsers.open";
+    public const string BrowsersCreate = "browsers.create";
 
     // Folder mappings (docs/remote-agents/PLAN.md, Folders); a server's copies are the machine protocol's.
     public const string FoldersList = "folders.list";

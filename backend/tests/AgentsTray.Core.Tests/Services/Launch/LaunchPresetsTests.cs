@@ -61,7 +61,9 @@ public class LaunchPresetsTests
 
         Assert.Contains(TrayVariables.For(AgentKind.Antigravity, ""),
             variable => variable.Name == "SSH_CONNECTION" && variable.Value == AgentCommand.SshValue);
-        Assert.True(TrayVariables.For(AgentKind.Claude, "")
-            .Single(variable => variable.Name == ClaudeCommand.TokenVariable).IsSecret);
+        // Claude's token variable is cleared, not set, and still kept out of a configuration.
+        Assert.DoesNotContain(TrayVariables.For(AgentKind.Claude, ""),
+            variable => variable.Name == ClaudeCommand.TokenVariable);
+        Assert.True(KnownFlags.IsReservedVariable(ClaudeCommand.TokenVariable));
     }
 }

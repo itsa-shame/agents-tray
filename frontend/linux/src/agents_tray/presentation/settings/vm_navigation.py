@@ -194,6 +194,8 @@ class NavigationPart(SettingsBase):
                 self._refresh_versions(False)
             if page == SettingsPageId.METHOD:
                 self._refresh_launch_apps(True)
+            if page == SettingsPageId.SUBSCRIPTIONS:
+                self._refresh_browsers()
 
     def _select_page(self, page: SettingsPageId) -> None:
         above = settings_tree.ancestors(self._nodes, page)

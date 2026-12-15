@@ -11,6 +11,8 @@ public struct BackendAPI: Sendable {
     public let settings: SettingsAPI
     public let installations: InstallationsAPI
     public let launch: LaunchAPI
+    /// This computer's browsers and their profiles (BrowsersAPI.swift).
+    public let browsers: BrowsersAPI
     /// The folder mappings (FoldersAPI.swift).
     public let folders: FoldersAPI
 
@@ -22,6 +24,7 @@ public struct BackendAPI: Sendable {
         settings = SettingsAPI(rpc: rpc)
         installations = InstallationsAPI(rpc: rpc)
         launch = LaunchAPI(rpc: rpc)
+        browsers = BrowsersAPI(rpc: rpc)
         folders = FoldersAPI(rpc: rpc)
     }
 }
@@ -197,9 +200,19 @@ public struct SubscriptionsAPI: Sendable {
         try await rpc.call(BackendMethod.subscriptionsAddWithFolder, params: SubscriptionsAddWithFolderParams(machineId: machineId, agent: agent, name: name, items: items))
     }
 
-    /// subscriptions.addWithToken
-    public func addWithToken(machineId: String? = nil, name: String, token: String) async throws -> AccountsChange {
-        try await rpc.call(BackendMethod.subscriptionsAddWithToken, params: SubscriptionsAddWithTokenParams(machineId: machineId, name: name, token: token))
+    /// subscriptions.setMaster
+    public func setMaster(machineId: String? = nil, id: String) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsSetMaster, params: SubscriptionsSetMasterParams(machineId: machineId, id: id))
+    }
+
+    /// subscriptions.syncPreview (items nil: every item of the agent)
+    public func syncPreview(machineId: String? = nil, id: String, direction: SyncDirection, items: [SeedItem]? = nil) async throws -> SyncReport {
+        try await rpc.call(BackendMethod.subscriptionsSyncPreview, params: SubscriptionsSyncParams(machineId: machineId, id: id, direction: direction, items: items))
+    }
+
+    /// subscriptions.sync
+    public func sync(machineId: String? = nil, id: String, direction: SyncDirection, items: [SeedItem]) async throws -> SyncReport {
+        try await rpc.call(BackendMethod.subscriptionsSync, params: SubscriptionsSyncParams(machineId: machineId, id: id, direction: direction, items: items))
     }
 }
 
@@ -359,11 +372,6 @@ public struct LaunchAPI: Sendable {
     /// launch.cancel: a waiting call by its request's callId, or a launch whose agent has not opened by its id.
     public func cancelLaunch(id: String) async throws -> Bool {
         try await rpc.call(BackendMethod.launchCancel, params: LaunchCancelParams(id: id))
-    }
-
-    /// launch.setupToken
-    public func setupToken(machineId: String? = nil) async throws -> LaunchOutcome {
-        try await rpc.call(BackendMethod.launchSetupToken, params: MachineParams(machineId: machineId))
     }
 
     /// launch.install
@@ -625,6 +633,30 @@ private struct SubscriptionsSeedChoicesParams: Encodable, Sendable {
     }
 }
 
+private struct SubscriptionsSetMasterParams: Encodable, Sendable {
+    let machineId: String?
+    let id: String
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+        case id
+    }
+}
+
+private struct SubscriptionsSyncParams: Encodable, Sendable {
+    let machineId: String?
+    let id: String
+    let direction: SyncDirection
+    let items: [SeedItem]?
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+        case id
+        case direction
+        case items
+    }
+}
+
 private struct SubscriptionsAddWithFolderParams: Encodable, Sendable {
     let machineId: String?
     let agent: AgentKind
@@ -636,18 +668,6 @@ private struct SubscriptionsAddWithFolderParams: Encodable, Sendable {
         case agent
         case name
         case items
-    }
-}
-
-private struct SubscriptionsAddWithTokenParams: Encodable, Sendable {
-    let machineId: String?
-    let name: String
-    let token: String
-
-    enum CodingKeys: String, CodingKey {
-        case machineId
-        case name
-        case token
     }
 }
 

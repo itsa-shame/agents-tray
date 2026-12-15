@@ -108,7 +108,9 @@ public static class KnownFlags
     /// <summary>Variables the tray sets (the subscription, the update freeze) or that mark an agent's own child processes.</summary>
     private static readonly HashSet<string> ReservedVariables = new(StringComparer.OrdinalIgnoreCase)
     {
-        AgentLaunchNames.ClaudeTokenVariable, AgentLaunchNames.TrayAccountVariable, AgentLaunchNames.CodexHomeVariable,
+        AgentLaunchNames.ClaudeTokenVariable, AgentLaunchNames.ClaudeConfigDirVariable, AgentLaunchNames.ClaudeChromeVariable,
+        AgentLaunchNames.TrayAccountVariable,
+        AgentLaunchNames.CodexHomeVariable,
         AgentLaunchNames.SshVariable,
         "SSH_CLIENT", "SSH_TTY", AgentLaunchNames.AgyAutoUpdateVariable, "DISABLE_AUTOUPDATER", "DISABLE_UPDATES", "PATH",
         "CLAUDECODE", "CLAUDE_PID",

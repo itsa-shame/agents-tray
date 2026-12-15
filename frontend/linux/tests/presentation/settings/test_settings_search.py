@@ -105,7 +105,7 @@ def test_agents_and_shortcuts_are_found_by_name_and_keys() -> None:
 
 def test_subscriptions_are_found_by_what_can_be_done_with_them() -> None:
     assert find("rename").pages == (SettingsPageId.AGENTS, SettingsPageId.SUBSCRIPTIONS)
-    assert keys.SUBSCRIPTIONS in find("token").keys
+    assert keys.SUBSCRIPTIONS in find("master").keys
     assert keys.SUBSCRIPTIONS in find("переименовать").keys
 
 

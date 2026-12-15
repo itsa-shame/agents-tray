@@ -7,7 +7,7 @@ public class AppDatabaseTests
 {
     private static readonly string[] Tables =
     [
-        "accounts", "agent_versions", "default_accounts", "folder_mappings", "general_settings", "hidden_folders",
+        "accounts", "agent_versions", "browser_profiles", "default_accounts", "folder_mappings", "general_settings", "hidden_folders",
         "history_folders", "hotkeys", "launch_agents", "launch_arguments", "launch_choices", "launch_configs", "launch_methods",
         "launch_variables", "machines", "pinned_sessions", "telemetry_allowed", "tile_looks"
     ];
@@ -111,7 +111,8 @@ public class AppDatabaseTests
 
         database.Migrate();
 
-        Assert.Equal(["account_id", "position", "agent", "name", "is_main", "protected_token", "created_at"],
+        // Schema 8 dropped a column, which SQLite does by making the table again: its columns in name order.
+        Assert.Equal(["account_id", "agent", "created_at", "is_main", "is_master", "name", "position"],
             SqliteProbe.Strings(database.FilePath, "select name from pragma_table_info('accounts') order by cid"));
         Assert.Equal(["id", "position", "flag", "value", "agent", "config_id"],
             SqliteProbe.Strings(database.FilePath,

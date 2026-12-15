@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
@@ -11,12 +12,6 @@ namespace AgentsTray.WinUI.Components.Subscriptions.ViewModels;
 /// </summary>
 public interface IAddSubscriptionActions
 {
-    /// <summary>A Claude subscription from a setup token; the error text, or null when it was added.</summary>
-    Task<string?> AddAccountAsync(string? machineId, string name, string token);
-
-    /// <summary>A terminal running <c>claude setup-token</c> there (a server's through ssh).</summary>
-    void OpenSetupToken(string? machineId);
-
     /// <summary>
     ///     The agent's main subscription there under another name in the tray (before its sign-in); the error text, or
     ///     null when it was renamed.
@@ -26,10 +21,13 @@ public interface IAddSubscriptionActions
     /// <summary>The main Codex or Antigravity subscription's sign-in in a terminal there.</summary>
     void SignIn(string? machineId, AgentKind agent);
 
-    /// <summary>What the agent's main folder there has to copy into a new subscription's folder.</summary>
+    /// <summary>What the agent's master there has to copy into a new subscription's folder.</summary>
     Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
 
-    /// <summary>A Codex or Antigravity subscription with a folder of its own, then its sign-in; the error text, or null.</summary>
+    /// <summary>The name of the agent's master there (what a new folder copies from); empty when there is none listed.</summary>
+    string MasterName(string? machineId, AgentKind agent);
+
+    /// <summary>A subscription with a folder of its own (any agent), then its sign-in; the error text, or null.</summary>
     Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
         IReadOnlyCollection<SeedItem> items);
 
@@ -39,4 +37,16 @@ public interface IAddSubscriptionActions
 
     /// <summary>A terminal installing the agent there with the method.</summary>
     void InstallAgent(string? machineId, AgentKind agent, InstallMethod method);
+
+    /// <summary>Chrome and Edge on this computer with their profiles; none when the backend cannot tell.</summary>
+    Task<BrowserInventory> ListBrowsersAsync();
+
+    /// <summary>A new profile for the subscription, started in the browser; null when it could not start (told).</summary>
+    Task<BrowserProfile?> CreateBrowserProfileAsync(BrowserKind browser, AgentKind agent, string accountId);
+
+    /// <summary>The id of this computer's subscription <paramref name="name" /> of the agent; null while it is not listed.</summary>
+    string? LocalAccountId(AgentKind agent, string name);
+
+    /// <summary>The browser profile of this computer's subscription <paramref name="name" /> of the agent, saved.</summary>
+    void SetBrowserProfile(AgentKind agent, string name, BrowserProfile profile);
 }

@@ -15,16 +15,27 @@ public interface ISubscriptionsApi
 
     Task<AccountsChange> RemoveAsync(string? machineId, string id);
 
-    /// <summary>Deletes a removed Codex or Antigravity subscription's folder.</summary>
+    /// <summary>Deletes a removed subscription's folder.</summary>
     Task DeleteFolderAsync(string? machineId, AgentKind agent, string id);
 
-    /// <summary>What the agent's main folder can copy into a new subscription's folder.</summary>
+    /// <summary>What the agent's master can copy into a new subscription's folder.</summary>
     Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
 
-    /// <summary>A Codex or Antigravity subscription in a folder of its own, with the chosen items copied in.</summary>
+    /// <summary>A subscription in a folder of its own (any agent), with the chosen items of the master copied in.</summary>
     Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
         IReadOnlyCollection<SeedItem> items);
 
-    /// <summary>A Claude subscription with its setup token (kept protected).</summary>
-    Task<AccountsChange> AddWithTokenAsync(string? machineId, string name, string token);
+    /// <summary>Makes the subscription its agent's master on its machine (a Claude token cannot be).</summary>
+    Task<AccountsChange> SetMasterAsync(string? machineId, string id);
+
+    /// <summary>What a sync of the subscription with its agent's master would change; nothing is written.</summary>
+    Task<SyncReport> SyncPreviewAsync(string? machineId, string id, SyncDirection direction,
+        IReadOnlyCollection<SeedItem>? items);
+
+    /// <summary>
+    ///     Mirrors the chosen items between the subscription and its agent's master, what is replaced or removed backed
+    ///     up first.
+    /// </summary>
+    Task<SyncReport> SyncAsync(string? machineId, string id, SyncDirection direction,
+        IReadOnlyCollection<SeedItem>? items);
 }

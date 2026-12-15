@@ -27,6 +27,12 @@ public sealed record SessionsSnapshot(
 
     public IReadOnlyList<AgentKind> SignedIn { get; init; } = [AgentKind.Claude];
 
+    /// <summary>
+    ///     This computer's signed-in Claude subscriptions in folders of their own, by id, with their plan ("" when the
+    ///     folder does not tell it); one not listed is not signed in. A server's are in its part.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Plans { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Each server's part of the scan, in the order the servers were added.</summary>
     public IReadOnlyList<ServerScan> Servers { get; init; } = [];
 
@@ -57,6 +63,16 @@ public sealed record SessionsSnapshot(
     public AccountUsage? UsageOf(Account account)
     {
         return Usage.GetValueOrDefault(account.Key);
+    }
+
+    /// <summary>
+    ///     A Claude subscription in a folder of its own: its plan when it is signed in ("" when the folder does not tell
+    ///     it), null when it is not (or its server is not in the scan).
+    /// </summary>
+    public string? FolderPlanOf(Account account)
+    {
+        var plans = MachineIds.IsLocal(account.MachineId) ? Plans : ServerOf(account.MachineId)?.Plans;
+        return plans?.GetValueOrDefault(account.Id);
     }
 
     /// <summary>The plan of a main Claude subscription: this computer's from <see cref="MainPlan" />, a server's from its part.</summary>

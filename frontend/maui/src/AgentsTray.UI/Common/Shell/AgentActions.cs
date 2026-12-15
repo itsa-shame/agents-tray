@@ -130,11 +130,6 @@ public sealed partial class AgentActions(
         }
     }
 
-    public void OpenSetupToken()
-    {
-        _ = TellAsync(backend.Launch.SetupTokenAsync(MachineIds.Local), T.LaunchError);
-    }
-
     /// <summary>Renames a subscription (the settings); the error text, or null when it was renamed and saved.</summary>
     public async Task<string?> RenameAccountAsync(string id, string name)
     {
@@ -204,22 +199,9 @@ public sealed partial class AgentActions(
         return null;
     }
 
-    public async Task<string?> AddAccountAsync(string name, string token)
+    public Task<string?> AddAccountAsync(string name)
     {
-        AccountsChange result;
-        try
-        {
-            result = await backend.Subscriptions.AddWithTokenAsync(MachineIds.Local, name, token);
-        }
-        catch (BackendException error)
-        {
-            _logger.LogError(error, error.Code == BackendErrorCode.TokenProtection
-                ? "accounts: could not protect the token"
-                : "accounts: could not save");
-            return $"{T.ActionError}: {error.Message}";
-        }
-
-        return result.IsOk ? null : T.ErrorText(result.Error!.Value);
+        return AddFolderAccountAsync(AgentKind.Claude, name, []);
     }
 
     /// <summary>A tile's menu: hides the tile or sets its background (tile_looks).</summary>
@@ -455,9 +437,6 @@ public sealed partial class AgentActions(
             case LaunchOutcome.AgentNotFound notFound:
                 await InfoAsync(string.Format(T.AgentNotFound, AgentKinds.DisplayName(notFound.Agent)),
                     notFound.Command);
-                break;
-            case LaunchOutcome.ClaudeNotFound:
-                await InfoAsync(T.ClaudeNotFound);
                 break;
             case LaunchOutcome.FolderMissing missing:
                 await InfoAsync(errorTitle, missing.Folder);

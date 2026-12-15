@@ -20,6 +20,7 @@ from agents_tray.events import Event
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.view_model import SettingsViewModel
+from agents_tray.presentation.shell.agent_actions_master import SyncAnswer
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
     AccountsState,
@@ -28,11 +29,16 @@ from agents_tray.protocol.models import (
     AgentKind,
     AppConfig,
     BackendInfo,
+    BrowserInventory,
+    BrowserKind,
+    BrowserProfile,
+    BrowserProfileInfo,
     CleanData,
     FolderResolution,
     FolderState,
     HelperInstallOutcome,
     HostKeyOffer,
+    InstalledBrowser,
     InstallMethod,
     Language,
     LaunchAppsSnapshot,
@@ -52,6 +58,8 @@ from agents_tray.protocol.models import (
     SwitchBlock,
     SwitchPlan,
     SwitchPlanUnsupported,
+    SyncDirection,
+    SyncReport,
     VersionChoices,
     VersionsSnapshot,
 )
@@ -78,6 +86,18 @@ ACCOUNTS = AccountsState(
 )
 INFO = BackendInfo(data_dir=DATA_DIR, saves_changes=True)
 UNKNOWN_PLAN = SwitchPlanUnsupported(reason=SwitchBlock.UNKNOWN_INSTALL)
+CHROME = BrowserKind.CHROME
+FOUND_BROWSERS = BrowserInventory(
+    browsers=(
+        InstalledBrowser(
+            browser=CHROME,
+            profiles=(
+                BrowserProfileInfo(folder="Default", name="Personal", has_claude_extension=False),
+                BrowserProfileInfo(folder="Profile 2", name="Work", has_claude_extension=True),
+            ),
+        ),
+    )
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,7 +124,10 @@ def tile(
     plan_name: str = "",
     machine_id: str | None = None,
     machine_name: str = "",
+    has_folder: bool = False,
+    is_master: bool = False,
 ) -> AccountRow:
+    """A subscription's tile; a main one (`can_remove` False) or one with a folder can be the master."""
     return AccountRow(
         id=account_id,
         name=name,
@@ -118,10 +141,12 @@ def tile(
         plan_name=plan_name,
         machine_id=machine_id,
         machine_name=machine_name,
+        has_folder=has_folder,
+        is_master=is_master,
     )
 
 
-MAIN = tile("main", "Main", is_default=True, can_remove=False, plan_name="Max 5x")
+MAIN = tile("main", "Main", is_default=True, can_remove=False, plan_name="Max 5x", is_master=True)
 WORK = tile("work", "Work", plan_name="Pro")
 CODEX = tile("codex", "Main", AgentKind.CODEX, can_remove=False, plan_name="Plus")
 
@@ -155,6 +180,14 @@ class FakeSettingsActions:
     helper_outcome: HelperInstallOutcome = field(
         default_factory=lambda: HelperInstallOutcome(state=LaunchHelperState.INSTALLED, restart_needed=True)
     )
+    browsers: BrowserInventory = FOUND_BROWSERS
+    new_profile: BrowserProfile | None = field(
+        default_factory=lambda: BrowserProfile(browser=CHROME, folder="AgentsTray-work")
+    )
+    master: str = "Main"
+    master_error: str | None = None
+    sync_report: SyncReport | None = None
+    sync_error: str | None = None
     _chord: asyncio.Future[KeyChord | None] | None = None
     progress: Event[MachineProgress] = field(default_factory=Event[MachineProgress])
     this_build: str = "1.0.0+test"
@@ -189,11 +222,6 @@ class FakeSettingsActions:
         self.calls.append(("remove_account", (row,)))
         await asyncio.sleep(0)
 
-    async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
-        self.calls.append(("add_account", (machine_id, name, token)))
-        await asyncio.sleep(0)
-        return self.add_error
-
     async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
         self.calls.append(("seed_choices", (machine_id, agent)))
         await asyncio.sleep(0)
@@ -206,8 +234,42 @@ class FakeSettingsActions:
         await asyncio.sleep(0)
         return self.add_error
 
-    def open_setup_token(self, machine_id: str | None) -> None:
-        self.calls.append(("open_setup_token", (machine_id,)))
+    def master_name(self, machine_id: str | None, agent: AgentKind) -> str:
+        return self.master
+
+    async def set_master(self, machine_id: str | None, account_id: str) -> str | None:
+        self.calls.append(("set_master", (machine_id, account_id)))
+        await asyncio.sleep(0)
+        return self.master_error
+
+    async def sync_preview(
+        self, machine_id: str | None, account_id: str, direction: SyncDirection, items: Sequence[SeedItem] | None
+    ) -> SyncAnswer:
+        self.calls.append(("sync_preview", (machine_id, account_id, direction, items)))
+        await asyncio.sleep(0)
+        return SyncAnswer(self.sync_report, self.sync_error)
+
+    async def sync(
+        self, machine_id: str | None, account_id: str, direction: SyncDirection, items: Sequence[SeedItem]
+    ) -> SyncAnswer:
+        self.calls.append(("sync", (machine_id, account_id, direction, tuple(items))))
+        await asyncio.sleep(0)
+        return SyncAnswer(self.sync_report, self.sync_error)
+
+    async def list_browsers(self) -> BrowserInventory:
+        self.calls.append(("list_browsers", ()))
+        await asyncio.sleep(0)
+        return self.browsers
+
+    def open_browser(self, profile: BrowserProfile) -> None:
+        self.calls.append(("open_browser", (profile,)))
+
+    async def create_browser_profile(
+        self, browser: BrowserKind, agent: AgentKind, account_id: str
+    ) -> BrowserProfile | None:
+        self.calls.append(("create_browser_profile", (browser, agent, account_id)))
+        await asyncio.sleep(0)
+        return self.new_profile
 
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
         self.calls.append(("sign_in", (machine_id, agent)))

@@ -37,9 +37,19 @@ extension Account {
     public var key: String { SubscriptionKeys.of(machineId, id) }
 
     public var isLocal: Bool { MachineIds.isLocal(machineId) }
+
+    /// A folder of its own in the app's data folder: every subscription besides the main one.
+    public var hasFolder: Bool { !isMain }
 }
 
 extension AccountsState {
+    /// The agent's master on `machineId` (nil = this computer) as published: the one marked, else that machine's main
+    /// one (a server of an earlier version marks none); nil when the machine lists none.
+    public func master(on machineId: String?, agent: AgentKind) -> Account? {
+        let listed = accounts.filter { $0.agent == agent && SubscriptionKeys.sameMachine($0.machineId, machineId) }
+        return listed.first { $0.isMaster } ?? listed.first { $0.isMain }
+    }
+
     /// The subscription with the id on `machineId` (nil = this computer).
     public func find(machineId: String?, id: String) -> Account? {
         findKey(SubscriptionKeys.of(machineId, id))
@@ -81,6 +91,13 @@ extension SessionsSnapshot {
     /// The subscription's limits, by its key.
     public func usage(of account: Account) -> AccountUsage? {
         usage[account.key]
+    }
+
+    /// A Claude subscription in a folder of its own: its plan when it is signed in ("" when the folder does not tell
+    /// it), nil when it is not (or its server is not in the scan).
+    public func folderPlan(of account: Account) -> String? {
+        let plans = MachineIds.isLocal(account.machineId) ? plans : server(account.machineId)?.plans
+        return plans?[account.id]
     }
 
     /// A main Claude subscription's plan: this computer's from `mainPlan`, a server's from its part.

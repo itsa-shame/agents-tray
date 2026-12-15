@@ -21,11 +21,17 @@ public static class SharedFile
     /// <summary>Writes a temp file next to the target, then moves it over the target.</summary>
     public static void WriteAllTextAtomic(string path, string content)
     {
+        WriteAllBytesAtomic(path, new UTF8Encoding(false).GetBytes(content));
+    }
+
+    /// <summary>Writes a temp file next to the target, then moves it over the target.</summary>
+    public static void WriteAllBytesAtomic(string path, byte[] content)
+    {
         var directory = Path.GetDirectoryName(path) ??
                         throw new ArgumentException("The path has no directory.", nameof(path));
         Directory.CreateDirectory(directory);
         var temp = Path.Combine(directory, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
-        File.WriteAllText(temp, content, new UTF8Encoding(false));
+        File.WriteAllBytes(temp, content);
         try
         {
             ReplaceWithRetry(temp, path);

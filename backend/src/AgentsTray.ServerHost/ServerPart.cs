@@ -3,9 +3,7 @@ using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Installations.Feeds;
 using AgentsTray.Core.Services.Launch.Models;
-using AgentsTray.Core.Services.Settings.State;
-using AgentsTray.Core.Services.Subscriptions.Protection;
-using AgentsTray.Domain.Accounts;
+using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Agents;
 using AgentsTray.MachineHost.Local;
 using AgentsTray.MachineHost.Sessions;
@@ -16,15 +14,16 @@ namespace AgentsTray.ServerHost;
 
 /// <summary>
 ///     The server part's own work at its start, and its services (<see cref="Services" />): this machine's side of the
-///     machine contract (<see cref="LocalMachineServices" />) wired for a server. A server has no desktop: its token key
-///     is a file, its runners close no window, its terminals' commands carry its PATH; what needs OpenSSL refuses while
-///     it is missing instead of aborting the process.
+///     machine contract (<see cref="LocalMachineServices" />) wired for a server. A server has no desktop: its runners
+///     close no window, its terminals' commands carry its PATH; what needs OpenSSL refuses while it is missing instead of
+///     aborting the process.
 /// </summary>
 internal sealed class ServerPart(
     IAgentsService agents,
     TrayCli cli,
     IInstallationService installations,
     ISessionSource sessions,
+    ISubscriptionsService subscriptions,
     ILogger<ServerPart> logger)
 {
     /// <param name="cliPath">The CLI by the path that survives an update, which status lines and terminals name.</param>
@@ -33,13 +32,6 @@ internal sealed class ServerPart(
     {
         var services = new ServiceCollection();
         services.AddSingleton(loggers);
-        services.AddSingleton<Func<ITokenProtector>>(sp =>
-        {
-            var paths = sp.GetRequiredService<AppState>().Paths;
-            return hasOpenSsl
-                ? () => TokenProtectors.ForServer(paths)
-                : () => new RefusingTokenProtector(OpenSsl.MissingMessage);
-        });
         if (!hasOpenSsl) services.AddSingleton<IHttpText>(new RefusingHttpText(OpenSsl.MissingMessage));
         services.AddLocalMachine(new LocalMachineOptions(os, cliPath)
         {
@@ -52,13 +44,14 @@ internal sealed class ServerPart(
 
     /// <summary>
     ///     Off the caller's thread: prunes old status records and launch markers, logs the installs it finds, sets the
-    ///     agents' status lines up (no installer runs on a server).
+    ///     agents' status lines up (no installer runs on a server), makes the subscription folders that are missing.
     /// </summary>
     public void Start()
     {
         _ = Task.Run(Housekeeping);
         _ = Task.Run(LogInstalls);
         _ = Task.Run(StatusLines);
+        _ = Task.Run(subscriptions.PrepareMissingFolders);
     }
 
     private void Housekeeping()

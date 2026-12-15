@@ -345,7 +345,7 @@
                     <settings:SettingsView BindingContext="{Binding Settings}" />
                 </ContentView>
 
-                <!-- Add a subscription from a claude setup-token token. -->
+                <!-- Add a Claude subscription with a folder of its own. -->
                 <VerticalStackLayout IsVisible="{Binding Adding}" Padding="{StaticResource SectionInset}">
                     <Label Text="{Binding T.AddTitle}" Style="{StaticResource TypeSubtitle}" />
                     <Label Text="{Binding T.AddHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap"
@@ -353,14 +353,6 @@
                     <Label Text="{Binding T.AddName}" Style="{StaticResource TypeBody}" Margin="0,16,0,4" />
                     <Entry x:Name="NameBox" Text="{Binding AccountName}" MaxLength="32" Style="{StaticResource Field}"
                            AutomationId="card-add-name" />
-                    <Grid Margin="0,12,0,4">
-                        <Label Text="{Binding T.AddToken}" Style="{StaticResource TypeBody}" />
-                        <controls:CardButton Kind="Text" Text="{Binding T.AddGetToken}" HorizontalOptions="End"
-                                             AutomationId="card-add-get-token"
-                                             Command="{Binding GetTokenCommand}" />
-                    </Grid>
-                    <Entry Text="{Binding AccountToken}" IsPassword="True" Style="{StaticResource Field}"
-                           AutomationId="card-add-token" />
                     <Label Text="{Binding AddError}" IsVisible="{Binding HasAddError}" AutomationId="card-add-error"
                            Style="{StaticResource TypeCaption}"
                            TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1"

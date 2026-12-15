@@ -162,7 +162,7 @@ public sealed class DemoData(HostOs os, DateTimeOffset now) : ISessionSource
             },
             new AccountsState(
             [
-                Account.Main(now), new Account("work", "Work", false, "demo", now), Account.CodexMain(now),
+                Account.Main(now), new Account("work", "Work", false, now), Account.CodexMain(now),
                 Account.AntigravityMain(now)
             ], AccountsState.MainId),
             new UnsavedSettingsStore());

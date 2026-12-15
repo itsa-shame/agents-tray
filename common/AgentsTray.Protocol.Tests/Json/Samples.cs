@@ -1,6 +1,7 @@
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
@@ -72,13 +73,28 @@ internal static class Samples
             .WithSubscription(AgentKind.Claude, "work", "vscode")
             .WithSubscription(AgentKind.Codex, "codex-team", "rider")
             .WithSubscription(AgentKind.Claude, Server + "/main", "foot"),
-        StopAction = StopAction.CloseWindow
+        StopAction = StopAction.CloseWindow,
+        Browsers = BrowserProfiles.None.With("work", new BrowserProfile(BrowserKind.Chrome, "Profile 2"))
     };
+
+    /// <summary>The browsers found (<c>browsers.list</c>): Chrome with two profiles, the extension in the second.</summary>
+    public static BrowserInventory Browsers { get; } = new(
+    [
+        new InstalledBrowser(BrowserKind.Chrome,
+        [
+            new BrowserProfileInfo("Default", "Personal", false),
+            new BrowserProfileInfo("Profile 2", "Work", true)
+        ])
+    ]);
+
+    /// <summary>A new profile made for a subscription (<c>browsers.create</c>).</summary>
+    public static NewBrowserProfile NewProfile { get; } =
+        new(new BrowserProfile(BrowserKind.Edge, "AgentsTray-work"), new LaunchOutcome.Started());
 
     public static AccountsState Accounts { get; } = new(
     [
-        Account.Main(Now), new Account("work", "Work", false, null, Now), Account.CodexMain(Now),
-        new Account("codex-team", "Team", false, null, Now), Account.Main(Now) with { MachineId = Server },
+        Account.Main(Now), new Account("work", "Work", false, Now), Account.CodexMain(Now),
+        new Account("codex-team", "Team", false, Now), Account.Main(Now) with { MachineId = Server },
         Account.CodexMain(Now) with { MachineId = Server }
     ], "work") { DefaultCodexAccountId = Server + "/codex" };
 
@@ -113,12 +129,24 @@ internal static class Samples
         Now)
     {
         Installed = [AgentKind.Claude, AgentKind.Codex], SignedIn = [AgentKind.Claude],
+        Plans = new Dictionary<string, string> { ["work"] = "Max" },
         Servers =
         [
             new ServerScan(Server, Now.AddSeconds(-5))
-                { Installed = [AgentKind.Claude, AgentKind.Codex], SignedIn = [AgentKind.Codex], MainPlan = "Pro", Stale = true }
+                {
+                    Installed = [AgentKind.Claude, AgentKind.Codex], SignedIn = [AgentKind.Codex], MainPlan = "Pro",
+                    Plans = new Dictionary<string, string> { ["team"] = "" }, Stale = true
+                }
         ]
     };
+
+    /// <summary>A sync with the master that replaced a rule, added a skill and removed the MCP servers.</summary>
+    public static SyncReport Sync { get; } = new(
+    [
+        new SyncChange("claude-rules", "rules/sql.md", SyncChangeKind.Replaced),
+        new SyncChange("claude-skills", "skills/review/SKILL.md", SyncChangeKind.Added),
+        new SyncChange("claude-mcp", ".claude.json › mcpServers", SyncChangeKind.Removed)
+    ], "/home/user/.local/share/AgentsTray/sync-backups/20261215-120000-claude-work");
 
     public static AgentInstall Install { get; } =
         new(AgentKind.Claude, InstallMethod.Native, "/home/user/.local/bin/claude", "2.1.332")
@@ -147,7 +175,7 @@ internal static class Samples
     public static IReadOnlyList<LaunchOutcome> Outcomes { get; } =
     [
         new LaunchOutcome.Started("0123456789abcdef0123456789abcdef"), new LaunchOutcome.FolderMissing("/gone"), new LaunchOutcome.CliMissing("/cli"),
-        new LaunchOutcome.AgentNotFound(AgentKind.Codex, "codex"), new LaunchOutcome.ClaudeNotFound(),
+        new LaunchOutcome.AgentNotFound(AgentKind.Codex, "codex"),
         new LaunchOutcome.AppMissing("wezterm"), new LaunchOutcome.HelperMissing("rider", "Rider 2026.3"),
         new LaunchOutcome.Failed("wt.exe not found"), new LaunchOutcome.FolderNotMapped(FolderSamples.Review)
     ];
@@ -275,12 +303,15 @@ internal static class Samples
     ]);
 
     /// <summary>What a server's terminal would run (<c>launch.*Command</c>): a command, and a refusal.</summary>
+    /// <summary>A server's CLI, by the path that survives an update.</summary>
+    public const string ServerCli = "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli";
+
     public static IReadOnlyList<LaunchCommand> Commands { get; } =
     [
-        LaunchCommand.Of(new ProcessStartSpec("/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli",
+        LaunchCommand.Of(new ProcessStartSpec(ServerCli,
             ["run", "--agent", "codex", "--sign-in", "--device-auth"],
             new Dictionary<string, string?> { ["PATH"] = "/home/agents-tray/.local/bin:/usr/local/bin:/usr/bin:/bin" },
             "/home/agents-tray")),
-        LaunchCommand.Refused(new LaunchOutcome.ClaudeNotFound())
+        LaunchCommand.Refused(new LaunchOutcome.CliMissing(ServerCli))
     ];
 }

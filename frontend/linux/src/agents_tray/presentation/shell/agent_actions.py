@@ -15,9 +15,8 @@ from collections.abc import Sequence
 from agents_tray.domain import accounts, agents, subscription_keys
 from agents_tray.domain.config import default_folder
 from agents_tray.domain.hotkeys import KeyChord
-from agents_tray.domain.subscription_keys import same_machine
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
-from agents_tray.presentation.shell.agent_actions_folders import FolderActions
+from agents_tray.presentation.shell.agent_actions_browsers import BrowserActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.protocol.models import (
     AgentKind,
@@ -41,7 +40,7 @@ from agents_tray.protocol.models import (
     TileMode,
     is_local_machine,
 )
-from agents_tray.protocol.rpc import BackendError, BackendErrorCode
+from agents_tray.protocol.rpc import BackendError
 
 _log = logging.getLogger(__name__)
 
@@ -49,9 +48,10 @@ _NOT_HANDLED = SessionFocusOutcome(handled=False)
 """SessionFocusOutcome.NotHandled: a runner that could not be asked."""
 
 
-class AgentActions(FolderActions):
+class AgentActions(BrowserActions):
     """AgentActions(platform, backend, host, dialogs, installed_agents): see AgentActionsCore's constructor. The
-    machines' and folders' actions are its bases (agent_actions_machines.py, agent_actions_folders.py)."""
+    machines', folders', masters' and browsers' actions are its bases (agent_actions_machines.py,
+    agent_actions_folders.py, agent_actions_master.py, agent_actions_browsers.py)."""
 
     def new_agent_on(self, tile: AccountRow, folder: str | None) -> None:
         """ "New agent" with a tile selected: its agent, on that subscription; a server that cannot be reached now says
@@ -103,11 +103,8 @@ class AgentActions(FolderActions):
                 "resume: tell the unmapped folder",
             )
             return
-        if agents.has_folders(row.agent):
-            account_id = row.account_id if row.account_id is not None else accounts.main_id_of(row.agent)
-        else:
-            claude = accounts.default(self._state.accounts)
-            account_id = claude.id if same_machine(claude.machine_id, row.machine_id) else accounts.MAIN_ID
+        # A session in a subscription's own folder resumes there, one of the agent's own folder on its main one.
+        account_id = row.account_id if row.account_id is not None else accounts.main_id_of(row.agent)
         self._launch(
             LaunchRequest(
                 folder=folder,
@@ -201,10 +198,6 @@ class AgentActions(FolderActions):
             _log.exception("stop: pid %s", row.pid)
             await self.info(self._texts.action_error, error.message)
 
-    def open_setup_token(self, machine_id: str | None) -> None:
-        """A terminal running `claude setup-token` on the machine (a server's through ssh)."""
-        spawn(self._tell(self._backend.launch.setup_token(machine_id), self._texts.launch_error), _log, "setup token")
-
     async def rename_account(self, machine_id: str | None, account_id: str, name: str) -> str | None:
         """Renames a machine's subscription; the error text, or None when it was renamed and saved."""
         try:
@@ -219,9 +212,9 @@ class AgentActions(FolderActions):
         return await self.rename_account(machine_id, accounts.main_id_of(agent), name)
 
     async def remove_account(self, row: AccountRow) -> None:
-        """Removes a subscription after asking; for a Codex or Antigravity one the answer also says whether its folder
-        goes too."""
-        if agents.has_folders(row.agent):
+        """Removes a subscription after asking; for one with a folder of its own the answer also says whether its
+        folder goes too."""
+        if row.has_folder:
             await self._remove_folder_account(row)
             return
 
@@ -232,8 +225,7 @@ class AgentActions(FolderActions):
             await self._apply(lambda: self._backend.subscriptions.remove(row.machine_id, row.id))
 
     async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
-        """What the agent's main folder on the machine has to copy into a new subscription's folder (Codex,
-        Antigravity)."""
+        """What the agent's master on the machine has to copy into a new subscription's folder."""
         try:
             return await self._backend.subscriptions.seed_choices(machine_id, agent)
         except BackendError:
@@ -243,9 +235,9 @@ class AgentActions(FolderActions):
     async def add_folder_account(
         self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
     ) -> str | None:
-        """Adds a Codex or Antigravity subscription: creates its folder with the chosen items copied from the main one
-        (for Antigravity also the status line), saves it, then opens its sign-in there (`codex login`; `agy`, which
-        asks on start). Returns the error text, or None when it was added."""
+        """Adds a subscription with a folder of its own: creates the folder with the chosen items copied from the
+        master (and the status line), saves it, then opens its sign-in there (`claude auth login`, `codex login`; `agy`,
+        which asks on start). Returns the error text, or None when it was added."""
         try:
             result = await self._backend.subscriptions.add_with_folder(machine_id, agent, name, tuple(items))
         except BackendError as error:
@@ -269,19 +261,6 @@ class AgentActions(FolderActions):
             )
         )
         return None
-
-    async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
-        try:
-            result = await self._backend.subscriptions.add_with_token(machine_id, name, token)
-        except BackendError as error:
-            _log.exception(
-                "accounts: could not protect the token"
-                if error.code == BackendErrorCode.TOKEN_PROTECTION
-                else "accounts: could not save"
-            )
-            return f"{self._texts.action_error}: {error.message}"
-
-        return None if result.error is None else self._texts.error_text(result.error)
 
     def set_tile_look(self, machine_id: str | None, account_id: str, look: TileLook) -> None:
         """A tile's menu: hides the tile or sets its background (tile_looks)."""

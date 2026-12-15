@@ -53,7 +53,7 @@ public sealed class InstallationService : IInstallationService
             () => DateTimeOffset.UtcNow);
         _freeze = new UpdateFreeze(agents.Claude.Paths.SettingsFile, () => CodexHomes(accounts()),
             UserEnvironments.For(_os, Host.HomeDirectory()),
-            () => DateTime.Now);
+            () => DateTime.Now, () => ClaudeHomes(accounts()));
         AgySwap = new AgyBinarySwap(paths.AgyBackupsDir, _os);
     }
 
@@ -119,6 +119,19 @@ public sealed class InstallationService : IInstallationService
     public void SetFreeze(AgentKind agent, bool frozen)
     {
         _freeze.Set(agent, frozen);
+    }
+
+    public void FollowFreeze(AgentKind agent, string folder)
+    {
+        _freeze.Follow(agent, folder);
+    }
+
+    /// <summary>The Claude subscriptions' own folders (a token subscription runs on the main one).</summary>
+    private IReadOnlyList<string> ClaudeHomes(IReadOnlyList<Account> accounts)
+    {
+        return accounts.Where(account => account is { Agent: AgentKind.Claude, HasFolder: true })
+            .Select(account => _paths.FolderFor(AgentKind.Claude, account.Id))
+            .ToList();
     }
 
     /// <summary>The main Codex folder and every Codex subscription's.</summary>

@@ -30,6 +30,10 @@ export class AddSubscriptionWindow {
   readonly back: Locator;
   readonly next: Locator;
   readonly close: Locator;
+  /** After a subscription of this computer: its browser profile (options `browser/folder`; Done saves, closing skips). */
+  readonly browserForm: Locator;
+  readonly browserProfile: Locator;
+  readonly newBrowserProfile: Locator;
   readonly busy: Locator;
   readonly error: Locator;
   readonly newServer: Locator;
@@ -37,13 +41,7 @@ export class AddSubscriptionWindow {
   readonly installIntro: Locator;
   readonly installHelp: Locator;
   readonly install: Locator;
-  // Claude's token
-  readonly name: Locator;
-  readonly token: Locator;
-  readonly getToken: Locator;
-  readonly tokenNote: Locator;
-  readonly tokenError: Locator;
-  // Another Codex or Antigravity folder
+  // Another folder (Claude's too: a CLAUDE_CONFIG_DIR with its own sign-in)
   readonly folderName: Locator;
   readonly folderWarning: Locator;
   readonly folderError: Locator;
@@ -65,17 +63,15 @@ export class AddSubscriptionWindow {
     this.back = id('back');
     this.next = id('next');
     this.close = id('close');
+    this.browserForm = id('browser');
+    this.browserProfile = id('browser-profile');
+    this.newBrowserProfile = id('new-browser-profile');
     this.busy = id('busy');
     this.error = id('error');
     this.newServer = id('new-server');
     this.installIntro = id('install-intro');
     this.installHelp = id('install-help');
     this.install = id('install');
-    this.name = id('name');
-    this.token = id('token');
-    this.getToken = id('get-token');
-    this.tokenNote = id('token-note');
-    this.tokenError = id('token-error');
     this.folderName = id('folder-name');
     this.folderWarning = id('folder-warning');
     this.folderError = id('folder-error');
@@ -97,6 +93,12 @@ export class AddSubscriptionWindow {
 
   async isOpen(): Promise<boolean> {
     return (await this.app.windowNames()).includes('add-subscription');
+  }
+
+  /** The browser profile step after a subscription added here, skipped (the window closes). */
+  async skipBrowserProfile(): Promise<void> {
+    await this.browserForm.waitFor({ state: 'visible' });
+    await this.close.click();
   }
 
   async waitClosed(timeoutMs = CLOSE_TIMEOUT_MS): Promise<void> {
@@ -147,22 +149,6 @@ export class AddSubscriptionWindow {
   async chooseMachine(id: string): Promise<void> {
     await (id === 'new' ? this.newServer : this.machine(id)).click();
     await this.next.click();
-  }
-
-  /** Claude's form: names the subscription, pastes the token and adds it. */
-  async addToken(name: string, token: string): Promise<void> {
-    await this.name.fill(name);
-    await this.token.fill(token);
-    await this.add.click();
-  }
-
-  /** Claude on this computer, where it is installed: Next on the machine step, then the token's form; the window closes. */
-  async addTokenHere(name: string, token: string): Promise<void> {
-    await this.waitOpen();
-    await this.next.click();
-    await this.waitForStep('Subscription');
-    await this.addToken(name, token);
-    await this.waitClosed();
   }
 
   /** Another folder's form: names the subscription and adds it (its folder is seeded, then the sign-in starts). */

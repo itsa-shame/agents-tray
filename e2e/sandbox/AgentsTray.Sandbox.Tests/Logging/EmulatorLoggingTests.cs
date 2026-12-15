@@ -6,7 +6,6 @@ namespace AgentsTray.Sandbox.Tests.Logging;
 
 public sealed class EmulatorLoggingTests : IDisposable
 {
-    private const string Token = "emulated-secret-token-value";
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("at-emu-logs-");
 
     public void Dispose()
@@ -44,37 +43,33 @@ public sealed class EmulatorLoggingTests : IDisposable
     }
 
     [Fact]
-    public void A_prompt_and_a_secret_without_line_end_keep_the_cursor_on_their_line()
+    public void A_prompt_keeps_the_cursor_on_its_line()
     {
         using var terminal = new TerminalCapture();
         var logger = terminal.Logger<EmulatorLoggingTests>();
 
         logger.LogPrompt("Paste code here if prompted > ");
-        logger.LogSecret(Token, false);
-        logger.LogSecret(Token);
+        logger.LogInformation("Login successful.");
 
-        Assert.Equal($"Paste code here if prompted > {Token}{Token}\n", terminal.Output);
+        Assert.Equal("Paste code here if prompted > Login successful.\n", terminal.Output);
     }
 
     [Fact]
-    public void The_file_keeps_the_trace_and_the_output_but_never_a_secret()
+    public void The_file_keeps_the_trace_and_the_output()
     {
         using (var terminal = new TerminalCapture(_folder.FullName))
         {
             var logger = terminal.Logger<EmulatorLoggingTests>();
             logger.LogDebug("Registered with the hub as {Id}", "a1");
-            logger.LogInformation("Your OAuth token (valid for 1 year):");
-            logger.LogSecret(Token);
+            logger.LogInformation("Login successful.");
             logger.LogError("Cancelled.");
-            Assert.Contains(Token, terminal.Output);
         }
 
         var file = Assert.Single(_folder.GetFiles("emulator-test-*.log"));
         var lines = File.ReadAllLines(file.FullName);
         Assert.Contains(lines, line => line.Contains(" DBG ") && line.EndsWith("Registered with the hub as a1"));
-        Assert.Contains(lines, line => line.Contains(" INF ") && line.EndsWith("Your OAuth token (valid for 1 year):"));
+        Assert.Contains(lines, line => line.Contains(" INF ") && line.EndsWith("Login successful."));
         Assert.Contains(lines, line => line.Contains(" ERR ") && line.EndsWith("Cancelled."));
-        Assert.DoesNotContain(lines, line => line.Contains(Token));
     }
 
     [Fact]

@@ -16,6 +16,9 @@ from .models import (
     AgentInstalls,
     AgentKind,
     AgentVersionPref,
+    BrowserInventory,
+    BrowserKind,
+    BrowserProfile,
     CleanData,
     FolderAnswers,
     FolderMapOutcome,
@@ -34,6 +37,8 @@ from .models import (
     Machine,
     MachineProbe,
     MachineRunOutcome,
+    MutagenInfo,
+    NewBrowserProfile,
     PublicKeyFile,
     RecentSession,
     SeedItem,
@@ -46,11 +51,12 @@ from .models import (
     SetupLogin,
     SetupRequest,
     SwitchPlan,
+    SyncDirection,
+    SyncReport,
     TerminalTarget,
     TileLook,
     TileMode,
     VersionsSnapshot,
-    MutagenInfo,
 )
 
 # The protocol's constants (BackendProtocol).
@@ -88,6 +94,10 @@ FOLDERS_SET_IGNORES = "folders.setIgnores"
 FOLDERS_RESOLVE = "folders.resolve"
 FOLDERS_EXCHANGE = "folders.exchange"
 FOLDERS_MUTAGEN = "folders.mutagen"
+# Browsers of this computer and a subscription's profile (docs/chrome-profiles/PLAN.md).
+BROWSERS_LIST = "browsers.list"
+BROWSERS_OPEN = "browsers.open"
+BROWSERS_CREATE = "browsers.create"
 SESSIONS_SCAN = "sessions.scan"
 SESSIONS_HISTORY = "sessions.history"
 SESSIONS_RECENT_FOLDERS = "sessions.recentFolders"
@@ -100,7 +110,9 @@ SUBSCRIPTIONS_REMOVE = "subscriptions.remove"
 SUBSCRIPTIONS_DELETE_FOLDER = "subscriptions.deleteFolder"
 SUBSCRIPTIONS_SEED_CHOICES = "subscriptions.seedChoices"
 SUBSCRIPTIONS_ADD_WITH_FOLDER = "subscriptions.addWithFolder"
-SUBSCRIPTIONS_ADD_WITH_TOKEN = "subscriptions.addWithToken"
+SUBSCRIPTIONS_SET_MASTER = "subscriptions.setMaster"
+SUBSCRIPTIONS_SYNC_PREVIEW = "subscriptions.syncPreview"
+SUBSCRIPTIONS_SYNC = "subscriptions.sync"
 SETTINGS_APPLY = "settings.apply"
 SETTINGS_SET_LANGUAGE = "settings.setLanguage"
 SETTINGS_SET_TERMINAL = "settings.setTerminal"
@@ -127,7 +139,6 @@ INSTALLATIONS_PLAN_UNINSTALL = "installations.planUninstall"
 INSTALLATIONS_SET_FREEZE = "installations.setFreeze"
 LAUNCH_LAUNCH = "launch.launch"
 LAUNCH_CANCEL = "launch.cancel"
-LAUNCH_SETUP_TOKEN = "launch.setupToken"
 LAUNCH_INSTALL = "launch.install"
 LAUNCH_SWITCH = "launch.switch"
 LAUNCH_UNINSTALL = "launch.uninstall"
@@ -199,12 +210,18 @@ _SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS: Params = (
     ("items", list_of(obj(SeedItem))),
 )
 _SUBSCRIPTIONS_ADD_WITH_FOLDER_RESULT: Codec[AccountsChange] = obj(AccountsChange)
-_SUBSCRIPTIONS_ADD_WITH_TOKEN_PARAMS: Params = (
+_SUBSCRIPTIONS_SET_MASTER_PARAMS: Params = (
     ("machineId", opt(STR)),
-    ("name", STR),
-    ("token", STR),
+    ("id", STR),
 )
-_SUBSCRIPTIONS_ADD_WITH_TOKEN_RESULT: Codec[AccountsChange] = obj(AccountsChange)
+_SUBSCRIPTIONS_SET_MASTER_RESULT: Codec[AccountsChange] = obj(AccountsChange)
+_SUBSCRIPTIONS_SYNC_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("id", STR),
+    ("direction", enum_of(SyncDirection)),
+    ("items", opt(list_of(obj(SeedItem)))),
+)
+_SUBSCRIPTIONS_SYNC_RESULT: Codec[SyncReport] = obj(SyncReport)
 _SETTINGS_APPLY_PARAMS: Params = (("draft", obj(SettingsDraft)),)
 _SETTINGS_SET_LANGUAGE_PARAMS: Params = (("language", enum_of(Language)),)
 _SETTINGS_SET_TERMINAL_PARAMS: Params = (("terminal", enum_of(TerminalTarget)),)
@@ -286,8 +303,6 @@ _LAUNCH_LAUNCH_PARAMS: Params = (("request", obj(LaunchRequest)),)
 _LAUNCH_LAUNCH_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _LAUNCH_CANCEL_PARAMS: Params = (("id", STR),)
 _LAUNCH_CANCEL_RESULT: Codec[bool] = BOOL
-_LAUNCH_SETUP_TOKEN_PARAMS: Params = (("machineId", opt(STR)),)
-_LAUNCH_SETUP_TOKEN_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _LAUNCH_INSTALL_PARAMS: Params = (
     ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
@@ -381,6 +396,42 @@ _FOLDERS_EXCHANGE_PARAMS: Params = (
     ("folder", STR),
 )
 _FOLDER_STATE_RESULT: Codec[FolderState] = obj(FolderState)
+
+
+_BROWSERS_LIST_RESULT: Codec[BrowserInventory] = obj(BrowserInventory)
+_BROWSERS_OPEN_PARAMS: Params = (("profile", obj(BrowserProfile)),)
+_BROWSERS_OPEN_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
+_BROWSERS_CREATE_PARAMS: Params = (
+    ("browser", enum_of(BrowserKind)),
+    ("agent", enum_of(AgentKind)),
+    ("accountId", STR),
+)
+_BROWSERS_CREATE_RESULT: Codec[NewBrowserProfile] = obj(NewBrowserProfile)
+
+
+class BrowsersApi:
+    """The browsers of this computer (IBrowsersApi): Chrome and Edge and their profiles, a profile opened or made."""
+
+    def __init__(self, call: Caller) -> None:
+        self._call = call
+
+    async def list(self) -> BrowserInventory:
+        """The browsers installed here, each with the profiles of its `Local State` and whether Claude in Chrome is in
+        each. Nothing is written."""
+        return await self._call(BROWSERS_LIST, None, _BROWSERS_LIST_RESULT)
+
+    async def open(self, profile: BrowserProfile) -> LaunchOutcome:
+        """The browser started on a profile; `failed` when it is not installed or did not start."""
+        return await self._call(BROWSERS_OPEN, encode_params(_BROWSERS_OPEN_PARAMS, profile), _BROWSERS_OPEN_RESULT)
+
+    async def create(self, browser: BrowserKind, agent: AgentKind, account_id: str) -> NewBrowserProfile:
+        """A new profile for a subscription: the browser started on a new folder (for Claude with the extension's store
+        page open). The client then drafts it as the subscription's profile."""
+        return await self._call(
+            BROWSERS_CREATE,
+            encode_params(_BROWSERS_CREATE_PARAMS, browser, agent, account_id),
+            _BROWSERS_CREATE_RESULT,
+        )
 
 
 class FoldersApi:
@@ -593,11 +644,31 @@ class SubscriptionsApi:
             _SUBSCRIPTIONS_ADD_WITH_FOLDER_RESULT,
         )
 
-    async def add_with_token(self, machine_id: str | None, name: str, token: str) -> AccountsChange:
+    async def set_master(self, machine_id: str | None, id: str) -> AccountsChange:
         return await self._call(
-            SUBSCRIPTIONS_ADD_WITH_TOKEN,
-            encode_params(_SUBSCRIPTIONS_ADD_WITH_TOKEN_PARAMS, machine_id, name, token),
-            _SUBSCRIPTIONS_ADD_WITH_TOKEN_RESULT,
+            SUBSCRIPTIONS_SET_MASTER,
+            encode_params(_SUBSCRIPTIONS_SET_MASTER_PARAMS, machine_id, id),
+            _SUBSCRIPTIONS_SET_MASTER_RESULT,
+        )
+
+    async def sync_preview(
+        self, machine_id: str | None, id: str, direction: SyncDirection, items: tuple[SeedItem, ...] | None = None
+    ) -> SyncReport:
+        """What a sync with the master would change; `items` None = all the agent's items (the result lists them)."""
+        return await self._call(
+            SUBSCRIPTIONS_SYNC_PREVIEW,
+            encode_params(_SUBSCRIPTIONS_SYNC_PARAMS, machine_id, id, direction, items),
+            _SUBSCRIPTIONS_SYNC_RESULT,
+        )
+
+    async def sync(
+        self, machine_id: str | None, id: str, direction: SyncDirection, items: tuple[SeedItem, ...] | None = None
+    ) -> SyncReport:
+        """Mirrors the items between the subscription and its master, files replaced or removed backed up first."""
+        return await self._call(
+            SUBSCRIPTIONS_SYNC,
+            encode_params(_SUBSCRIPTIONS_SYNC_PARAMS, machine_id, id, direction, items),
+            _SUBSCRIPTIONS_SYNC_RESULT,
         )
 
 
@@ -757,11 +828,6 @@ class LaunchApi:
         """Gives a launch up: a waiting call by its request's call_id, or a launch whose agent has not opened by its id."""
         return await self._call(
             LAUNCH_CANCEL, encode_params(_LAUNCH_CANCEL_PARAMS, launch_or_call), _LAUNCH_CANCEL_RESULT
-        )
-
-    async def setup_token(self, machine_id: str | None) -> LaunchOutcome:
-        return await self._call(
-            LAUNCH_SETUP_TOKEN, encode_params(_LAUNCH_SETUP_TOKEN_PARAMS, machine_id), _LAUNCH_SETUP_TOKEN_RESULT
         )
 
     async def install(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> LaunchOutcome:

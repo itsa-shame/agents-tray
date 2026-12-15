@@ -12,10 +12,12 @@ namespace AgentsTray.WinUI.Components.Settings.ViewModels.Rows;
 ///     text box, and on GTK the boxes of all rows bound to one name traded its text without end (the settings hung at
 ///     100 % CPU while a name was typed).
 /// </summary>
+/// <param name="IsMaster">Its agent's master on the machine: marked after the name.</param>
 public sealed record SubscriptionRow(
     string Id,
     string Name,
     string Plan,
+    bool IsMaster,
     bool IsDefault,
     bool IsSelected,
     bool IsMatch,
@@ -27,4 +29,6 @@ public sealed record SubscriptionRow(
     ICommand Rename)
 {
     public bool IsShown => !IsEditing;
+
+    public string MasterText => T.MasterBadge;
 }

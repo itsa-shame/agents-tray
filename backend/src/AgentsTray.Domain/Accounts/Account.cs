@@ -3,15 +3,23 @@ using AgentsTray.Domain.Agents;
 namespace AgentsTray.Domain.Accounts;
 
 /// <summary>
-///     A subscription of Claude, Codex or Antigravity. Claude's main one is Claude Code's own login
-///     (~/.claude); its others are long-lived tokens from <c>claude setup-token</c>, stored encrypted. The
-///     main Codex and Antigravity ones are their CLI's own login and folder (CODEX_HOME or ~/.codex;
-///     ~/.gemini); their others each have a folder of their own in the app's data folder
-///     (<c>AppPaths.FolderFor</c>) and no token.
+///     A subscription of Claude, Codex or Antigravity. The main one of each agent is its CLI's own login and folder
+///     (~/.claude or CLAUDE_CONFIG_DIR; CODEX_HOME or ~/.codex; ~/.gemini). The others each have a folder of their own in
+///     the app's data folder (<c>AppPaths.FolderFor</c>, <see cref="HasFolder" />), where their login, settings and
+///     sessions live. One subscription of each agent on each machine is its master (<see cref="IsMaster" />).
 /// </summary>
-public sealed record Account(string Id, string Name, bool IsMain, string? ProtectedToken, DateTimeOffset CreatedAt)
+public sealed record Account(string Id, string Name, bool IsMain, DateTimeOffset CreatedAt)
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
+
+    /// <summary>
+    ///     The subscription a new one of its agent copies its folder's items from, and the sync buttons compare with:
+    ///     one per agent on each machine (<see cref="AccountsState.MasterOf" />).
+    /// </summary>
+    public bool IsMaster { get; init; }
+
+    /// <summary>A folder of its own in the app's data folder: every subscription besides the main one.</summary>
+    public bool HasFolder => !IsMain;
 
     /// <summary>
     ///     The machine the subscription belongs to (a server has subscriptions of its own); null = this computer, whose
@@ -29,25 +37,22 @@ public sealed record Account(string Id, string Name, bool IsMain, string? Protec
     /// <summary>The longest name a subscription may have (the card's tiles and menus show it whole).</summary>
     public const int MaxNameLength = 32;
 
-    private const int MinTokenLength = 30;
-    private const int MaxTokenLength = 512;
-    private const string TokenPrefix = "sk-ant-";
-
+    /// <summary>Claude's main subscription, the master until another one is made the master.</summary>
     public static Account Main(DateTimeOffset createdAt)
     {
-        return new Account(AccountsState.MainId, DefaultMainName, true, null, createdAt);
+        return new Account(AccountsState.MainId, DefaultMainName, true, createdAt) { IsMaster = true };
     }
 
     public static Account CodexMain(DateTimeOffset createdAt)
     {
-        return new Account(AccountsState.CodexMainId, DefaultMainName, true, null, createdAt)
-            { Agent = AgentKind.Codex };
+        return new Account(AccountsState.CodexMainId, DefaultMainName, true, createdAt)
+            { Agent = AgentKind.Codex, IsMaster = true };
     }
 
     public static Account AntigravityMain(DateTimeOffset createdAt)
     {
-        return new Account(AccountsState.AntigravityMainId, DefaultMainName, true, null, createdAt)
-            { Agent = AgentKind.Antigravity };
+        return new Account(AccountsState.AntigravityMainId, DefaultMainName, true, createdAt)
+            { Agent = AgentKind.Antigravity, IsMaster = true };
     }
 
     /// <summary>The main account of an agent.</summary>
@@ -59,13 +64,5 @@ public sealed record Account(string Id, string Name, bool IsMain, string? Protec
             AgentKind.Antigravity => AntigravityMain(createdAt),
             _ => Main(createdAt)
         };
-    }
-
-    /// <summary>Whether a token looks like one from <c>claude setup-token</c>: its prefix, a sane length, printable ASCII.</summary>
-    public static bool IsValidToken(string token)
-    {
-        return token.StartsWith(TokenPrefix, StringComparison.Ordinal)
-               && token.Length is >= MinTokenLength and <= MaxTokenLength
-               && token.All(c => c is > ' ' and < '\u007f');
     }
 }

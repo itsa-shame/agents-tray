@@ -6,14 +6,18 @@ using AgentsTray.Core.Services.Sessions.Processes;
 using AgentsTray.Core.Services.Sessions.Usage;
 using AgentsTray.Core.Services.StatusLine.Records;
 using AgentsTray.Core.Services.Subscriptions.Helpers;
+using AgentsTray.Core.Services.Subscriptions.Models;
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Sessions;
 
 namespace AgentsTray.Core.Services.Agents.Claude;
 
 /// <summary>
-///     Claude Code's sessions: its session files with their transcripts and the status line's records (limits per
-///     subscription), the finished sessions in its projects folder, and the folders of its prompt history.
+///     Claude Code's sessions in every Claude folder (the main one, each subscription's own): the session files with
+///     their transcripts and the status line's records (limits per subscription), the finished sessions in the projects
+///     folders (each with its folder's subscription, so Resume runs there), the folders of the prompt histories, and
+///     each folder subscription's sign-in and plan.
 /// </summary>
 public sealed class ClaudeSessions : IAgentSessions
 {
@@ -24,16 +28,18 @@ public sealed class ClaudeSessions : IAgentSessions
     private readonly ClaudePaths _paths;
     private readonly IProcessProbe _probe;
     private readonly SessionScanner _scanner;
+    private readonly SessionSources _sources;
     private readonly StatusStore _status;
 
     public ClaudeSessions(ClaudePaths paths, SessionSources sources)
     {
         _paths = paths;
+        _sources = sources;
         _cache = sources.Cache;
         _probe = sources.Probe;
         _status = new StatusStore(sources.App.StatusDir);
         _markers = new LaunchMarkerStore(sources.App.LaunchDir);
-        _scanner = new SessionScanner(paths, _status, _markers, sources.Probe, sources.Cache);
+        _scanner = new SessionScanner(Homes, _status, _markers, sources.Probe, sources.Cache);
     }
 
     public AgentScan Scan(DateTimeOffset now)
@@ -43,7 +49,8 @@ public sealed class ClaudeSessions : IAgentSessions
         {
             StatusRecords = scan.StatusRecords,
             Error = scan.Error,
-            MainPlan = PlanLabel.FromCredentialsFile(_paths.CredentialsFile)
+            MainPlan = PlanLabel.FromCredentialsFile(_paths.CredentialsFile),
+            Plans = FolderPlans()
         };
     }
 
@@ -52,19 +59,53 @@ public sealed class ClaudeSessions : IAgentSessions
         return History(excludeIds, max);
     }
 
+    /// <summary>The newest finished sessions of every folder; one in a subscription's folder carries its id.</summary>
     public IReadOnlyList<RecentSession> History(IReadOnlySet<string> excludeIds, int max)
     {
-        return RecentSessionFinder.Find(_paths.ProjectsDir, excludeIds, max, _cache);
+        return Homes()
+            .SelectMany(home => RecentSessionFinder.Find(home.Paths.ProjectsDir, excludeIds, max, _cache)
+                .Select(session => home.AccountId == AccountsState.MainId
+                    ? session
+                    : session with { AccountId = home.AccountId }))
+            .OrderByDescending(session => session.LastActivity)
+            .Take(max)
+            .ToList();
     }
 
+    /// <summary>The main folder's history first, then each subscription's, without repeats.</summary>
     public IReadOnlyList<string> RecentFolders(int max)
     {
-        return Sessions.Helpers.RecentFolders.Read(_paths.HistoryFile, max, Directory.Exists);
+        return Homes()
+            .SelectMany(home => Sessions.Helpers.RecentFolders.Read(home.Paths.HistoryFile, max, Directory.Exists))
+            .Distinct(StringComparer.Ordinal)
+            .Take(max)
+            .ToList();
     }
 
     /// <summary>Old status records, and the launch markers of processes that ended.</summary>
     public int Prune(TimeSpan retention, DateTimeOffset now)
     {
         return _status.Prune(retention, now) + _markers.RemoveWhere(pid => !_probe.IsAlive(pid, null, null));
+    }
+
+    /// <summary>The main folder first, then every Claude subscription's own; the main one alone before any is known.</summary>
+    private IReadOnlyList<ClaudeHome> Homes()
+    {
+        var folders = _sources.Folders(AgentKind.Claude);
+        return folders.Count == 0
+            ? [new ClaudeHome(AccountsState.MainId, _paths)]
+            : folders.Select(folder => new ClaudeHome(folder.AccountId,
+                    folder.AccountId == AccountsState.MainId ? _paths : new ClaudePaths(folder.Path)))
+                .ToList();
+    }
+
+    private Dictionary<string, string> FolderPlans()
+    {
+        var plans = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var home in Homes().Where(home => home.AccountId != AccountsState.MainId))
+            if (PlanLabel.FromGlobalConfigFile(home.Paths.GlobalConfigFile) is { } plan)
+                plans[home.AccountId] = plan.Length > 0 ? plan : PlanLabel.FromCredentialsFile(home.Paths.CredentialsFile) ?? "";
+
+        return plans;
     }
 }

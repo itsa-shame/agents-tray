@@ -6,6 +6,8 @@ public struct SubscriptionRow: Sendable, Hashable, Identifiable {
     public let id: String
     public let name: String
     public let plan: String
+    /// Its agent's master on the machine: marked after the name.
+    public let isMaster: Bool
     public let isDefault: Bool
     public let isSelected: Bool
     public let isMatch: Bool
@@ -15,7 +17,7 @@ public struct SubscriptionRow: Sendable, Hashable, Identifiable {
 /// The Subscriptions page: a select picks the machine (shown once a server is added: this computer or a server,
 /// decision 4: a server has its own subscriptions), a select the agent type (the ones installed there), the table lists
 /// its subscriptions there (the default's radio drafts a subscription key, rename, add, remove: at once, on the machine
-/// shown), Claude's form (name, setup token) and Codex's or Antigravity's (name, what the new folder starts with). A
+/// shown), the form of a new subscription with a folder (name, what the new folder copies from the master). A
 /// search hit on another type's or machine's row switches the selects. A server that is not connected shows its last
 /// subscriptions with a note; a change there is refused by the backend and told.
 extension SettingsModel {
@@ -49,7 +51,7 @@ extension SettingsModel {
     public var subscriptionRows: [SubscriptionRow] {
         let agent = shownAgentType
         return shownTiles.filter { $0.agent == agent }.map { tile in
-            SubscriptionRow(id: tile.key, name: tile.name, plan: planText(tile),
+            SubscriptionRow(id: tile.key, name: tile.name, plan: planText(tile), isMaster: tile.isMaster,
                             isDefault: tile.key == shownDefaultId, isSelected: tile.key == selectedRowId,
                             isMatch: isHit(SettingsKey.agent(tile.key)), isEditing: tile.key == renamingId)
         }
@@ -58,7 +60,18 @@ extension SettingsModel {
     public var emptyText: String { isSignedIn(shownAgentType) ? texts.nothingToShow : texts.notSignedIn }
 
     public var canAddRow: Bool {
-        shownAgentType == .claude ? !addingClaude : !isSignedIn(shownAgentType) || folderForm != shownAgentType
+        !isSignedIn(shownAgentType) || folderForm != shownAgentType
+    }
+
+    /// "Copy from Main, the master Codex subscription:"
+    public var folderCopyField: String {
+        let agent = folderForm ?? shownAgentType
+        let format = switch agent {
+        case .claude: texts.claudeCopyField
+        case .antigravity: texts.agyCopyField
+        default: texts.codexCopyField
+        }
+        return Texts.format(format, masterName(shownSubscriptionsMachine, agent))
     }
 
     public var addTip: String {
@@ -82,7 +95,6 @@ extension SettingsModel {
 
     public var canRemoveRow: Bool { selectedSubscription?.canRemove ?? false }
     public var canRenameRow: Bool { selectedSubscription != nil }
-    public var showClaudeForm: Bool { addingClaude && shownAgentType == .claude }
     public var showFolderForm: Bool { folderForm != nil && folderForm == shownAgentType }
 
     public func chooseAgentType(_ agent: AgentKind) {
@@ -112,9 +124,7 @@ extension SettingsModel {
 
     public func addRow() {
         let agent = shownAgentType
-        if agent == .claude {
-            startAddClaude()
-        } else if !isSignedIn(agent) {
+        if !isSignedIn(agent) {
             actions?.signIn(agent, machineId: shownSubscriptionsMachine)
         } else {
             startAddFolder(agent)
@@ -132,8 +142,8 @@ extension SettingsModel {
 
     public func startRename(_ key: String) {
         guard let tile = tiles.first(where: { $0.key == key }) else { return }
-        cancelAddClaude()
         cancelAddFolder()
+        cancelSync()
         selectedRowId = key
         renamingId = key
         renameText = tile.name
@@ -157,35 +167,6 @@ extension SettingsModel {
         renamingId = nil
         renameError = nil
     }
-
-    public func startAddClaude() {
-        cancelRename()
-        cancelAddFolder()
-        claudeName = ""
-        claudeToken = ""
-        claudeError = nil
-        addingClaude = true
-    }
-
-    public func confirmAddClaude() {
-        guard !addBusy, let actions else { return }
-        addBusy = true
-        let machine = shownSubscriptionsMachine
-        Task {
-            claudeError = await actions.addClaude(name: claudeName, token: claudeToken, machineId: machine)
-            addBusy = false
-            if claudeError == nil { cancelAddClaude() }
-        }
-    }
-
-    public func cancelAddClaude() {
-        addingClaude = false
-        claudeName = ""
-        claudeToken = ""
-        claudeError = nil
-    }
-
-    public func getToken() { actions?.openSetupToken(machineId: shownSubscriptionsMachine) }
 
     public func toggleSeed(_ key: String) {
         seeds = seeds.map { $0.item.key == key ? ($0.item, $0.text, !$0.chosen) : $0 }
@@ -223,12 +204,13 @@ extension SettingsModel {
 
     func cancelEditing() {
         cancelRename()
-        cancelAddClaude()
         cancelAddFolder()
+        cancelSync()
     }
 
     func updateSubscriptions() {
         if let renaming = renamingId, !tiles.contains(where: { $0.key == renaming }) { renamingId = nil }
+        if let syncing = syncKey, !tiles.contains(where: { $0.key == syncing }) { cancelSync() }
         if let selected = selectedRowId,
            shownTiles.first(where: { $0.key == selected })?.agent != shownAgentType
         {
@@ -254,8 +236,8 @@ extension SettingsModel {
         Task {
             let items = (try? await api.subscriptions.seedChoices(machineId: machine, agent: agent)) ?? []
             cancelRename()
-            cancelAddClaude()
-            seeds = items.map { (item: $0, text: texts.seedName($0), chosen: true) }
+            cancelSync()
+            seeds = items.map { (item: $0, text: texts.seedName($0), chosen: SeedRules.tickedAtFirst($0)) }
             folderName = ""
             folderError = nil
             folderForm = agent
@@ -300,7 +282,7 @@ extension SettingsModel {
     /// its folder.
     private func remove(_ tile: AccountRow) async {
         guard let actions else { return }
-        if !tile.agent.hasFolders {
+        if !tile.hasFolder {
             guard await actions.confirm(texts.removeTitle, Texts.format(texts.removeText, tile.name),
                                         accept: texts.removeAccount, cancel: texts.cancel)
             else { return }
@@ -330,7 +312,7 @@ extension SettingsModel {
     }
 
     /// A change of the subscriptions: the error to show, or nil when done.
-    private func subscriptionChange(_ work: @escaping () async throws -> AccountsChange) async -> String? {
+    func subscriptionChange(_ work: @escaping () async throws -> AccountsChange) async -> String? {
         do {
             return try await work().error.map(texts.errorText)
         } catch {
@@ -350,10 +332,26 @@ public enum AppIds {
     }
 }
 
+/// What a copy list ticks at first.
+public enum SeedRules {
+    /// Skills and rules; Antigravity has neither, so its few items (settings, MCP servers) all are.
+    public static func tickedAtFirst(_ item: SeedItem) -> Bool {
+        item.key.hasSuffix("-skills") || item.key.hasSuffix("-rules") || item.key.hasPrefix("agy-")
+    }
+}
+
 extension Texts {
-    /// A check box of a new subscription's form: what is copied from the agent's main folder.
+    /// A check box of a copy list (a new subscription's form, a sync with the master).
     public func seedName(_ item: SeedItem) -> String {
         switch item.key {
+        case "claude-settings": claudeSeedSettings
+        case "claude-instructions": claudeSeedInstructions
+        case "claude-rules": claudeSeedRules
+        case "claude-skills": claudeSeedSkills
+        case "claude-agents": claudeSeedAgents
+        case "claude-commands": claudeSeedCommands
+        case "claude-output-styles": claudeSeedOutputStyles
+        case "claude-mcp": claudeSeedMcp
         case "codex-config": codexSeedConfig
         case "codex-instructions": codexSeedInstructions
         case "codex-skills": codexSeedSkills

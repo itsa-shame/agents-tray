@@ -76,7 +76,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 | REM-23 | ✅ `clean` | the real server's snapshot (accounts, packages, sudoers.d) |
 | REM-24 | ✅ `machines-page` | — |
 | REM-25 | ✅ `language` (Russian on the main path) | the dark and light appearances, text cut or overlapping |
-| REM-26 | ✅ `add-subscription`: the server's row, the install path, Claude's form there and the token added there | a person's own token |
+| REM-26 | ✅ `add-subscription`: the server's row, the install path, Claude's folder form there and the subscription added there | a person's own sign-in on the server |
 | REM-27 | ✅ `add-subscription` | a real server's setup through the window |
 | REM-29 | ✅ `folders` (REM-18's test): the row's and the details' time and side after edits both ways, the history's side after a branch kept | each side told apart on a real server, the marks after a restart |
 | REM-30 | ✅ `folders` (REM-18's test): the version, the daemon, the folder's session | a real Mutagen; the page without a mapping |
@@ -249,7 +249,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 **Expect:**
 - No match anywhere (grep lists no file, the count is 0); the machine's row in `machines` holds address, port,
   `agents-tray`, the identity file path, no password and no key content.
-- The login Keychain has no new item for `<server>` (the tray's only item stays `AgentsTray` / `token-key`).
+- The login Keychain has no new item for `<server>`.
 
 ## A server's subscriptions and CLIs
 
@@ -469,20 +469,21 @@ REM-09).
 ### REM-26 · A stored server in the Add subscription window
 `P2` · `account` `config`
 
-**Needs:** set-up server with Claude only (REM-07 with Codex unticked); a token from `claude setup-token` of a second
-account.
+**Needs:** set-up server with Claude only (REM-07 with Codex unticked); the server's Claude account may stay signed out.
 
 1. Open the card; "+" → **Codex…**. Read build box's row; choose it.
-2. **Cancel**. "+" → **Claude…**; choose build box; **Next**. Read the step; click **Get a token…** and get a token
-   there; name it `Team`, paste it, **Add**.
+2. **Cancel**. "+" → **Claude…**; choose build box; **Next**. Read the step; name the subscription `Team`, click
+   **Add and sign in**.
 3. Make build box unreachable (stop its `sshd`, REM-20) and open "+" → **Claude…** again; then start `sshd`.
 
 **Expect:**
 - Step 1: build box's row reads "<login>@<server> · Codex is not installed: the next step installs it"; chosen, the
   header shows "Machine, Install Codex, Subscription".
-- Step 2: "The subscription is kept on build box, in the server's own list; Get a token… runs claude setup-token there."
-  **Get a token…** opens a terminal running `ssh -t … claude setup-token` on the server. **Add** closes the window; a
-  "Team" tile with the server mark appears on the card; Settings › Subscriptions on build box lists it; this computer's
+- Step 2: Claude shows its folder form there, as on this computer: the help, **Name**, and what the server's master
+  Claude subscription has to copy ("Copy from <master>, the master Claude subscription:"), **Add and sign in**. The
+  subscription is kept on build box, in the server's own list. **Add and sign in** closes the window and opens a
+  terminal that runs the sign-in on the server through `ssh -t` (`run --sign-in`, Claude's `auth login`). A
+  tile "build box/team" with the server mark appears on the card; Settings › Subscriptions on build box lists it; this computer's
   `accounts` has no `team` row.
 - Step 3: build box's row is greyed with "build box is not connected: unreachable" and cannot be chosen.
 
