@@ -11,7 +11,7 @@
         <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
         <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
         <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
-        <!-- Not AgentsTray.Windows: that namespace would hide WinRT's Windows.* (AGENTS.md, Traps). -->
+        <!-- Not AgentsTray.Windows: that namespace would hide WinRT's Windows.* (docs/traps.md). -->
         <RootNamespace>AgentsTray.WinUI</RootNamespace>
         <AssemblyName>agents-tray</AssemblyName>
         <ApplicationManifest>app.manifest</ApplicationManifest>

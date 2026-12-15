@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <!--
-  The design code (AGENTS.md, "Design code"): Windows 11 look on WinUI tokens. Colours are not here:
+  The design code (docs/design.md): Windows 11 look on WinUI tokens. Colours are not here:
   ThemeResources puts <Token>Color / <Token>Brush resources in at runtime from the desktop theme and
   accent (Palette, beside this file), together with the fonts. Sizes are device-independent units.
 -->
@@ -18,7 +18,7 @@
     <x:Double x:Key="FooterIconSize">16</x:Double>
     <x:Double x:Key="ProgressHeight">4</x:Double>
     <Thickness x:Key="CardPadding">16,16,16,20</Thickness>
-    <!-- The card's title strip: Windows keeps the top 32 px of the card as the window caption (AGENTS.md, Traps). -->
+    <!-- The card's title strip: Windows keeps the top 32 px of the card as the window caption (docs/traps.md). -->
     <x:Double x:Key="CaptionHeight">32</x:Double>
     <Thickness x:Key="CaptionPadding">16,0,16,0</Thickness>
     <!-- Between the strip's mark and title, and before the session summary: 10 each. -->
@@ -206,7 +206,7 @@
     <!--
       No safe-area padding anywhere: these are desktop windows. MAUI 10 pads every layout by the safe area by default
       (SafeAreaEdges Container), and Mac Catalyst counts the hidden title bar's window-control strip as unsafe, which
-      pushed the card's content down under an empty strip (AGENTS.md, Traps). A layout with an explicit Style does not
+      pushed the card's content down under an empty strip (docs/traps.md). A layout with an explicit Style does not
       get this one; such a layout at the top of a window needs SafeAreaEdges="None" itself.
     -->
     <Style TargetType="Layout" ApplyToDerivedTypes="True">

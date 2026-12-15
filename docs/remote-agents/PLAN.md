@@ -678,7 +678,8 @@ Follow-ups done the same day (not committed):
   (one anchored bash step), Linux's also that the package's x64 part answers hello through relay; the separate
   `release-linux-server` artifact and its release row are gone (every package carries the part). A Debug run has no
   `server/`: setup fails at once with `archiveMissing` (step `upload`, the architecture's archive named in the detail),
-  covered by a Core test; AGENTS.md says how to point `AGENTS_TRAY_SERVER_PACKAGES` at archives of the same build.
+  covered by a Core test; docs/testing/development.md says how to point `AGENTS_TRAY_SERVER_PACKAGES` at archives of
+  the same build.
   Verified: on Windows, `package-windows.ps1` (both archives in `app\server\`; 236 entries each: the folder 0755, three
   executables 0755, 232 files 0644, all 0/0, listed with GNU tar and Windows' bsdtar; the archives' build string equal to
   the backend's) and `deploy.ps1`'s own copy / clear / removal code run against a scratch target (copied, an older

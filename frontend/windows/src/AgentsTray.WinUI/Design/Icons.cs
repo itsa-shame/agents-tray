@@ -140,7 +140,7 @@ public static class Icons
 
     /// <summary>
     ///     Path data as geometry, its arcs turned into cubic curves first (<see cref="SvgPathData.SimplifyXaml" />): Direct2D
-    ///     fails on an arc whose radius is a hair short (AGENTS.md, Traps), which ends the app.
+    ///     fails on an arc whose radius is a hair short (docs/traps.md), which ends the app.
     /// </summary>
     public static Geometry Parse(string data)
     {

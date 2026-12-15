@@ -2,7 +2,7 @@
 
 Agents tray was one MAUI app with three heads (WinUI 3, Mac Catalyst, GTK 4 through a community backend); each OS now
 has a native client: WinUI 3 without MAUI on Windows (stage W), Python on GTK 4 on Linux (stage 2), Swift on macOS
-(stage 3). Each head fought the framework for tray icons, borderless panels, placement and focus (`AGENTS.md`, Traps).
+(stage 3). Each head fought the framework for tray icons, borderless panels, placement and focus (`docs/traps.md`).
 The plan:
 keep the logic in one .NET backend, and give each OS a native client that talks to the backend through one protocol.
 

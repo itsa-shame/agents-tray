@@ -199,9 +199,10 @@ bash scripts/install-linux.sh   # Linux; the packages listed under Install
 
 ## Development
 
-[`AGENTS.md`](AGENTS.md) has the architecture, the decisions and the conventions; [`docs/protocol`](docs/protocol) the
-backend's JSON-RPC protocol that every client implements; [`docs/testing`](docs/testing) the manual test plans and
-the end-to-end harness; [`frontend/linux/README.md`](frontend/linux/README.md) the Linux client's setup.
+[`AGENTS.md`](AGENTS.md) has the layout, the commands and the conventions; [`docs/decisions.md`](docs/decisions.md)
+the decisions and [`docs/traps.md`](docs/traps.md) the traps found; [`docs/protocol`](docs/protocol) the backend's
+JSON-RPC protocol that every client implements; [`docs/testing`](docs/testing) the manual test plans and the
+end-to-end harness; [`frontend/linux/README.md`](frontend/linux/README.md) the Linux client's setup.
 
 ```powershell
 dotnet test backend\tests\AgentsTray.Core.Tests                          # and Domain, Persistence, Backend, Cli

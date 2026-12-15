@@ -18,8 +18,8 @@ namespace AgentsTray.Core.Services.Launch.Helpers;
 ///     while it runs (the question needs a running target, and starting Terminal would open a window). The asking goes
 ///     through
 ///     AEDeterminePermissionToAutomateTarget in the app's own process; where that cannot be called (or gives an unexpected
-///     status), through an osascript child that sends one harmless event (<c>count windows</c>). See AGENTS.md (Decisions,
-///     Traps).
+///     status), through an osascript child that sends one harmless event (<c>count windows</c>). See
+///     docs/decisions.md and docs/traps.md.
 /// </summary>
 public static partial class AutomationConsent
 {

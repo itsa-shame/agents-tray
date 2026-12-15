@@ -1,6 +1,6 @@
 namespace AgentsTray.WinUI.Design;
 
-/// <summary>The colour tokens of the design code (Windows 11 look on WinUI tokens; see AGENTS.md).</summary>
+/// <summary>The colour tokens of the design code (Windows 11 look on WinUI tokens; see docs/design.md).</summary>
 public sealed record ThemeColors(
     bool IsLight,
     bool UseAcrylic,

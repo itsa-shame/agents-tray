@@ -1,7 +1,8 @@
 # Architecture
 
 Two pictures of the same app: everything on one computer, and an agent on a server. Both are simplified: they show
-which parts talk and what moves between them, not every type. The details are in [AGENTS.md](../../AGENTS.md) and in
+which parts talk and what moves between them, not every type. The details are in [data-flow.md](data-flow.md) (how
+data moves, the files outside the repository), [clients.md](clients.md) (each client's shell per OS) and in
 [the protocol](../protocol/README.md).
 
 ## On one computer

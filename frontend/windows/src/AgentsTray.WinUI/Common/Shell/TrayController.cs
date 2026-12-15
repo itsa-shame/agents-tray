@@ -69,7 +69,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         _actions = new AgentActions(shell, backend, this, dialogs, loggers)
             { InstalledAgents = () => _last?.Installed ?? AgentKinds.All };
         backend.Launch.ScriptFailed += (_, failure) => _actions.TellScriptFailure(failure);
-        // The history and the settings open in windows of their own; the card's top is its caption (AGENTS.md, Traps).
+        // The history and the settings open in windows of their own; the card's top is its caption (docs/traps.md).
         _viewModel = new CardViewModel(_actions, _state.Texts, false, false, TerminalSetting.WindowsTerminal, true)
         {
             CaptionFixedOnTop = true

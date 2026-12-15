@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!--
-  The design code (AGENTS.md, "Design code"): Windows 11 look on WinUI tokens, the same numbers as the MAUI client's
+  The design code (docs/design.md): Windows 11 look on WinUI tokens, the same numbers as the MAUI client's
   Styles.xaml. The brushes below are placeholders: ThemeResources recolours each of them from the desktop's theme and
   accent (Design\Palette) before the first window opens and on every theme change, so StaticResource is enough.
   Sizes are device-independent units on the golden scale 4 · 6 · 10 · 16 · 26: every text starts and every button ends
