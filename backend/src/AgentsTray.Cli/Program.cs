@@ -19,6 +19,7 @@ Command[] commands =
     new SwitchCommand(paths, agents),
     new InstallCommand(paths, agents),
     new UninstallCommand(paths, agents),
+    new SetupTokenCommand(),
     new VersionsCommand(paths, agents),
     new StatusLineSettingsCommand(true, paths, agents),
     new StatusLineSettingsCommand(false, paths, agents),

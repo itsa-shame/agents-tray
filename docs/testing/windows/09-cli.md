@@ -1,13 +1,14 @@
 # agents-tray-cli
 
 The helper next to the app: `statusline` (what Claude Code and the Antigravity CLI run), `run` (what every terminal the
-tray opens runs), `switch`, `install`, `uninstall`, `versions`, `install-statusline` and `uninstall-statusline`. This file starts
+tray opens runs), `switch`, `install`, `uninstall`, `setup-token` (Claude's token, SUB-24 in
+[04-subscriptions.md](04-subscriptions.md)), `versions`, `install-statusline` and `uninstall-statusline`. This file starts
 with status-line payloads that other files use to feed limits and states without spending quota. The tray's use of
 `run` is checked in [03-card.md](03-card.md) and [08-launch-configurations.md](08-launch-configurations.md); the
 versions page that opens `switch`, `install` and `uninstall` in [07-installations.md](07-installations.md).
 
-Run the steps in Windows PowerShell 5.1 from a Windows Terminal tab. `switch`, `install` and `uninstall` always end
-with `Press Enter to close this window.`; `run` only when the helper itself fails (bad arguments, agent not found,
+Run the steps in Windows PowerShell 5.1 from a Windows Terminal tab. `switch`, `install`, `uninstall` and `setup-token`
+always end with `Press Enter to close this window.`; `run` only when the helper itself fails (bad arguments, agent not found,
 subscription not set up, could not start), not when the agent exits: press Enter, then read `$LASTEXITCODE`.
 
 Every line the helper prints also goes to `<data>\logs\cli-*.log`, after a timestamp, its level (`INF`, `WRN`, `ERR`)

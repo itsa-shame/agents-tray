@@ -4,7 +4,7 @@ import { setupToken } from '../../data/claude';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { account, settingsDatabase } from '../../helpers/db';
-import { logLines } from '../../helpers/logs';
+import { logLines, waitForLog } from '../../helpers/logs';
 import { nativeClaude } from '../../helpers/platform';
 import { CLIENT } from '../../services/clients';
 import { keyRing } from '../../services/sandbox/sandbox';
@@ -35,8 +35,16 @@ test.describe('Subscriptions: a Claude token subscription', () => {
         await wizard.getToken.click();
         await expect.poll(() => hub.terminalRequests().length).toBe(1);
         const [setup] = hub.terminalRequests();
-        expect(path.resolve(setup.program)).toBe(nativeClaude(sandbox));
-        expect(setup.arguments).toEqual(['setup-token']);
+        if (CLIENT.os === 'macos') {
+          // Terminal keeps the window after setup-token ended: Claude runs on its own.
+          expect(path.resolve(setup.program)).toBe(nativeClaude(sandbox));
+          expect(setup.arguments).toEqual(['setup-token']);
+        } else {
+          // Windows Terminal and Linux terminals close with their command: the CLI runs it and waits for Enter.
+          expect(path.resolve(setup.program)).toBe(path.resolve(CLIENT.cli(sandbox.dataDir)));
+          expect(setup.arguments).toEqual(['setup-token', '--claude', nativeClaude(sandbox)]);
+          await waitForLog(sandbox, 'cli', 'Agents tray: a token for a new Claude subscription');
+        }
       });
 
       const token = setupToken();

@@ -67,13 +67,16 @@ public class TerminalCommandTests
     }
 
     [Fact]
-    public void Setup_token_runs_claude_in_its_own_window()
+    public void Setup_token_runs_through_the_cli_in_its_own_window_that_waits_for_Enter()
     {
-        var spec = Wt.ForSetupToken(@"C:\Users\user\.local\bin\claude.exe", @"C:\Users\user");
+        const string claude = @"C:\Users\user\.local\bin\claude.exe";
+        var spec = Wt.ForSetupToken(claude, Cli, @"C:\Users\user");
 
         Assert.Equal(
-            ["-w", "new", "new-tab", "-d", @"C:\Users\user", @"C:\Users\user\.local\bin\claude.exe", "setup-token"],
+            ["-w", "new", "new-tab", "-d", @"C:\Users\user", Cli, "setup-token", "--claude", claude],
             spec.Arguments);
+        Assert.Throws<ArgumentException>(() => Wt.ForSetupToken(@"claude.exe", Cli, @"C:\Users\user"));
+        Assert.Throws<ArgumentException>(() => Wt.ForSetupToken(@"D:\a;b\claude.exe", Cli, @"C:\Users\user"));
     }
 
     [Fact]
@@ -95,12 +98,13 @@ public class TerminalCommandTests
     public void Macos_setup_token_can_leave_claude_to_the_login_shell()
     {
         var mac = new MacTerminalCommands();
+        const string cli = "/Users/user/Library/Application Support/AgentsTray/bin/agents-tray-cli";
 
         Assert.Equal(MacTerminalCommands.ClearScreen + " && cd '/Users/user' && 'claude' setup-token",
-            mac.ForSetupToken(MacTerminalCommands.BareClaude, "/Users/user").Arguments[^1]);
+            mac.ForSetupToken(MacTerminalCommands.BareClaude, cli, "/Users/user").Arguments[^1]);
         Assert.Equal(MacTerminalCommands.ClearScreen + " && cd '/Users/user' && '/opt/homebrew/bin/claude' setup-token",
-            mac.ForSetupToken("/opt/homebrew/bin/claude", "/Users/user").Arguments[^1]);
-        Assert.Throws<ArgumentException>(() => mac.ForSetupToken("relative/claude", "/Users/user"));
+            mac.ForSetupToken("/opt/homebrew/bin/claude", cli, "/Users/user").Arguments[^1]);
+        Assert.Throws<ArgumentException>(() => mac.ForSetupToken("relative/claude", cli, "/Users/user"));
         Assert.Throws<ArgumentException>(() =>
             mac.ForAgent(new LaunchRequest(@"D:\Projects", "main", null), "/x/cli", TerminalTarget.NewWindow));
     }
@@ -121,8 +125,13 @@ public class TerminalCommandTests
             spec.Arguments);
         Assert.Equal("/home/user/Projects/site", spec.WorkingDirectory);
 
-        var setup = new LinuxTerminalCommands("kitty").ForSetupToken("/home/user/.local/bin/claude", "/home/user");
-        Assert.Equal(["/home/user/.local/bin/claude", "setup-token"], setup.Arguments);
+        const string cli = "/home/user/.local/lib/agents-tray/agents-tray-cli";
+        var setup = new LinuxTerminalCommands("kitty").ForSetupToken("/home/user/.local/bin/claude", cli, "/home/user");
+        Assert.Equal([cli, "setup-token", "--claude", "/home/user/.local/bin/claude"], setup.Arguments);
+        Assert.Equal("/home/user", setup.WorkingDirectory);
+        Assert.Equal(["--", cli, "setup-token", "--claude", "/home/user/.local/bin/claude"],
+            new LinuxTerminalCommands("gnome-terminal").ForSetupToken("/home/user/.local/bin/claude", cli, "/home/user")
+                .Arguments);
     }
 
     [Theory]

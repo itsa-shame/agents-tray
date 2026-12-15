@@ -448,7 +448,8 @@ account.
 - Step 1: build box's row reads "<login>@<server> · Codex is not installed: the next step installs it"; chosen, the
   header shows "Machine, Install Codex, Subscription".
 - Step 2: "The subscription is kept on build box, in the server's own list; Get a token… runs claude setup-token there."
-  **Get a token…** opens a terminal running `ssh -t … claude setup-token` on the server. **Add** closes the window; a
+  **Get a token…** opens a terminal running `agents-tray-cli ssh --keep -- … -t … claude setup-token` (the server's
+  setup-token through ssh); when it ends the window stays with `Press Enter to close this window.`. **Add** closes the window; a
   "Team" tile with the server mark appears on the card; Settings › Subscriptions on build box lists it; this computer's
   `accounts` has no `team` row.
 - Step 3: build box's row is greyed with "build box is not connected: unreachable" and cannot be chosen.

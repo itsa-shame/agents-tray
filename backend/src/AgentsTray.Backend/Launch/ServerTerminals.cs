@@ -18,6 +18,7 @@ namespace AgentsTray.Backend.Launch;
 ///     <see cref="ServerMachineCommands" />), and a terminal here runs that through <c>ssh -t</c> with the tray's SSH configuration. When the
 ///     terminal's command is done the server's next scan shows what changed. On Windows the CLI's <c>ssh</c> runs it,
 ///     which ends with the server's code (Windows' ssh crashes as it exits): the tab closes after a sign-in that worked.
+///     On Linux the CLI's <c>ssh --keep</c> runs a command whose window must stay (setup-token).
 /// </summary>
 internal sealed class ServerTerminals(MachineRouter router, IRemoteService remote, ILaunchService launches,
     TrayCli cli, ILogger<ServerTerminals> logger)
@@ -62,10 +63,15 @@ internal sealed class ServerTerminals(MachineRouter router, IRemoteService remot
         return launches.OpenCommand(what, agent, Through(cli, ssh, keepWindow), keepWindow, subscriptionKey);
     }
 
-    /// <summary>On Windows the CLI's <c>ssh</c> around ssh's arguments; elsewhere ssh itself.</summary>
+    /// <summary>
+    ///     On Windows the CLI's <c>ssh</c> around ssh's arguments; on Linux too when the window must stay (a terminal
+    ///     emulator closes with its command, and setup-token's token with it); elsewhere ssh itself (macOS' Terminal keeps
+    ///     the window: MacTerminalCommands.ForCommand).
+    /// </summary>
     public static ProcessStartSpec Through(TrayCli cli, ProcessStartSpec ssh, bool keepWindow)
     {
-        if (cli.Os != HostOs.Windows) return ssh;
+        var wrapped = cli.Os == HostOs.Windows || (cli.Os == HostOs.Linux && keepWindow);
+        if (!wrapped) return ssh;
 
         string[] keep = keepWindow ? [KeepFlag] : [];
         return new ProcessStartSpec(cli.Path, [CliSsh, .. keep, "--", .. ssh.Arguments], ssh.Environment,

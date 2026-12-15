@@ -35,13 +35,18 @@ public sealed class WindowsTerminalCommands : ITerminalCommands
             TerminalCommands.WithoutNvim, null);
     }
 
-    public ProcessStartSpec ForSetupToken(string claudePath, string folder)
+    /// <summary>Windows Terminal closes a tab whose command ended with 0, so the CLI runs setup-token and waits for Enter.</summary>
+    public ProcessStartSpec ForSetupToken(string claudePath, string cliPath, string folder)
     {
         RequireSafePath(claudePath, nameof(claudePath));
+        RequireSafePath(cliPath, nameof(cliPath));
         RequireSafePath(folder, nameof(folder));
         return new ProcessStartSpec(
             Terminal,
-            [.. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", folder, claudePath, "setup-token"],
+            [
+                .. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", folder, cliPath,
+                .. TerminalCommands.SetupTokenArguments(HostOs.Windows, claudePath)
+            ],
             ProcessStartSpec.NoEnvironment, null);
     }
 

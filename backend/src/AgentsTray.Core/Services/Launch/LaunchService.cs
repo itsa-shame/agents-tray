@@ -100,9 +100,12 @@ public sealed class LaunchService(
     {
         var claude = LaunchChoice.Executable(agents.Claude, settings.Config.Versions.For(AgentKind.Claude))
                      ?? (cli.Os == HostOs.MacOS ? MacTerminalCommands.BareClaude : null);
-        return claude is null
-            ? new LaunchOutcome.ClaudeNotFound()
-            : Start("setup-token", "claude", () => Terminals().ForSetupToken(claude, Host.HomeDirectory()));
+        if (claude is null) return new LaunchOutcome.ClaudeNotFound();
+
+        // Elsewhere the CLI keeps the window until Enter (ITerminalCommands.ForSetupToken); macOS' Terminal keeps it itself.
+        if (cli.Os != HostOs.MacOS && MissingCli("setup-token") is { } missing) return missing;
+
+        return Start("setup-token", "claude", () => Terminals().ForSetupToken(claude, cli.Path, Host.HomeDirectory()));
     }
 
     public LaunchOutcome Install(AgentKind agent, InstallMethod method)

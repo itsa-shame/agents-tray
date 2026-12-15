@@ -3,6 +3,14 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
+## Unreleased
+
+### Adding a subscription
+
+- Windows and Linux: **Get a token…** for Claude keeps its terminal open after `claude setup-token` ends, until Enter,
+  so the token it prints once can be copied. Before, the window closed with the token as soon as setup-token was done.
+  The same for a token on a server, from Linux.
+
 ## 0.11.1 — 2026-12-13
 
 ### Agents on a server

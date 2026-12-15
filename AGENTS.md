@@ -490,7 +490,8 @@ backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents
 backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in [--device-auth]]
                           [--config <id>] [--launch <id>] [--machine <id> [--new --server-cwd <folder>]] [--server-launch <id>]
                           | switch --agent … --install <path> --to <version> | install --agent …
-                          --method … | uninstall --agent … --install <path> | versions | install-statusline |
+                          --method … | uninstall --agent … --install <path> | setup-token --claude <path> | versions |
+                          install-statusline |
                           uninstall-statusline (both with [--agent claude|antigravity]) | relay | attach <launch id> [--new
                           --cwd <folder>] [agent words] | askpass <prompt> | --help
   Commands\               Command (base: name, usage lines, CommandWindow, options, flags and positionals,
@@ -503,8 +504,10 @@ backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|an
                           --server-launch; the tmux server in a systemd-run --user --scope where it can; exit 4 for a
                           session that is gone; errors on stderr only), AskpassCommand (ssh's SSH_ASKPASS: Program comes here whenever
                           AGENTS_TRAY_ASKPASS is set and no command is named; prints the backend's password for that
-                          reference, nothing else), SshCommand (Windows: a server's terminal command, ssh run with
-                          SshExitLog, the tab closed after it worked and kept until Enter after a failure or with --keep)
+                          reference, nothing else), SshCommand (Windows, and Linux with --keep: a server's terminal
+                          command, ssh run with SshExitLog, the tab closed after it worked and kept until Enter after a
+                          failure or with --keep), SetupTokenCommand (Windows, Linux: claude setup-token in this terminal,
+                          then Enter, so the token stays on screen; the token is never read or logged, the end is 0)
   Shim\                   Windows: the CLI as Mutagen's and git's ssh and scp, started from its mutagen-ssh\ folder
                           (ssh.exe and scp.exe there are application hosts the project makes with the SDK's CreateAppHost
                           task, running ..\agents-tray-cli.dll): WindowsSshShim (the system's ssh with -F and BatchMode,
@@ -1654,6 +1657,11 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   a Windows program: measuring Mutagen from Git Bash needs `MSYS_NO_PATHCONV=1`. The product passes its arguments directly.
 - **A named pipe lingers after its server in the same process**: a test that starts a backend again on the same instance
   folder could not listen ("access denied"); the folder tests give the second backend another channel.
+- **`claude setup-token` ends as soon as it printed the token**, and the token is shown once. Windows Terminal's default
+  `closeOnExit` closes a tab whose command ended with 0, and a Linux terminal emulator closes with its command, so a
+  window running Claude directly took the token away before it could be read (0.11.1 and earlier, Windows and Linux).
+  The CLI's `setup-token` runs it and waits for Enter; a server's goes through the CLI's `ssh --keep` on Linux as on
+  Windows. macOS' Terminal keeps the window itself.
 
 ## Testing and verification
 

@@ -115,7 +115,8 @@ public sealed class MacTerminalCommands : ITerminalCommands
         return Osa($"{ClearScreen} && cd {ShellQuote.Posix(folder)} && unset NVIM && exec {ShellQuote.Posix(program)}");
     }
 
-    public ProcessStartSpec ForSetupToken(string claudePath, string folder)
+    /// <summary>Terminal keeps the window itself (no closing script), so no CLI runs between: <paramref name="cliPath" /> is unused.</summary>
+    public ProcessStartSpec ForSetupToken(string claudePath, string cliPath, string folder)
     {
         TerminalCommands.RequireFullPath(HostOs.MacOS, folder, nameof(folder));
         if (claudePath != BareClaude) TerminalCommands.RequireFullPath(HostOs.MacOS, claudePath, nameof(claudePath));

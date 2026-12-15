@@ -14,8 +14,12 @@ public interface ITerminalCommands
     /// <summary>A new terminal window running <paramref name="program" /> (Neovim) in <paramref name="folder" />.</summary>
     ProcessStartSpec ForProgram(string program, string folder);
 
-    /// <summary>A terminal running <c>claude setup-token</c> in <paramref name="folder" />.</summary>
-    ProcessStartSpec ForSetupToken(string claudePath, string folder);
+    /// <summary>
+    ///     A terminal running <c>claude setup-token</c> in <paramref name="folder" /> that stays after it ended: the token
+    ///     is printed once, as its last lines. Where the terminal would close with the program (Windows Terminal, Linux
+    ///     terminals), <c>agents-tray-cli setup-token</c> runs it and waits for Enter.
+    /// </summary>
+    ProcessStartSpec ForSetupToken(string claudePath, string cliPath, string folder);
 
     /// <summary>A terminal running <c>agents-tray-cli switch</c>: one install of an agent moved to another version.</summary>
     ProcessStartSpec ForSwitch(SwitchRequest request, string cliPath);

@@ -380,7 +380,11 @@ installed with its native installer.
 
 **Expect:**
 - A terminal window opens in the home folder running
-  `claude setup-token` (the install chosen on **Installations**, else the one found).
+  `agents-tray-cli setup-token --claude <path>` (the install chosen on **Installations**, else the one found): it prints
+  `Agents tray: a token for a new Claude subscription` and `> <path> setup-token`, then Claude's own setup-token runs.
+- When setup-token ends, the window stays: after a token, `Copy the token above into the Add subscription window: Claude
+  Code shows it only once.`; after a failure or a cancel, `claude exited with code <n>.`; then
+  `Press Enter to close this window.`, and Enter closes the window. `cli-*.log` holds those lines and no token.
 - With Claude Code not installed, the alert "Claude Code was not found" appears instead.
 - Close the terminal window without finishing (`setup-token` ignores Ctrl+C and Esc at "Paste code here").
 

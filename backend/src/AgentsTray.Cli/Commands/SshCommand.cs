@@ -6,11 +6,12 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Cli.Commands;
 
 /// <summary>
-///     A server's command in a terminal the tray opened on Windows (a sign-in, <c>claude setup-token</c>, a CLI's install):
-///     the system's ssh with the given arguments, its exit code the server's (<see cref="SshExitLog" />: Windows' ssh crashes
-///     as it exits). Done well, the tab closes; with <c>--keep</c> it stays until Enter (setup-token's token is read from
-///     it). A failure says so and waits for Enter, then ends with 0: Windows Terminal keeps a tab whose command failed and
-///     offers to run it again, which would start the sign-in anew.
+///     A server's command in a terminal the tray opened on Windows (a sign-in, <c>claude setup-token</c>, a CLI's install),
+///     or on Linux for one whose window must stay (setup-token): the system's ssh with the given arguments, its exit code
+///     the server's (<see cref="SshExitLog" />: Windows' ssh crashes as it exits). Done well, the tab closes; with
+///     <c>--keep</c> it stays until Enter (setup-token's token is read from it). A failure says so and waits for Enter,
+///     then ends with 0: Windows Terminal keeps a tab whose command failed and offers to run it again, which would start
+///     the sign-in anew.
 /// </summary>
 internal sealed class SshCommand : Command
 {

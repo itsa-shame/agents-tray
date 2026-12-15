@@ -99,9 +99,12 @@
             <AgentsTrayHelperFolder Include="@(AgentsTrayHelperAssembly->'%(RootDir)%(Directory)')"/>
             <AgentsTrayHelperFiles Include="%(AgentsTrayHelperFolder.Identity)agents-tray-cli*;%(AgentsTrayHelperFolder.Identity)agents-tray-backend*"/>
             <AgentsTrayHelperLibraries Include="%(AgentsTrayHelperFolder.Identity)*.dll"/>
-            <!-- The backend's own libraries (the app builds none of them) follow every build; a copied one was left stale. -->
+            <!--
+              The backend's own libraries (the app builds none of them) follow every build; a copied one was left stale
+              (an old AgentsTray.MachineHost beside a newer backend stopped it at its start: the version it asks for).
+            -->
             <AgentsTrayHelperFiles Include="@(AgentsTrayHelperLibraries)"
-                                   Condition="!Exists('$(OutDir)%(AgentsTrayHelperLibraries.Filename)%(AgentsTrayHelperLibraries.Extension)') Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.Backend' Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.Persistence'"/>
+                                   Condition="!Exists('$(OutDir)%(AgentsTrayHelperLibraries.Filename)%(AgentsTrayHelperLibraries.Extension)') Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.Backend' Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.MachineHost' Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.Persistence'"/>
             <AgentsTrayHelperNatives Include="%(AgentsTrayHelperFolder.Identity)runtimes\**\*.*" Base="%(AgentsTrayHelperFolder.Identity)"/>
             <AgentsTrayIdePlugins Include="%(AgentsTrayHelperFolder.Identity)plugins\**\*.*"
                                   Base="%(AgentsTrayHelperFolder.Identity)plugins\"/>

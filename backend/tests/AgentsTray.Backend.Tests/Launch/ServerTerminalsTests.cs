@@ -24,11 +24,24 @@ public sealed class ServerTerminalsTests
         Assert.Equal(["ssh", "--keep", "--", .. Ssh.Arguments], kept.Arguments);
     }
 
-    [Theory]
-    [InlineData(HostOs.Linux)]
-    [InlineData(HostOs.MacOS)]
-    public void Elsewhere_ssh_runs_itself(HostOs os)
+    [Fact]
+    public void On_linux_the_cli_keeps_the_window_when_asked_else_ssh_runs_itself()
     {
-        Assert.Same(Ssh, ServerTerminals.Through(new TrayCli(os, "/opt/agents-tray/agents-tray-cli"), Ssh, true));
+        var cli = new TrayCli(HostOs.Linux, "/opt/agents-tray/agents-tray-cli");
+
+        var kept = ServerTerminals.Through(cli, Ssh, true);
+
+        Assert.Equal(cli.Path, kept.FileName);
+        Assert.Equal(["ssh", "--keep", "--", .. Ssh.Arguments], kept.Arguments);
+        Assert.Same(Ssh, ServerTerminals.Through(cli, Ssh, false));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void On_macos_ssh_runs_itself_as_terminal_keeps_the_window(bool keepWindow)
+    {
+        Assert.Same(Ssh,
+            ServerTerminals.Through(new TrayCli(HostOs.MacOS, "/opt/agents-tray/agents-tray-cli"), Ssh, keepWindow));
     }
 }
