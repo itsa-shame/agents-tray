@@ -63,7 +63,9 @@ backend\src\AgentsTray.Domain     net10.0, no references: the domain models, wit
                           id here, `<machineId>/<id>` on a server; what tile looks, launch-method choices, defaults and a
                           scan's usage are keyed by), SeedItem + SubscriptionFolder (a folder subscription's seed, folder)
   Config\                 AppConfig + its items (GeneralSettings, HotkeyBinding + Hotkey/Hotkeys: parse, format, Windows key
-                          codes, checks; AccountTileLook + TileLooks, TileColor; HistoryFolder(s), PinnedSession(s),
+                          codes, checks; AccountTileLook + TileLooks, TileColor; Browsers\: BrowserKind, BrowserProfile,
+                          BrowserProfiles by subscription key, BrowserInventory (docs/chrome-profiles/PLAN.md);
+                          HistoryFolder(s), PinnedSession(s),
                           AgentVersionPref(s), AgentVersionSetting), Language, TerminalTarget, TileMode (the subscription
                           view) and the codes they are stored as; Draft\: SettingsDraft (OK / Apply: the drafted
                           changes, Against the saved config, ApplyTo it) and its choices (DefaultChoice, FolderPin,
@@ -124,7 +126,8 @@ common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client 
                           servers; adding, updating and cleaning a server: host key, public keys, probe, setUp, update,
                           clean, remove, rename (R7), cancel, endSession; Progress and Changed), ISessionsApi (scan, history, recent folders, focus, stop), ISubscriptionsApi,
                           ISettingsApi, IInstallationsApi (snapshot, scans, feeds, plans, freeze), ILaunchApi (the
-                          terminals, ScriptFailed; the `*Command` methods a server's backend answers); IFoldersApi (folder
+                          terminals, ScriptFailed; the `*Command` methods a server's backend answers); IBrowsersApi
+                          (Chrome and Edge here: list, open, create a profile); IFoldersApi (folder
                           mappings: list, map, unmap, setIgnores, resolve, exchange, Changed; the copies' methods a server's
                           backend answers); a call about what
                           belongs to a machine names it (a `machineId` parameter first, or the id the value it takes
@@ -340,6 +343,10 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           lines write and the scans read (Claude: StatusLineParser, StatusStore; agy: AgyStatusParser,
                           AgyStatusStore); Editors\: status lines in the agents' settings.json (ClaudeSettingsEditor,
                           AgySettingsEditor; StatusLineFile: add / remove with a backup, for the CLI and the macOS app)
+    Browsers\             IBrowsersService + BrowsersService (Chrome and Edge: on PATH, else where they install; their
+                          profiles from Local State, the Claude in Chrome mark; open a profile, make AgentsTray-<id>),
+                          BrowserLocations (per OS), BrowserProfileReader, ClaudeBrowserHost (the native messaging
+                          host's manifest pointed back at the main folder when a Claude folder is deleted)
     Subscriptions\        ISubscriptionsService + SubscriptionsService (add with a folder, rename, remove, default,
                           master, sync with the master (preview, mirror with a backup in <data>/sync-backups), delete a
                           folder, make the folders that are missing (PrepareMissingFolders: a subscription that had a
@@ -490,7 +497,7 @@ backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents
   Migrations\             EF Core migrations (InitialCreate, AddLaunchMethods, AddStopAction, AddMachines: schema 4,
                           AddMachineKeys: schema 5, a machine column in the keys of tile_looks, launch_methods,
                           pinned_sessions and in default_accounts, which lost its foreign key; earlier rows are this
-                          computer's)
+                          computer's; …; SubscriptionFolders: schema 8; AddBrowserProfiles: schema 9, browser_profiles)
 backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in [--device-auth]]
                           [--config <id>] [--launch <id>] [--machine <id> [--new --server-cwd <folder>]] [--server-launch <id>]
                           | switch --agent … --install <path> --to <version> | install --agent …
@@ -1259,6 +1266,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Single instance via lock file + Unix domain socket | One mechanism on all three OSes (named events do not exist on Unix); `--show` and `--exit` travel over it. The Linux client speaks the same words over the same files (`instance/`); the Swift client keeps a socket in the data folder too (`SingleInstance`). |
 | A Claude subscription besides the main one: a folder of its own (`<data>/claude/<id>` as `CLAUDE_CONFIG_DIR`, signed in with `claude auth login`); no setup tokens (schema 8 made each stored one a folder subscription, signed in there later; docs/subscription-folders/PLAN.md) | A setup token is inference-only: Remote Control, Claude in Chrome and cloud sessions refuse it, and a second way to add a subscription kept a key store, a token window and a column for that alone. Claude Code keeps a login per configuration folder (on macOS a Keychain entry keyed to the folder); its `.claude.json` there tells the sign-in and plan (`oauthAccount`) without a process. Sessions are never copied between folders: a transcript names the account that owns it, and Claude Code asks or refuses when another continues it; the tray reads every folder and resumes in the session's own. |
 | One master subscription per agent and machine (`accounts.is_master`, schema 8); a new folder copies the ticked items from it (skills and rules ticked at first); Settings › Subscriptions syncs a subscription with it either way by hand: a mirror of the chosen items after a preview, what is replaced or removed backed up first | No continuous sync: one reference per agent, changed only on purpose. Skills synced from claude.ai (a `.bucket-*` file), Claude's `skills/.trash` and Codex's `skills/.system` are never copied or removed; the tray's status line and the update freeze are put back after a copy. |
+| A browser profile per subscription (Chrome or Edge, `browser_profiles`, schema 9; Settings › Subscriptions under the table, the tile menu's Open browser); a Claude subscription with one starts with `CLAUDE_CODE_ENABLE_CFC=1` | Claude in Chrome pairs with the Claude Code session of the account the extension is signed in to (relay `bridge.claudeusercontent.com`), and a profile has one extension sign-in; checked live with two accounts at once. Codex and Antigravity link no browser to an account, so their profile is only opened (docs/chrome-profiles/PLAN.md) |
 | Limits from the status line, not `/api/oauth/usage` | Documented input, no token handling, no extra requests. Cost: data only while a session runs on that account. |
 | Codex: processes + rollouts, no hooks | Nothing to configure and no hook trust to approve (Codex silently skips untrusted user hooks until `/hooks` approves them). Cost: no "needs approval" state (Codex does not persist approval requests), status lags a rollout write. |
 | Codex limits from rollouts, not `codex app-server` / `wham/usage` | The same documented-input rule as Claude: nothing runs in the background, no tokens read. |

@@ -30,6 +30,13 @@ class AutomationPermission(enum.StrEnum):
     FAILED = "failed"
 
 
+class BrowserKind(enum.StrEnum):
+    """A browser the tray opens a subscription's profile in: the two Claude in Chrome supports."""
+
+    CHROME = "chrome"
+    EDGE = "edge"
+
+
 class ExistingInstallKind(enum.StrEnum):
     """AgentsTray.Domain.Machines.ExistingInstallKind: what a server part found on a server is to this tray."""
 

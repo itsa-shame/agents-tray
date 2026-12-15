@@ -18,7 +18,8 @@ namespace AgentsTray.Core.Services.Launch.Run;
 ///     From a run request and what the tray app's settings say about it to the agent's process: the chosen install (else
 ///     the agent's own search), a subscription's own folder (Claude's CLAUDE_CONFIG_DIR, Codex's CODEX_HOME, Antigravity's
 ///     --gemini_dir), the launch
-///     configuration checked again, the agent's telemetry off as the settings say (<see cref="TelemetryOptOut" />), and
+///     configuration checked again, the agent's telemetry off as the settings say (<see cref="TelemetryOptOut" />), Claude
+///     in Chrome on for a Claude subscription with a browser profile, and
 ///     the Antigravity CLI's updater off while its updates are frozen. On a server the agent's notes are written first and
 ///     Codex without a configuration gets its sandbox with requests (<see cref="ServerAgentNotes" />).
 /// </summary>
@@ -59,6 +60,9 @@ public sealed class RunPlanner(
         var spec = AgentCommand.For(request.Agent, executable, request.Folder, request.AccountId,
             request.ResumeId, request.SignIn, accountFolder, config, request.DeviceAuth);
         spec = TelemetryOptOut.Apply(spec, request.Agent, settings.Telemetry);
+        if (request.Agent == AgentKind.Claude && !request.SignIn && settings.Browser is not null)
+            spec = ClaudeCommand.WithBrowser(spec);
+
         return LaunchChoice.WithFreeze(spec, request.Agent, userEnvironment);
     }
 

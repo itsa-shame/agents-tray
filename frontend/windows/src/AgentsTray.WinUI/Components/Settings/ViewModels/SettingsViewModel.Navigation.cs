@@ -87,6 +87,7 @@ public sealed partial class SettingsViewModel
                 UpdateNav();
                 if (value == SettingsPageId.Versions) RefreshVersions(false);
                 if (value == SettingsPageId.Method) RefreshLaunchApps(true);
+                if (value == SettingsPageId.Subscriptions) RefreshBrowsers();
                 if (value == SettingsPageId.FolderSync) FolderSync.Refresh();
                 if (value == SettingsPageId.Mutagen) Mutagen.Refresh();
             }

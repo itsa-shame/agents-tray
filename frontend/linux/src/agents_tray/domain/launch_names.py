@@ -10,6 +10,10 @@ place of the subscription's own sign-in."""
 CLAUDE_CONFIG_DIR_VARIABLE = "CLAUDE_CONFIG_DIR"
 """The configuration folder of a Claude subscription besides the main one."""
 
+CLAUDE_CHROME_VARIABLE = "CLAUDE_CODE_ENABLE_CFC"
+"""Claude Code's switch for Claude in Chrome (`1`: on), set for a subscription with a browser profile; a
+configuration's `--no-chrome` still wins."""
+
 TRAY_ACCOUNT_VARIABLE = "AGENTS_TRAY_ACCOUNT"
 """The subscription a Claude session runs under, read back by the status line."""
 

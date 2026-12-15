@@ -55,6 +55,8 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
 
     public DbSet<TelemetryAllowanceEntity> TelemetryAllowed => Set<TelemetryAllowanceEntity>();
 
+    public DbSet<BrowserProfileEntity> BrowserProfiles => Set<BrowserProfileEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -73,7 +75,8 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
             .ApplyConfiguration(new MachineEntityConfiguration())
             .ApplyConfiguration(new FolderMappingEntityConfiguration())
             .ApplyConfiguration(new HiddenFolderEntityConfiguration())
-            .ApplyConfiguration(new TelemetryAllowanceEntityConfiguration());
+            .ApplyConfiguration(new TelemetryAllowanceEntityConfiguration())
+            .ApplyConfiguration(new BrowserProfileEntityConfiguration());
         SnakeCaseNames.Apply(modelBuilder.Model);
     }
 }

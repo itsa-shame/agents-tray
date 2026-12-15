@@ -55,6 +55,7 @@ public sealed partial class Texts
     public string TrayVariableWhenOtherSubscription => Get();
     public string TrayVariableWhenAlways => Get();
     public string TrayVariableWhenFrozen => Get();
+    public string TrayVariableWhenBrowserProfile => Get();
     public string ConfigurationTip => Get();
     public string TelemetryField => Get();
     public string TelemetryHelp => Get();
@@ -81,6 +82,7 @@ public sealed partial class Texts
         {
             TrayVariableWhen.OtherSubscription => TrayVariableWhenOtherSubscription,
             TrayVariableWhen.Frozen => TrayVariableWhenFrozen,
+            TrayVariableWhen.BrowserProfile => TrayVariableWhenBrowserProfile,
             _ => TrayVariableWhenAlways
         }})";
     }

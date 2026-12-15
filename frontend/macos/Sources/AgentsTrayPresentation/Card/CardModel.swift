@@ -256,8 +256,15 @@ public final class CardModel {
     /// A right click on a tile (`key`: its subscription key).
     public func tileMenu(_ key: String) -> [MenuEntry] {
         guard let actions, let state, let row = rows.first(where: { $0.key == key }) else { return [] }
+        var openBrowser: (@MainActor () -> Void)?
+        if let profile = browserProfile(of: row) { openBrowser = { actions.openBrowser(profile) } }
         return CardMenus.tile(row, look: look(of: key), configs: state.launchConfigs(on: row.machineId, agent: row.agent),
-                              texts: texts, actions: actions, launchMethods: launchMenu(key))
+                              texts: texts, actions: actions, launchMethods: launchMenu(key), openBrowser: openBrowser)
+    }
+
+    /// The browser profile of a subscription of this computer; nil for none and for a server's subscription.
+    private func browserProfile(of row: AccountRow) -> BrowserProfile? {
+        row.isLocal ? state?.config.browsers.profile(for: row.key) : nil
     }
 
     /// A tile's "Launch in" entries: its own launch method; nil while the apps are not known.

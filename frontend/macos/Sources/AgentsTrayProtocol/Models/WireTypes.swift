@@ -5,6 +5,13 @@ public enum WireTypes {
     public static let all: [String: any WireModel.Type] = [
         "Account": Account.self,
         "AccountError": AccountError.self,
+        "BrowserInventory": BrowserInventory.self,
+        "BrowserKind": BrowserKind.self,
+        "BrowserProfile": BrowserProfile.self,
+        "BrowserProfileInfo": BrowserProfileInfo.self,
+        "InstalledBrowser": InstalledBrowser.self,
+        "NewBrowserProfile": NewBrowserProfile.self,
+        "SubscriptionBrowser": SubscriptionBrowser.self,
         "AccountsChange": AccountsChange.self,
         "AccountsState": AccountsState.self,
         "MutagenInfo": MutagenInfo.self,

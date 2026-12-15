@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Folders;
@@ -86,7 +87,11 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(SessionsSnapshot))]
 [JsonSerializable(typeof(SwitchPlan))]
 [JsonSerializable(typeof(VersionsSnapshot))]
+[JsonSerializable(typeof(BrowserInventory))]
+[JsonSerializable(typeof(NewBrowserProfile))]
 // Parameters.
+[JsonSerializable(typeof(BrowserKind))]
+[JsonSerializable(typeof(BrowserProfile))]
 [JsonSerializable(typeof(AgentInstall))]
 [JsonSerializable(typeof(SetupLogin))]
 [JsonSerializable(typeof(SetupRequest))]
@@ -127,6 +132,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(DomainWire.VersionChoicesWire))]
 [JsonSerializable(typeof(Dictionary<AgentKind, AgentLaunchConfigs>))]
 [JsonSerializable(typeof(DomainWire.LaunchMethodsWire))]
+[JsonSerializable(typeof(List<SubscriptionBrowser>))]
 // The cases of the closed hierarchies (DomainPolymorphism).
 [JsonSerializable(typeof(SwitchPlan.Run))]
 [JsonSerializable(typeof(SwitchPlan.ReplaceAgy))]

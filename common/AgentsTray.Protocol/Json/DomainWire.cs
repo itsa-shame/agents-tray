@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
@@ -38,7 +39,10 @@ public static class DomainWire
             wire => wire.Aggregate(LaunchConfigs.None, (configs, entry) => configs.With(entry.Key, entry.Value))),
         new WireConverter<LaunchMethods, LaunchMethodsWire>(
             methods => new LaunchMethodsWire(methods.DefaultId, methods.Choices.ToList()),
-            wire => LaunchMethods.Of(wire.DefaultId, wire.Subscriptions ?? []))
+            wire => LaunchMethods.Of(wire.DefaultId, wire.Subscriptions ?? [])),
+        new WireConverter<BrowserProfiles, List<SubscriptionBrowser>>(
+            profiles => profiles.Entries.ToList(),
+            wire => BrowserProfiles.Of(wire))
     ];
 
     private static VersionChoices FromWire(VersionChoicesWire wire)

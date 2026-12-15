@@ -186,6 +186,14 @@ def test_tray_variables_are_reserved() -> None:
     )
     claude = [variable.name for variable in tray_variables.tray_variables_for(AgentKind.CLAUDE, "")]
     assert launch_names.CLAUDE_CONFIG_DIR_VARIABLE in claude
+    assert claude == [
+        launch_names.CLAUDE_CONFIG_DIR_VARIABLE,
+        launch_names.CLAUDE_CHROME_VARIABLE,
+        launch_names.TRAY_ACCOUNT_VARIABLE,
+    ]
+    chrome = tray_variables.tray_variables_for(AgentKind.CLAUDE, "")[1]
+    assert (chrome.value, chrome.when) == ("1", tray_variables.TrayVariableWhen.BROWSER_PROFILE)
+    assert chrome.help_key == "TrayVariableClaudeCodeEnableCfc"
     assert launch_names.CLAUDE_TOKEN_VARIABLE not in claude
     assert known_flags.is_reserved_variable(launch_names.CLAUDE_TOKEN_VARIABLE)
 

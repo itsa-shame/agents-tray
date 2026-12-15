@@ -34,6 +34,8 @@ public enum SubscriptionForm: Sendable {
     case folder
     /// Codex or Antigravity not signed in there: the main subscription's sign-in in a terminal.
     case signIn
+    /// A subscription of this computer was added: its browser profile (docs/chrome-profiles/PLAN.md).
+    case browser
 }
 
 /// A step in the window's header: its place on the path and name, the current one strong, the done ones checked.

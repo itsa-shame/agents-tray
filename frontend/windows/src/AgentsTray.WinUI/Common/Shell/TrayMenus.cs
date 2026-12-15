@@ -221,14 +221,16 @@ public static class TrayMenus
     /// <summary>A right click on a tile: hide it, its background (the current one checked), the tiles page of the settings.</summary>
     /// <param name="configurations">The tile's "Configuration" entries (<see cref="TileConfig" />).</param>
     /// <param name="launchMethods">The tile's "Launch in" entries (<see cref="TileLaunch" />); null while the apps are not known.</param>
+    /// <param name="openBrowser">Opens the subscription's browser profile; null when it has none.</param>
     public static IReadOnlyList<MenuEntry> Tile(Texts texts, TileLook look, Action hide, Action<TileColor> background,
         Action tileSettings,
-        IReadOnlyList<MenuEntry> configurations, IReadOnlyList<MenuEntry>? launchMethods)
+        IReadOnlyList<MenuEntry> configurations, IReadOnlyList<MenuEntry>? launchMethods, Action? openBrowser = null)
     {
         return
         [
             new SubMenu(texts.ConfigurationMenu, configurations),
             .. launchMethods is null ? Array.Empty<MenuEntry>() : [new SubMenu(texts.LaunchMethodMenu, launchMethods)],
+            .. openBrowser is null ? Array.Empty<MenuEntry>() : [new MenuCommand(texts.OpenBrowser, openBrowser)],
             new MenuSeparator(),
             new MenuCommand(texts.HideTile, hide),
             new SubMenu(texts.TileBackgroundMenu, TileColors.All

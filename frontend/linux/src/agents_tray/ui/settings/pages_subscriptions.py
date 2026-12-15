@@ -5,7 +5,8 @@ The agent type select, then the table of its subscriptions or login (toolbar "+ 
 default's radio; a click selects a row, a double click renames it: the name becomes a text box with Save and Cancel,
 Enter saves; the master is marked after its name), the master's buttons (Make master, Take from / Give to master), the
 help, and the form under the table: a new subscription's with a folder (name, what its folder copies from the master),
-or the sync with the master (sync_form.py).
+or the sync with the master (sync_form.py). Under the help, the selected subscription's browser profile of this
+computer (browser_section.py).
 A form that opens is scrolled into sight, only when it opens: the view model raises its flags on every refresh.
 """
 
@@ -22,6 +23,7 @@ from agents_tray.presentation.settings.view_model import SettingsViewModel
 from agents_tray.presentation.texts import Texts
 from agents_tray.ui.automation import tag_model
 from agents_tray.ui.controls import ButtonKind, CardButton
+from agents_tray.ui.settings.browser_section import BrowserSection
 from agents_tray.ui.settings.controls import (
     Binder,
     Check,
@@ -115,6 +117,15 @@ class SubscriptionsPage(Gtk.Box):
         self._rows.set_name("subscriptions-rows")
         self._empty = empty_note("subscriptions-empty")
         self._help = caption(TABLE_HELP_MARGIN, name="subscriptions-help")
+        self._browser = BrowserSection(
+            "subscriptions",
+            lambda: model.browser_options,
+            lambda: model.selected_browser_option,
+            model.choose_browser_profile,
+            model.open_browser,
+            model.new_browser_profile,
+            open_name="subscriptions-open-browser",
+        )
         self._folder = _FolderForm(model.add_folder, binder)
         self._sync = SyncForm(model.sync, binder)
         subscriptions = table(
@@ -132,6 +143,7 @@ class SubscriptionsPage(Gtk.Box):
             subscriptions,
             self._error,
             self._help,
+            self._browser.widget,
             self._sync.widget,
             self._folder.widget,
         ):
@@ -149,6 +161,19 @@ class SubscriptionsPage(Gtk.Box):
             model,
             ("has_rows", "has_no_rows", "empty_text", "can_add_row", "add_tip", "can_remove_row", "can_rename_row"),
             self._show_state,
+        )
+        binder.watch(model, "browser_options", self._browser.refresh_options)
+        binder.watch(
+            model,
+            (
+                "show_browser",
+                "selected_browser_option",
+                "browser_help",
+                "has_no_browsers",
+                "can_open_browser",
+                "can_create_browser_profile",
+            ),
+            self._show_browser,
         )
         binder.watch(model, ("show_folder_add_form", "show_sync_form"), self._show_forms)
         binder.watch(model, ("can_make_master", "can_sync"), self._show_master)
@@ -173,11 +198,23 @@ class SubscriptionsPage(Gtk.Box):
         self._give.set_text(t.give_to_master)
         self._folder.set_texts(t)
         self._sync.set_texts(t)
+        self._browser.set_texts(t)
 
     def _show_master(self) -> None:
         self._make_master.set_sensitive(self._model.can_make_master)
         self._take.set_sensitive(self._model.can_sync)
         self._give.set_sensitive(self._model.can_sync)
+
+    def _show_browser(self) -> None:
+        model = self._model
+        self._browser.widget.set_visible(model.show_browser)
+        self._browser.refresh_options()
+        self._browser.set_help(model.browser_help)
+        self._browser.set_state(
+            no_browsers=model.has_no_browsers,
+            can_create=model.can_create_browser_profile,
+            can_open=model.can_open_browser,
+        )
 
     def _show_error(self, error: str | None) -> None:
         self._error.set_label(error or "")

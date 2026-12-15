@@ -109,6 +109,17 @@ public class ProtocolJsonTests
     }
 
     [Fact]
+    public void The_browsers_and_the_subscriptions_profiles_come_back_equal()
+    {
+        Assert.Equal(Samples.Config.Browsers, RoundTrip(Samples.Config).Browsers);
+        Assert.Equal(Samples.Browsers, RoundTrip(Samples.Browsers));
+        Assert.Equal(Samples.NewProfile, RoundTrip(Samples.NewProfile));
+        Assert.Equal("[{\"accountId\":\"work\",\"profile\":{\"browser\":\"chrome\",\"folder\":\"Profile 2\"}}]",
+            JsonSerializer.Serialize(Samples.Config.Browsers, ProtocolJson.Options));
+        Assert.Contains("\"hasClaudeExtension\":true", JsonSerializer.Serialize(Samples.Browsers, ProtocolJson.Options));
+    }
+
+    [Fact]
     public void Every_case_of_every_hierarchy_has_a_sample()
     {
         Assert.Equal(DomainPolymorphism.CasesOf(typeof(SwitchPlan)).Count, Samples.Plans.Count);

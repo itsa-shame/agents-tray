@@ -15,7 +15,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Sequence
 
-from agents_tray.domain import hidden_folders, history, launch_methods, telemetry, tile_looks, version_choices
+from agents_tray.domain import browsers, hidden_folders, history, launch_methods, telemetry, tile_looks, version_choices
 from agents_tray.domain.config import default_folder
 from agents_tray.domain.text import cut, distinct_ignore_case, equals_ignore_case, trim
 from agents_tray.protocol.models import AppConfig, SettingsDraft, TerminalAppChoice, TileLook
@@ -64,6 +64,9 @@ def against(draft: SettingsDraft, config: AppConfig, saved_default: str | None) 
         telemetry=None
         if draft.telemetry is not None and telemetry.equals(draft.telemetry, config.telemetry)
         else draft.telemetry,
+        browsers=None
+        if draft.browsers is not None and browsers.equals(draft.browsers, config.browsers)
+        else draft.browsers,
     )
 
 
@@ -89,6 +92,7 @@ def apply_to(draft: SettingsDraft, config: AppConfig) -> AppConfig:
         stop_action=draft.stop if draft.stop is not None else config.stop_action,
         hidden_folders=draft.hidden if draft.hidden is not None else config.hidden_folders,
         telemetry=draft.telemetry if draft.telemetry is not None else config.telemetry,
+        browsers=draft.browsers if draft.browsers is not None else config.browsers,
     )
 
 

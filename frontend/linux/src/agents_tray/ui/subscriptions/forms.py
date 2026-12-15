@@ -12,6 +12,7 @@ from agents_tray.presentation.subscriptions.models import MachineOption, MethodO
 from agents_tray.presentation.subscriptions.view_model import AddSubscriptionViewModel
 from agents_tray.ui.automation import tag_model
 from agents_tray.ui.machines.form import mono, wrapped
+from agents_tray.ui.settings.browser_section import BrowserSection
 from agents_tray.ui.settings.controls import (
     Binder,
     Check,
@@ -90,7 +91,8 @@ class InstallPage(Gtk.Box):
 
 
 class SubscriptionPage(Gtk.Box):
-    """Another folder's form, or the main subscription's sign-in with its result."""
+    """Another folder's form, the main subscription's sign-in with its result, or (after a subscription added on this
+    computer) its browser profile."""
 
     def __init__(self, model: AddSubscriptionViewModel, binder: Binder) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
@@ -115,9 +117,35 @@ class SubscriptionPage(Gtk.Box):
             spaced(self._sign_in_error, EDITOR_MARGIN),
         )
         self._sign_in = vbox(8, self._sign_in_intro, self._sign_in_form, self._signed_in)
-        for widget in (self._folder_form, self._sign_in):
+        # After a subscription added on this computer: its browser profile (Done saves it, closing skips it).
+        self._browser_intro = wrapped("at-body", name="add-subscription-browser-intro", expand=True)
+        self._browser_section = BrowserSection(
+            "add-subscription",
+            lambda: model.browser_options,
+            lambda: model.selected_browser_option,
+            model.choose_browser_profile,
+            None,
+            model.new_browser_profile,
+        )
+        self._browser = vbox(8, self._browser_intro, self._browser_section.widget)
+        self._browser.set_name("add-subscription-browser")
+        self._browser_section.widget.set_name("add-subscription-browser-profile-row")
+        for widget in (self._folder_form, self._sign_in, self._browser):
             self.append(widget)
-        binder.watch(model, ("show_folder_form", "show_sign_in"), self._show_form)
+        binder.watch(model, ("show_folder_form", "show_sign_in", "show_browser_form"), self._show_form)
+        binder.watch(model, "browser_options", self._browser_section.refresh_options)
+        binder.watch(
+            model,
+            (
+                "t",
+                "browser_intro",
+                "browser_help",
+                "selected_browser_option",
+                "has_no_browsers",
+                "can_create_browser_profile",
+            ),
+            self._show_browser,
+        )
         binder.watch(model, "t", self._show_texts)
         binder.watch(model, "sign_in_intro", lambda: self._sign_in_intro.set_label(model.sign_in_intro))
         binder.watch(model, ("signed_in", "done_text"), self._show_done)
@@ -162,6 +190,15 @@ class SubscriptionPage(Gtk.Box):
         model = self._model
         self._folder_form.set_visible(model.show_folder_form)
         self._sign_in.set_visible(model.show_sign_in)
+        self._browser.set_visible(model.show_browser_form)
+
+    def _show_browser(self) -> None:
+        model = self._model
+        self._browser_intro.set_label(model.browser_intro)
+        self._browser_section.set_texts(model.t)
+        self._browser_section.refresh_options()
+        self._browser_section.set_help(model.browser_help)
+        self._browser_section.set_state(no_browsers=model.has_no_browsers, can_create=model.can_create_browser_profile)
 
     def _show_texts(self) -> None:
         self._folder_name_label.set_label(self._model.t.add_name)

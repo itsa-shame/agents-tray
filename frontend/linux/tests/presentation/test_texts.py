@@ -33,6 +33,7 @@ class When(enum.Enum):
     OTHER_SUBSCRIPTION = enum.auto()
     ALWAYS = enum.auto()
     FROZEN = enum.auto()
+    BROWSER_PROFILE = enum.auto()
 
 
 class PascalWhen(enum.Enum):
@@ -241,6 +242,12 @@ def test_tray_variables_say_what_they_are_for_and_when() -> None:
         "(for subscriptions besides the main one)"
     )
     assert EN.tray_variable_help(frozen).endswith("(while updates are frozen (Installations))")
+    chrome = TrayVariable("CLAUDE_CODE_ENABLE_CFC", "1", When.BROWSER_PROFILE)
+    assert EN.tray_variable_help(chrome) == (
+        "Claude in Chrome on: the extension in the subscription's browser profile connects to this session. "
+        "(for a subscription with a browser profile)"
+    )
+    assert RU.tray_variable_help(chrome).endswith("(для подписки с профилем браузера)")
     assert RU.tray_variable_help(always).endswith("(при каждом запуске из трея)")
 
 

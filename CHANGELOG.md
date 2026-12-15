@@ -11,6 +11,12 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   data folder) with a full sign-in: **Add and sign in** runs `claude auth login` there. Unlike a setup token, it works
   with Remote Control, Claude in Chrome and cloud sessions. Its sessions, history and plan are read from its folder,
   and Resume runs there.
+- A subscription can have a browser profile (Chrome or Edge), chosen in Settings › Subscriptions under the table and
+  opened from there or from the tile's menu (**Open browser**); **New profile** makes one for it. The Add subscription
+  window ends with this choice for a subscription added on this computer. Claude in Chrome
+  connects to the session of the account its extension is signed in to, so a Claude subscription with a profile starts
+  Claude Code with the browser tools on (`CLAUDE_CODE_ENABLE_CFC=1`); for Codex and Antigravity the profile is only
+  opened.
 - Setup-token subscriptions are gone, with **Get a token…**, the token's encryption and its key in the Keychain or the
   Secret Service; `secret-tool` is no longer needed on Linux. One added earlier keeps its name, default, tile colour
   and launch method and becomes a folder subscription: its tile reads **Not signed in** until **New agent** on it signs

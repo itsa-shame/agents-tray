@@ -276,6 +276,15 @@
       ],
       "telemetry": [
         "codex-analytics"
+      ],
+      "browsers": [
+        {
+          "accountId": "work",
+          "profile": {
+            "browser": "chrome",
+            "folder": "Profile 2"
+          }
+        }
       ]
     },
     "accounts": {

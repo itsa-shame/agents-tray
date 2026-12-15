@@ -1,5 +1,6 @@
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Persistence.Mapping;
 
 namespace AgentsTray.Persistence.Tests.Mapping;
@@ -50,6 +51,27 @@ public class StoredConfigTests
 
         Save(db, defaults);
         Assert.Equal(0, SqliteProbe.Count(db.File, "tile_looks"));
+    }
+
+    [Fact]
+    public void Browser_profiles_are_stored_by_subscription_and_removed_when_cleared()
+    {
+        using var db = new TestDatabase();
+        var defaults = Defaults(db);
+        var browsers = BrowserProfiles.None
+            .With("work", new BrowserProfile(BrowserKind.Chrome, "Profile 2"))
+            .With("build/main", new BrowserProfile(BrowserKind.Edge, "Default"));
+
+        Save(db, defaults with { Browsers = browsers });
+
+        Assert.Equal(browsers, AppStorage.ReadConfig(db.Factory, defaults).Browsers);
+        Assert.Equal(["build|main|edge|Default", "local|work|chrome|Profile 2"],
+            SqliteProbe.Strings(db.File,
+                "select bp.machine_id || '|' || bp.account_id || '|' || bp.browser || '|' || bp.folder " +
+                "from browser_profiles bp order by bp.machine_id"));
+
+        Save(db, defaults);
+        Assert.Equal(0, SqliteProbe.Count(db.File, "browser_profiles"));
     }
 
     [Fact]

@@ -106,6 +106,11 @@ public static class BackendProtocol
     public const string LaunchInstallHelper = "launch.installHelper";
     public const string LaunchCancel = "launch.cancel";
 
+    // The browsers on this computer and their profiles (docs/chrome-profiles/PLAN.md).
+    public const string BrowsersList = "browsers.list";
+    public const string BrowsersOpen = "browsers.open";
+    public const string BrowsersCreate = "browsers.create";
+
     // Folder mappings (docs/remote-agents/PLAN.md, Folders); a server's copies are the machine protocol's.
     public const string FoldersList = "folders.list";
     public const string FoldersMap = "folders.map";

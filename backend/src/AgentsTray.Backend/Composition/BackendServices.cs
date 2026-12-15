@@ -1,3 +1,5 @@
+using AgentsTray.Backend.Browsers;
+using AgentsTray.Core.Services.Browsers;
 using AgentsTray.Backend.Demo;
 using AgentsTray.Backend.Folders;
 using AgentsTray.Backend.Ide;
@@ -148,5 +150,11 @@ internal static class BackendServices
             sp.GetRequiredService<MachineRouter>(), sp.GetRequiredService<ServerTerminals>(),
             sp.GetService<ServerLaunches>(), sp.GetRequiredService<IdeLaunchPasses>()));
         services.AddSingleton<IFoldersApi>(sp => new FoldersApi(sp.GetService<FolderSync>()));
+        services.AddSingleton<IBrowsersService>(sp => new BrowsersService(options.Os, Machine.Current,
+            new ProcessLauncher(options.Os, sp.GetRequiredService<ILogger<ProcessLauncher>>(), options.StartProcess),
+            sp.GetRequiredService<ILogger<BrowsersService>>(), Environment.GetEnvironmentVariable("PATH"),
+            Machine.Current.ReadsRegistry ? Environment.GetEnvironmentVariable("ProgramFiles(x86)") : null,
+            Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")));
+        services.AddSingleton<IBrowsersApi, BrowsersApi>();
     }
 }

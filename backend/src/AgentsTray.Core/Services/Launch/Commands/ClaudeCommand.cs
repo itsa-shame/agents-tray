@@ -28,6 +28,22 @@ public static class ClaudeCommand
     /// <summary>Claude Code's variable for its configuration folder (settings, sessions, the login).</summary>
     public const string ConfigDirVariable = AgentLaunchNames.ClaudeConfigDirVariable;
 
+    /// <summary>Claude in Chrome on (<c>1</c>), for a subscription with a browser profile.</summary>
+    public const string ChromeVariable = AgentLaunchNames.ClaudeChromeVariable;
+
+    /// <summary>
+    ///     The launch with Claude in Chrome on: the extension in the subscription's browser profile pairs with the session
+    ///     of the account it is signed in to.
+    /// </summary>
+    public static ProcessStartSpec WithBrowser(ProcessStartSpec spec)
+    {
+        var environment = new Dictionary<string, string?>(spec.Environment, StringComparer.OrdinalIgnoreCase)
+        {
+            [ChromeVariable] = "1"
+        };
+        return spec with { Environment = environment };
+    }
+
     /// <param name="configDir">
     ///     A subscription in a folder of its own: its CLAUDE_CONFIG_DIR, with its own login. Null: the main folder (an
     ///     inherited CLAUDE_CONFIG_DIR stays, as it names Claude Code's own folder).

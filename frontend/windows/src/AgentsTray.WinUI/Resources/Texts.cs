@@ -115,6 +115,17 @@ public sealed partial class Texts
     // The master subscription of each agent and a sync with it (Settings › Subscriptions).
     public string MasterBadge => Get();
     public string MakeMaster => Get();
+    public string BrowserProfileField => Get();
+    public string BrowserProfileNone => Get();
+    public string OpenBrowser => Get();
+    public string NewBrowserProfile => Get();
+    public string BrowserProfileHelpClaude => Get();
+    public string BrowserProfileHelpCodex => Get();
+    public string BrowserProfileHelpAntigravity => Get();
+    public string NoBrowsers => Get();
+    public string BrowserProfileMissing => Get();
+    public string BrowserStepIntro => Get();
+    public string BrowserStepDone => Get();
     public string TakeFromMaster => Get();
     public string GiveToMaster => Get();
     public string SyncTitleFrom => Get();

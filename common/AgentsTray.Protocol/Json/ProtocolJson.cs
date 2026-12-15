@@ -4,6 +4,7 @@ using System.Text.Json.Serialization.Metadata;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Installations;
@@ -58,6 +59,7 @@ public static class ProtocolJson
         return
         [
             Camel<AccountError>(), Camel<AgentKind>(), Camel<AutomationPermission>(), Camel<BackendErrorCode>(),
+            Camel<BrowserKind>(),
             Camel<ExistingInstallKind>(), Camel<FlagKind>(), Camel<FolderActivity>(), Camel<FolderConflictKind>(),
             Camel<FolderEntryKind>(), Camel<FolderKeep>(), Camel<FolderPreparation>(), Camel<FolderProblemKind>(),
             Camel<FolderRefusal>(), Camel<FolderSource>(), Camel<LineEndingChoice>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(),

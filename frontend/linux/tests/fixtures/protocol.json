@@ -272,6 +272,15 @@
       ],
       "telemetry": [
         "codex-analytics"
+      ],
+      "browsers": [
+        {
+          "accountId": "work",
+          "profile": {
+            "browser": "chrome",
+            "folder": "Profile 2"
+          }
+        }
       ]
     }
   },
@@ -1311,7 +1320,16 @@
             }
           ]
         },
-        "stopAction": "closeWindow"
+        "stopAction": "closeWindow",
+        "browsers": [
+          {
+            "accountId": "work",
+            "profile": {
+              "browser": "chrome",
+              "folder": "Profile 2"
+            }
+          }
+        ]
       },
       "accounts": {
         "accounts": [
@@ -1929,6 +1947,40 @@
       ],
       "backupFolder": "/home/user/.local/share/AgentsTray/sync-backups/20261215-120000-claude-work",
       "items": []
+    }
+  },
+  "browsers": {
+    "codec": "obj(BrowserInventory)",
+    "value": {
+      "browsers": [
+        {
+          "browser": "chrome",
+          "profiles": [
+            {
+              "folder": "Default",
+              "name": "Personal",
+              "hasClaudeExtension": false
+            },
+            {
+              "folder": "Profile 2",
+              "name": "Work",
+              "hasClaudeExtension": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "new_profile": {
+    "codec": "obj(NewBrowserProfile)",
+    "value": {
+      "profile": {
+        "browser": "edge",
+        "folder": "AgentsTray-work"
+      },
+      "outcome": {
+        "kind": "started"
+      }
     }
   }
 }

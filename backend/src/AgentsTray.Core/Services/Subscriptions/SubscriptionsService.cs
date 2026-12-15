@@ -1,5 +1,8 @@
 using System.Globalization;
+using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Agents.Claude;
+using AgentsTray.Core.Services.Browsers;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions.Abstractions;
@@ -58,6 +61,20 @@ public sealed class SubscriptionsService(
         await Task.Run(() => FolderSeed.DeleteFolderOf(state.Paths, agent, id));
         logger.LogInformation("accounts: deleted the {Agent} folder of a removed subscription",
             AgentKinds.Code(agent));
+        if (agent == AgentKind.Claude) await Task.Run(() => RepointBrowserHost(state.Paths.FolderFor(agent, id)));
+    }
+
+    /// <summary>Claude in Chrome's host no longer runs the deleted folder's wrapper (<see cref="ClaudeBrowserHost" />).</summary>
+    private void RepointBrowserHost(string folder)
+    {
+        var machine = Machine.Current;
+        var changed = ClaudeBrowserHost.RepointFrom(
+            ClaudeBrowserHost.Manifests(cli.Os, machine, Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")),
+            folder,
+            ClaudeBrowserHost.Wrapper(cli.Os, ClaudePaths.Resolve(null, machine.Home).ConfigDir));
+        if (changed.Count > 0)
+            logger.LogInformation("accounts: pointed Claude in Chrome's host back at the main folder ({Count})",
+                changed.Count);
     }
 
     public IReadOnlyList<SeedItem> SeedChoices(AgentKind agent)

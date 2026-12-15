@@ -7,6 +7,7 @@ using AgentsTray.Domain;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Versions;
 
@@ -17,7 +18,7 @@ namespace AgentsTray.Core.Instance.Protocol;
 ///     <c>{"agent": "codex", "account": "work", "config": "plan" | null}</c>):
 ///     <c>
 ///         {"status": "ok", "pref": {"install", "pinned"}, "account": {"id", "agent", "name", "main", "created"} | null, "configs": [{"id", "name", "args": [{"flag", "value"}], "env": [{"name", "value"}]}] | null,
-///         "telemetry": ["codex-analytics"]}
+///         "telemetry": ["codex-analytics"], "browser": {"browser": "chrome", "folder": "Profile 2"} | null}
 ///     </c>
 ///     or <c>{"status": "unavailable"}</c> while the app is starting. The
 ///     values are read the way the database rows are (an install that is not a full path reads as none, a subscription
@@ -49,6 +50,8 @@ public static class LaunchWire
                 writer.WriteStartArray("telemetry");
                 foreach (var id in settings.Telemetry.Allowed) writer.WriteStringValue(id);
                 writer.WriteEndArray();
+                writer.WritePropertyName("browser");
+                WriteBrowser(writer, settings.Browser);
             }
 
             writer.WriteEndObject();
@@ -87,7 +90,27 @@ public static class LaunchWire
         var telemetry = new TelemetryChoices(Array(root, "telemetry")
             .Where(item => item.ValueKind == JsonValueKind.String)
             .Select(item => item.GetString()!));
-        return new LaunchAnswer(new LaunchSettings(versionPref, account, configs) { Telemetry = telemetry }, null);
+        // Missing (an app of an earlier version) or not one: no profile, so no Claude in Chrome.
+        var browser = root.Obj("browser") is { } entry && BrowserKinds.Parse(entry.Str("browser")) is { } kind &&
+                      entry.Str("folder") is { } folder && BrowserProfile.IsFolder(folder)
+            ? new BrowserProfile(kind, folder)
+            : null;
+        return new LaunchAnswer(new LaunchSettings(versionPref, account, configs)
+            { Telemetry = telemetry, Browser = browser }, null);
+    }
+
+    private static void WriteBrowser(Utf8JsonWriter writer, BrowserProfile? browser)
+    {
+        if (browser is null)
+        {
+            writer.WriteNullValue();
+            return;
+        }
+
+        writer.WriteStartObject();
+        writer.WriteString("browser", BrowserKinds.Code(browser.Browser));
+        writer.WriteString("folder", browser.Folder);
+        writer.WriteEndObject();
     }
 
     private static void WriteAccount(Utf8JsonWriter writer, Account? account)

@@ -145,6 +145,10 @@ final class NoActions: CardActions, MachinesActions, FoldersActions {
     func setTileLaunch(machineId: String?, agent: AgentKind, accountId: String, appId: String?) {}
     func setLanguage(_ language: Language) {}
     func setHistoryFolders(_ folders: HistoryFolders) {}
+    func listBrowsers() async -> BrowserInventory { .none }
+    func openBrowser(_ profile: BrowserProfile) {}
+    func createBrowserProfile(browser: BrowserKind, agent: AgentKind, accountId: String) async -> BrowserProfile? { nil }
+    func setBrowserProfile(accountId: String, profile: BrowserProfile) {}
     func alert(_ title: String, _ message: String) async {}
     func confirm(_ title: String, _ message: String, accept: String, cancel: String) async -> Bool { false }
     func choose(_ title: String, _ message: String, buttons: [String], cancel: String) async -> String? { nil }

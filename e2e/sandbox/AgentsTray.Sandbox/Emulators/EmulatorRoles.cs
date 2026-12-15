@@ -31,7 +31,8 @@ public static class EmulatorRoles
         Tool(SshEmulator.Name, context => new SshEmulator(context)),
         Tool(SshKeygenEmulator.Name, context => new SshKeygenEmulator(context)),
         Tool(TmuxEmulator.Name, context => new TmuxEmulator(context)),
-        Tool(MutagenEmulator.Name, context => new MutagenEmulator(context))
+        Tool(MutagenEmulator.Name, context => new MutagenEmulator(context)),
+        Tool(BrowserEmulator.Name, context => new BrowserEmulator(context))
     ];
 
     /// <summary>The names to copy the executable as, for the message of a file that plays nothing.</summary>

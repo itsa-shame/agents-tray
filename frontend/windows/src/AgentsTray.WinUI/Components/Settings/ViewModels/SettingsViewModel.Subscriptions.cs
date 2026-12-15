@@ -327,6 +327,7 @@ public sealed partial class SettingsViewModel
         Raise(nameof(CanRenameRow));
         Raise(nameof(ShowFolderAddForm));
         RaiseMaster();
+        UpdateBrowser();
     }
 
     /// <summary>A search that finds rows only under another agent type or machine shows that one.</summary>

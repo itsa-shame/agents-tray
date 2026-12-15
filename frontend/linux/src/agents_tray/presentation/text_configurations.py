@@ -73,7 +73,11 @@ _PROBLEM_KEYS = {
 }
 
 # TrayVariableWhen's members, by `_member_key`, to their texts; C# falls back to TrayVariableWhenAlways.
-_WHEN_KEYS = {"othersubscription": "TrayVariableWhenOtherSubscription", "frozen": "TrayVariableWhenFrozen"}
+_WHEN_KEYS = {
+    "othersubscription": "TrayVariableWhenOtherSubscription",
+    "frozen": "TrayVariableWhenFrozen",
+    "browserprofile": "TrayVariableWhenBrowserProfile",
+}
 
 
 class ConfigurationTexts(TextsBase):
@@ -126,6 +130,7 @@ class ConfigurationTexts(TextsBase):
     tray_variable_when_other_subscription = Text("TrayVariableWhenOtherSubscription")
     tray_variable_when_always = Text("TrayVariableWhenAlways")
     tray_variable_when_frozen = Text("TrayVariableWhenFrozen")
+    tray_variable_when_browser_profile = Text("TrayVariableWhenBrowserProfile")
     configuration_tip = Text("ConfigurationTip")
     telemetry_field = Text("TelemetryField")
     telemetry_help = Text("TelemetryHelp")

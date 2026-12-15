@@ -42,6 +42,15 @@ What macOS (TCC, "Automation") answers about the app sending Apple events to a t
 | `noAnswer` |
 | `failed` |
 
+### `BrowserKind`
+
+A browser the tray opens a subscription's profile in: the two Claude in Chrome supports.
+
+| Value |
+|---|
+| `chrome` |
+| `edge` |
+
 ### `ExistingInstallKind`
 
 What a server part found by a probe is to this tray (its install record): set up again in place when it is this install's, else only cleaned.
@@ -691,6 +700,7 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `launchConfigs` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; |  |  |
 | `launchMethods` | [LaunchMethods](#launchmethods) |  | Where agents start: the default launch method and each subscription's own. |
 | `stopAction` | [StopAction](#stopaction) |  | What Stop closes besides the agent; `closeTab` by default. |
+| `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] |  | Each subscription's browser profile, by its key. A Claude subscription of this computer with one starts with Claude in Chrome on. |
 
 ### BackendHello
 
@@ -722,6 +732,34 @@ The backend's answer to `BackendHello`: its protocol, its build (`BackendBuild`)
 | `state` | [PublishedState](#publishedstate) |  |  |
 | `build` | string | yes |  |
 
+
+### BrowserInventory
+
+The browsers found on this computer (`browsers.list`); none when neither is installed.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `browsers` | [InstalledBrowser](#installedbrowser)[] |  | Chrome, then Edge. |
+
+### BrowserProfile
+
+A browser profile: the browser and the profile's folder under its user data folder (`Default`, `Profile 2`, …), as
+`--profile-directory` takes it: one path segment, no separators or control characters.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `browser` | [BrowserKind](#browserkind) |  |  |
+| `folder` | string |  |  |
+
+### BrowserProfileInfo
+
+A profile of an installed browser as its `Local State` lists it.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string |  | The profile's folder (`--profile-directory`). |
+| `name` | string |  | The name the browser shows for it. |
+| `hasClaudeExtension` | boolean |  | Claude in Chrome is installed in it (its sign-in cannot be read). |
 ### CleanData
 
 The data a clean removes besides the server part: the clean dialog's checkboxes, all ticked by default. With all three the service user and its home go too; with fewer the account stays with what was left unticked, and the install record stays as `cleaned`.
@@ -1013,6 +1051,15 @@ The global shortcuts (config `hotkeys`); each action has at most one, and no two
 | `newAgent` | [Hotkey](#hotkey) | yes |  |
 | `history` | [Hotkey](#hotkey) | yes |  |
 
+### InstalledBrowser
+
+A browser found on this computer and its profiles, the default one first.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `browser` | [BrowserKind](#browserkind) |  |  |
+| `profiles` | [BrowserProfileInfo](#browserprofileinfo)[] |  |  |
+
 ### LaunchApp
 
 An app found on this machine that agents can start in (a launch method): a terminal or an IDE.
@@ -1286,6 +1333,15 @@ The stored servers changed (the notification `machines.changed`).
 |---|---|---|---|
 | `machines` | [Machine](#machine)[] |  | As `machines.list` gives them now. |
 
+### NewBrowserProfile
+
+A new profile made for a subscription (`browsers.create`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `profile` | [BrowserProfile](#browserprofile) | yes | The profile the browser was started with; null when it could not start. |
+| `outcome` | [LaunchOutcome](#launchoutcome) |  | `started`, or why not. |
+
 ### PinnedSession
 
 A finished session pinned to the top of Recent, with what showing and resuming it needs when it is no longer among the newest sessions: its agent, subscription (Codex, Antigravity), title, folder and last activity at pin time.
@@ -1511,6 +1567,7 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `stop` | [StopAction](#stopaction) | yes |  |
 | `hidden` | string[] | yes | The hidden folders as a whole ([AppConfig](#appconfig) `hiddenFolders`). |
 | `telemetry` | string[] | yes | The telemetry switches left on, as a whole ([AppConfig](#appconfig) `telemetry`). |
+| `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] | yes | The subscriptions' browser profiles, as a whole ([AppConfig](#appconfig) `browsers`). |
 
 ### SetupFailure
 
@@ -1556,6 +1613,16 @@ How the tray reaches a server over SSH once it is set up: never a key's content 
 | `port` | integer |  | 22 unless set. |
 | `user` | string |  | The user it logs in as (the service user, `agents-tray`). |
 | `identityFile` | string | yes | The private key's full path on this computer; left out = the SSH agent or the user's SSH configuration. |
+
+### SubscriptionBrowser
+
+A subscription's browser profile, one entry of [AppConfig](#appconfig) `browsers`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `accountId` | string |  | The subscription's id. |
+| `profile` | [BrowserProfile](#browserprofile) |  |  |
+| `machineId` | string | yes | The subscription's machine; left out for this computer's. |
 
 ### SwitchPlan.RemoveFiles
 

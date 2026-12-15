@@ -234,7 +234,8 @@ extension SettingsDraft {
             methods: methods == config.launchMethods ? nil : methods,
             stop: stop == config.stopAction ? nil : stop,
             hidden: hidden.flatMap { HiddenFolders.equal($0, config.hiddenFolders) ? nil : $0 },
-            telemetry: telemetry.flatMap { TelemetrySwitches.equal($0, config.telemetry) ? nil : $0 })
+            telemetry: telemetry.flatMap { TelemetrySwitches.equal($0, config.telemetry) ? nil : $0 },
+            browsers: browsers.flatMap { Set($0) == Set(config.browsers) ? nil : $0 })
     }
 
     /// A tile's look as the settings show it: the drafted one, else the saved one.

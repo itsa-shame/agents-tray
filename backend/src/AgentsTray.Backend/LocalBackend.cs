@@ -46,6 +46,8 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
 
     public IFoldersApi Folders { get; }
 
+    public IBrowsersApi Browsers { get; }
+
     /// <summary>This computer as a machine (<see cref="IMachineHost" />): what its side of the machine contract answers.</summary>
     internal IMachineHost LocalMachine { get; }
 
@@ -94,6 +96,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         Installations = services.GetRequiredService<IInstallationsApi>();
         Launch = services.GetRequiredService<ILaunchApi>();
         Folders = services.GetRequiredService<IFoldersApi>();
+        Browsers = services.GetRequiredService<IBrowsersApi>();
         LocalMachine = services.GetRequiredService<IMachineHost>();
         Runners = services.GetRequiredService<RunnerRegistry>();
         RunnerActions = services.GetRequiredService<RunnerActions>();

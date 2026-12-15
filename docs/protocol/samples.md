@@ -307,7 +307,54 @@ a change to a sample changes them by hand, in the same change.
       }
     ]
   },
-  "stopAction": "closeWindow"
+  "stopAction": "closeWindow",
+  "browsers": [
+    {
+      "accountId": "work",
+      "profile": {
+        "browser": "chrome",
+        "folder": "Profile 2"
+      }
+    }
+  ]
+}
+```
+
+## `browsers`: [BrowserInventory](types.md#browserinventory)
+
+```json
+{
+  "browsers": [
+    {
+      "browser": "chrome",
+      "profiles": [
+        {
+          "folder": "Default",
+          "name": "Personal",
+          "hasClaudeExtension": false
+        },
+        {
+          "folder": "Profile 2",
+          "name": "Work",
+          "hasClaudeExtension": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+## `newProfile`: [NewBrowserProfile](types.md#newbrowserprofile)
+
+```json
+{
+  "profile": {
+    "browser": "edge",
+    "folder": "AgentsTray-work"
+  },
+  "outcome": {
+    "kind": "started"
+  }
 }
 ```
 
@@ -1341,7 +1388,16 @@ a change to a sample changes them by hand, in the same change.
         }
       ]
     },
-    "stopAction": "closeWindow"
+    "stopAction": "closeWindow",
+    "browsers": [
+      {
+        "accountId": "work",
+        "profile": {
+          "browser": "chrome",
+          "folder": "Profile 2"
+        }
+      }
+    ]
   },
   "accounts": {
     "accounts": [

@@ -123,6 +123,32 @@
                                    Margin="{StaticResource SettingsEditorMargin}" />
                     </StackPanel>
 
+                    <!-- After a subscription of this computer: its browser profile (Done saves it, closing skips it). -->
+                    <StackPanel Visibility="{x:Bind ViewModel.ShowBrowserForm, Mode=OneWay}" Spacing="8"
+                                AutomationProperties.AutomationId="add-subscription-browser">
+                        <TextBlock Text="{x:Bind ViewModel.BrowserIntro, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                   AutomationProperties.AutomationId="add-subscription-browser-intro" />
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource FormLabelSpacing}">
+                            <TextBlock Text="{x:Bind ViewModel.T.BrowserProfileField, Mode=OneWay}"
+                                       Style="{StaticResource TypeBody}" VerticalAlignment="Center" />
+                            <controls:SelectBox MinWidth="{StaticResource SelectWidth}"
+                                                AutomationProperties.AutomationId="add-subscription-browser-profile"
+                                                Options="{x:Bind ViewModel.BrowserOptions, Mode=OneWay}"
+                                                SelectedValue="{x:Bind ViewModel.SelectedBrowserOption, Mode=OneWay}"
+                                                ChooseCommand="{x:Bind ViewModel.ChooseBrowserProfileCommand}" />
+                            <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.NewBrowserProfile, Mode=OneWay}"
+                                                 AutomationProperties.AutomationId="add-subscription-new-browser-profile"
+                                                 Command="{x:Bind ViewModel.NewBrowserProfileCommand}"
+                                                 IsEnabled="{x:Bind ViewModel.CanCreateBrowserProfile, Mode=OneWay}" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Bind ViewModel.T.NoBrowsers, Mode=OneWay}"
+                                   Visibility="{x:Bind ViewModel.HasNoBrowsers, Mode=OneWay}"
+                                   Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}"
+                                   AutomationProperties.AutomationId="add-subscription-no-browsers" />
+                        <TextBlock Text="{x:Bind ViewModel.BrowserHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                   AutomationProperties.AutomationId="add-subscription-browser-help" />
+                    </StackPanel>
+
                     <StackPanel Visibility="{x:Bind ViewModel.ShowSignIn, Mode=OneWay}" Spacing="8">
                         <TextBlock Text="{x:Bind ViewModel.SignInIntro, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                                    AutomationProperties.AutomationId="add-subscription-sign-in-intro" />

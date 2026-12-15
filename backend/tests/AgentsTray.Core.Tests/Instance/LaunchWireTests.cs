@@ -2,6 +2,7 @@ using AgentsTray.Core.Instance.Protocol;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Telemetry;
 
@@ -35,6 +36,21 @@ public class LaunchWireTests
         Assert.Equal(settings.Telemetry, LaunchWire.DecodeAnswer(json, SampleLaunch.CodexQuery).Settings?.Telemetry);
         Assert.NotEqual(json, older);
         Assert.Equal(TelemetryChoices.None, LaunchWire.DecodeAnswer(older, SampleLaunch.CodexQuery).Settings?.Telemetry);
+    }
+
+    [Fact]
+    public void The_browser_profile_travels_and_an_answer_without_it_has_none()
+    {
+        var settings = SampleLaunch.CodexSettings with { Browser = new BrowserProfile(BrowserKind.Edge, "Profile 2") };
+        var json = LaunchWire.Encode(settings);
+        var older = json.Replace(",\"browser\":{\"browser\":\"edge\",\"folder\":\"Profile 2\"}", "",
+            StringComparison.Ordinal);
+        var bad = json.Replace("Profile 2", "../x", StringComparison.Ordinal);
+
+        Assert.Equal(settings, LaunchWire.DecodeAnswer(json, SampleLaunch.CodexQuery).Settings);
+        Assert.NotEqual(json, older);
+        Assert.Null(LaunchWire.DecodeAnswer(older, SampleLaunch.CodexQuery).Settings?.Browser);
+        Assert.Null(LaunchWire.DecodeAnswer(bad, SampleLaunch.CodexQuery).Settings?.Browser);
     }
 
     [Fact]

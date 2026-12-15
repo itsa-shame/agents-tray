@@ -16,7 +16,7 @@ from agents_tray.domain import accounts, agents, subscription_keys
 from agents_tray.domain.config import default_folder
 from agents_tray.domain.hotkeys import KeyChord
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
-from agents_tray.presentation.shell.agent_actions_master import MasterActions
+from agents_tray.presentation.shell.agent_actions_browsers import BrowserActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.protocol.models import (
     AgentKind,
@@ -48,10 +48,10 @@ _NOT_HANDLED = SessionFocusOutcome(handled=False)
 """SessionFocusOutcome.NotHandled: a runner that could not be asked."""
 
 
-class AgentActions(MasterActions):
+class AgentActions(BrowserActions):
     """AgentActions(platform, backend, host, dialogs, installed_agents): see AgentActionsCore's constructor. The
-    machines', folders' and masters' actions are its bases (agent_actions_machines.py, agent_actions_folders.py,
-    agent_actions_master.py)."""
+    machines', folders', masters' and browsers' actions are its bases (agent_actions_machines.py,
+    agent_actions_folders.py, agent_actions_master.py, agent_actions_browsers.py)."""
 
     def new_agent_on(self, tile: AccountRow, folder: str | None) -> None:
         """ "New agent" with a tile selected: its agent, on that subscription; a server that cannot be reached now says

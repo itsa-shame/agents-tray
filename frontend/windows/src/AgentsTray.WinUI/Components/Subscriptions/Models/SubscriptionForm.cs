@@ -10,5 +10,8 @@ public enum SubscriptionForm
     Folder,
 
     /// <summary>Codex or Antigravity not signed in there: the main subscription's sign-in in a terminal.</summary>
-    SignIn
+    SignIn,
+
+    /// <summary>A subscription of this computer was added: its browser profile (docs/chrome-profiles/PLAN.md).</summary>
+    Browser
 }

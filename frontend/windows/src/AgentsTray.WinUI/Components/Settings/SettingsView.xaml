@@ -507,6 +507,44 @@
                                        AutomationProperties.AutomationId="subscriptions-help"
                                        Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
 
+                            <!-- The selected subscription's browser profile (this computer's only): opened by the tray,
+                                 Claude in Chrome on for a Claude one. -->
+                            <StackPanel Visibility="{x:Bind ViewModel.ShowBrowser, Mode=OneWay}"
+                                        AutomationProperties.AutomationId="subscriptions-browser"
+                                        Margin="{StaticResource SettingsFormMargin}">
+                                <Grid ColumnSpacing="{StaticResource FormLabelSpacing}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind ViewModel.T.BrowserProfileField, Mode=OneWay}"
+                                               Style="{StaticResource TypeBody}" VerticalAlignment="Center" />
+                                    <controls:SelectBox Grid.Column="1" MinWidth="{StaticResource SelectWidth}"
+                                                        AutomationProperties.AutomationId="subscriptions-browser-profile"
+                                                        Options="{x:Bind ViewModel.BrowserOptions, Mode=OneWay}"
+                                                        SelectedValue="{x:Bind ViewModel.SelectedBrowserOption, Mode=OneWay}"
+                                                        ChooseCommand="{x:Bind ViewModel.ChooseBrowserProfileCommand}" />
+                                    <controls:CardButton Grid.Column="2" Kind="Text" Text="{x:Bind ViewModel.T.OpenBrowser, Mode=OneWay}"
+                                                         AutomationProperties.AutomationId="subscriptions-open-browser"
+                                                         Command="{x:Bind ViewModel.OpenBrowserCommand}"
+                                                         IsEnabled="{x:Bind ViewModel.CanOpenBrowser, Mode=OneWay}" />
+                                    <controls:CardButton Grid.Column="3" Kind="Text" Text="{x:Bind ViewModel.T.NewBrowserProfile, Mode=OneWay}"
+                                                         AutomationProperties.AutomationId="subscriptions-new-browser-profile"
+                                                         Command="{x:Bind ViewModel.NewBrowserProfileCommand}"
+                                                         IsEnabled="{x:Bind ViewModel.CanCreateBrowserProfile, Mode=OneWay}" />
+                                </Grid>
+                                <TextBlock Text="{x:Bind ViewModel.T.NoBrowsers, Mode=OneWay}"
+                                           Visibility="{x:Bind ViewModel.HasNoBrowsers, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="subscriptions-no-browsers"
+                                           Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}"
+                                           Margin="{StaticResource SettingsEditorMargin}" />
+                                <TextBlock Text="{x:Bind ViewModel.BrowserHelp, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="subscriptions-browser-help"
+                                           Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
+                            </StackPanel>
+
                             <!-- A sync with the master: the items to tick, what they change, then Sync and what it did. -->
                             <Border x:Name="SyncForm" Visibility="{x:Bind ViewModel.ShowSyncForm, Mode=OneWay}"
                                     Style="{StaticResource TreeForm}" AutomationProperties.AutomationId="sync-form">

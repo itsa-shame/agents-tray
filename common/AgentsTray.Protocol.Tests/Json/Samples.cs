@@ -1,6 +1,7 @@
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
@@ -72,8 +73,23 @@ internal static class Samples
             .WithSubscription(AgentKind.Claude, "work", "vscode")
             .WithSubscription(AgentKind.Codex, "codex-team", "rider")
             .WithSubscription(AgentKind.Claude, Server + "/main", "foot"),
-        StopAction = StopAction.CloseWindow
+        StopAction = StopAction.CloseWindow,
+        Browsers = BrowserProfiles.None.With("work", new BrowserProfile(BrowserKind.Chrome, "Profile 2"))
     };
+
+    /// <summary>The browsers found (<c>browsers.list</c>): Chrome with two profiles, the extension in the second.</summary>
+    public static BrowserInventory Browsers { get; } = new(
+    [
+        new InstalledBrowser(BrowserKind.Chrome,
+        [
+            new BrowserProfileInfo("Default", "Personal", false),
+            new BrowserProfileInfo("Profile 2", "Work", true)
+        ])
+    ]);
+
+    /// <summary>A new profile made for a subscription (<c>browsers.create</c>).</summary>
+    public static NewBrowserProfile NewProfile { get; } =
+        new(new BrowserProfile(BrowserKind.Edge, "AgentsTray-work"), new LaunchOutcome.Started());
 
     public static AccountsState Accounts { get; } = new(
     [

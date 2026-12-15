@@ -21,6 +21,9 @@ from agents_tray.protocol.models import (
     AgentFeed,
     AgentInstall,
     AgentKind,
+    BrowserInventory,
+    BrowserKind,
+    BrowserProfile,
     HelperInstallOutcome,
     HistoryFolders,
     InstallMethod,
@@ -81,6 +84,20 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         self, machine_id: str | None, account_id: str, direction: SyncDirection, items: Sequence[SeedItem]
     ) -> SyncAnswer:
         """Mirrors the chosen items between the subscription and the master, files replaced or removed backed up."""
+        ...
+
+    async def list_browsers(self) -> BrowserInventory:
+        """The browsers installed here and their profiles; none when the backend could not say."""
+        ...
+
+    def open_browser(self, profile: BrowserProfile) -> None:
+        """The browser started on the profile; a failure is told."""
+        ...
+
+    async def create_browser_profile(
+        self, browser: BrowserKind, agent: AgentKind, account_id: str
+    ) -> BrowserProfile | None:
+        """A new profile for the subscription (the browser started on it); a failure is told and gives None."""
         ...
 
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:

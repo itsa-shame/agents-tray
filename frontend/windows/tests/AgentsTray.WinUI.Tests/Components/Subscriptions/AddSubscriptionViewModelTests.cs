@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
@@ -89,7 +90,55 @@ public class AddSubscriptionViewModelTests
         wizard.AddCommand.Execute(null);
 
         Assert.Equal([(null, AgentKind.Claude, "Team", 1)], _actions.Folders);
+        // This computer's subscription goes on to its browser profile; closing skips it.
+        Assert.True(wizard.ShowBrowserForm);
+        Assert.False(closed);
+        wizard.CloseCommand.Execute(null);
         Assert.True(closed);
+        Assert.Empty(_actions.BrowserProfiles);
+    }
+
+    [Fact]
+    public void A_subscription_added_here_chooses_its_browser_profile_and_done_saves_it()
+    {
+        var wizard = Wizard(AgentKind.Claude, Facts());
+        var closed = false;
+        wizard.CloseRequested += (_, _) => closed = true;
+        Choose(wizard, MachineIds.Local);
+        wizard.NextCommand.Execute(null);
+        wizard.Folder.Name = "Team";
+        wizard.AddCommand.Execute(null);
+
+        Assert.True(wizard.ShowBrowserForm && wizard.ShowAddButton);
+        Assert.False(wizard.CanGoBack);
+        Assert.Equal(En.BrowserStepDone, wizard.AddText);
+        Assert.Equal(En.Close, wizard.CloseText);
+        Assert.Contains("Team", wizard.BrowserIntro);
+        Assert.Contains("CLAUDE_CODE_ENABLE_CFC", wizard.BrowserHelp);
+        Assert.Equal(["", "chrome/Default", "chrome/Profile 2"], wizard.BrowserOptions.Select(option => option.Value));
+        Assert.EndsWith("Claude in Chrome", wizard.BrowserOptions[2].Text);
+        wizard.ChooseBrowserProfileCommand.Execute("chrome/Profile 2");
+        Assert.Equal("chrome/Profile 2", wizard.SelectedBrowserOption);
+        wizard.AddCommand.Execute(null);
+
+        Assert.Equal([(AgentKind.Claude, "Team", new BrowserProfile(BrowserKind.Chrome, "Profile 2"))],
+            _actions.BrowserProfiles);
+        Assert.True(closed);
+    }
+
+    [Fact]
+    public void New_profile_is_made_in_the_browser_and_chosen_for_the_subscription()
+    {
+        var wizard = Wizard(AgentKind.Claude, Facts());
+        Choose(wizard, MachineIds.Local);
+        wizard.NextCommand.Execute(null);
+        wizard.Folder.Name = "Team";
+        wizard.AddCommand.Execute(null);
+
+        wizard.NewBrowserProfileCommand.Execute(null);
+
+        Assert.Equal([(BrowserKind.Chrome, AgentKind.Claude, "team")], _actions.Created);
+        Assert.Equal("chrome/AgentsTray-team", wizard.SelectedBrowserOption);
     }
 
     [Fact]
@@ -154,10 +203,15 @@ public class AddSubscriptionViewModelTests
         Assert.True(wizard.ShowFolderForm);
         Assert.Equal(En.CodexAddButton, wizard.AddText);
         Assert.Equal(2, wizard.Folder.Choices.Count);
+        var closed = false;
+        wizard.CloseRequested += (_, _) => closed = true;
         wizard.Folder.Name = "Second";
         wizard.AddCommand.Execute(null);
 
         Assert.Equal([(Build, AgentKind.Codex, "Second", 1)], _actions.Folders);
+        // A server's subscription: no browser profile here, the window closes.
+        Assert.False(wizard.ShowBrowserForm);
+        Assert.True(closed);
     }
 
     [Fact]

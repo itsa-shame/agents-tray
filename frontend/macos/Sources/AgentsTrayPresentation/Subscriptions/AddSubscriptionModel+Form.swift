@@ -9,18 +9,24 @@ import Foundation
 extension AddSubscriptionModel {
     public var showFolderForm: Bool { form == .folder }
     public var showSignIn: Bool { form == .signIn }
-    /// The step's Add: the folder's form.
-    public var showAddButton: Bool { form == .folder }
+    /// The step's Add: the folder's form; Done after it, on the browser profile's.
+    public var showAddButton: Bool { form == .folder || form == .browser }
 
     /// "Codex is not signed in on build box yet: …"
     public var signInIntro: String { Texts.format(texts.signInIntro, agentName, place(target)) }
 
     public var doneText: String { signedIn ? Texts.format(texts.signedInDone, agentName, place(target)) : "" }
 
-    /// The step's action: Add and sign in.
-    public var addText: String { texts.codexAddButton }
+    /// The step's action: Add and sign in; Done on the browser profile's form.
+    public var addText: String { form == .browser ? texts.browserStepDone : texts.codexAddButton }
 
-    public var canAdd: Bool { form == .folder && !addBusy && seedsRead }
+    public var canAdd: Bool {
+        switch form {
+        case .folder: !addBusy && seedsRead
+        case .browser: !creatingBrowserProfile
+        default: false
+        }
+    }
 
     public var canSignIn: Bool { showSignIn && !signedIn }
 
@@ -45,6 +51,7 @@ extension AddSubscriptionModel {
 
     public func add() {
         guard canAdd else { return }
+        if form == .browser { return finishBrowserForm() }
         addBusy = true
         let machine = target
         Task {
@@ -140,7 +147,12 @@ extension AddSubscriptionModel {
             }
             let id = change.value?.accounts.last { SubscriptionKeys.sameMachine($0.machineId, machine) }?.id
                 ?? AppIds.main(agent)
-            close()
+            // This computer's subscription goes on to its browser profile; a server's is done.
+            if MachineIds.isLocal(machine) {
+                startBrowserForm(id: id, name: folderName.trimmingCharacters(in: .whitespacesAndNewlines))
+            } else {
+                close()
+            }
             await startSignIn(id, machine)
         } catch {
             folderError = "\(texts.actionError): \(error.localizedDescription)"

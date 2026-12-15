@@ -188,13 +188,18 @@ class WizardBase(NotifyingModel):
 
     @property
     def can_go_back(self) -> bool:
-        """Back: from the install or the subscription to the machine (Add machine's steps have their own Back)."""
-        return (self.is_agent_step or self.is_subscription_step) and not self.folder.busy
+        """Back: from the install or the subscription to the machine (Add machine's steps have their own Back); not once
+        the subscription is added (its browser profile's form)."""
+        return (
+            (self.is_agent_step or self.is_subscription_step)
+            and not self.folder.busy
+            and self._form != SubscriptionForm.BROWSER
+        )
 
     @property
     def close_text(self) -> str:
-        """The last button: Close once the sign-in was seen, else Cancel."""
-        return self._texts.close if self._signed_in else self._texts.cancel
+        """The last button: Close once the sign-in was seen or on the browser profile's form, else Cancel."""
+        return self._texts.close if self._signed_in or self._form == SubscriptionForm.BROWSER else self._texts.cancel
 
     @property
     def is_running(self) -> bool:
@@ -281,7 +286,9 @@ class WizardBase(NotifyingModel):
 
     def _set_form(self, form: SubscriptionForm) -> None:
         if self._set("form", form):
-            self.changed("show_folder_form", "show_sign_in", "show_add_button", "add_text")
+            self.changed(
+                "show_folder_form", "show_sign_in", "show_browser_form", "show_add_button", "add_text", "close_text"
+            )
 
     # The parts' hooks.
 

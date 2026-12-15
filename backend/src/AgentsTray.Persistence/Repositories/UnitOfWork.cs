@@ -47,6 +47,8 @@ internal sealed class UnitOfWork : IUnitOfWork
 
     public ITelemetryAllowanceRepository TelemetryAllowed { get; }
 
+    public IBrowserProfileRepository BrowserProfiles { get; }
+
     private readonly AppDbContext _context;
 
     public UnitOfWork(AppDbContext context)
@@ -68,6 +70,7 @@ internal sealed class UnitOfWork : IUnitOfWork
         FolderMappings = new FolderMappingRepository(context);
         HiddenFolders = new HiddenFolderRepository(context);
         TelemetryAllowed = new TelemetryAllowanceRepository(context);
+        BrowserProfiles = new BrowserProfileRepository(context);
     }
 
     public void Dispose()

@@ -43,6 +43,7 @@ struct SubscriptionsPage: View {
             table
             if let error = model.subscriptionsError { HelpText(id: "subscriptions-error", text: error, color: .red) }
             HelpText(id: "subscriptions-help", text: texts.subscriptionsHelp)
+            if model.showBrowser { browserSection }
             if model.showSyncForm { syncForm }
             if model.showFolderForm { folderForm }
         }
@@ -66,6 +67,17 @@ struct SubscriptionsPage: View {
         }
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
         .control("subscriptions-rows")
+    }
+
+    /// The selected subscription's browser profile (this computer's only): opened by the tray, Claude in Chrome on for a
+    /// Claude one.
+    private var browserSection: some View {
+        BrowserProfileRow(prefix: "subscriptions", texts: model.texts, options: model.browserOptions,
+                          selected: model.selectedBrowserOption, help: model.browserHelp,
+                          hasNoBrowsers: model.hasNoBrowsers, canCreate: model.canCreateBrowserProfile,
+                          open: (model.canOpenBrowser, { model.openBrowser() }),
+                          choose: { model.chooseBrowserProfile($0) }, create: { model.newBrowserProfile() })
+            .control("subscriptions-browser")
     }
 
     private var folderForm: some View {

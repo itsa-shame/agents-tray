@@ -7,7 +7,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
-from agents_tray.protocol.models import AgentKind, InstallMethod, SeedItem, SwitchPlan
+from agents_tray.protocol.models import (
+    AgentKind,
+    BrowserInventory,
+    BrowserKind,
+    BrowserProfile,
+    InstallMethod,
+    SeedItem,
+    SwitchPlan,
+)
 
 
 class AddSubscriptionActions(Protocol):
@@ -40,4 +48,22 @@ class AddSubscriptionActions(Protocol):
 
     def install_agent(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> None:
         """A terminal installing the agent there with the method."""
+        ...
+
+    async def list_browsers(self) -> BrowserInventory:
+        """The browsers installed on this computer and their profiles; none when the backend could not say."""
+        ...
+
+    async def create_browser_profile(
+        self, browser: BrowserKind, agent: AgentKind, account_id: str
+    ) -> BrowserProfile | None:
+        """A new profile for the subscription (the browser started on it); a failure is told and gives None."""
+        ...
+
+    def local_account_id(self, agent: AgentKind, name: str) -> str | None:
+        """The id of this computer's subscription `name` of the agent; None while it is not listed."""
+        ...
+
+    def set_browser_profile(self, agent: AgentKind, name: str, profile: BrowserProfile) -> None:
+        """The profile of the subscription just added on this computer, found by its name, saved."""
         ...

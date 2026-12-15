@@ -35,6 +35,8 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
 
     public IFoldersApi Folders => _folders;
 
+    public IBrowsersApi Browsers { get; }
+
     /// <summary>Ends when the current connection ends (the backend went, the channel closed, or this was disposed).</summary>
     public Task Completion => _connection.Completion;
 
@@ -64,6 +66,7 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
         Installations = new RemoteInstallationsApi(this);
         _launch = new RemoteLaunchApi(this);
         _folders = new RemoteFoldersApi(this);
+        Browsers = new RemoteBrowsersApi(this);
     }
 
     public async ValueTask DisposeAsync()

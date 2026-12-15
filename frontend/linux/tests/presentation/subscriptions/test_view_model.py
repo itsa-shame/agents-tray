@@ -20,6 +20,11 @@ from agents_tray.presentation.subscriptions.view_model import AddSubscriptionVie
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
     AgentKind,
+    BrowserInventory,
+    BrowserKind,
+    BrowserProfile,
+    BrowserProfileInfo,
+    InstalledBrowser,
     InstallMethod,
     Language,
     Machine,
@@ -58,6 +63,19 @@ class FakeSubscriptionActions:
         self.renames: list[tuple[str | None, AgentKind, str]] = []
         self.rename_error: str | None = None
         self.installs: list[tuple[str | None, AgentKind, InstallMethod]] = []
+        self.browsers = BrowserInventory(
+            browsers=(
+                InstalledBrowser(
+                    browser=BrowserKind.CHROME,
+                    profiles=(
+                        BrowserProfileInfo(folder="Default", name="Personal", has_claude_extension=False),
+                        BrowserProfileInfo(folder="Profile 2", name="Work", has_claude_extension=True),
+                    ),
+                ),
+            )
+        )
+        self.created: list[tuple[BrowserKind, AgentKind, str]] = []
+        self.browser_profiles: list[tuple[AgentKind, str, BrowserProfile]] = []
 
     async def rename_main(self, machine_id: str | None, agent: AgentKind, name: str) -> str | None:
         self.renames.append((machine_id, agent, name))
@@ -88,6 +106,21 @@ class FakeSubscriptionActions:
 
     def install_agent(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> None:
         self.installs.append((machine_id, agent, method))
+
+    async def list_browsers(self) -> BrowserInventory:
+        return self.browsers
+
+    async def create_browser_profile(
+        self, browser: BrowserKind, agent: AgentKind, account_id: str
+    ) -> BrowserProfile | None:
+        self.created.append((browser, agent, account_id))
+        return BrowserProfile(browser=browser, folder="AgentsTray-" + account_id)
+
+    def local_account_id(self, agent: AgentKind, name: str) -> str | None:
+        return name.lower()
+
+    def set_browser_profile(self, agent: AgentKind, name: str, profile: BrowserProfile) -> None:
+        self.browser_profiles.append((agent, name, profile))
 
 
 class Box:
@@ -243,8 +276,88 @@ def test_claude_starts_with_a_folder_form_that_copies_from_the_master() -> None:
         wizard.model.add()
         await settle()
 
+        # This computer's subscription goes on to its browser profile.
         assert wizard.actions.folders == [(None, AgentKind.CLAUDE, "Team", 1)]
+        assert wizard.model.show_browser_form and wizard.closed == 0
+
+    asyncio.run(scenario())
+
+
+async def _added_here(agent: AgentKind = AgentKind.CLAUDE) -> Wizard:
+    """A subscription "Team" added on this computer: the window is on its browser profile."""
+    wizard = Wizard(agent, facts())
+    wizard.choose("local")
+    wizard.model.next()
+    await settle()
+    wizard.model.folder.name = "Team"
+    wizard.model.add()
+    await settle()
+    return wizard
+
+
+def test_a_subscription_added_here_chooses_its_browser_profile_and_done_saves_it() -> None:
+    async def scenario() -> None:
+        wizard = await _added_here()
+        model = wizard.model
+
+        assert model.show_browser_form and model.show_add_button and not model.show_folder_form
+        assert not model.can_go_back
+        assert model.add_text == EN.browser_step_done and model.close_text == EN.close
+        assert "Team" in model.browser_intro and "CLAUDE_CODE_ENABLE_CFC" in model.browser_help
+        assert [option.value for option in model.browser_options] == ["", "chrome/Default", "chrome/Profile 2"]
+        assert model.browser_options[2].text.endswith("Claude in Chrome")
+        model.choose_browser_profile("chrome/Profile 2")
+        assert model.selected_browser_option == "chrome/Profile 2"
+        model.add()
+
+        profile = BrowserProfile(browser=BrowserKind.CHROME, folder="Profile 2")
+        assert wizard.actions.browser_profiles == [(AgentKind.CLAUDE, "Team", profile)]
         assert wizard.closed == 1
+
+    asyncio.run(scenario())
+
+
+def test_closing_on_the_browser_profile_skips_it_and_done_with_none_saves_nothing() -> None:
+    async def scenario() -> None:
+        wizard = await _added_here()
+        wizard.model.close()
+        assert wizard.closed == 1 and wizard.actions.browser_profiles == []
+
+        again = await _added_here()
+        again.model.add()
+        assert again.closed == 1 and again.actions.browser_profiles == []
+
+    asyncio.run(scenario())
+
+
+def test_new_profile_is_made_in_the_browser_and_chosen_for_the_subscription() -> None:
+    async def scenario() -> None:
+        wizard = await _added_here()
+
+        wizard.model.new_browser_profile()
+        await settle()
+
+        assert wizard.actions.created == [(BrowserKind.CHROME, AgentKind.CLAUDE, "team")]
+        assert wizard.model.selected_browser_option == "chrome/AgentsTray-team"
+        assert wizard.model.can_create_browser_profile and wizard.model.can_add
+
+    asyncio.run(scenario())
+
+
+def test_without_browsers_the_note_shows_and_codex_gets_its_own_help() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CODEX, facts())
+        wizard.actions.browsers = BrowserInventory()
+        wizard.choose("local")
+        wizard.model.next()
+        await settle()
+        wizard.model.folder.name = "Second"
+        wizard.model.add()
+        await settle()
+
+        assert wizard.model.show_browser_form and wizard.model.has_no_browsers
+        assert not wizard.model.can_create_browser_profile
+        assert wizard.model.browser_help.startswith("The tray only opens this profile.")
 
     asyncio.run(scenario())
 

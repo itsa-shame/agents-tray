@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
@@ -36,4 +37,16 @@ public interface IAddSubscriptionActions
 
     /// <summary>A terminal installing the agent there with the method.</summary>
     void InstallAgent(string? machineId, AgentKind agent, InstallMethod method);
+
+    /// <summary>Chrome and Edge on this computer with their profiles; none when the backend cannot tell.</summary>
+    Task<BrowserInventory> ListBrowsersAsync();
+
+    /// <summary>A new profile for the subscription, started in the browser; null when it could not start (told).</summary>
+    Task<BrowserProfile?> CreateBrowserProfileAsync(BrowserKind browser, AgentKind agent, string accountId);
+
+    /// <summary>The id of this computer's subscription <paramref name="name" /> of the agent; null while it is not listed.</summary>
+    string? LocalAccountId(AgentKind agent, string name);
+
+    /// <summary>The browser profile of this computer's subscription <paramref name="name" /> of the agent, saved.</summary>
+    void SetBrowserProfile(AgentKind agent, string name, BrowserProfile profile);
 }

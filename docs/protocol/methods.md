@@ -778,6 +778,33 @@ not connected or does not answer is `machineUnavailable`.
 Closing such a terminal (or losing its connection) ends the command on the server too: sshd closes the command's pseudo
 terminal and the hang-up ends it and what it started.
 
+## Browsers
+
+Chrome and Edge on this computer and their profiles (`docs/chrome-profiles/PLAN.md`). A subscription's profile is a
+setting: [AppConfig](types.md#appconfig) `browsers`, changed through `settings.apply` (the draft's `browsers`). Claude in
+Chrome pairs with the Claude Code session of the account it is signed in to, so a Claude subscription with a profile
+starts with the browser tools on (`CLAUDE_CODE_ENABLE_CFC=1`); for Codex and Antigravity the profile is only opened.
+Always this computer's browsers: no `machineId`.
+
+### `browsers.list`
+
+The browsers installed here (found on PATH, else where they install), each with the profiles of its `Local State`,
+the default first, and whether Claude in Chrome is installed in each. Read when asked; nothing is written. No
+parameters. Result: [BrowserInventory](types.md#browserinventory).
+
+### `browsers.open`
+
+The browser started on a profile (a folder that is not there yet is made by the browser). Parameters: `profile`
+([BrowserProfile](types.md#browserprofile)). Result: [LaunchOutcome](types.md#launchoutcome): `started`, or `failed`
+when the browser is not installed or did not start.
+
+### `browsers.create`
+
+A new profile for a subscription: the browser started on a new folder `AgentsTray-<accountId>` (numbered when taken),
+for Claude with the extension's store page open. The client then drafts it as the subscription's profile. Parameters:
+`browser` ([BrowserKind](types.md#browserkind)), `agent` ([AgentKind](types.md#agentkind)), `accountId` (string).
+Result: [NewBrowserProfile](types.md#newbrowserprofile).
+
 ## Folders
 
 A folder mapping is a local folder and its copy on a server (`docs/remote-agents/PLAN.md`, Folders): Mutagen keeps the

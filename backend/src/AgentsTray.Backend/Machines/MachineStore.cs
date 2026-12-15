@@ -43,6 +43,7 @@ public sealed class MachineStore(AppState state, ILogger<MachineStore> logger) :
                 FolderMappings = config.FolderMappings.WithoutMachine(id),
                 Tiles = config.Tiles.Where((key, _) => !SubscriptionKeys.IsOn(key, id)),
                 LaunchMethods = config.LaunchMethods.WithoutMachine(id),
+                Browsers = config.Browsers.WithoutMachine(id),
                 PinnedSessions = config.PinnedSessions.WithoutMachine(id)
             });
             var accounts = state.Accounts.WithoutDefaultsOn(id);

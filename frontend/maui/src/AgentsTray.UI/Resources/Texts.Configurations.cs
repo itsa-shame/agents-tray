@@ -54,6 +54,7 @@ public sealed partial class Texts
     public string TrayVariableWhenOtherSubscription => Get();
     public string TrayVariableWhenAlways => Get();
     public string TrayVariableWhenFrozen => Get();
+    public string TrayVariableWhenBrowserProfile => Get();
     public string ConfigurationTip => Get();
 
     /// <summary>"Agent default (Plan)", or "Agent default (none)" while the agent has no default.</summary>
@@ -71,6 +72,7 @@ public sealed partial class Texts
         {
             TrayVariableWhen.OtherSubscription => TrayVariableWhenOtherSubscription,
             TrayVariableWhen.Frozen => TrayVariableWhenFrozen,
+            TrayVariableWhen.BrowserProfile => TrayVariableWhenBrowserProfile,
             _ => TrayVariableWhenAlways
         }})";
     }

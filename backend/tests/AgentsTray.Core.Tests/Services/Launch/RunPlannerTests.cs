@@ -13,6 +13,7 @@ using AgentsTray.Core.Services.Sessions.Codex;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Launch;
 using Microsoft.Extensions.Logging;
 
@@ -71,6 +72,29 @@ public class RunPlannerTests
         Assert.Equal("1", spec.Environment["DISABLE_TELEMETRY"]);
         Assert.Equal("1", spec.Environment["DISABLE_ERROR_REPORTING"]);
         Assert.Contains("'other' is not set up", refused.Message);
+    }
+
+    [Fact]
+    public void A_claude_subscription_with_a_browser_profile_starts_with_claude_in_chrome_on_but_not_its_sign_in()
+    {
+        using var dir = new TempDir();
+        var (planner, _, _) = Make(dir);
+        var claude = dir.Write("claude.exe", "");
+        var codex = dir.Write("codex.exe", "");
+        var work = new Account("work", "Work", false, Now);
+        var browser = new BrowserProfile(BrowserKind.Chrome, "Profile 2");
+        var settings = new LaunchSettings(new AgentVersionPref(claude, null), work, null) { Browser = browser };
+
+        var withProfile = planner.Plan(Request(AgentKind.Claude, "work", dir.Path), settings);
+        var without = planner.Plan(Request(AgentKind.Claude, "work", dir.Path), settings with { Browser = null });
+        var signIn = planner.Plan(Request(AgentKind.Claude, "work", dir.Path) with { SignIn = true }, settings);
+        var otherAgent = planner.Plan(Request(AgentKind.Codex, AccountsState.CodexMainId, dir.Path),
+            new LaunchSettings(new AgentVersionPref(codex, null), null, null) { Browser = browser });
+
+        Assert.Equal("1", withProfile.Environment[ClaudeCommand.ChromeVariable]);
+        Assert.False(without.Environment.ContainsKey(ClaudeCommand.ChromeVariable));
+        Assert.False(signIn.Environment.ContainsKey(ClaudeCommand.ChromeVariable));
+        Assert.False(otherAgent.Environment.ContainsKey(ClaudeCommand.ChromeVariable));
     }
 
     [Fact]

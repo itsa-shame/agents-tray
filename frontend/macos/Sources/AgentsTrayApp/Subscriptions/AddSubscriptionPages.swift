@@ -85,7 +85,20 @@ struct SubscriptionPage: View {
         VStack(alignment: .leading, spacing: 8) {
             if model.showFolderForm { folderForm }
             if model.showSignIn { signIn }
+            if model.showBrowserForm { browserForm }
         }
+    }
+
+    /// After a subscription of this computer: its browser profile (Done saves it, closing skips it).
+    private var browserForm: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HelpText(id: "add-subscription-browser-intro", text: model.browserIntro, color: .primary)
+            BrowserProfileRow(prefix: "add-subscription", texts: model.texts, options: model.browserOptions,
+                              selected: model.selectedBrowserOption, help: model.browserHelp,
+                              hasNoBrowsers: model.hasNoBrowsers, canCreate: model.canCreateBrowserProfile,
+                              choose: { model.chooseBrowserProfile($0) }, create: { model.newBrowserProfile() })
+        }
+        .control("add-subscription-browser")
     }
 
     private var folderForm: some View {

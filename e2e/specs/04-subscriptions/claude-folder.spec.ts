@@ -41,6 +41,7 @@ test.describe('Subscriptions: a Claude subscription in a folder of its own', () 
         // What the master lacks is not offered.
         expect(await wizard.seed('claude-agents').query()).toBeNull();
         await wizard.addFolder('Team');
+        await wizard.skipBrowserProfile();
         await wizard.waitClosed();
       });
 

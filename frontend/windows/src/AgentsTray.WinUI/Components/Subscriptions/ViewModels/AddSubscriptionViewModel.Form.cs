@@ -27,8 +27,10 @@ public sealed partial class AddSubscriptionViewModel
 
             Raise(nameof(ShowFolderForm));
             Raise(nameof(ShowSignIn));
+            Raise(nameof(ShowBrowserForm));
             Raise(nameof(ShowAddButton));
             Raise(nameof(AddText));
+            Raise(nameof(CloseText));
         }
     }
 
@@ -38,8 +40,8 @@ public sealed partial class AddSubscriptionViewModel
     public bool ShowFolderForm => Form == SubscriptionForm.Folder;
     public bool ShowSignIn => Form == SubscriptionForm.SignIn;
 
-    /// <summary>The step's Add: the folder's form.</summary>
-    public bool ShowAddButton => Form == SubscriptionForm.Folder;
+    /// <summary>The step's Add: the folder's form; Done after it, on the browser profile's.</summary>
+    public bool ShowAddButton => Form is SubscriptionForm.Folder or SubscriptionForm.Browser;
 
     /// <summary>"Codex is not signed in on build box yet: …"</summary>
     public string SignInIntro => Texts.Fill(T.SignInIntro, AgentName, Place(_target));
@@ -84,10 +86,15 @@ public sealed partial class AddSubscriptionViewModel
 
     public string DoneText => SignedIn ? Texts.Fill(T.SignedInDone, AgentName, Place(_target)) : "";
 
-    /// <summary>The step's action: Add and sign in.</summary>
-    public string AddText => T.CodexAddButton;
+    /// <summary>The step's action: Add and sign in; Done on the browser profile's form.</summary>
+    public string AddText => Form == SubscriptionForm.Browser ? T.BrowserStepDone : T.CodexAddButton;
 
-    public bool CanAdd => Form == SubscriptionForm.Folder && !Folder.Busy && _seedsRead;
+    public bool CanAdd => Form switch
+    {
+        SubscriptionForm.Folder => !Folder.Busy && _seedsRead,
+        SubscriptionForm.Browser => !_creatingBrowserProfile,
+        _ => false
+    };
 
     public bool CanSignIn => ShowSignIn && !SignedIn;
 
@@ -161,7 +168,10 @@ public sealed partial class AddSubscriptionViewModel
 
     private void Add()
     {
-        if (CanAdd) Folder.ConfirmCommand.Execute(null);
+        if (!CanAdd) return;
+
+        if (Form == SubscriptionForm.Browser) FinishBrowserForm();
+        else Folder.ConfirmCommand.Execute(null);
     }
 
     private async Task ConfirmFolderAsync()
@@ -176,7 +186,11 @@ public sealed partial class AddSubscriptionViewModel
             Folder.Busy = false;
         }
 
-        if (Folder.Error is null) RequestClose();
+        if (Folder.Error is not null) return;
+
+        // This computer's subscription goes on to its browser profile; a server's is done.
+        if (_target is null) StartBrowserForm(Folder.Name.Trim());
+        else RequestClose();
     }
 
     /// <summary>The name first (a refusal stops here, shown under the field), then the sign-in's terminal.</summary>

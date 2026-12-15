@@ -564,6 +564,37 @@ claude.ai, one with a `.bucket-…` file inside).
 - Step 3: "From Team into Main (master)"; afterwards `~/.claude/rules/a.md` is Team's; the main folder's own
   `settings.json` keeps the tray's status line. A skill synced from claude.ai is never listed or touched.
 
+### SUB-46 · A subscription's browser profile: chosen, opened, and Claude in Chrome on
+`P2` · `config` `agent`
+
+**Needs:** "Work" (SUB-43). Google Chrome with two profiles, "Personal" (`Default`) and "Work" (`Profile 2`); in
+"Work" the Claude in Chrome extension, signed in with the Work subscription's account.
+
+1. Settings › Agents › Subscriptions, agent type Claude. Select the "Work" row.
+2. Open **Browser profile** and choose "Google Chrome · Work (Profile 2) · Claude in Chrome". Click **OK**.
+3. Open the settings again, select "Work", click **Open browser**.
+4. Select "Work" on the card, click **New agent**. In Claude Code ask it to open a page in the browser.
+5. Right-click the "Work" tile: **Open browser**. Select "Main" in the settings: its profile is **None**.
+6. Back on "Work", click **New profile**.
+7. On the card "+" → Claude, add "Team" on this computer; on the next form choose "Google Chrome · Personal
+   (Default)", click **Done**.
+
+**Expect:**
+- Step 1: under the table **Browser profile** (None), **Open browser** greyed, **New profile**, and the help: the
+  extension connects to the session of the account it is signed in to; Claude Code starts with the browser tools on
+  (`CLAUDE_CODE_ENABLE_CFC`). A server's subscription shows no browser profile.
+- Step 2: the list holds None, then each profile ("Google Chrome · Personal (Default)", the Work profile marked
+  "Claude in Chrome"); after OK `browser_profiles` has `local|work|chrome|Profile 2`.
+- Step 3: a Chrome window of the "Work" profile opens.
+- Step 4: the agent's process has `CLAUDE_CODE_ENABLE_CFC=1` (Settings › Launch › Configurations lists it under Set
+  by the tray, "for a subscription with a browser profile"); the page opens in the "Work" profile's Chrome. "Main"
+  starts without the variable.
+- Step 5: the tile menu has **Open browser** only for a subscription with a profile.
+- Step 6: Chrome opens a new profile `AgentsTray-work` on the extension's store page; the select shows it, drafted
+  (OK saves it). For Codex and Antigravity the help says the tray only opens the profile.
+- Step 7: after **Add and sign in** the window shows the browser profile form (Close skips it); **Done** saves
+  `local|team|chrome|Default` and closes the window. A subscription added on a server closes the window at once.
+
 ## Codex and Antigravity forms
 
 ### SUB-30 · Add a Codex subscription

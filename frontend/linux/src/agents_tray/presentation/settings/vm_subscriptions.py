@@ -344,6 +344,7 @@ class SubscriptionsPart(SettingsBase):
             "show_folder_add_form",
         )
         self._raise_master()
+        self._update_browser()
 
     def _follow_search(self) -> None:
         """A search that finds rows only under another agent type or machine shows that one."""

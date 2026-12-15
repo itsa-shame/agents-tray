@@ -26,6 +26,8 @@ class TrayVariableWhen(enum.StrEnum):
     """For every launch from the tray."""
     FROZEN = "frozen"
     """While the agent's updates are frozen (Installations)."""
+    BROWSER_PROFILE = "browserProfile"
+    """For a subscription with a browser profile (Settings › Subscriptions)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -67,6 +69,9 @@ def tray_variables_for(agent: AgentKind, codex_home_example: str) -> tuple[TrayV
                     name=launch_names.CLAUDE_CONFIG_DIR_VARIABLE,
                     value=FOLDER_SHOWN_AS,
                     when=TrayVariableWhen.OTHER_SUBSCRIPTION,
+                ),
+                TrayVariable(
+                    name=launch_names.CLAUDE_CHROME_VARIABLE, value="1", when=TrayVariableWhen.BROWSER_PROFILE
                 ),
                 TrayVariable(
                     name=launch_names.TRAY_ACCOUNT_VARIABLE, value=SUBSCRIPTION_SHOWN_AS, when=TrayVariableWhen.ALWAYS

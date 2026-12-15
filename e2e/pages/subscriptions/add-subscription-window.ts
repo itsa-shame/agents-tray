@@ -30,6 +30,10 @@ export class AddSubscriptionWindow {
   readonly back: Locator;
   readonly next: Locator;
   readonly close: Locator;
+  /** After a subscription of this computer: its browser profile (options `browser/folder`; Done saves, closing skips). */
+  readonly browserForm: Locator;
+  readonly browserProfile: Locator;
+  readonly newBrowserProfile: Locator;
   readonly busy: Locator;
   readonly error: Locator;
   readonly newServer: Locator;
@@ -59,6 +63,9 @@ export class AddSubscriptionWindow {
     this.back = id('back');
     this.next = id('next');
     this.close = id('close');
+    this.browserForm = id('browser');
+    this.browserProfile = id('browser-profile');
+    this.newBrowserProfile = id('new-browser-profile');
     this.busy = id('busy');
     this.error = id('error');
     this.newServer = id('new-server');
@@ -86,6 +93,12 @@ export class AddSubscriptionWindow {
 
   async isOpen(): Promise<boolean> {
     return (await this.app.windowNames()).includes('add-subscription');
+  }
+
+  /** The browser profile step after a subscription added here, skipped (the window closes). */
+  async skipBrowserProfile(): Promise<void> {
+    await this.browserForm.waitFor({ state: 'visible' });
+    await this.close.click();
   }
 
   async waitClosed(timeoutMs = CLOSE_TIMEOUT_MS): Promise<void> {

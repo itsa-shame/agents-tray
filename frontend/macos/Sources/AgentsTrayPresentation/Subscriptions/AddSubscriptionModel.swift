@@ -66,6 +66,15 @@ public final class AddSubscriptionModel {
     public internal(set) var signInError: String?
     var signInStarted = false
 
+    // The added subscription's browser profile (AddSubscriptionModel+Browser).
+    /// The subscription just added here and the name it was given.
+    var addedId = ""
+    var addedName = ""
+    public internal(set) var browsers = BrowserInventory.none
+    var browsersRead = false
+    public internal(set) var browserProfile: BrowserProfile?
+    public internal(set) var creatingBrowserProfile = false
+
     let actions: any CardActions
     let api: BackendAPI
     let newServer: @MainActor (AddMachineEmbedding) -> AddMachineModel
@@ -122,10 +131,10 @@ public final class AddSubscriptionModel {
     public var isBusy: Bool { !busyText.isEmpty }
 
     /// Back: from the install or the subscription to the machine (Add machine's steps have their own Back).
-    public var canGoBack: Bool { (isAgentStep || isSubscriptionStep) && !addBusy }
+    public var canGoBack: Bool { (isAgentStep || isSubscriptionStep) && !addBusy && form != .browser }
 
     /// The last button: Close once the sign-in was seen, else Cancel.
-    public var closeText: String { signedIn ? texts.close : texts.cancel }
+    public var closeText: String { signedIn || form == .browser ? texts.close : texts.cancel }
 
     /// A new server's setup is running: Esc keeps the window, which also goes on in the backend if closed.
     public var isRunning: Bool { server?.run.isRunning == true }

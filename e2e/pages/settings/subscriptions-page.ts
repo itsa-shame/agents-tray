@@ -78,6 +78,31 @@ export class FolderForm {
  * Settings › Agents › Subscriptions: the agent select, the table (`subscription:<id>` with `default`, `name`, `plan`),
  * "+ − ✎", the help, and the forms under the table.
  */
+/** The browser profile under the table: options are `browser/folder` (`chrome/Profile 2`), none is ``. */
+export class BrowserSection {
+  readonly section: Locator;
+  readonly profile: Locator;
+  readonly open: Locator;
+  readonly create: Locator;
+  readonly help: Locator;
+  readonly none: Locator;
+
+  constructor(window: AppWindow) {
+    this.section = window.byId('subscriptions-browser');
+    this.profile = window.byId('subscriptions-browser-profile');
+    this.open = window.byId('subscriptions-open-browser');
+    this.create = window.byId('subscriptions-new-browser-profile');
+    this.help = window.byId('subscriptions-browser-help');
+    this.none = window.byId('subscriptions-no-browsers');
+  }
+
+  /** Drafts the profile (OK saves it). */
+  async choose(value: string): Promise<void> {
+    await this.profile.select(value);
+    await this.profile.waitFor({ match: { selectedValue: value } });
+  }
+}
+
 export class SubscriptionsPage {
   readonly settings: SettingsWindow;
   /** Once a server is stored: the machine whose subscriptions the page shows (options: machine ids, `local` first). */
@@ -97,6 +122,8 @@ export class SubscriptionsPage {
   readonly help: Locator;
   readonly folderForm: FolderForm;
   readonly syncForm: SyncForm;
+  /** The selected subscription's browser profile (this computer's): the select, Open browser, New profile, the help. */
+  readonly browser: BrowserSection;
 
   constructor(app: TrayClient) {
     this.settings = new SettingsWindow(app);
@@ -114,6 +141,7 @@ export class SubscriptionsPage {
     this.help = window.byId('subscriptions-help');
     this.folderForm = new FolderForm(window);
     this.syncForm = new SyncForm(window);
+    this.browser = new BrowserSection(window);
   }
 
   get ok(): Locator { return this.settings.ok; }

@@ -173,7 +173,7 @@ extension Dictionary where Key == AgentKind, Value == AgentLaunchConfigs {
 
 /// A variable the tray sets itself for a session, and when.
 public struct TrayVariable: Sendable, Hashable {
-    public enum When: Sendable { case otherSubscription, always, frozen }
+    public enum When: Sendable { case otherSubscription, always, frozen, browserProfile }
 
     public let name: String
     public let value: String
@@ -190,6 +190,7 @@ public struct TrayVariable: Sendable, Hashable {
              TrayVariable(name: "AGY_CLI_DISABLE_AUTO_UPDATE", value: "true", when: .frozen)]
         default:
             [TrayVariable(name: "CLAUDE_CONFIG_DIR", value: "<subscription folder>", when: .otherSubscription),
+             TrayVariable(name: "CLAUDE_CODE_ENABLE_CFC", value: "1", when: .browserProfile),
              TrayVariable(name: "AGENTS_TRAY_ACCOUNT", value: "<subscription>", when: .always)]
         }
     }
@@ -209,6 +210,7 @@ extension Texts {
         case .otherSubscription: trayVariableWhenOtherSubscription
         case .frozen: trayVariableWhenFrozen
         case .always: trayVariableWhenAlways
+        case .browserProfile: trayVariableWhenBrowserProfile
         }
         return "\(text(variable.helpKey)) (\(when))"
     }

@@ -1,4 +1,5 @@
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
@@ -44,6 +45,7 @@ public static class AppConfigMapper
                 .Aggregate(AgentVersionPrefs.None, (prefs, setting) => prefs.With(setting.Agent, setting.Pref)),
             LaunchConfigs = ReadLaunchConfigs(work, defaults.LaunchConfigs),
             LaunchMethods = LaunchMethods.Of(general.LaunchApp, work.LaunchMethods.FindAll()),
+            Browsers = BrowserProfiles.Of(work.BrowserProfiles.FindAll()),
             Machines = new StoredMachines(work.Machines.FindAll()),
             FolderMappings = new FolderMappings(work.FolderMappings.FindAll())
         };
@@ -80,6 +82,7 @@ public static class AppConfigMapper
             setting => setting.Agent);
         WriteLaunchConfigs(work, config.LaunchConfigs);
         ItemSync.Apply(work.LaunchMethods, config.LaunchMethods.Choices, choice => choice.Key);
+        ItemSync.Apply(work.BrowserProfiles, config.Browsers.Entries, entry => entry.Key);
         WriteMachines(work, config);
     }
 

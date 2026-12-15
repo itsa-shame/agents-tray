@@ -8,6 +8,7 @@ from datetime import datetime
 
 from .._wire import BOOL, DATETIME, INT, STR, Field, dict_of, enum_of, list_of, obj, opt, register
 from .accounts import AccountsState, DefaultChoice
+from .browsers import SubscriptionBrowser
 from .enums import AgentKind, HotkeyModifiers, Language, StopAction, TerminalTarget, TileColor, TileMode
 from .launch import AgentLaunchConfigs, LaunchMethods
 
@@ -36,6 +37,8 @@ class AppConfig:
     launch_configs: Mapping[AgentKind, AgentLaunchConfigs]
     launch_methods: LaunchMethods
     stop_action: StopAction = StopAction.CLOSE_TAB
+    browsers: tuple[SubscriptionBrowser, ...] = ()
+    """Each subscription's browser profile, by its key."""
     hidden_folders: tuple[str, ...] = ()
     """Folders left out of "New agent in"; the default folder never is."""
     telemetry: tuple[str, ...] = ()
@@ -135,6 +138,8 @@ class SettingsDraft:
     stop: StopAction | None = None
     hidden: tuple[str, ...] | None = None
     telemetry: tuple[str, ...] | None = None
+    browsers: tuple[SubscriptionBrowser, ...] | None = None
+    """The subscriptions' browser profiles, as a whole."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -189,6 +194,7 @@ register(
         Field("stop_action", "stopAction", enum_of(StopAction)),
         Field("hidden_folders", "hiddenFolders", list_of(STR)),
         Field("telemetry", "telemetry", list_of(STR)),
+        Field("browsers", "browsers", list_of(obj(SubscriptionBrowser))),
     ),
 )
 
@@ -309,6 +315,7 @@ register(
         Field("stop", "stop", opt(enum_of(StopAction))),
         Field("hidden", "hidden", opt(list_of(STR))),
         Field("telemetry", "telemetry", opt(list_of(STR))),
+        Field("browsers", "browsers", opt(list_of(obj(SubscriptionBrowser)))),
     ),
 )
 

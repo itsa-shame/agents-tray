@@ -179,7 +179,11 @@ def test_the_tray_s_own_variables_are_shown_read_only() -> None:
     async def scenario() -> None:
         view_model = configurations_page().view_model
 
-        assert [row.name for row in view_model.tray_variable_rows] == ["CLAUDE_CONFIG_DIR", "AGENTS_TRAY_ACCOUNT"]
+        assert [row.name for row in view_model.tray_variable_rows] == [
+            "CLAUDE_CONFIG_DIR",
+            "CLAUDE_CODE_ENABLE_CFC",
+            "AGENTS_TRAY_ACCOUNT",
+        ]
         assert all(row.tag for row in view_model.tray_variable_rows)
 
         view_model.choose_launch_agent(AgentKind.CODEX)

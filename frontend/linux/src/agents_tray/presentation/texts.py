@@ -153,6 +153,19 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
     claude_seed_mcp = Text("ClaudeSeedMcp")
     claude_seed_nothing = Text("ClaudeSeedNothing")
 
+    # A subscription's browser profile (Settings › Subscriptions, the last step of Add subscription).
+    browser_profile_field = Text("BrowserProfileField")
+    browser_profile_none = Text("BrowserProfileNone")
+    open_browser = Text("OpenBrowser")
+    new_browser_profile = Text("NewBrowserProfile")
+    browser_profile_help_claude = Text("BrowserProfileHelpClaude")
+    browser_profile_help_codex = Text("BrowserProfileHelpCodex")
+    browser_profile_help_antigravity = Text("BrowserProfileHelpAntigravity")
+    no_browsers = Text("NoBrowsers")
+    browser_profile_missing = Text("BrowserProfileMissing")
+    browser_step_intro = Text("BrowserStepIntro")
+    browser_step_done = Text("BrowserStepDone")
+
     # Each agent's master: the mark, the toolbar's buttons and the sync form under the table.
     master_badge = Text("MasterBadge")
     make_master = Text("MakeMaster")

@@ -91,10 +91,11 @@ public sealed partial class AddSubscriptionViewModel : ObservableObject
     public bool HasErrorDetail => ErrorDetail.Length > 0;
 
     /// <summary>Back: from the install or the subscription to the machine (Add machine's steps have their own Back).</summary>
-    public bool CanGoBack => (IsAgentStep || IsSubscriptionStep) && !Folder.Busy;
+    /// <summary>Back to the machine; not once the subscription is added (its browser profile's form).</summary>
+    public bool CanGoBack => (IsAgentStep || IsSubscriptionStep) && !Folder.Busy && Form != SubscriptionForm.Browser;
 
     /// <summary>The last button: Close once the sign-in was seen, else Cancel.</summary>
-    public string CloseText => SignedIn ? T.Close : T.Cancel;
+    public string CloseText => SignedIn || Form == SubscriptionForm.Browser ? T.Close : T.Cancel;
 
     /// <summary>A new server's setup is running: Esc keeps the window, which also goes on in the backend if closed.</summary>
     public bool IsRunning => Server?.Run.IsRunning == true;
@@ -133,6 +134,8 @@ public sealed partial class AddSubscriptionViewModel : ObservableObject
         Folder = new AddFolderEditor(ConfirmFolderAsync, RequestClose);
         AddCommand = new RelayCommand(Add);
         SignInCommand = new RelayCommand(() => _ = SignInAsync());
+        ChooseBrowserProfileCommand = new RelayCommand<string>(ChooseBrowserProfile);
+        NewBrowserProfileCommand = new RelayCommand(() => _ = NewBrowserProfileAsync());
         Folder.PropertyChanged += (_, _) => RaiseButtons();
         ShowMachines();
         Refresh();

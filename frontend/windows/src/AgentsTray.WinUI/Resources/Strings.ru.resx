@@ -2487,4 +2487,43 @@
     <data name="TrayVariableClaudeConfigDir" xml:space="preserve">
         <value>Своя папка Claude Code у подписки: вход, настройки и сессии.</value>
     </data>
+    <data name="BrowserProfileField" xml:space="preserve">
+        <value>Профиль браузера:</value>
+    </data>
+    <data name="BrowserProfileNone" xml:space="preserve">
+        <value>Нет</value>
+    </data>
+    <data name="OpenBrowser" xml:space="preserve">
+        <value>Открыть браузер</value>
+    </data>
+    <data name="NewBrowserProfile" xml:space="preserve">
+        <value>Новый профиль</value>
+    </data>
+    <data name="BrowserProfileHelpClaude" xml:space="preserve">
+        <value>Claude in Chrome подключается к сессии того аккаунта, в который вошло расширение: войдите в расширение в этом профиле аккаунтом этой подписки. Тогда Claude Code запускается с инструментами браузера (CLAUDE_CODE_ENABLE_CFC).</value>
+    </data>
+    <data name="BrowserProfileHelpCodex" xml:space="preserve">
+        <value>Трей только открывает этот профиль. Codex работает в том профиле, где активно его расширение Chrome.</value>
+    </data>
+    <data name="BrowserProfileHelpAntigravity" xml:space="preserve">
+        <value>Трей только открывает этот профиль. /browser в Antigravity работает в том Chrome, где разрешена удалённая отладка.</value>
+    </data>
+    <data name="NoBrowsers" xml:space="preserve">
+        <value>Chrome и Edge на этом компьютере не найдены.</value>
+    </data>
+    <data name="BrowserProfileMissing" xml:space="preserve">
+        <value>не найден</value>
+    </data>
+    <data name="TrayVariableClaudeCodeEnableCfc" xml:space="preserve">
+        <value>Claude in Chrome включён: расширение в профиле браузера подписки подключается к этой сессии.</value>
+    </data>
+    <data name="TrayVariableWhenBrowserProfile" xml:space="preserve">
+        <value>для подписки с профилем браузера</value>
+    </data>
+    <data name="BrowserStepIntro" xml:space="preserve">
+        <value>Выберите профиль браузера для {0} или закройте окно, чтобы пропустить шаг (позже он есть в Настройки › Подписки).</value>
+    </data>
+    <data name="BrowserStepDone" xml:space="preserve">
+        <value>Готово</value>
+    </data>
 </root>

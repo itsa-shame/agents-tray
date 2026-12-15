@@ -71,8 +71,10 @@ public struct SettingsDraft: WireModel {
     public let stop: StopAction?
     public let hidden: [String]?
     public let telemetry: [String]?
+    /// The subscriptions' browser profiles, as a whole.
+    public let browsers: [SubscriptionBrowser]?
 
-    public init(language: Language? = nil, `default`: DefaultChoice? = nil, folder: FolderPin? = nil, terminal: TerminalTarget? = nil, hotkeys: Hotkeys? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil, history: HistoryFolders? = nil, versions: VersionChoices? = nil, launch: LaunchConfigs? = nil, terminalApp: TerminalAppChoice? = nil, methods: LaunchMethods? = nil, stop: StopAction? = nil, hidden: [String]? = nil, telemetry: [String]? = nil) {
+    public init(language: Language? = nil, `default`: DefaultChoice? = nil, folder: FolderPin? = nil, terminal: TerminalTarget? = nil, hotkeys: Hotkeys? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil, history: HistoryFolders? = nil, versions: VersionChoices? = nil, launch: LaunchConfigs? = nil, terminalApp: TerminalAppChoice? = nil, methods: LaunchMethods? = nil, stop: StopAction? = nil, hidden: [String]? = nil, telemetry: [String]? = nil, browsers: [SubscriptionBrowser]? = nil) {
         self.language = language
         self.`default` = `default`
         self.folder = folder
@@ -88,6 +90,7 @@ public struct SettingsDraft: WireModel {
         self.stop = stop
         self.hidden = hidden
         self.telemetry = telemetry
+        self.browsers = browsers
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -106,6 +109,7 @@ public struct SettingsDraft: WireModel {
         case stop
         case hidden
         case telemetry
+        case browsers
     }
 
     public init(from decoder: any Decoder) throws {
@@ -125,6 +129,7 @@ public struct SettingsDraft: WireModel {
         stop = try container.decodeIfPresent(StopAction.self, forKey: .stop)
         hidden = try container.decodeIfPresent([String].self, forKey: .hidden)
         telemetry = try container.decodeIfPresent([String].self, forKey: .telemetry)
+        browsers = try container.decodeIfPresent([SubscriptionBrowser].self, forKey: .browsers)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -144,6 +149,7 @@ public struct SettingsDraft: WireModel {
         try container.encodeIfPresent(stop, forKey: .stop)
         try container.encodeIfPresent(hidden, forKey: .hidden)
         try container.encodeIfPresent(telemetry, forKey: .telemetry)
+        try container.encodeIfPresent(browsers, forKey: .browsers)
     }
 }
 

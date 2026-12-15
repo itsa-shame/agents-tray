@@ -380,7 +380,7 @@ final class AppActions: CardActions {
 
     /// A terminal or file-manager request; what went wrong, if anything, is told. Nil: nothing was asked (a review was
     /// cancelled), nothing to tell.
-    private func run(_ errorTitle: String, _ request: @escaping @MainActor () async throws -> LaunchOutcome?) {
+    func run(_ errorTitle: String, _ request: @escaping @MainActor () async throws -> LaunchOutcome?) {
         Task {
             let outcome: LaunchOutcome?
             do {
@@ -411,7 +411,7 @@ final class AppActions: CardActions {
         }
     }
 
-    private func tell(_ outcome: LaunchOutcome, errorTitle: String) async {
+    func tell(_ outcome: LaunchOutcome, errorTitle: String) async {
         let texts = texts
         switch outcome {
         case .appMissing(let missing):

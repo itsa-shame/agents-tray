@@ -16,6 +16,9 @@ from .models import (
     AgentInstalls,
     AgentKind,
     AgentVersionPref,
+    BrowserInventory,
+    BrowserKind,
+    BrowserProfile,
     CleanData,
     FolderAnswers,
     FolderMapOutcome,
@@ -35,6 +38,7 @@ from .models import (
     MachineProbe,
     MachineRunOutcome,
     MutagenInfo,
+    NewBrowserProfile,
     PublicKeyFile,
     RecentSession,
     SeedItem,
@@ -90,6 +94,10 @@ FOLDERS_SET_IGNORES = "folders.setIgnores"
 FOLDERS_RESOLVE = "folders.resolve"
 FOLDERS_EXCHANGE = "folders.exchange"
 FOLDERS_MUTAGEN = "folders.mutagen"
+# Browsers of this computer and a subscription's profile (docs/chrome-profiles/PLAN.md).
+BROWSERS_LIST = "browsers.list"
+BROWSERS_OPEN = "browsers.open"
+BROWSERS_CREATE = "browsers.create"
 SESSIONS_SCAN = "sessions.scan"
 SESSIONS_HISTORY = "sessions.history"
 SESSIONS_RECENT_FOLDERS = "sessions.recentFolders"
@@ -388,6 +396,42 @@ _FOLDERS_EXCHANGE_PARAMS: Params = (
     ("folder", STR),
 )
 _FOLDER_STATE_RESULT: Codec[FolderState] = obj(FolderState)
+
+
+_BROWSERS_LIST_RESULT: Codec[BrowserInventory] = obj(BrowserInventory)
+_BROWSERS_OPEN_PARAMS: Params = (("profile", obj(BrowserProfile)),)
+_BROWSERS_OPEN_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
+_BROWSERS_CREATE_PARAMS: Params = (
+    ("browser", enum_of(BrowserKind)),
+    ("agent", enum_of(AgentKind)),
+    ("accountId", STR),
+)
+_BROWSERS_CREATE_RESULT: Codec[NewBrowserProfile] = obj(NewBrowserProfile)
+
+
+class BrowsersApi:
+    """The browsers of this computer (IBrowsersApi): Chrome and Edge and their profiles, a profile opened or made."""
+
+    def __init__(self, call: Caller) -> None:
+        self._call = call
+
+    async def list(self) -> BrowserInventory:
+        """The browsers installed here, each with the profiles of its `Local State` and whether Claude in Chrome is in
+        each. Nothing is written."""
+        return await self._call(BROWSERS_LIST, None, _BROWSERS_LIST_RESULT)
+
+    async def open(self, profile: BrowserProfile) -> LaunchOutcome:
+        """The browser started on a profile; `failed` when it is not installed or did not start."""
+        return await self._call(BROWSERS_OPEN, encode_params(_BROWSERS_OPEN_PARAMS, profile), _BROWSERS_OPEN_RESULT)
+
+    async def create(self, browser: BrowserKind, agent: AgentKind, account_id: str) -> NewBrowserProfile:
+        """A new profile for a subscription: the browser started on a new folder (for Claude with the extension's store
+        page open). The client then drafts it as the subscription's profile."""
+        return await self._call(
+            BROWSERS_CREATE,
+            encode_params(_BROWSERS_CREATE_PARAMS, browser, agent, account_id),
+            _BROWSERS_CREATE_RESULT,
+        )
 
 
 class FoldersApi:

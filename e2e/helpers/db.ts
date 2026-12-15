@@ -90,6 +90,13 @@ export function account(sandbox: Sandbox, accountId: string): AccountRow | undef
     accountId)[0];
 }
 
+/** A subscription of this computer's browser profile (browser_profiles), or undefined when it has none. */
+export function browserProfile(sandbox: Sandbox, accountId: string): { browser: string; folder: string } | undefined {
+  return querySettings<{ browser: string; folder: string }>(sandbox,
+    'select bp.browser, bp.folder from browser_profiles bp where bp.machine_id = ? and bp.account_id = ?',
+    'local', accountId)[0];
+}
+
 /** Every subscription, by agent, the main one of each first. */
 export function accounts(sandbox: Sandbox): AccountRow[] {
   return querySettings<AccountRow>(sandbox,

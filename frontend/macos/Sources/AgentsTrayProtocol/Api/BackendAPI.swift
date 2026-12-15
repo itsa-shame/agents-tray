@@ -11,6 +11,8 @@ public struct BackendAPI: Sendable {
     public let settings: SettingsAPI
     public let installations: InstallationsAPI
     public let launch: LaunchAPI
+    /// This computer's browsers and their profiles (BrowsersAPI.swift).
+    public let browsers: BrowsersAPI
     /// The folder mappings (FoldersAPI.swift).
     public let folders: FoldersAPI
 
@@ -22,6 +24,7 @@ public struct BackendAPI: Sendable {
         settings = SettingsAPI(rpc: rpc)
         installations = InstallationsAPI(rpc: rpc)
         launch = LaunchAPI(rpc: rpc)
+        browsers = BrowsersAPI(rpc: rpc)
         folders = FoldersAPI(rpc: rpc)
     }
 }

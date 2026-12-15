@@ -153,6 +153,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         _rename = new RelayCommand<string>(StartRename);
         _selectRow = new RelayCommand<string>(SelectRow);
         ChooseAgentTypeCommand = new RelayCommand<AgentKind>(ChooseAgentType);
+        ChooseBrowserProfileCommand = new RelayCommand<string>(ChooseBrowserProfile);
+        OpenBrowserCommand = new RelayCommand(OpenBrowser);
+        NewBrowserProfileCommand = new RelayCommand(() => _ = NewBrowserProfileAsync());
         ChooseSubscriptionsMachineCommand = new RelayCommand<string>(ChooseSubscriptionsMachine);
         AddRowCommand = new RelayCommand(AddRow);
         RemoveRowCommand = new RelayCommand(RemoveRow);
@@ -247,6 +250,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ForgetHistory();
         ForgetVersionPicks();
         ForgetMethods();
+        ForgetBrowsers();
         _automaticTerminal = null;
         Query = "";
         ShowSettings();

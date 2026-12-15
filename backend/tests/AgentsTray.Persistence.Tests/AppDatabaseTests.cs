@@ -7,7 +7,7 @@ public class AppDatabaseTests
 {
     private static readonly string[] Tables =
     [
-        "accounts", "agent_versions", "default_accounts", "folder_mappings", "general_settings", "hidden_folders",
+        "accounts", "agent_versions", "browser_profiles", "default_accounts", "folder_mappings", "general_settings", "hidden_folders",
         "history_folders", "hotkeys", "launch_agents", "launch_arguments", "launch_choices", "launch_configs", "launch_methods",
         "launch_variables", "machines", "pinned_sessions", "telemetry_allowed", "tile_looks"
     ];

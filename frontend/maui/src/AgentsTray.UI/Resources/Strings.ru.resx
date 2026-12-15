@@ -1236,4 +1236,10 @@
     <data name="AgentDefaultNone" xml:space="preserve">
     <value>Как у агента (нет)</value>
   </data>
+    <data name="TrayVariableClaudeCodeEnableCfc" xml:space="preserve">
+        <value>Claude in Chrome включён: расширение в профиле браузера подписки подключается к этой сессии.</value>
+    </data>
+    <data name="TrayVariableWhenBrowserProfile" xml:space="preserve">
+        <value>для подписки с профилем браузера</value>
+    </data>
 </root>

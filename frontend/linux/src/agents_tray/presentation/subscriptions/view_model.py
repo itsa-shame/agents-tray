@@ -16,11 +16,14 @@ What a view watches (each raised through `changed(name)`):
     machine: machine_step_help, machine_options (MachineOption), can_next, server (an AddMachineViewModel while a new
         server's steps run, else None)
     install: install_intro, method_options (MethodOption), install_help, can_install
-    subscription: form, show_folder_form, show_sign_in, show_add_button, folder (AddFolderEditor), sign_in_intro,
-        signed_in,
-        done_text, add_text, can_add, can_sign_in
+    subscription: form, show_folder_form, show_sign_in, show_browser_form, show_add_button, folder (AddFolderEditor),
+        sign_in_intro, signed_in, done_text, add_text, can_add, can_sign_in
+    browser profile (after a subscription added on this computer): browser_intro, browser_help, browser_options
+        (SelectOption[str]: `browser/folder`, "" for none), selected_browser_option, has_no_browsers,
+        can_create_browser_profile
 
-Its controls: choose_machine(value), next(), choose_method(method), install(), add(), sign_in(), go_back(), close().
+Its controls: choose_machine(value), next(), choose_method(method), install(), add(), sign_in(),
+choose_browser_profile(key), new_browser_profile(), go_back(), close().
 Event: `close_requested` (Signal). The shell calls show(facts) with every scan and machines' change, closed() when the
 window closes and show_texts(texts) when the language changes.
 """
@@ -82,6 +85,8 @@ class AddSubscriptionViewModel(FormPart, InstallPart, MachinePart):
         if self.is_agent_step:
             self._show_pick()
         self.changed("t", "title", "machine_step_help", "install_intro", "sign_in_intro", "done_text", "add_text")
+        if self.show_browser_form:
+            self._raise_browser_form()
         self._refresh()
 
     def closed(self) -> None:

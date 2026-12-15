@@ -340,6 +340,34 @@ namespace AgentsTray.Persistence.Migrations
                     b.ToTable("machines", (string)null);
                 });
 
+            modelBuilder.Entity("AgentsTray.Persistence.Entities.Settings.BrowserProfileEntity", b =>
+                {
+                    b.Property<string>("MachineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("local")
+                        .HasColumnName("machine_id");
+
+                    b.Property<string>("AccountId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("Browser")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("browser");
+
+                    b.Property<string>("Folder")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("folder");
+
+                    b.HasKey("MachineId", "AccountId")
+                        .HasName("pk_browser_profiles");
+
+                    b.ToTable("browser_profiles", (string)null);
+                });
+
             modelBuilder.Entity("AgentsTray.Persistence.Entities.Settings.GeneralSettingsEntity", b =>
                 {
                     b.Property<int>("Id")

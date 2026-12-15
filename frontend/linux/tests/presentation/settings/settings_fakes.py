@@ -29,11 +29,16 @@ from agents_tray.protocol.models import (
     AgentKind,
     AppConfig,
     BackendInfo,
+    BrowserInventory,
+    BrowserKind,
+    BrowserProfile,
+    BrowserProfileInfo,
     CleanData,
     FolderResolution,
     FolderState,
     HelperInstallOutcome,
     HostKeyOffer,
+    InstalledBrowser,
     InstallMethod,
     Language,
     LaunchAppsSnapshot,
@@ -81,6 +86,18 @@ ACCOUNTS = AccountsState(
 )
 INFO = BackendInfo(data_dir=DATA_DIR, saves_changes=True)
 UNKNOWN_PLAN = SwitchPlanUnsupported(reason=SwitchBlock.UNKNOWN_INSTALL)
+CHROME = BrowserKind.CHROME
+FOUND_BROWSERS = BrowserInventory(
+    browsers=(
+        InstalledBrowser(
+            browser=CHROME,
+            profiles=(
+                BrowserProfileInfo(folder="Default", name="Personal", has_claude_extension=False),
+                BrowserProfileInfo(folder="Profile 2", name="Work", has_claude_extension=True),
+            ),
+        ),
+    )
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,6 +180,10 @@ class FakeSettingsActions:
     helper_outcome: HelperInstallOutcome = field(
         default_factory=lambda: HelperInstallOutcome(state=LaunchHelperState.INSTALLED, restart_needed=True)
     )
+    browsers: BrowserInventory = FOUND_BROWSERS
+    new_profile: BrowserProfile | None = field(
+        default_factory=lambda: BrowserProfile(browser=CHROME, folder="AgentsTray-work")
+    )
     master: str = "Main"
     master_error: str | None = None
     sync_report: SyncReport | None = None
@@ -234,6 +255,21 @@ class FakeSettingsActions:
         self.calls.append(("sync", (machine_id, account_id, direction, tuple(items))))
         await asyncio.sleep(0)
         return SyncAnswer(self.sync_report, self.sync_error)
+
+    async def list_browsers(self) -> BrowserInventory:
+        self.calls.append(("list_browsers", ()))
+        await asyncio.sleep(0)
+        return self.browsers
+
+    def open_browser(self, profile: BrowserProfile) -> None:
+        self.calls.append(("open_browser", (profile,)))
+
+    async def create_browser_profile(
+        self, browser: BrowserKind, agent: AgentKind, account_id: str
+    ) -> BrowserProfile | None:
+        self.calls.append(("create_browser_profile", (browser, agent, account_id)))
+        await asyncio.sleep(0)
+        return self.new_profile
 
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
         self.calls.append(("sign_in", (machine_id, agent)))

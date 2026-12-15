@@ -1236,4 +1236,10 @@
     <data name="AgentDefaultNone" xml:space="preserve">
     <value>Agent default (none)</value>
   </data>
+    <data name="TrayVariableClaudeCodeEnableCfc" xml:space="preserve">
+        <value>Claude in Chrome on: the extension in the subscription's browser profile connects to this session.</value>
+    </data>
+    <data name="TrayVariableWhenBrowserProfile" xml:space="preserve">
+        <value>for a subscription with a browser profile</value>
+    </data>
 </root>

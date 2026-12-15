@@ -1,4 +1,4 @@
-using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 
@@ -26,7 +26,8 @@ public sealed record SettingsDraft(
     LaunchMethods? Methods = null,
     StopAction? Stop = null,
     HiddenFolders? Hidden = null,
-    TelemetryChoices? Telemetry = null)
+    TelemetryChoices? Telemetry = null,
+    BrowserProfiles? Browsers = null)
 {
     public bool IsEmpty => this == None;
 
@@ -50,7 +51,8 @@ public sealed record SettingsDraft(
             Methods == config.LaunchMethods ? null : Methods,
             Stop == config.StopAction ? null : Stop,
             Hidden == config.HiddenFolders ? null : Hidden,
-            Telemetry == config.Telemetry ? null : Telemetry);
+            Telemetry == config.Telemetry ? null : Telemetry,
+            Browsers == config.Browsers ? null : Browsers);
     }
 
     /// <summary>The config as saving the draft makes it (a Claude default subscription also changes the subscriptions).</summary>
@@ -72,7 +74,8 @@ public sealed record SettingsDraft(
             LaunchMethods = Methods ?? config.LaunchMethods,
             StopAction = Stop ?? config.StopAction,
             HiddenFolders = Hidden ?? config.HiddenFolders,
-            Telemetry = Telemetry ?? config.Telemetry
+            Telemetry = Telemetry ?? config.Telemetry,
+            Browsers = Browsers ?? config.Browsers
         };
     }
 

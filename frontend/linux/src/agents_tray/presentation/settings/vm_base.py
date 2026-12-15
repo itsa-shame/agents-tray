@@ -241,6 +241,14 @@ class SettingsBase(NotifyingModel):
         """The language changed: the sync form's texts (master)."""
         raise NotImplementedError
 
+    def _update_browser(self) -> None:
+        """The browser profile's select and buttons follow the selection and the draft (browsers)."""
+        raise NotImplementedError
+
+    def _refresh_browsers(self) -> None:
+        """The Subscriptions page shows: the browsers are read from the backend (browsers)."""
+        raise NotImplementedError
+
     def _update_tiles(self) -> None:
         raise NotImplementedError
 

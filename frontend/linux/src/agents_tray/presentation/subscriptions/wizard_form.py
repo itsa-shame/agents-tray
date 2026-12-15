@@ -4,7 +4,8 @@ Claude's in a folder of its own (then `claude auth login` there); for Codex or A
 subscription with a folder of its own
 (then its sign-in); not signed in, the main subscription's sign-in in a terminal (with the name it gets in the tray,
 when one is typed: it is "Main" otherwise), then a wait until the scan sees it. A server that is still connecting (right
-after its setup) is waited for first. A subscription added closes the window; the card shows its tile.
+after its setup) is waited for first. A subscription added on this computer goes on to its browser profile
+(wizard_browser.py); a server's closes the window, and the card shows its tile.
 """
 
 from __future__ import annotations
@@ -16,13 +17,13 @@ from agents_tray.presentation.settings.editors import SeedChoice
 from agents_tray.presentation.settings.vm_support import start
 from agents_tray.presentation.subscriptions import wizard_machines
 from agents_tray.presentation.subscriptions.models import AddSubscriptionStep, SubscriptionForm
-from agents_tray.presentation.subscriptions.wizard_base import WizardBase
+from agents_tray.presentation.subscriptions.wizard_browser import BrowserPart
 from agents_tray.protocol.models import AgentKind
 
 _log = logging.getLogger(__name__)
 
 
-class FormPart(WizardBase):
+class FormPart(BrowserPart):
     @property
     def form(self) -> SubscriptionForm:
         return self._form
@@ -37,8 +38,8 @@ class FormPart(WizardBase):
 
     @property
     def show_add_button(self) -> bool:
-        """The step's Add: the folder's form."""
-        return self._form == SubscriptionForm.FOLDER
+        """The step's Add: the folder's form; Done after it, on the browser profile's."""
+        return self._form in (SubscriptionForm.FOLDER, SubscriptionForm.BROWSER)
 
     @property
     def sign_in_intro(self) -> str:
@@ -58,19 +59,29 @@ class FormPart(WizardBase):
 
     @property
     def add_text(self) -> str:
-        """The step's action: Add and sign in."""
-        return self._texts.codex_add_button
+        """The step's action: Add and sign in; Done on the browser profile's form."""
+        return self._texts.browser_step_done if self._form == SubscriptionForm.BROWSER else self._texts.codex_add_button
 
     @property
     def can_add(self) -> bool:
-        return self._form == SubscriptionForm.FOLDER and not self.folder.busy and self._seeds_read
+        match self._form:
+            case SubscriptionForm.FOLDER:
+                return not self.folder.busy and self._seeds_read
+            case SubscriptionForm.BROWSER:
+                return not self._creating_browser_profile
+            case _:
+                return False
 
     @property
     def can_sign_in(self) -> bool:
         return self.show_sign_in and not self._signed_in
 
     def add(self) -> None:
-        if self.can_add:
+        if not self.can_add:
+            return
+        if self._form == SubscriptionForm.BROWSER:
+            self._finish_browser_form()
+        else:
             self.folder.confirm()
 
     @property
@@ -193,4 +204,8 @@ class FormPart(WizardBase):
         finally:
             folder.busy = False
         if folder.error is None:
-            self.close()
+            # This computer's subscription goes on to its browser profile; a server's is done.
+            if self._target is None:
+                self._start_browser_form(folder.name.strip())
+            else:
+                self.close()

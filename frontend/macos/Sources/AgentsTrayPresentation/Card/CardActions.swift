@@ -36,6 +36,16 @@ public protocol CardActions: AnyObject {
     /// The card's folder menu: a folder left out of "New agent in" (saved at once).
     func setHiddenFolders(_ folders: [String])
 
+    // This computer's browsers (docs/chrome-profiles/PLAN.md).
+    /// The browsers found here; none when the backend cannot say.
+    func listBrowsers() async -> BrowserInventory
+    /// The browser started on a profile; a failure is told.
+    func openBrowser(_ profile: BrowserProfile)
+    /// A new profile for a subscription of this computer, made by the browser; nil when it could not (told).
+    func createBrowserProfile(browser: BrowserKind, agent: AgentKind, accountId: String) async -> BrowserProfile?
+    /// The profile of a subscription of this computer, saved with the other subscriptions' profiles.
+    func setBrowserProfile(accountId: String, profile: BrowserProfile)
+
     // Questions (the test engine answers them while it drives).
     func alert(_ title: String, _ message: String) async
     func confirm(_ title: String, _ message: String, accept: String, cancel: String) async -> Bool

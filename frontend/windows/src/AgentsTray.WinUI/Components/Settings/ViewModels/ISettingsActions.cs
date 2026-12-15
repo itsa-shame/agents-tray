@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
@@ -38,6 +39,15 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions
 
     /// <summary>Makes the subscription its agent's master; returns the error text, or null when it is.</summary>
     Task<string?> SetMasterAsync(string? machineId, string id);
+
+    /// <summary>Chrome and Edge on this computer with their profiles; none when the backend cannot tell.</summary>
+    Task<BrowserInventory> ListBrowsersAsync();
+
+    /// <summary>Opens the profile in its browser; a failure is told.</summary>
+    void OpenBrowser(BrowserProfile profile);
+
+    /// <summary>A new profile for the subscription, started in the browser; null when it could not start (told).</summary>
+    Task<BrowserProfile?> CreateBrowserProfileAsync(BrowserKind browser, AgentKind agent, string accountId);
 
     /// <summary>What a sync with the master would change (<paramref name="items" /> null: every item of the agent).</summary>
     Task<SyncAnswer> SyncPreviewAsync(string? machineId, string id, SyncDirection direction,

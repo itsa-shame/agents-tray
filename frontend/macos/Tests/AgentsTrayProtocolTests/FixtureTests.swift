@@ -118,6 +118,45 @@ struct FixtureTests {
         #expect(settled.settlement == .timedOut)
     }
 
+    @Test func theBrowsersReadAsTheBackendWritesThem() throws {
+        let welcome = try read(BackendWelcome.self, "BackendWelcome.1.json")
+        let inventory = try read(BrowserInventory.self, "BrowserInventory.1.json")
+        let created = try read(NewBrowserProfile.self, "NewBrowserProfile.1.json")
+
+        #expect(welcome.state.config.browsers == [
+            SubscriptionBrowser(accountId: "work", profile: BrowserProfile(browser: .chrome, folder: "Profile 2"))
+        ])
+        #expect(welcome.state.config.browsers[0].machineId == nil)
+        #expect(inventory.browsers.map(\.browser) == [.chrome])
+        #expect(inventory.browsers[0].profiles.map(\.hasClaudeExtension) == [false, true])
+        #expect(created.profile == BrowserProfile(browser: .edge, folder: "AgentsTray-work"))
+        guard case .started = created.outcome else {
+            Issue.record("not started: \(created.outcome)")
+            return
+        }
+        // A refused profile has no folder: the key is left out.
+        let refused = NewBrowserProfile(outcome: .failed(.init(error: "no browser")))
+        #expect(!String(decoding: try WireJSON.encoder().encode(refused), as: UTF8.self).contains("profile"))
+    }
+
+    @Test func aConfigWithoutBrowsersAndWithKeysThisBuildDoesNotKnowStillReads() throws {
+        let welcome = try read(BackendWelcome.self, "BackendWelcome.1.json")
+        let config = try JSONSerialization.jsonObject(with: WireJSON.encoder().encode(welcome.state.config))
+        var older = try #require(config as? [String: Any])
+        older["browsers"] = nil
+        older["somethingNew"] = ["a": 1]
+
+        let decoded = try WireJSON.decoder().decode(AppConfig.self, from: JSONSerialization.data(withJSONObject: older))
+
+        #expect(decoded.browsers.isEmpty)
+        #expect(decoded.language == welcome.state.config.language)
+        let draft = Data(#"{"browsers":[{"accountId":"a","profile":{"browser":"edge","folder":"Default"},"machineId":"m"}],"x":1}"#.utf8)
+        let read = try WireJSON.decoder().decode(SettingsDraft.self, from: draft)
+        #expect(read.browsers?.first?.machineId == "m")
+        #expect(read.language == nil)
+        try roundTrip(SettingsDraft.self, Data(#"{"browsers":[]}"#.utf8))
+    }
+
     private func read<T: WireModel>(_ type: T.Type, _ name: String) throws -> T {
         try WireJSON.decoder().decode(T.self, from: Data(contentsOf: Self.folder.appendingPathComponent(name)))
     }
