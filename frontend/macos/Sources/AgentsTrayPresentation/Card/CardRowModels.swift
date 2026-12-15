@@ -37,6 +37,12 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
     public let noDataText: String?
     public let updatedText: String
     public var agent: AgentKind = .claude
+    /// A folder of its own: its removal asks about the folder.
+    public var hasFolder = false
+    /// Its agent's master on its machine.
+    public var isMaster = false
+    /// The main one or a folder: what can be the master and be synced with it (not a Claude token).
+    public var canBeMaster = false
     /// The machine of the subscription; nil = this computer. Calls about it name it.
     public var machineId: String?
     /// The subscription across machines (its id on this computer): what the card keys the tile, its look, its selection

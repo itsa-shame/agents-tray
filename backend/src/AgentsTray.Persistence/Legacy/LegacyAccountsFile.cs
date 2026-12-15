@@ -94,6 +94,8 @@ internal sealed class LegacyAccountsFile(string path)
         {
             AgentKind.Claude when !entry.IsMain && !string.IsNullOrWhiteSpace(entry.ProtectedToken) =>
                 new Account(ClaudeId(entry.Id!, accounts, fileIds), name, false, entry.ProtectedToken, created),
+            // accounts.json had no Claude folders: a Claude entry without a token is a broken one.
+            AgentKind.Claude => null,
             { } folders when AgentKinds.HasFolders(folders) && entry.IsMain &&
                              entry.Id == AccountsState.MainIdOf(folders) =>
                 Account.MainOf(folders, created) with { Name = name },

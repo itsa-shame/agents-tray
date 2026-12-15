@@ -74,7 +74,7 @@ public class AddSubscriptionViewModelTests
     }
 
     [Fact]
-    public void Claude_here_adds_its_token_subscription_on_this_computer_and_closes()
+    public void Claude_starts_with_a_folder_of_its_own_from_the_master_skills_ticked_and_signs_in()
     {
         var wizard = Wizard(AgentKind.Claude, Facts());
         var closed = false;
@@ -82,8 +82,30 @@ public class AddSubscriptionViewModelTests
         Choose(wizard, MachineIds.Local);
         wizard.NextCommand.Execute(null);
 
+        Assert.True(wizard.ShowFolderForm);
+        Assert.True(wizard.Folder.CanUseToken);
+        Assert.Contains("Main", wizard.Folder.CopyField);
+        Assert.Equal([false, true], wizard.Folder.Choices.Select(choice => choice.IsChecked));
+        wizard.Folder.Name = "Team";
+        wizard.AddCommand.Execute(null);
+
+        Assert.Equal([(null, AgentKind.Claude, "Team", 1)], _actions.Folders);
+        Assert.True(closed);
+    }
+
+    [Fact]
+    public void Claude_here_adds_its_token_subscription_on_this_computer_and_closes()
+    {
+        var wizard = Wizard(AgentKind.Claude, Facts());
+        var closed = false;
+        wizard.CloseRequested += (_, _) => closed = true;
+        Choose(wizard, MachineIds.Local);
+        wizard.NextCommand.Execute(null);
+        wizard.UseTokenCommand.Execute(null);
+
         Assert.Equal(AddSubscriptionStep.Subscription, wizard.Step);
         Assert.True(wizard.ShowTokenForm);
+        Assert.True(wizard.CanUseFolder);
         Assert.False(wizard.HasTokenNote);
         wizard.Token.GetTokenCommand.Execute(null);
         wizard.Token.Name = "Work";
@@ -105,6 +127,7 @@ public class AddSubscriptionViewModelTests
         wizard.CloseRequested += (_, _) => closed = true;
         Choose(wizard, MachineIds.Local);
         wizard.NextCommand.Execute(null);
+        wizard.UseTokenCommand.Execute(null);
         wizard.Token.Name = "Work";
         wizard.Token.Token = "sk-ant-oat01-test";
         wizard.AddCommand.Execute(null);
@@ -120,6 +143,7 @@ public class AddSubscriptionViewModelTests
         var wizard = Wizard(AgentKind.Claude, Facts());
         Choose(wizard, Build);
         wizard.NextCommand.Execute(null);
+        wizard.UseTokenCommand.Execute(null);
         wizard.Token.GetTokenCommand.Execute(null);
         wizard.Token.Name = "Team";
         wizard.Token.Token = "sk-ant-oat01-test";
@@ -191,7 +215,8 @@ public class AddSubscriptionViewModelTests
 
         Assert.True(wizard.ShowFolderForm);
         Assert.Equal(En.CodexAddButton, wizard.AddText);
-        Assert.Single(wizard.Folder.Choices);
+        Assert.Equal(2, wizard.Folder.Choices.Count);
+        Assert.False(wizard.Folder.CanUseToken);
         wizard.Folder.Name = "Second";
         wizard.AddCommand.Execute(null);
 

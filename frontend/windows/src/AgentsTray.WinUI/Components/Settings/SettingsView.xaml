@@ -380,6 +380,19 @@
                                                              Command="{x:Bind ViewModel.RenameRowCommand}"
                                                              IsEnabled="{x:Bind ViewModel.CanRenameRow, Mode=OneWay}"
                                                              ToolTipService.ToolTip="{x:Bind ViewModel.T.RenameAccount, Mode=OneWay}" />
+                                        <!-- The master: make the selected one the master, or sync it with the master either way. -->
+                                        <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.MakeMaster, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="subscriptions-make-master"
+                                                             Command="{x:Bind ViewModel.MakeMasterCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.CanMakeMaster, Mode=OneWay}" />
+                                        <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.TakeFromMaster, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="subscriptions-take-from-master"
+                                                             Command="{x:Bind ViewModel.TakeFromMasterCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.CanSync, Mode=OneWay}" />
+                                        <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.GiveToMaster, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="subscriptions-give-to-master"
+                                                             Command="{x:Bind ViewModel.GiveToMasterCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.CanSync, Mode=OneWay}" />
                                     </StackPanel>
                                     <Rectangle Style="{StaticResource TableLine}" />
 
@@ -427,8 +440,15 @@
                                                                     controls:Tap.Parameter="{x:Bind Id}"
                                                                     controls:DoubleTap.Action="{x:Bind Rename}"
                                                                     controls:DoubleTap.Argument="{x:Bind Id}">
-                                                                <controls:MatchLabel Text="{x:Bind Name}" IsMatch="{x:Bind IsMatch}"
-                                                                                     TextStyle="{StaticResource TypeBody}" />
+                                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                    <controls:MatchLabel Text="{x:Bind Name}" IsMatch="{x:Bind IsMatch}"
+                                                                                         TextStyle="{StaticResource TypeBody}" />
+                                                                    <TextBlock Text="{x:Bind MasterText}" Visibility="{x:Bind IsMaster}"
+                                                                               AutomationProperties.AutomationId="master"
+                                                                               Style="{StaticResource TypeCaption}"
+                                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                                               VerticalAlignment="Center" />
+                                                                </StackPanel>
                                                             </Border>
                                                             <Border Grid.Column="2" AutomationProperties.AutomationId="plan"
                                                                     Background="{StaticResource HitFillBrush}"
@@ -478,9 +498,71 @@
                                                HorizontalAlignment="Center" Margin="{StaticResource TableEmptyMargin}" />
                                 </StackPanel>
                             </Border>
+                            <TextBlock Text="{x:Bind ViewModel.SubscriptionsError, Mode=OneWay}"
+                                       Visibility="{x:Bind ViewModel.HasSubscriptionsError, Mode=OneWay}"
+                                       AutomationProperties.AutomationId="subscriptions-error"
+                                       Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
+                                       Margin="{StaticResource TableHelpMargin}" />
                             <TextBlock Text="{x:Bind ViewModel.T.SubscriptionsHelp, Mode=OneWay}"
                                        AutomationProperties.AutomationId="subscriptions-help"
                                        Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
+
+                            <!-- A sync with the master: the items to tick, what they change, then Sync and what it did. -->
+                            <Border x:Name="SyncForm" Visibility="{x:Bind ViewModel.ShowSyncForm, Mode=OneWay}"
+                                    Style="{StaticResource TreeForm}" AutomationProperties.AutomationId="sync-form">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind ViewModel.Sync.Title, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}"
+                                               AutomationProperties.AutomationId="sync-form-title" />
+                                    <TextBlock Text="{x:Bind ViewModel.Sync.Help, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.T.SyncItemsField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                               Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Sync.Choices), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="editors:SeedChoice">
+                                                <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
+                                                                   AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.SeedId(Item.Key)}"
+                                                                   IsChecked="{x:Bind IsChecked, Mode=OneWay}"
+                                                                   Run="{x:Bind ToggleCommand}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{x:Bind ViewModel.T.SyncChangesField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                               Visibility="{x:Bind ViewModel.Sync.HasChanges, Mode=OneWay}"
+                                               Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.Sync.ChangesText, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.Sync.HasChanges, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="sync-form-changes"
+                                               Style="{StaticResource OutputText}" TextWrapping="Wrap"
+                                               IsTextSelectionEnabled="True" />
+                                    <TextBlock Text="{x:Bind ViewModel.T.SyncNothing, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.Sync.ShowNothing, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="sync-form-nothing"
+                                               Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.Sync.Error, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.Sync.HasError, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="sync-form-error"
+                                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.Sync.Done, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.Sync.HasDone, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="sync-form-done"
+                                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource SuccessBrush}"
+                                               IsTextSelectionEnabled="True" Margin="{StaticResource SettingsEditorMargin}" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
+                                                Margin="{StaticResource SettingsFormButtonsMargin}">
+                                        <controls:CardButton Kind="Accent" Text="{x:Bind ViewModel.T.SyncApply, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="sync-form-apply"
+                                                             Command="{x:Bind ViewModel.Sync.ApplyCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.Sync.CanApply, Mode=OneWay}"
+                                                             MinWidth="{StaticResource FormButtonWidth}" />
+                                        <controls:CardButton Kind="Standard" Text="{x:Bind ViewModel.Sync.CloseText, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="sync-form-cancel"
+                                                             Command="{x:Bind ViewModel.Sync.CancelCommand}"
+                                                             MinWidth="{StaticResource FormButtonWidth}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
 
                             <!-- A new Claude subscription: name and setup token. -->
                             <Border x:Name="ClaudeForm" Visibility="{x:Bind ViewModel.ShowAddForm, Mode=OneWay}"
@@ -535,6 +617,11 @@
                                                Style="{StaticResource TypeBodyStrong}" />
                                     <TextBlock Text="{x:Bind ViewModel.AddFolder.Help, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                                                Margin="{StaticResource SettingsEditorMargin}" />
+                                    <controls:CardButton Kind="Text" HorizontalAlignment="Left"
+                                                         Text="{x:Bind ViewModel.T.UseSetupToken, Mode=OneWay}"
+                                                         Visibility="{x:Bind ViewModel.AddFolder.CanUseToken, Mode=OneWay}"
+                                                         Command="{x:Bind ViewModel.UseTokenCommand}"
+                                                         AutomationProperties.AutomationId="folder-form-use-token" />
                                     <TextBlock Text="{x:Bind ViewModel.AddFolder.Warning, Mode=OneWay}"
                                                AutomationProperties.AutomationId="folder-form-warning"
                                                Visibility="{x:Bind ViewModel.AddFolder.HasWarning, Mode=OneWay}"

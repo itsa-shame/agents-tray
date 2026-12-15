@@ -69,6 +69,8 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(CopyRefs))]
 [JsonSerializable(typeof(RefMovesOutcome))]
 [JsonSerializable(typeof(AccountsChange))]
+[JsonSerializable(typeof(SyncReport))]
+[JsonSerializable(typeof(SyncDirection))]
 [JsonSerializable(typeof(AgentFeed))]
 [JsonSerializable(typeof(AgentInstalls))]
 [JsonSerializable(typeof(IReadOnlyList<InstallMethod>))]

@@ -135,6 +135,8 @@ public sealed partial class AddSubscriptionViewModel : ObservableObject
         Folder = new AddFolderEditor(ConfirmFolderAsync, RequestClose);
         AddCommand = new RelayCommand(Add);
         SignInCommand = new RelayCommand(() => _ = SignInAsync());
+        UseTokenCommand = new RelayCommand(UseToken);
+        UseFolderCommand = new RelayCommand(UseFolder);
         Token.PropertyChanged += (_, _) => RaiseButtons();
         Folder.PropertyChanged += (_, _) => RaiseButtons();
         ShowMachines();

@@ -310,7 +310,7 @@ Result: [AccountsChange](types.md#accountschange).
 
 ### `subscriptions.deleteFolder`
 
-Deletes a removed Codex or Antigravity subscription's folder.
+Deletes a removed subscription's folder.
 
 | Parameter | Type |
 |---|---|
@@ -322,7 +322,7 @@ Result: `null`.
 
 ### `subscriptions.seedChoices`
 
-What the agent's main folder can copy into a new subscription's folder.
+What the agent's master (`subscriptions.setMaster`) can copy into a new subscription's folder.
 
 | Parameter | Type |
 |---|---|
@@ -333,7 +333,9 @@ Result: [SeedItem](types.md#seeditem)[].
 
 ### `subscriptions.addWithFolder`
 
-A Codex or Antigravity subscription in a folder of its own, with the chosen items copied in.
+A subscription in a folder of its own, of any agent (Claude's is a `CLAUDE_CONFIG_DIR` with a full sign-in), with the
+chosen items of the agent's master copied in; the folder also gets the app's status line and the agent's update
+freeze.
 
 | Parameter | Type |
 |---|---|
@@ -355,6 +357,47 @@ A Claude subscription with its setup token (kept protected; a server's backend p
 | `token` | string |
 
 Result: [AccountsChange](types.md#accountschange).
+
+### `subscriptions.setMaster`
+
+Makes the subscription its agent's master on its machine: the subscription a new one copies its folder's items from
+(`subscriptions.seedChoices`, `subscriptions.addWithFolder`) and the sync compares with. One per agent and machine;
+the agent's main one until another is made the master, and again when the master is removed. A Claude token has no
+folder of its own: `masterNeedsFolder`.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string |
+
+Result: [AccountsChange](types.md#accountschange).
+
+### `subscriptions.syncPreview`
+
+What a sync of the subscription with its agent's master would change: the chosen items of the source mirrored into
+the target. Nothing is written.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string: the subscription, not the master; a Claude token cannot be synced |
+| `direction` | [SyncDirection](types.md#syncdirection) |
+| `items` | [SeedItem](types.md#seeditem)[] (optional): the items to compare, by `key`; absent or null = all the agent's items (the result's `items` lists them) |
+
+Result: [SyncReport](types.md#syncreport) without a `backupFolder`. Errors: `invalidArgument` for the master itself, a
+Claude token or an unknown id; `storage` when an item cannot be read (a settings file that is not JSON) or holds more
+than 5000 files or 200 MB.
+
+### `subscriptions.sync`
+
+Mirrors the chosen items between the subscription and its agent's master, as `subscriptions.syncPreview` shows: the
+target gets what the source has and loses what the source lacks. Each file replaced or removed is copied first into a
+new folder under the data folder's `sync-backups/`, named `<yyyyMMdd-HHmmss>-<agent>-<target id>`. Then the app's
+status line is put back into the target's settings and the target takes the agent's update freeze. Skills synced from
+claude.ai, Claude's `skills/.trash` and Codex's `skills/.system` are never compared, copied or removed.
+
+Parameters: as `subscriptions.syncPreview`. Result: [SyncReport](types.md#syncreport). Errors: as
+`subscriptions.syncPreview`; `storage` when a write fails (what was written before stays, the backup holds the rest).
 
 ## Settings
 

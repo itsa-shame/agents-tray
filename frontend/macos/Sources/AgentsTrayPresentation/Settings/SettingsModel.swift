@@ -69,6 +69,22 @@ public final class SettingsModel {
     public var folderName = ""
     public internal(set) var folderError: String?
     public internal(set) var seeds: [(item: SeedItem, text: String, chosen: Bool)] = []
+    /// The sync with the master under the table: the subscription's key while it is open.
+    public internal(set) var syncKey: String?
+    var syncDirection = SyncDirection.fromMaster
+    public internal(set) var syncTitle = ""
+    public internal(set) var syncHelp = ""
+    /// The agent's items, ticked or not, as the preview listed them.
+    public internal(set) var syncChoices: [(item: SeedItem, text: String, chosen: Bool)] = []
+    var syncAll: [SyncChange] = []
+    public internal(set) var syncLoaded = false
+    public internal(set) var syncBusy = false
+    public internal(set) var syncError: String?
+    /// What the sync did; "" before.
+    public internal(set) var syncDone = ""
+    var syncDoneChanges: [SyncChange]?
+    /// Why the last master change was refused.
+    public internal(set) var subscriptionsError: String?
 
     // Installations.
     public internal(set) var versionAgent: AgentKind?

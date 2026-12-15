@@ -13,7 +13,8 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
 
     public IReadOnlyList<InstallMethod> Methods { get; set; } = [InstallMethod.Native, InstallMethod.Npm];
 
-    public IReadOnlyList<SeedItem> Seeds { get; set; } = [new("config", "config.toml", false)];
+    public IReadOnlyList<SeedItem> Seeds { get; set; } =
+        [new("codex-config", "config.toml", false), new("codex-skills", "skills", true)];
 
     public List<(string? Machine, string Name, string Token)> Tokens { get; } = [];
 
@@ -55,6 +56,11 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
     public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
     {
         return Task.FromResult(Seeds);
+    }
+
+    public string MasterName(string? machineId, AgentKind agent)
+    {
+        return "Main";
     }
 
     public Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,

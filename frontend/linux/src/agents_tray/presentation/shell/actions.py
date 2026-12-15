@@ -16,6 +16,7 @@ from agents_tray.domain.hotkeys import KeyChord
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
 from agents_tray.presentation.folders.actions import FoldersActions
 from agents_tray.presentation.machines.actions import MachinesActions
+from agents_tray.presentation.shell.agent_actions_master import SyncAnswer
 from agents_tray.protocol.models import (
     AgentFeed,
     AgentInstall,
@@ -27,6 +28,7 @@ from agents_tray.protocol.models import (
     SeedItem,
     SettingsDraft,
     SwitchPlan,
+    SyncDirection,
     TileLook,
     TileMode,
     VersionChoices,
@@ -56,13 +58,33 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         ...
 
     async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
-        """What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity)."""
+        """What the agent's master has to copy into a new subscription's folder."""
         ...
 
     async def add_folder_account(
         self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
     ) -> str | None:
-        """Adds a Codex or Antigravity subscription, then opens its sign-in; the error text, or None when added."""
+        """Adds a subscription with a folder of its own, then opens its sign-in; the error text, or None when added."""
+        ...
+
+    def master_name(self, machine_id: str | None, agent: AgentKind) -> str:
+        """The agent's master on the machine, as the forms name it; "" when none is listed."""
+        ...
+
+    async def set_master(self, machine_id: str | None, account_id: str) -> str | None:
+        """Makes the subscription its agent's master; the error text, or None."""
+        ...
+
+    async def sync_preview(
+        self, machine_id: str | None, account_id: str, direction: SyncDirection, items: Sequence[SeedItem] | None
+    ) -> SyncAnswer:
+        """What a sync with the master would change (`items` None: every item of the agent)."""
+        ...
+
+    async def sync(
+        self, machine_id: str | None, account_id: str, direction: SyncDirection, items: Sequence[SeedItem]
+    ) -> SyncAnswer:
+        """Mirrors the chosen items between the subscription and the master, files replaced or removed backed up."""
         ...
 
     def open_setup_token(self, machine_id: str | None) -> None:

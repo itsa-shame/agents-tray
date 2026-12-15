@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using AgentsTray.Protocol;
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
@@ -160,6 +161,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         Add = new AddSubscriptionEditor(ConfirmAddAsync, CancelAdd,
             () => _actions.OpenSetupToken(ShownSubscriptionsMachine));
         AddFolder = new AddFolderEditor(ConfirmAddFolderAsync, CancelAddFolder);
+        Sync = new SyncEditor(texts, ConfirmSyncAsync, CancelSync);
+        MakeMasterCommand = new RelayCommand(() => _ = MakeMasterAsync());
+        TakeFromMasterCommand = new RelayCommand(() => StartSync(SyncDirection.FromMaster));
+        GiveToMasterCommand = new RelayCommand(() => StartSync(SyncDirection.ToMaster));
+        UseTokenCommand = new RelayCommand(UseToken);
         _record = new RelayCommand<HotkeyAction>(action => _ = RecordAsync(action));
         _toggleShortcutGroup = new RelayCommand<ShortcutGroup>(ToggleShortcutGroup);
         _selectShortcut = new RelayCommand<HotkeyAction>(SelectShortcut);

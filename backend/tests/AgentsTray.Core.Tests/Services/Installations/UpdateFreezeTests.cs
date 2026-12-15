@@ -37,6 +37,35 @@ public class UpdateFreezeTests
     }
 
     [Fact]
+    public void Claude_freeze_covers_every_claude_folder_and_a_new_one_follows_it()
+    {
+        using var dir = new TempDir();
+        var settings = dir.Combine(".claude", "settings.json");
+        var team = Directory.CreateDirectory(dir.Combine("data", "claude", "team")).FullName;
+        var fresh = Directory.CreateDirectory(dir.Combine("data", "claude", "fresh")).FullName;
+        var folders = new List<string> { team };
+        var freeze = new UpdateFreeze(settings, () => [], new FakeEnvironment(), () => Noon, () => folders);
+
+        freeze.Set(AgentKind.Claude, true);
+        folders.Add(fresh);
+
+        Assert.True(File.Exists(Path.Combine(team, "settings.json")));
+        Assert.False(freeze.State(AgentKind.Claude).IsFrozen);
+
+        freeze.Follow(AgentKind.Claude, fresh);
+
+        Assert.True(freeze.State(AgentKind.Claude).IsFrozen);
+        Assert.Equal([settings, Path.Combine(team, "settings.json"), Path.Combine(fresh, "settings.json")],
+            freeze.State(AgentKind.Claude).Places);
+
+        freeze.Set(AgentKind.Claude, false);
+        var thawed = Directory.CreateDirectory(dir.Combine("data", "claude", "thawed")).FullName;
+        freeze.Follow(AgentKind.Claude, thawed);
+
+        Assert.False(File.Exists(Path.Combine(thawed, "settings.json")));
+    }
+
+    [Fact]
     public void Codex_freeze_covers_every_folder_and_the_daemon_where_it_is_installed()
     {
         using var dir = new TempDir();

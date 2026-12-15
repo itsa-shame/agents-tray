@@ -1,18 +1,22 @@
 using System.Text.RegularExpressions;
 using AgentsTray.Core.IO;
-using AgentsTray.Core.Services.Agents.Claude;
 using AgentsTray.Core.Services.Sessions.Helpers;
 using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.Sessions.Processes;
 using AgentsTray.Core.Services.StatusLine.Models;
 using AgentsTray.Core.Services.StatusLine.Records;
+using AgentsTray.Core.Services.Subscriptions.Models;
 using AgentsTray.Domain.Sessions;
 
 namespace AgentsTray.Core.Services.Sessions.Claude;
 
-/// <summary>Lists the running Claude Code sessions with their transcript and status-line facts.</summary>
+/// <summary>
+///     Lists the running Claude Code sessions of every Claude folder (the main one, each subscription's own) with their
+///     transcript and status-line facts; a session belongs to its folder's subscription unless the launch marker or the
+///     status line names another (a token subscription runs on the main folder).
+/// </summary>
 public sealed partial class SessionScanner(
-    ClaudePaths claude,
+    Func<IReadOnlyList<ClaudeHome>> homes,
     StatusStore statusStore,
     LaunchMarkerStore markers,
     IProcessProbe probe,
@@ -26,9 +30,10 @@ public sealed partial class SessionScanner(
             var latestStatus = records
                 .GroupBy(record => record.SessionId)
                 .ToDictionary(group => group.Key, group => group.MaxBy(record => record.ObservedAt)!);
-            var sessions = ReadSessionFiles()
-                .Where(file => probe.IsAlive(file.Pid, file.ProcStart, file.StartedAt))
-                .Select(file => Describe(file, latestStatus.GetValueOrDefault(file.SessionId)))
+            var sessions = homes()
+                .SelectMany(home => ReadSessionFiles(home).Select(file => (Home: home, File: file)))
+                .Where(found => probe.IsAlive(found.File.Pid, found.File.ProcStart, found.File.StartedAt))
+                .Select(found => Describe(found.Home, found.File, latestStatus.GetValueOrDefault(found.File.SessionId)))
                 .OrderByDescending(session => session.StartedAt)
                 .ThenBy(session => session.Pid)
                 .ToList();
@@ -40,18 +45,18 @@ public sealed partial class SessionScanner(
         }
     }
 
-    private ActiveSession Describe(SessionFile file, StatusRecord? status)
+    private ActiveSession Describe(ClaudeHome home, SessionFile file, StatusRecord? status)
     {
-        var transcript = cache.Locate(claude, file.SessionId, file.Cwd);
+        var transcript = cache.Locate(home.Paths, file.SessionId, file.Cwd);
         var facts = transcript is null ? null : cache.Get(transcript);
-        return SessionAssembler.Build(file, facts, status, markers.Read(file.Pid));
+        return SessionAssembler.Build(file, facts, status, markers.Read(file.Pid), home.AccountId);
     }
 
-    private IEnumerable<SessionFile> ReadSessionFiles()
+    private static IEnumerable<SessionFile> ReadSessionFiles(ClaudeHome home)
     {
-        if (!Directory.Exists(claude.SessionsDir)) return [];
+        if (!Directory.Exists(home.Paths.SessionsDir)) return [];
 
-        return Directory.EnumerateFiles(claude.SessionsDir, "*.json")
+        return Directory.EnumerateFiles(home.Paths.SessionsDir, "*.json")
             .Where(path => SessionFileName().IsMatch(Path.GetFileName(path)))
             .Select(TryRead)
             .OfType<SessionFile>()

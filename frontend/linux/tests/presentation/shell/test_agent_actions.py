@@ -134,15 +134,18 @@ def test_sign_in_opens_the_main_subscription_of_the_agent_in_the_default_folder(
 def test_resume_runs_claude_on_the_default_subscription_and_others_in_their_subscription_folder() -> None:
     async def scenario() -> None:
         shell = make_shell(accounts_state=make_accounts(default_id=WORK.id))
-        shell.actions.resume(recent_row(AgentKind.CLAUDE, "elsewhere"))
+        shell.actions.resume(recent_row(AgentKind.CLAUDE, None))
         shell.actions.resume(recent_row(AgentKind.CODEX, TEAM.id))
         shell.actions.resume(recent_row(AgentKind.ANTIGRAVITY, None))
+        # A session of a Claude subscription's own folder resumes there.
+        shell.actions.resume(recent_row(AgentKind.CLAUDE, "office"))
         await settle()
 
         assert [(request.account_id, request.agent) for request in shell.backend.launched()] == [
             (WORK.id, AgentKind.CLAUDE),
             (TEAM.id, AgentKind.CODEX),
             (accounts.ANTIGRAVITY_MAIN_ID, AgentKind.ANTIGRAVITY),
+            ("office", AgentKind.CLAUDE),
         ]
         first = shell.backend.launched()[0]
         assert first.resume_session_id == "22222222-3333-4444-8555-666666666666"
@@ -354,7 +357,7 @@ def _removing(shell_answer: str | None) -> tuple[list[str], list[tuple[str, str]
 
         shell.backend.answers[api.SUBSCRIPTIONS_REMOVE] = remove
         shell.dialogs.choose_answer = shell_answer
-        await shell.actions.remove_account(tile(TEAM.id, AgentKind.CODEX, "Team"))
+        await shell.actions.remove_account(tile(TEAM.id, AgentKind.CODEX, "Team", has_folder=True))
         return shell.backend.methods(), shell.dialogs.told(), shell.dialogs.questions
 
     return asyncio.run(scenario())
@@ -392,7 +395,7 @@ def test_the_folder_stays_when_the_subscription_was_not_removed() -> None:
         shell = make_shell()
         shell.backend.answers[api.SUBSCRIPTIONS_REMOVE] = returns(AccountsChange(error=AccountError.NOT_FOUND))
         shell.dialogs.choose_answer = T.folder_delete
-        await shell.actions.remove_account(tile(TEAM.id, AgentKind.CODEX, "Team"))
+        await shell.actions.remove_account(tile(TEAM.id, AgentKind.CODEX, "Team", has_folder=True))
 
         assert shell.backend.methods() == [api.SUBSCRIPTIONS_REMOVE]
         assert shell.dialogs.told() == [(T.error_text(AccountError.NOT_FOUND), "")]
@@ -407,7 +410,7 @@ def test_a_folder_that_cannot_be_deleted_is_told_after_the_removal() -> None:
         shell = make_shell(accounts_state=without_team)
         shell.backend.answers[api.SUBSCRIPTIONS_DELETE_FOLDER] = raises("folder in use")
         shell.dialogs.choose_answer = T.folder_delete
-        await shell.actions.remove_account(tile(TEAM.id, AgentKind.CODEX, "Team"))
+        await shell.actions.remove_account(tile(TEAM.id, AgentKind.CODEX, "Team", has_folder=True))
 
         assert shell.backend.params_of(api.SUBSCRIPTIONS_DELETE_FOLDER) == [{"agent": "codex", "id": TEAM.id}]
         assert shell.dialogs.told() == [(T.action_error, T.format_with(T.folder_not_deleted, "folder in use"))]

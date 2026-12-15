@@ -34,6 +34,7 @@ from .models import (
     Machine,
     MachineProbe,
     MachineRunOutcome,
+    MutagenInfo,
     PublicKeyFile,
     RecentSession,
     SeedItem,
@@ -46,11 +47,12 @@ from .models import (
     SetupLogin,
     SetupRequest,
     SwitchPlan,
+    SyncDirection,
+    SyncReport,
     TerminalTarget,
     TileLook,
     TileMode,
     VersionsSnapshot,
-    MutagenInfo,
 )
 
 # The protocol's constants (BackendProtocol).
@@ -101,6 +103,9 @@ SUBSCRIPTIONS_DELETE_FOLDER = "subscriptions.deleteFolder"
 SUBSCRIPTIONS_SEED_CHOICES = "subscriptions.seedChoices"
 SUBSCRIPTIONS_ADD_WITH_FOLDER = "subscriptions.addWithFolder"
 SUBSCRIPTIONS_ADD_WITH_TOKEN = "subscriptions.addWithToken"
+SUBSCRIPTIONS_SET_MASTER = "subscriptions.setMaster"
+SUBSCRIPTIONS_SYNC_PREVIEW = "subscriptions.syncPreview"
+SUBSCRIPTIONS_SYNC = "subscriptions.sync"
 SETTINGS_APPLY = "settings.apply"
 SETTINGS_SET_LANGUAGE = "settings.setLanguage"
 SETTINGS_SET_TERMINAL = "settings.setTerminal"
@@ -205,6 +210,18 @@ _SUBSCRIPTIONS_ADD_WITH_TOKEN_PARAMS: Params = (
     ("token", STR),
 )
 _SUBSCRIPTIONS_ADD_WITH_TOKEN_RESULT: Codec[AccountsChange] = obj(AccountsChange)
+_SUBSCRIPTIONS_SET_MASTER_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("id", STR),
+)
+_SUBSCRIPTIONS_SET_MASTER_RESULT: Codec[AccountsChange] = obj(AccountsChange)
+_SUBSCRIPTIONS_SYNC_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("id", STR),
+    ("direction", enum_of(SyncDirection)),
+    ("items", opt(list_of(obj(SeedItem)))),
+)
+_SUBSCRIPTIONS_SYNC_RESULT: Codec[SyncReport] = obj(SyncReport)
 _SETTINGS_APPLY_PARAMS: Params = (("draft", obj(SettingsDraft)),)
 _SETTINGS_SET_LANGUAGE_PARAMS: Params = (("language", enum_of(Language)),)
 _SETTINGS_SET_TERMINAL_PARAMS: Params = (("terminal", enum_of(TerminalTarget)),)
@@ -598,6 +615,33 @@ class SubscriptionsApi:
             SUBSCRIPTIONS_ADD_WITH_TOKEN,
             encode_params(_SUBSCRIPTIONS_ADD_WITH_TOKEN_PARAMS, machine_id, name, token),
             _SUBSCRIPTIONS_ADD_WITH_TOKEN_RESULT,
+        )
+
+    async def set_master(self, machine_id: str | None, id: str) -> AccountsChange:
+        return await self._call(
+            SUBSCRIPTIONS_SET_MASTER,
+            encode_params(_SUBSCRIPTIONS_SET_MASTER_PARAMS, machine_id, id),
+            _SUBSCRIPTIONS_SET_MASTER_RESULT,
+        )
+
+    async def sync_preview(
+        self, machine_id: str | None, id: str, direction: SyncDirection, items: tuple[SeedItem, ...] | None = None
+    ) -> SyncReport:
+        """What a sync with the master would change; `items` None = all the agent's items (the result lists them)."""
+        return await self._call(
+            SUBSCRIPTIONS_SYNC_PREVIEW,
+            encode_params(_SUBSCRIPTIONS_SYNC_PARAMS, machine_id, id, direction, items),
+            _SUBSCRIPTIONS_SYNC_RESULT,
+        )
+
+    async def sync(
+        self, machine_id: str | None, id: str, direction: SyncDirection, items: tuple[SeedItem, ...] | None = None
+    ) -> SyncReport:
+        """Mirrors the items between the subscription and its master, files replaced or removed backed up first."""
+        return await self._call(
+            SUBSCRIPTIONS_SYNC,
+            encode_params(_SUBSCRIPTIONS_SYNC_PARAMS, machine_id, id, direction, items),
+            _SUBSCRIPTIONS_SYNC_RESULT,
         )
 
 

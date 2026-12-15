@@ -321,28 +321,36 @@ a change to a sample changes them by hand, in the same change.
       "name": "Main",
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
-      "agent": "claude"
+      "agent": "claude",
+      "isMaster": true,
+      "isToken": false
     },
     {
       "id": "work",
       "name": "Work",
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
-      "agent": "claude"
+      "agent": "claude",
+      "isMaster": false,
+      "isToken": true
     },
     {
       "id": "codex",
       "name": "Main",
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
-      "agent": "codex"
+      "agent": "codex",
+      "isMaster": true,
+      "isToken": false
     },
     {
       "id": "codex-team",
       "name": "Team",
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
-      "agent": "claude"
+      "agent": "claude",
+      "isMaster": false,
+      "isToken": false
     },
     {
       "id": "main",
@@ -350,6 +358,8 @@ a change to a sample changes them by hand, in the same change.
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
+      "isMaster": true,
+      "isToken": false,
       "machineId": "build-server"
     },
     {
@@ -358,12 +368,40 @@ a change to a sample changes them by hand, in the same change.
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "codex",
+      "isMaster": true,
+      "isToken": false,
       "machineId": "build-server"
     }
   ],
   "defaultAccountId": "work",
   "defaultCodexAccountId": "build-server/codex",
   "defaultAntigravityAccountId": "antigravity"
+}
+```
+
+## `sync`: [SyncReport](types.md#syncreport): a sync with the master that replaced a rule, added a skill and removed the MCP servers
+
+```json
+{
+  "changes": [
+    {
+      "itemKey": "claude-rules",
+      "path": "rules/sql.md",
+      "kind": "replaced"
+    },
+    {
+      "itemKey": "claude-skills",
+      "path": "skills/review/SKILL.md",
+      "kind": "added"
+    },
+    {
+      "itemKey": "claude-mcp",
+      "path": ".claude.json › mcpServers",
+      "kind": "removed"
+    }
+  ],
+  "backupFolder": "/home/user/.local/share/AgentsTray/sync-backups/20261215-120000-claude-work",
+  "items": []
 }
 ```
 
@@ -476,6 +514,9 @@ a change to a sample changes them by hand, in the same change.
   "signedIn": [
     "claude"
   ],
+  "plans": {
+    "work": "Max"
+  },
   "servers": [
     {
       "machineId": "build-server",
@@ -488,6 +529,9 @@ a change to a sample changes them by hand, in the same change.
         "codex"
       ],
       "mainPlan": "Pro",
+      "plans": {
+        "team": ""
+      },
       "stale": true
     }
   ]
@@ -1315,28 +1359,36 @@ a change to a sample changes them by hand, in the same change.
         "name": "Main",
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "claude"
+        "agent": "claude",
+        "isMaster": true,
+        "isToken": false
       },
       {
         "id": "work",
         "name": "Work",
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "claude"
+        "agent": "claude",
+        "isMaster": false,
+        "isToken": true
       },
       {
         "id": "codex",
         "name": "Main",
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "codex"
+        "agent": "codex",
+        "isMaster": true,
+        "isToken": false
       },
       {
         "id": "codex-team",
         "name": "Team",
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
-        "agent": "claude"
+        "agent": "claude",
+        "isMaster": false,
+        "isToken": false
       },
       {
         "id": "main",
@@ -1344,6 +1396,8 @@ a change to a sample changes them by hand, in the same change.
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
+        "isMaster": true,
+        "isToken": false,
         "machineId": "build-server"
       },
       {
@@ -1352,6 +1406,8 @@ a change to a sample changes them by hand, in the same change.
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
+        "isMaster": true,
+        "isToken": false,
         "machineId": "build-server"
       }
     ],

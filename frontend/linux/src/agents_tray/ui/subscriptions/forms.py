@@ -1,6 +1,7 @@
 """The Add subscription window's pages (the Windows client's AddSubscriptionView.xaml; docs/remote-agents/ui.md): the
-machine step's radios, the agent's install, and the subscription's forms — Claude's token, another folder, the
-sign-in. Each page binds to the window's view model through the binder it is given and is shown by the window's stack.
+machine step's radios, the agent's install, and the subscription's forms — another folder (Claude's links to its token
+form and back), Claude's token, the sign-in. Each page binds to the window's view model through the binder it is given
+and is shown by the window's stack.
 """
 
 from __future__ import annotations
@@ -106,9 +107,7 @@ class SubscriptionPage(Gtk.Box):
         self._sign_in_name = text_box("add-subscription-sign-in-name", _NAME_MAX_LENGTH)
         self._sign_in_name.set_placeholder_text(model.sign_in_name_hint)
         self._sign_in_name_help = wrapped("at-caption", expand=True)
-        self._sign_in_error = wrapped(
-            "at-body", "at-critical", name="add-subscription-sign-in-name-error", expand=True
-        )
+        self._sign_in_error = wrapped("at-body", "at-critical", name="add-subscription-sign-in-name-error", expand=True)
         sign_in_name = TextField(self._sign_in_name, lambda: model.sign_in_name, self._put_sign_in_name)
         on_activate(self._sign_in_name, model.sign_in)
         self._sign_in_form = vbox(
@@ -143,6 +142,10 @@ class SubscriptionPage(Gtk.Box):
         self._token_label = label("", "at-body")
         self._token_label.set_hexpand(True)
         self._get_token = CardButton(ButtonKind.TEXT, on_click=editor.get_token, name="add-subscription-get-token")
+        self._use_folder = CardButton(
+            ButtonKind.TEXT, on_click=self._model.use_folder, name="add-subscription-use-folder"
+        )
+        self._use_folder.set_halign(Gtk.Align.START)
         self._token = Gtk.PasswordEntry()
         self._token.set_name("add-subscription-token")
         self._token.add_css_class("at-field")
@@ -153,9 +156,11 @@ class SubscriptionPage(Gtk.Box):
         binder.watch(editor, "name", name_field.refresh)
         binder.watch(editor, "token", token_field.refresh)
         binder.watch(editor, ("error", "has_error"), self._show_token_error)
+        binder.watch(self._model, "can_use_folder", lambda: self._use_folder.set_visible(self._model.can_use_folder))
         return vbox(
             0,
             self._token_help,
+            self._use_folder,
             spaced(self._token_note, EDITOR_MARGIN),
             self._token_name_label,
             self._token_name,
@@ -167,6 +172,8 @@ class SubscriptionPage(Gtk.Box):
     def _build_folder_form(self, binder: Binder) -> Gtk.Widget:
         editor = self._model.folder
         self._folder_help = wrapped("at-caption", expand=True)
+        self._use_token = CardButton(ButtonKind.TEXT, on_click=editor.use_token, name="add-subscription-use-token")
+        self._use_token.set_halign(Gtk.Align.START)
         self._folder_warning = wrapped("at-body", "at-caution", name="add-subscription-folder-warning", expand=True)
         self._folder_name_label = spaced(label("", "at-body"), FIELD_LABEL_MARGIN)
         self._folder_name = text_box("add-subscription-folder-name", _NAME_MAX_LENGTH)
@@ -178,12 +185,14 @@ class SubscriptionPage(Gtk.Box):
         on_activate(self._folder_name, self._model.add)
         binder.watch(editor, ("help", "warning", "has_warning", "copy_field", "nothing_text"), self._show_folder_texts)
         binder.watch(editor, "name", name_field.refresh)
+        binder.watch(editor, ("agent", "can_use_token"), lambda: self._use_token.set_visible(editor.can_use_token))
         binder.watch(editor, "choices", self._rebuild_choices)
         binder.watch(editor, ("has_choices", "has_no_choices"), self._show_choices)
         binder.watch(editor, ("error", "has_error"), self._show_folder_error)
         return vbox(
             0,
             self._folder_help,
+            self._use_token,
             spaced(self._folder_warning, EDITOR_MARGIN),
             self._folder_name_label,
             self._folder_name,
@@ -207,6 +216,8 @@ class SubscriptionPage(Gtk.Box):
         self._token_name_label.set_label(t.add_name)
         self._token_label.set_label(t.add_token)
         self._get_token.set_text(t.add_get_token)
+        self._use_folder.set_text(t.use_own_folder)
+        self._use_token.set_text(t.use_setup_token)
         self._folder_name_label.set_label(t.add_name)
 
     def _show_done(self) -> None:
@@ -260,7 +271,7 @@ class SubscriptionPage(Gtk.Box):
         fill(self._choices, [self._choice(choice) for choice in self._model.folder.choices])
 
     def _choice(self, choice: SeedChoice) -> Gtk.Widget:
-        """A check box per item to copy from the main folder (checked at first)."""
+        """A check box per item to copy from the master (skills and rules checked at first)."""
         button = check_button(f"seed:{choice.item.key}", choice.text)
         check = Check(button, lambda: choice.is_checked, choice.toggle)
         self._seed_binder.watch(choice, "is_checked", check.refresh)

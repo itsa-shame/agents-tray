@@ -28,6 +28,9 @@ public static class MachineProtocol
     public const string SubscriptionsSeedChoices = "machine.subscriptions.seedChoices";
     public const string SubscriptionsAddWithFolder = "machine.subscriptions.addWithFolder";
     public const string SubscriptionsAddWithToken = "machine.subscriptions.addWithToken";
+    public const string SubscriptionsSetMaster = "machine.subscriptions.setMaster";
+    public const string SubscriptionsSyncPreview = "machine.subscriptions.syncPreview";
+    public const string SubscriptionsSync = "machine.subscriptions.sync";
 
     public const string InstallationsSnapshot = "machine.installations.snapshot";
     public const string InstallationsScan = "machine.installations.scan";

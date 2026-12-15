@@ -21,13 +21,16 @@ test.describe('Subscriptions: a Claude token subscription', () => {
     cases('SUB-26', 'SUB-24', 'SUB-27'), async ({ addSubscription: wizard, card, hub, sandbox }) => {
       await card.open();
 
-      await test.step('"+" → Claude: the window on this computer, where Claude is, then the token\'s form', async () => {
+      await test.step('"+" → Claude: the window on this computer, where Claude is, then the folder\'s form; the token\'s by its link', async () => {
         await card.addSubscriptionFor('claude');
         await wizard.waitOpen();
         expect(await wizard.path()).toEqual(['Machine', 'Subscription']);
         await wizard.next.click();
         await wizard.waitForStep('Subscription');
+        await wizard.folderName.waitFor({ state: 'visible' });
+        await wizard.useToken.click();
         await wizard.name.waitFor({ state: 'visible' });
+        await wizard.useFolder.waitFor({ state: 'visible' });
         expect((await wizard.tokenNote.query())?.visible ?? false).toBe(false);
       });
 

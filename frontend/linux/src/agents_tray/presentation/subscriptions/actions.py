@@ -29,13 +29,17 @@ class AddSubscriptionActions(Protocol):
         ...
 
     async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
-        """What the agent's main folder there has to copy into a new subscription's folder."""
+        """What the agent's master there has to copy into a new subscription's folder."""
         ...
 
     async def add_folder_account(
         self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
     ) -> str | None:
-        """A Codex or Antigravity subscription with a folder of its own, then its sign-in; the error text, or None."""
+        """A subscription with a folder of its own, then its sign-in; the error text, or None."""
+        ...
+
+    def master_name(self, machine_id: str | None, agent: AgentKind) -> str:
+        """The agent's master there, as the form's copy line names it; "" when none is listed."""
         ...
 
     async def install_methods(self, machine_id: str | None, agent: AgentKind) -> tuple[InstallMethod, ...]: ...

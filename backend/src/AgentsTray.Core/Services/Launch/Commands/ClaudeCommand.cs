@@ -22,20 +22,40 @@ public static class ClaudeCommand
         "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "CODEX_MANAGED_PACKAGE_ROOT"
     ];
 
+    /// <summary>Claude Code's variable for its configuration folder (settings, sessions, the login).</summary>
+    public const string ConfigDirVariable = AgentLaunchNames.ClaudeConfigDirVariable;
+
+    /// <param name="token">A token subscription's token; null for the main one and for one in a folder.</param>
+    /// <param name="configDir">
+    ///     A subscription in a folder of its own: its CLAUDE_CONFIG_DIR, with its own login. Null: the main folder (an
+    ///     inherited CLAUDE_CONFIG_DIR stays, as it names Claude Code's own folder).
+    /// </param>
+    /// <param name="signIn">Sign in instead: <c>claude auth login</c> into the folder.</param>
     public static ProcessStartSpec For(string claudePath, string folder, string accountId, string? token,
-        string? resumeSessionId)
+        string? resumeSessionId, string? configDir = null, bool signIn = false)
     {
         var isMain = accountId == AccountsState.MainId;
-        if (!isMain && string.IsNullOrEmpty(token))
-            throw new ArgumentException($"The subscription '{accountId}' needs a token.", nameof(token));
+        if (!isMain && string.IsNullOrEmpty(token) && configDir is null)
+            throw new ArgumentException($"The subscription '{accountId}' needs a token or a folder.", nameof(token));
+
+        if (signIn && token is not null)
+            throw new ArgumentException("A token subscription has nothing to sign in to.", nameof(signIn));
 
         var environment = new Dictionary<string, string?>
         {
-            // The main subscription is Claude Code's own login, so an inherited token must not override it.
-            [TokenVariable] = isMain ? null : token,
+            // The main subscription is Claude Code's own login and a folder has its own, so an inherited token must not
+            // override either.
+            [TokenVariable] = isMain || configDir is not null ? null : token,
             [AccountVariable] = accountId
         };
-        string[] arguments = resumeSessionId is null ? [] : ["--resume", resumeSessionId];
+        if (configDir is not null) environment[ConfigDirVariable] = configDir;
+
+        string[] arguments = (signIn, resumeSessionId) switch
+        {
+            (true, _) => ["auth", "login"],
+            (_, null) => [],
+            _ => ["--resume", resumeSessionId]
+        };
         return new ProcessStartSpec(claudePath, arguments, environment, folder);
     }
 

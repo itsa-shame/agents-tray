@@ -10,7 +10,8 @@ namespace AgentsTray.Core.Services.Installations.Freeze;
 ///     Freezes and thaws the agents' own updates, each the documented way:
 ///     <list type="bullet">
 ///         <item>
-///             Claude Code: <c>env.DISABLE_AUTOUPDATER = "1"</c> in <c>~/.claude/settings.json</c> (a dated backup
+///             Claude Code: <c>env.DISABLE_AUTOUPDATER = "1"</c> in <c>~/.claude/settings.json</c> and every Claude
+///             subscription folder's settings.json (a dated backup
 ///             first, once a day).
 ///         </item>
 ///         <item>
@@ -22,20 +23,25 @@ namespace AgentsTray.Core.Services.Installations.Freeze;
 ///     </list>
 ///     The state is always read back from those places, so a change made by hand shows as it is.
 /// </summary>
+/// <param name="claudeHomes">
+///     The Claude subscriptions' own folders, whose settings.json carry the switch too (none: only the main one).
+/// </param>
 public sealed class UpdateFreeze(
     string claudeSettingsFile,
     Func<IReadOnlyList<string>> codexHomes,
     IUserEnvironment userEnvironment,
-    Func<DateTime> now)
+    Func<DateTime> now,
+    Func<IReadOnlyList<string>>? claudeHomes = null)
 {
     public const string AgyVariable = AgentLaunchNames.AgyAutoUpdateVariable;
+
+    private const string ClaudeSettingsName = "settings.json";
 
     public FreezeState State(AgentKind agent)
     {
         return agent switch
         {
-            AgentKind.Claude => new FreezeState(ClaudeUpdateSettings.IsFrozen(VersionFiles.TryRead(claudeSettingsFile)),
-                [claudeSettingsFile]),
+            AgentKind.Claude => ClaudeState(),
             AgentKind.Codex => CodexState(),
             _ => new FreezeState(ClaudeUpdateSettings.IsTruthy(userEnvironment.Get(AgyVariable)),
                 [userEnvironment.Where])
@@ -51,7 +57,9 @@ public sealed class UpdateFreeze(
         switch (agent)
         {
             case AgentKind.Claude:
-                SetClaude(frozen);
+                SetClaude(claudeSettingsFile, frozen);
+                foreach (var file in ClaudeFolderSettings()) SetClaude(file, frozen);
+
                 break;
             case AgentKind.Codex:
                 foreach (var home in ExistingCodexHomes()) SetCodex(home, frozen);
@@ -61,6 +69,42 @@ public sealed class UpdateFreeze(
                 userEnvironment.Set(AgyVariable, frozen ? "true" : null);
                 break;
         }
+    }
+
+    /// <summary>
+    ///     A subscription folder that just got items copied in (a new one, a sync): takes the agent's freeze when the
+    ///     agent's own folder has it, as a folder copied from a frozen one keeps it. Antigravity's switch is the user's
+    ///     environment, so nothing is written for it. Throws as <see cref="Set" /> does.
+    /// </summary>
+    public void Follow(AgentKind agent, string folder)
+    {
+        switch (agent)
+        {
+            case AgentKind.Claude when ClaudeUpdateSettings.IsFrozen(VersionFiles.TryRead(claudeSettingsFile)):
+                SetClaude(Path.Combine(folder, ClaudeSettingsName), true);
+                break;
+            case AgentKind.Codex when codexHomes().FirstOrDefault() is { } main &&
+                                      CodexUpdateConfig.IsFrozen(VersionFiles.TryRead(ConfigFile(main))):
+                SetCodex(folder, true);
+                break;
+        }
+    }
+
+    /// <summary>Frozen while the main settings and every Claude folder's say so.</summary>
+    private FreezeState ClaudeState()
+    {
+        List<string> files = [claudeSettingsFile, .. ClaudeFolderSettings()];
+        var frozen = files.All(file => ClaudeUpdateSettings.IsFrozen(VersionFiles.TryRead(file)));
+        return new FreezeState(frozen, files);
+    }
+
+    private List<string> ClaudeFolderSettings()
+    {
+        return (claudeHomes?.Invoke() ?? [])
+            .Where(Directory.Exists)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(home => Path.Combine(home, ClaudeSettingsName))
+            .ToList();
     }
 
     private FreezeState CodexState()
@@ -74,16 +118,16 @@ public sealed class UpdateFreeze(
         return new FreezeState(frozen, places);
     }
 
-    private void SetClaude(bool frozen)
+    private void SetClaude(string settingsFile, bool frozen)
     {
-        var existing = VersionFiles.TryRead(claudeSettingsFile);
+        var existing = VersionFiles.TryRead(settingsFile);
         var updated = ClaudeUpdateSettings.With(existing, frozen);
         if (existing == updated) return;
 
-        if (existing is not null) BackUpOncePerDay(claudeSettingsFile, existing);
+        if (existing is not null) BackUpOncePerDay(settingsFile, existing);
 
-        Directory.CreateDirectory(Path.GetDirectoryName(claudeSettingsFile)!);
-        SharedFile.WriteAllTextAtomic(claudeSettingsFile, updated);
+        Directory.CreateDirectory(Path.GetDirectoryName(settingsFile)!);
+        SharedFile.WriteAllTextAtomic(settingsFile, updated);
     }
 
     private static void SetCodex(string home, bool frozen)

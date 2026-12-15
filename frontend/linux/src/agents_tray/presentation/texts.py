@@ -39,6 +39,14 @@ _DEFAULT_MAIN_NAME = "Main"
 
 # What a new subscription's form copies from the agent's main folder, by SeedItem.key, to the check box's text.
 _SEED_KEYS = {
+    "claude-settings": "ClaudeSeedSettings",
+    "claude-instructions": "ClaudeSeedInstructions",
+    "claude-rules": "ClaudeSeedRules",
+    "claude-skills": "ClaudeSeedSkills",
+    "claude-agents": "ClaudeSeedAgents",
+    "claude-commands": "ClaudeSeedCommands",
+    "claude-output-styles": "ClaudeSeedOutputStyles",
+    "claude-mcp": "ClaudeSeedMcp",
     "codex-config": "CodexSeedConfig",
     "codex-instructions": "CodexSeedInstructions",
     "codex-skills": "CodexSeedSkills",
@@ -50,7 +58,8 @@ _SEED_KEYS = {
 
 
 class FolderFormTexts(NamedTuple):
-    """A new subscription's form with a folder: title, help, the risk ("" for none), copy label, "nothing to copy"."""
+    """A new subscription's form with a folder: title, help, the risk ("" for none), the copy label (`{0}`: the
+    master's name), "nothing to copy"."""
 
     title: str
     help: str
@@ -129,6 +138,41 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
     terminal_app_automatic = Text("TerminalAppAutomatic")
     subscriptions_help = Text("SubscriptionsHelp")
     add_claude_subscription = Text("AddClaudeSubscription")
+
+    # A Claude subscription in a folder of its own (CLAUDE_CONFIG_DIR): its form, what to copy from the master, the
+    # links between it and the setup-token form.
+    claude_add_title = Text("ClaudeAddTitle")
+    claude_add_help = Text("ClaudeAddHelp")
+    claude_copy_field = Text("ClaudeCopyField")
+    claude_seed_settings = Text("ClaudeSeedSettings")
+    claude_seed_instructions = Text("ClaudeSeedInstructions")
+    claude_seed_rules = Text("ClaudeSeedRules")
+    claude_seed_skills = Text("ClaudeSeedSkills")
+    claude_seed_agents = Text("ClaudeSeedAgents")
+    claude_seed_commands = Text("ClaudeSeedCommands")
+    claude_seed_output_styles = Text("ClaudeSeedOutputStyles")
+    claude_seed_mcp = Text("ClaudeSeedMcp")
+    claude_seed_nothing = Text("ClaudeSeedNothing")
+    use_setup_token = Text("UseSetupToken")
+    use_own_folder = Text("UseOwnFolder")
+
+    # Each agent's master: the mark, the toolbar's buttons and the sync form under the table.
+    master_badge = Text("MasterBadge")
+    make_master = Text("MakeMaster")
+    take_from_master = Text("TakeFromMaster")
+    give_to_master = Text("GiveToMaster")
+    sync_title_from = Text("SyncTitleFrom")
+    sync_title_to = Text("SyncTitleTo")
+    sync_help = Text("SyncHelp")
+    sync_items_field = Text("SyncItemsField")
+    sync_changes_field = Text("SyncChangesField")
+    sync_nothing = Text("SyncNothing")
+    sync_apply = Text("SyncApply")
+    sync_added = Text("SyncAdded")
+    sync_replaced = Text("SyncReplaced")
+    sync_removed = Text("SyncRemoved")
+    sync_done = Text("SyncDone")
+    sync_done_no_backup = Text("SyncDoneNoBackup")
 
     # A Codex subscription: its form (name, what to copy from the main Codex folder) and its removal.
     add_codex_subscription = Text("AddCodexSubscription")
@@ -327,6 +371,7 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
     err_token_invalid = Text("ErrTokenInvalid")
     err_not_found = Text("ErrNotFound")
     err_main_immutable = Text("ErrMainImmutable")
+    err_master_needs_folder = Text("ErrMasterNeedsFolder")
 
     # Plural forms: one / few / many (Russian; English uses one and many).
     sessions_one = Text("SessionsOne")
@@ -431,6 +476,7 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
             AccountError.TOKEN_INVALID: self.err_token_invalid,
             AccountError.NOT_FOUND: self.err_not_found,
             AccountError.MAIN_IMMUTABLE: self.err_main_immutable,
+            AccountError.MASTER_NEEDS_FOLDER: self.err_master_needs_folder,
         }
         return texts.get(error, self.action_error)
 
@@ -443,7 +489,11 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
         return item.relative_path if key is None else self.text(key)
 
     def folder_form(self, agent: AgentKind) -> FolderFormTexts:
-        """The texts of the form for a new subscription with a folder (Codex, Antigravity)."""
+        """The texts of the form for a new subscription with a folder."""
+        if agent == AgentKind.CLAUDE:
+            return FolderFormTexts(
+                self.claude_add_title, self.claude_add_help, "", self.claude_copy_field, self.claude_seed_nothing
+            )
         if agent == AgentKind.ANTIGRAVITY:
             return FolderFormTexts(
                 self.agy_add_title, self.agy_add_help, self.agy_add_warning, self.agy_copy_field, self.agy_seed_nothing

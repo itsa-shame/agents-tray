@@ -50,6 +50,26 @@ public class ProtocolJsonTests
         Assert.Equal([AgentKind.Claude], back.SignedIn);
         Assert.Equal(Samples.Sessions.Error, back.Error);
         Assert.Equal(Samples.Sessions.Now, back.Now);
+        Assert.Equal(Samples.Sessions.Plans, back.Plans);
+        Assert.Equal(Samples.Sessions.Servers[0].Plans, back.Servers[0].Plans);
+    }
+
+    [Fact]
+    public void A_master_and_a_sync_report_come_back_equal()
+    {
+        var accounts = RoundTrip(Samples.Accounts.SetMaster("codex-team").Value!);
+        var sync = RoundTrip(Samples.Sync);
+        var json = JsonSerializer.Serialize(Samples.Sync, ProtocolJson.Options);
+
+        Assert.True(accounts.Find("codex-team")!.IsMaster);
+        Assert.True(accounts.Find("work")!.IsToken);
+        Assert.Equal(AccountError.MasterNeedsFolder, Samples.Accounts.SetMaster("work").Error);
+        Assert.False(accounts.Find("main")!.IsMaster);
+        Assert.Equal(Samples.Sync.Changes, sync.Changes);
+        Assert.Equal(Samples.Sync.BackupFolder, sync.BackupFolder);
+        Assert.Contains("\"kind\":\"replaced\"", json);
+        Assert.Contains("\"itemKey\":\"claude-rules\"", json);
+        Assert.Equal("\"toMaster\"", JsonSerializer.Serialize(SyncDirection.ToMaster, ProtocolJson.Options));
     }
 
     [Fact]

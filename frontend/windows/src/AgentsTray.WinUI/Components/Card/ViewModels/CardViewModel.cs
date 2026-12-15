@@ -569,9 +569,15 @@ public sealed partial class CardViewModel : ObservableObject
             .Select(account =>
             {
                 var usage = snapshot.UsageOf(account);
-                var plan = account.Agent == AgentKind.Claude
-                    ? account.IsMain ? snapshot.MainPlanOf(account.MachineId) : null
-                    : usage?.Plan;
+                var plan = (account.Agent, account.IsMain, account.HasFolder) switch
+                {
+                    (AgentKind.Claude, true, _) => snapshot.MainPlanOf(account.MachineId),
+                    (AgentKind.Claude, _, true) => snapshot.FolderPlanOf(account) is { } signedIn
+                        ? signedIn.Length > 0 ? signedIn : null
+                        : texts.NotSignedIn,
+                    (AgentKind.Claude, _, _) => null,
+                    _ => usage?.Plan
+                };
                 var isDefault = defaultAgent == account.Agent && account.Key == accounts.DefaultFor(account.Agent).Key;
                 var config = state.LaunchConfigsOf(account.MachineId, account.Agent).ForSubscription(account.Id)?.Name ??
                              "";

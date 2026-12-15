@@ -63,6 +63,9 @@ public static class BackendProtocol
     public const string SubscriptionsSeedChoices = "subscriptions.seedChoices";
     public const string SubscriptionsAddWithFolder = "subscriptions.addWithFolder";
     public const string SubscriptionsAddWithToken = "subscriptions.addWithToken";
+    public const string SubscriptionsSetMaster = "subscriptions.setMaster";
+    public const string SubscriptionsSyncPreview = "subscriptions.syncPreview";
+    public const string SubscriptionsSync = "subscriptions.sync";
 
     // ISettingsApi.
     public const string SettingsApply = "settings.apply";

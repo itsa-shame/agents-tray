@@ -24,6 +24,9 @@ internal sealed class AccountEntity : IPositionedEntity
 
     public DateTimeOffset CreatedAt { get; set; }
 
+    /// <summary>The master of its agent (schema 8); a store where none of an agent is marked has its main one.</summary>
+    public bool IsMaster { get; set; }
+
     /// <summary>
     ///     The subscription; null for a bad id, an unknown agent or a name that is empty or too long. The rules between
     ///     subscriptions (main ones, reserved ids, tokens) are the reader's (<see cref="Mapping.AccountsMapper" />).
@@ -32,7 +35,7 @@ internal sealed class AccountEntity : IPositionedEntity
     {
         return Ids.IsAccountId(AccountId) && AgentKinds.Parse(Agent) is { } agent &&
                ValueChecks.Trimmed(Name, Account.MaxNameLength) is { } name
-            ? new Account(AccountId, name, IsMain, ProtectedToken, CreatedAt) { Agent = agent }
+            ? new Account(AccountId, name, IsMain, ProtectedToken, CreatedAt) { Agent = agent, IsMaster = IsMaster }
             : null;
     }
 
@@ -45,7 +48,8 @@ internal sealed class AccountEntity : IPositionedEntity
             Name = account.Name,
             IsMain = account.IsMain,
             ProtectedToken = account.ProtectedToken,
-            CreatedAt = account.CreatedAt
+            CreatedAt = account.CreatedAt,
+            IsMaster = account.IsMaster
         };
     }
 }

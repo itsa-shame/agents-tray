@@ -7,6 +7,7 @@ using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
+using AgentsTray.WinUI.Components.Settings.Models;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 
@@ -26,18 +27,32 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions
     /// <summary>Renames a subscription; returns the error text, or null when it was renamed.</summary>
     Task<string?> RenameAccountAsync(string? machineId, string id, string name);
 
-    /// <summary>Removes a subscription after asking (Codex, Antigravity: keep or delete its folder).</summary>
+    /// <summary>Removes a subscription after asking (one with a folder of its own: keep or delete the folder).</summary>
     Task RemoveAccountAsync(AccountRow row);
 
-    /// <summary>Adds a Claude subscription; returns the error text, or null when it was added.</summary>
+    /// <summary>Adds a Claude subscription on a setup token; returns the error text, or null when it was added.</summary>
     Task<string?> AddAccountAsync(string? machineId, string name, string token);
 
-    /// <summary>What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity).</summary>
+    /// <summary>What the agent's master has to copy into a new subscription's folder.</summary>
     Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
 
+    /// <summary>The name of the agent's master on the machine; empty when the machine lists none.</summary>
+    string MasterName(string? machineId, AgentKind agent);
+
+    /// <summary>Makes the subscription its agent's master; returns the error text, or null when it is.</summary>
+    Task<string?> SetMasterAsync(string? machineId, string id);
+
+    /// <summary>What a sync with the master would change (<paramref name="items" /> null: every item of the agent).</summary>
+    Task<SyncAnswer> SyncPreviewAsync(string? machineId, string id, SyncDirection direction,
+        IReadOnlyCollection<SeedItem>? items);
+
+    /// <summary>Mirrors the chosen items between the subscription and the master.</summary>
+    Task<SyncAnswer> SyncAsync(string? machineId, string id, SyncDirection direction,
+        IReadOnlyCollection<SeedItem> items);
+
     /// <summary>
-    ///     Adds a Codex or Antigravity subscription with the chosen items copied, then opens its sign-in; returns the
-    ///     error text, or null when it was added.
+    ///     Adds a subscription in a folder of its own with the chosen items of the master copied, then opens its sign-in;
+    ///     returns the error text, or null when it was added.
     /// </summary>
     Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
         IReadOnlyCollection<SeedItem> items);

@@ -76,7 +76,13 @@ def is_valid_token(token: str) -> bool:
 
 def _main(account_id: str, agent: AgentKind, created_at: datetime) -> Account:
     return Account(
-        id=account_id, name=DEFAULT_MAIN_NAME, is_main=True, protected_token=None, created_at=created_at, agent=agent
+        id=account_id,
+        name=DEFAULT_MAIN_NAME,
+        is_main=True,
+        protected_token=None,
+        created_at=created_at,
+        agent=agent,
+        is_master=True,
     )
 
 
@@ -154,6 +160,31 @@ def main_of(state: AccountsState, agent: AgentKind) -> Account:
     raise ValueError(f"{agents.display_name(agent)} has no subscriptions.")
 
 
+def master_of(state: AccountsState, agent: AgentKind) -> Account:
+    """AccountsState.MasterOf: this computer's master of the agent: the one marked, else its main one."""
+    marked = next(
+        (
+            account
+            for account in state.accounts
+            if account.is_master and account.is_local and account.agent == agent and account.can_be_master
+        ),
+        None,
+    )
+    return marked if marked is not None else main_of(state, agent)
+
+
+def master_on(state: AccountsState, machine_id: str | None, agent: AgentKind) -> Account | None:
+    """AccountsState.MasterOn: the agent's master on the machine (None = this computer) as published: the one marked,
+    else that machine's main one (a server of an earlier version marks none); None when the machine lists none."""
+    listed = [
+        account
+        for account in state.accounts
+        if account.agent == agent and subscription_keys.same_machine(account.machine_id, machine_id)
+    ]
+    marked = next((account for account in listed if account.is_master and account.can_be_master), None)
+    return marked if marked is not None else next((account for account in listed if account.is_main), None)
+
+
 def of(state: AccountsState, agent: AgentKind) -> tuple[Account, ...]:
     """The agent's subscriptions of every machine listed, in their order."""
     return tuple(account for account in state.accounts if account.agent == agent)
@@ -227,15 +258,23 @@ def rename(state: AccountsState, account_id: str, new_name: str) -> AccountsChan
 
 
 def remove(state: AccountsState, account_id: str) -> AccountsChange:
-    """A main subscription stays; a removed default gives way to its agent's main one."""
+    """A main subscription stays; a removed default gives way to its agent's main one, and so does a removed master."""
     account = find(state, account_id)
     if account is None:
         return fail(AccountError.NOT_FOUND)
     if account.is_main:
         return fail(AccountError.MAIN_IMMUTABLE)
+    left = tuple(item for item in state.accounts if item.id != account_id or not item.is_local)
+    if account.is_master:
+        left = tuple(
+            dataclasses.replace(item, is_master=True)
+            if item.is_main and item.is_local and item.agent == account.agent
+            else item
+            for item in left
+        )
     return ok(
         AccountsState(
-            accounts=tuple(item for item in state.accounts if item.id != account_id or not item.is_local),
+            accounts=left,
             default_account_id=MAIN_ID if state.default_account_id == account_id else state.default_account_id,
             default_codex_account_id=CODEX_MAIN_ID
             if state.default_codex_account_id == account_id
@@ -245,6 +284,23 @@ def remove(state: AccountsState, account_id: str) -> AccountsChange:
             else state.default_antigravity_account_id,
         )
     )
+
+
+def set_master(state: AccountsState, account_id: str) -> AccountsChange:
+    """AccountsState.SetMaster: makes this computer's subscription the master of its agent; a Claude token cannot be
+    one (it has no folder)."""
+    account = find(state, account_id)
+    if account is None:
+        return fail(AccountError.NOT_FOUND)
+    if not account.can_be_master:
+        return fail(AccountError.MASTER_NEEDS_FOLDER)
+    accounts = tuple(
+        dataclasses.replace(item, is_master=item.id == account_id)
+        if item.is_local and item.agent == account.agent
+        else item
+        for item in state.accounts
+    )
+    return ok(dataclasses.replace(state, accounts=accounts))
 
 
 def set_default(state: AccountsState, account_id: str) -> AccountsChange:

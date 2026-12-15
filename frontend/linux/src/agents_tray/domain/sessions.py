@@ -186,6 +186,15 @@ def usage_for(snapshot: SessionsSnapshot, account: Account) -> AccountUsage | No
     return snapshot.usage.get(account.key)
 
 
+def folder_plan_of(snapshot: SessionsSnapshot, account: Account) -> str | None:
+    """SessionsSnapshot.FolderPlanOf: a Claude subscription in a folder of its own: its plan when it is signed in (""
+    when the folder does not tell it), None when it is not (or its server is not in the scan)."""
+    if is_local_machine(account.machine_id):
+        return snapshot.plans.get(account.id)
+    server = server_of(snapshot, account.machine_id)
+    return server.plans.get(account.id) if server is not None else None
+
+
 def main_plan_of(snapshot: SessionsSnapshot, machine_id: str | None) -> str | None:
     """The plan of a main Claude subscription: this computer's from main_plan, a server's from its part."""
     if is_local_machine(machine_id):

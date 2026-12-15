@@ -202,6 +202,9 @@ server's id on what it merges and takes it off what it sends.
 | `machine.subscriptions.seedChoices` | `agent` | `SeedItem[]` |
 | `machine.subscriptions.addWithFolder` | `agent`, `name`, `items` | `AccountsChange` |
 | `machine.subscriptions.addWithToken` | `name`, `token` | `AccountsChange`; the token is protected with the machine's own key |
+| `machine.subscriptions.setMaster` | `id` | `AccountsChange` |
+| `machine.subscriptions.syncPreview` | `id`, `direction`, `items` | `SyncReport` |
+| `machine.subscriptions.sync` | `id`, `direction`, `items` | `SyncReport`; the backup folder is the server's |
 | `machine.installations.snapshot` | | `VersionsSnapshot` |
 | `machine.installations.scan` | `agent` | `AgentInstalls` |
 | `machine.installations.cachedFeed` | `agent` | `AgentFeed` or null |

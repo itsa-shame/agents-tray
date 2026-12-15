@@ -36,6 +36,10 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("is_main");
 
+                    b.Property<bool>("IsMaster")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_master");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT")

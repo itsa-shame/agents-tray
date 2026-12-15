@@ -3,15 +3,40 @@ using AgentsTray.Domain.Agents;
 namespace AgentsTray.Domain.Accounts;
 
 /// <summary>
-///     A subscription of Claude, Codex or Antigravity. Claude's main one is Claude Code's own login
-///     (~/.claude); its others are long-lived tokens from <c>claude setup-token</c>, stored encrypted. The
-///     main Codex and Antigravity ones are their CLI's own login and folder (CODEX_HOME or ~/.codex;
-///     ~/.gemini); their others each have a folder of their own in the app's data folder
-///     (<c>AppPaths.FolderFor</c>) and no token.
+///     A subscription of Claude, Codex or Antigravity. The main one of each agent is its CLI's own login and folder
+///     (~/.claude or CLAUDE_CONFIG_DIR; CODEX_HOME or ~/.codex; ~/.gemini). The others each have a folder of their own in
+///     the app's data folder (<c>AppPaths.FolderFor</c>) and no token (<see cref="HasFolder" />), except a Claude
+///     subscription that is a long-lived token from <c>claude setup-token</c>, stored encrypted, which runs on the main
+///     folder. One subscription of each agent on each machine is its master (<see cref="IsMaster" />).
 /// </summary>
 public sealed record Account(string Id, string Name, bool IsMain, string? ProtectedToken, DateTimeOffset CreatedAt)
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
+
+    /// <summary>
+    ///     The subscription a new one of its agent copies its folder's items from, and the sync buttons compare with:
+    ///     one per agent on each machine (<see cref="AccountsState.MasterOf" />). A subscription without a folder of its own
+    ///     (a Claude token) is never the master.
+    /// </summary>
+    public bool IsMaster { get; init; }
+
+    /// <summary>
+    ///     A Claude setup-token subscription whose token was left out (<see cref="WithoutToken" />: what clients and
+    ///     other machines get), so it is still told from a folder.
+    /// </summary>
+    public bool IsToken { get; init; }
+
+    /// <summary>A Claude setup-token subscription: its token is here, or was left out (<see cref="IsToken" />).</summary>
+    public bool HasToken => ProtectedToken is not null || IsToken;
+
+    /// <summary>
+    ///     A folder of its own in the app's data folder: a subscription besides the main one, but for a Claude token. Its
+    ///     login, settings and sessions live there.
+    /// </summary>
+    public bool HasFolder => !IsMain && (Agent != AgentKind.Claude || !HasToken);
+
+    /// <summary>Its own folder or the agent's: what a master can be (not a Claude token, which runs on the main folder).</summary>
+    public bool CanBeMaster => IsMain || HasFolder;
 
     /// <summary>
     ///     The machine the subscription belongs to (a server has subscriptions of its own); null = this computer, whose
@@ -33,21 +58,31 @@ public sealed record Account(string Id, string Name, bool IsMain, string? Protec
     private const int MaxTokenLength = 512;
     private const string TokenPrefix = "sk-ant-";
 
+    /// <summary>
+    ///     The subscription without its protected token, as the backend publishes it and a server's backend answers:
+    ///     a token subscription stays marked as one (<see cref="IsToken" />).
+    /// </summary>
+    public Account WithoutToken()
+    {
+        return this with { ProtectedToken = null, IsToken = HasToken };
+    }
+
+    /// <summary>Claude's main subscription, the master until another one is made the master.</summary>
     public static Account Main(DateTimeOffset createdAt)
     {
-        return new Account(AccountsState.MainId, DefaultMainName, true, null, createdAt);
+        return new Account(AccountsState.MainId, DefaultMainName, true, null, createdAt) { IsMaster = true };
     }
 
     public static Account CodexMain(DateTimeOffset createdAt)
     {
         return new Account(AccountsState.CodexMainId, DefaultMainName, true, null, createdAt)
-            { Agent = AgentKind.Codex };
+            { Agent = AgentKind.Codex, IsMaster = true };
     }
 
     public static Account AntigravityMain(DateTimeOffset createdAt)
     {
         return new Account(AccountsState.AntigravityMainId, DefaultMainName, true, null, createdAt)
-            { Agent = AgentKind.Antigravity };
+            { Agent = AgentKind.Antigravity, IsMaster = true };
     }
 
     /// <summary>The main account of an agent.</summary>

@@ -9,8 +9,12 @@ public static class SessionAssembler
 {
     private const int PromptTitleLength = 80;
 
+    /// <param name="folderAccountId">
+    ///     The subscription whose folder holds the session file: the session's when neither the launch marker nor the
+    ///     status line names one (a session started outside the tray).
+    /// </param>
     public static ActiveSession Build(SessionFile file, TranscriptFacts? facts, StatusRecord? status,
-        LaunchMarker? marker)
+        LaunchMarker? marker, string folderAccountId = AccountsState.MainId)
     {
         var (percent, used, window) = Context(facts, status);
         return new ActiveSession(
@@ -19,7 +23,7 @@ public static class SessionAssembler
             Title(file, facts),
             file.Status,
             file.Cwd,
-            marker?.AccountId ?? status?.AccountId ?? AccountsState.MainId,
+            marker?.AccountId ?? status?.AccountId ?? folderAccountId,
             percent,
             used,
             window,

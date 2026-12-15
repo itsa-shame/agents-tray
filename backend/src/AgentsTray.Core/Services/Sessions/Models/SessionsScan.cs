@@ -17,4 +17,8 @@ public sealed record SessionsScan(
     IReadOnlyList<AgentKind> Installed,
     IReadOnlyList<AgentKind> SignedIn,
     IReadOnlyList<AgentScan> Scans,
-    DateTimeOffset Now);
+    DateTimeOffset Now)
+{
+    /// <summary>The signed-in Claude subscriptions in folders of their own, by id, with their plan (<see cref="AgentScan.Plans" />).</summary>
+    public IReadOnlyDictionary<string, string> Plans { get; init; } = new Dictionary<string, string>();
+}

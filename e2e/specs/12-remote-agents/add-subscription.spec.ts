@@ -36,7 +36,7 @@ test.describe('Remote agents: the Add subscription window', () => {
         await wizard.waitClosed();
       });
 
-      await test.step('Claude on the server: its token form, naming where the subscription is kept', async () => {
+      await test.step('Claude on the server: its folder form first, then the token form, naming where the subscription is kept', async () => {
         await card.open();
         await card.addSubscriptionFor('claude');
         await wizard.waitOpen();
@@ -44,6 +44,8 @@ test.describe('Remote agents: the Add subscription window', () => {
           { timeout: 60_000 }).toMatch(/ · Claude is installed$/);
         await wizard.chooseMachine(machine.id);
         await wizard.waitForStep('Subscription');
+        await wizard.folderName.waitFor({ state: 'visible', timeoutMs: 90_000 });
+        await wizard.showTokenForm();
         await wizard.tokenNote.waitFor({ state: 'visible', contains: `kept on ${NAME}, in the server's own list` });
       });
 

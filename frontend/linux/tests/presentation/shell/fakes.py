@@ -48,7 +48,7 @@ HOME = "/home/user"
 CARD = "card window"
 SETTINGS = "settings window"
 
-WORK = Account(id="work", name="Work", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE)
+WORK = Account(id="work", name="Work", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE, is_token=True)
 TEAM = Account(id="team", name="Team", is_main=False, created_at=NOW, agent=AgentKind.CODEX)
 
 type Params = Mapping[str, object]
@@ -314,7 +314,9 @@ async def settle() -> None:
         await asyncio.gather(*pending)
 
 
-def tile(account_id: str, agent: AgentKind = AgentKind.CLAUDE, name: str = "Work") -> AccountRow:
+def tile(
+    account_id: str, agent: AgentKind = AgentKind.CLAUDE, name: str = "Work", has_folder: bool = False
+) -> AccountRow:
     return AccountRow(
         id=account_id,
         name=name,
@@ -325,6 +327,7 @@ def tile(account_id: str, agent: AgentKind = AgentKind.CLAUDE, name: str = "Work
         no_data_text=None,
         updated_text="",
         agent=agent,
+        has_folder=has_folder,
     )
 
 

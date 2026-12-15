@@ -9,12 +9,13 @@ using AgentsTray.WinUI.Resources;
 namespace AgentsTray.WinUI.Components.Subscriptions.ViewModels;
 
 /// <summary>
-///     The subscription on the chosen machine: Claude's name and setup token (Get a token… runs <c>claude setup-token</c>
-///     there); for Codex or Antigravity signed in there, another subscription with a folder of its own (then its
-///     sign-in); not signed in, the main subscription's sign-in in a terminal (with the name it gets in the tray, when
-///     one is typed: it is "Main" otherwise), then a wait until the scan sees it. A
-///     server that is still connecting (right after its setup) is waited for first. A subscription added closes the
-///     window; the card shows its tile.
+///     The subscription on the chosen machine: a subscription with a folder of its own, what it copies from the agent's
+///     master ticked (skills and rules at first), then its sign-in in a terminal (Claude's <c>claude auth login</c>);
+///     for Claude also, by a link, a setup token instead (Get a token… runs <c>claude setup-token</c> there). Codex or
+///     Antigravity not signed in there gets the main subscription's sign-in in a terminal first (with the name it gets in
+///     the tray, when one is typed: it is "Main" otherwise), then a wait until the scan sees it. A server that is still
+///     connecting (right after its setup) is waited for first. A subscription added closes the window; the card shows
+///     its tile.
 /// </summary>
 public sealed partial class AddSubscriptionViewModel
 {
@@ -26,6 +27,7 @@ public sealed partial class AddSubscriptionViewModel
             if (!Set(ref _form, value)) return;
 
             Raise(nameof(ShowTokenForm));
+            Raise(nameof(CanUseFolder));
             Raise(nameof(ShowFolderForm));
             Raise(nameof(ShowSignIn));
             Raise(nameof(ShowAddButton));
@@ -106,8 +108,17 @@ public sealed partial class AddSubscriptionViewModel
 
     public bool CanSignIn => ShowSignIn && !SignedIn;
 
+    /// <summary>Claude's token form: the way back to a folder with its own sign-in.</summary>
+    public bool CanUseFolder => ShowTokenForm;
+
     public ICommand AddCommand { get; }
     public ICommand SignInCommand { get; }
+
+    /// <summary>Claude: a setup-token subscription instead of a folder.</summary>
+    public ICommand UseTokenCommand { get; }
+
+    /// <summary>Claude: a folder with its own sign-in instead of a setup token.</summary>
+    public ICommand UseFolderCommand { get; }
 
     private SubscriptionForm _form = SubscriptionForm.Waiting;
     private bool _seedsRead;
@@ -142,7 +153,7 @@ public sealed partial class AddSubscriptionViewModel
         switch (Form)
         {
             case SubscriptionForm.Waiting when Agent == AgentKind.Claude:
-                Form = SubscriptionForm.Token;
+                StartFolderForm();
                 break;
             case SubscriptionForm.Waiting when signedIn:
             case SubscriptionForm.SignIn when signedIn && !_signInStarted:
@@ -157,10 +168,11 @@ public sealed partial class AddSubscriptionViewModel
         }
     }
 
-    /// <summary>Another subscription's form, offering what the main folder there has to copy.</summary>
+    /// <summary>Another subscription's form, offering what the agent's master there has to copy.</summary>
     private void StartFolderForm()
     {
-        Folder.Reset(Agent, T, []);
+        _seedsRead = false;
+        Folder.Reset(Agent, T, [], _actions.MasterName(_target, Agent));
         Form = SubscriptionForm.Folder;
         _ = LoadSeedsAsync(_target);
     }
@@ -170,8 +182,30 @@ public sealed partial class AddSubscriptionViewModel
         var seeds = await _actions.SeedChoicesAsync(machine, Agent);
         if (!IsSubscriptionStep || machine != _target || Form != SubscriptionForm.Folder) return;
 
-        Folder.Reset(Agent, T, seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList());
+        Folder.Reset(Agent, T, seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList(),
+            _actions.MasterName(machine, Agent));
         _seedsRead = true;
+        RaiseButtons();
+    }
+
+    /// <summary>Claude's form for a setup token in place of the folder's.</summary>
+    private void UseToken()
+    {
+        if (Form != SubscriptionForm.Folder || Agent != AgentKind.Claude) return;
+
+        Token.Reset();
+        Form = SubscriptionForm.Token;
+        Raise(nameof(CanUseFolder));
+        RaiseButtons();
+    }
+
+    /// <summary>Back from Claude's token form to the folder's.</summary>
+    private void UseFolder()
+    {
+        if (Form != SubscriptionForm.Token) return;
+
+        StartFolderForm();
+        Raise(nameof(CanUseFolder));
         RaiseButtons();
     }
 

@@ -16,7 +16,7 @@ public sealed record PublishedState(AppConfig Config, AccountsState Accounts)
     public static PublishedState Of(AppConfig config, AccountsState accounts, IReadOnlyList<ServerSettings>? servers = null)
     {
         return new PublishedState(config,
-            accounts with { Accounts = accounts.Accounts.Select(account => account with { ProtectedToken = null }).ToList() })
+            accounts with { Accounts = accounts.Accounts.Select(account => account.WithoutToken()).ToList() })
         {
             Servers = servers ?? []
         };

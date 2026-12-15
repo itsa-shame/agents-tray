@@ -92,9 +92,11 @@ final class AppActions: CardActions {
             return
         }
         let claude = backend.state.accounts.defaultFor(.claude)
-        let account = recent.agent.hasFolders
+        // A session in a subscription's own folder resumes there; one of Claude's main folder on its default subscription
+        // (a token runs there too).
+        let account = recent.agent != .claude || recent.accountId != nil
             ? recent.accountId ?? AppActions.mainId(recent.agent)
-            : claude.flatMap { SubscriptionKeys.sameMachine($0.machineId, recent.machineId) ? $0.id : nil }
+            : claude.flatMap { SubscriptionKeys.sameMachine($0.machineId, recent.machineId) && !$0.hasFolder ? $0.id : nil }
             ?? AppActions.mainId(.claude)
         launch(LaunchRequest(folder: folder, accountId: account, resumeSessionId: recent.sessionId,
                              agent: recent.agent, machineId: recent.machineId))

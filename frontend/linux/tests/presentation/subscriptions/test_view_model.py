@@ -52,7 +52,7 @@ class FakeSubscriptionActions:
     def __init__(self) -> None:
         self.add_error: str | None = None
         self.methods: tuple[InstallMethod, ...] = (InstallMethod.NATIVE, InstallMethod.NPM)
-        self.seeds: tuple[SeedItem, ...] = (SeedItem(key="config", relative_path="config.toml", is_folder=False),)
+        self.seeds: tuple[SeedItem, ...] = (SeedItem(key="codex-skills", relative_path="skills", is_folder=True),)
         self.tokens: list[tuple[str | None, str, str]] = []
         self.folders: list[tuple[str | None, AgentKind, str, int]] = []
         self.setup_tokens: list[str | None] = []
@@ -83,6 +83,9 @@ class FakeSubscriptionActions:
     ) -> str | None:
         self.folders.append((machine_id, agent, name, len(items)))
         return self.add_error
+
+    def master_name(self, machine_id: str | None, agent: AgentKind) -> str:
+        return "Main"
 
     async def install_methods(self, machine_id: str | None, agent: AgentKind) -> tuple[InstallMethod, ...]:
         return self.methods
@@ -234,11 +237,37 @@ def test_the_header_shows_the_path_the_choice_takes() -> None:
     asyncio.run(scenario())
 
 
+def test_claude_starts_with_a_folder_form_that_copies_from_the_master_and_offers_the_token_instead() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CLAUDE, facts())
+        wizard.choose("local")
+        wizard.model.next()
+        await settle()
+
+        assert wizard.model.show_folder_form and wizard.model.folder.can_use_token
+        assert "the master Claude subscription" in wizard.model.folder.copy_field
+        assert [choice.is_checked for choice in wizard.model.folder.choices] == [True]
+        wizard.model.folder.use_token()
+        assert wizard.model.show_token_form and wizard.model.can_use_folder
+        wizard.model.use_folder()
+        await settle()
+        assert wizard.model.show_folder_form and not wizard.model.can_use_folder
+        wizard.model.folder.name = "Team"
+        wizard.model.add()
+        await settle()
+
+        assert wizard.actions.folders == [(None, AgentKind.CLAUDE, "Team", 1)]
+        assert wizard.closed == 1
+
+    asyncio.run(scenario())
+
+
 def test_claude_here_adds_its_token_subscription_on_this_computer_and_closes() -> None:
     async def scenario() -> None:
         wizard = Wizard(AgentKind.CLAUDE, facts())
         wizard.choose("local")
         wizard.model.next()
+        wizard.model.folder.use_token()
 
         assert wizard.model.step == AddSubscriptionStep.SUBSCRIPTION
         assert wizard.model.show_token_form
@@ -263,6 +292,7 @@ def test_a_refused_token_stays_in_the_form_with_its_error() -> None:
         wizard.actions.add_error = "Name taken"
         wizard.choose("local")
         wizard.model.next()
+        wizard.model.folder.use_token()
         wizard.model.token.name = "Work"
         wizard.model.token.token = "sk-ant-oat01-test"
         wizard.model.add()
@@ -280,6 +310,7 @@ def test_claude_on_a_server_adds_there_and_says_where_the_subscription_is_kept()
         wizard = Wizard(AgentKind.CLAUDE, facts())
         wizard.choose(BUILD)
         wizard.model.next()
+        wizard.model.folder.use_token()
         wizard.model.token.get_token()
         wizard.model.token.name = "Team"
         wizard.model.token.token = "sk-ant-oat01-test"

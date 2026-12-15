@@ -116,7 +116,13 @@
         "codex"
       ],
       "mainPlan": "Pro",
-      "stale": true
+      "stale": true,
+      "plans": {
+        "team": ""
+      }
     }
-  ]
+  ],
+  "plans": {
+    "work": "Max"
+  }
 }

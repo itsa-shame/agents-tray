@@ -107,6 +107,12 @@ class AccountRow:
     unavailable_text: str = ""
     machine_tip: str = ""
     sign_in_first: bool = False
+    has_folder: bool = False
+    """A folder of its own (Account.has_folder): its removal asks about the folder."""
+    is_master: bool = False
+    """Its agent's master on its machine."""
+    can_be_master: bool = False
+    """The main one or a folder (not a Claude token)."""
 
     @property
     def key(self) -> str:

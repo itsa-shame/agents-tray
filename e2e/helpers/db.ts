@@ -80,19 +80,21 @@ export interface AccountRow {
   readonly name: string;
   readonly is_main: number;
   readonly protected_token: string | null;
+  /** The master of its agent (schema 8). */
+  readonly is_master: number;
 }
 
 /** A subscription's row, or undefined while it is not saved. */
 export function account(sandbox: Sandbox, accountId: string): AccountRow | undefined {
   return querySettings<AccountRow>(sandbox,
-    'select a.account_id, a.agent, a.name, a.is_main, a.protected_token from accounts a where a.account_id = ?',
+    'select a.account_id, a.agent, a.name, a.is_main, a.protected_token, a.is_master from accounts a where a.account_id = ?',
     accountId)[0];
 }
 
 /** Every subscription, by agent, the main one of each first. */
 export function accounts(sandbox: Sandbox): AccountRow[] {
   return querySettings<AccountRow>(sandbox,
-    'select a.account_id, a.agent, a.name, a.is_main, a.protected_token from accounts a ' +
+    'select a.account_id, a.agent, a.name, a.is_main, a.protected_token, a.is_master from accounts a ' +
     'order by a.agent, a.is_main desc, a.account_id');
 }
 

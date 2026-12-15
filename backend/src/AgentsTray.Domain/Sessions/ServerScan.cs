@@ -18,6 +18,9 @@ public sealed record ServerScan(string MachineId, DateTimeOffset ReadAt)
     /// <summary>The server's main Claude subscription's plan, from its credentials there.</summary>
     public string? MainPlan { get; init; }
 
+    /// <summary>The server's signed-in Claude subscriptions in folders of their own (<see cref="SessionsSnapshot.Plans" />).</summary>
+    public IReadOnlyDictionary<string, string> Plans { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Why the server's sessions could not be read; null when they were.</summary>
     public string? Error { get; init; }
 

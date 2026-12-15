@@ -48,6 +48,22 @@ internal sealed class ServerMachineSubscriptions(ServerMachineHost server) : IMa
             .ConfigureAwait(false));
     }
 
+    public async Task<AccountsChange> SetMasterAsync(string id)
+    {
+        return Stamped(await server.AskAsync((machine, _) => machine.Subscriptions.SetMasterAsync(id))
+            .ConfigureAwait(false));
+    }
+
+    public Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
+    {
+        return server.AskAsync((machine, _) => machine.Subscriptions.SyncPreviewAsync(id, direction, items));
+    }
+
+    public Task<SyncReport> SyncAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
+    {
+        return server.AskAsync((machine, _) => machine.Subscriptions.SyncAsync(id, direction, items));
+    }
+
     private AccountsChange Stamped(AccountsChange change)
     {
         return ServerStamps.Stamp(change, server.MachineId);

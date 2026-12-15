@@ -111,7 +111,7 @@ public class AppDatabaseTests
 
         database.Migrate();
 
-        Assert.Equal(["account_id", "position", "agent", "name", "is_main", "protected_token", "created_at"],
+        Assert.Equal(["account_id", "position", "agent", "name", "is_main", "protected_token", "created_at", "is_master"],
             SqliteProbe.Strings(database.FilePath, "select name from pragma_table_info('accounts') order by cid"));
         Assert.Equal(["id", "position", "flag", "value", "agent", "config_id"],
             SqliteProbe.Strings(database.FilePath,

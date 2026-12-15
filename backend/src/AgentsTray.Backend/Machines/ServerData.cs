@@ -70,7 +70,13 @@ public sealed record ServerData(
     {
         return before is null || !before.Installed.SequenceEqual(after.Installed) ||
                !before.SignedIn.SequenceEqual(after.SignedIn) || before.MainPlan != after.MainPlan ||
-               before.Error != after.Error;
+               !SamePlans(before.Plans, after.Plans) || before.Error != after.Error;
+    }
+
+    private static bool SamePlans(IReadOnlyDictionary<string, string> before, IReadOnlyDictionary<string, string> after)
+    {
+        return before.Count == after.Count &&
+               before.All(plan => after.TryGetValue(plan.Key, out var other) && other == plan.Value);
     }
 
     public ServerData WithHistory(IReadOnlyList<RecentSession> history)
@@ -103,6 +109,7 @@ public sealed record ServerData(
             Installed = scan.Installed,
             SignedIn = scan.SignedIn,
             MainPlan = scan.MainPlan,
+            Plans = scan.Plans,
             Error = scan.Error,
             Stale = !connected || readAt < since
         };

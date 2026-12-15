@@ -12,7 +12,8 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Sandbox.Emulators.Agents;
 
 /// <summary>
-///     Plays Claude Code: <c>--version</c>; <c>install [target]</c> (<see cref="ClaudeInstaller" />); <c>setup-token</c>
+///     Plays Claude Code: <c>--version</c>; <c>install [target]</c> (<see cref="ClaudeInstaller" />); <c>auth login</c>
+///     and <c>auth status</c> (<see cref="ClaudeLogin" />); <c>setup-token</c>
 ///     (<see cref="ClaudeSetupToken" />); otherwise an interactive session in the current folder (a new one, or the one
 ///     <c>--resume</c> names) that runs the background updater (<see cref="ClaudeUpdater" />), registers with the hub and
 ///     follows its steps — <c>prompt</c>, <c>status</c>, <c>statusline</c>, <c>rename</c>, <c>shell</c> (a long <c>!</c>
@@ -46,6 +47,11 @@ public sealed class ClaudeEmulator(EmulatorContext context)
         if (args.Count > 0 && args[0] == "setup-token")
             return await new ClaudeSetupToken(context.Cloud, context.Input, context.Logs.CreateLogger<ClaudeSetupToken>())
                 .RunAsync();
+        if (args.Count > 1 && args[0] == "auth")
+        {
+            var login = new ClaudeLogin(context.Cloud, ClaudeHome.For(home), context.Logs.CreateLogger<ClaudeLogin>());
+            return args[1] == "login" ? await login.LoginAsync() : login.Status();
+        }
 
         return await RunSessionAsync(ClaudeHome.For(home), installer, version);
     }

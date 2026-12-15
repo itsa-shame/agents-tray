@@ -28,7 +28,10 @@ Linux: start agents, watch every subscription's limits and every running session
 - **Subscriptions**: a tile per Claude, Codex and Antigravity account, whose rings fill with its 5-hour and weekly
   limits. Several accounts of one agent work side by side, each chosen per process: no credential files are swapped.
   "+" on the card asks for the agent and the machine (this computer, a server, or a new server set up on the way),
-  installs the agent there if it is missing, then takes the token or runs the sign-in.
+  installs the agent there if it is missing, then gives the subscription a folder of its own (with what to copy from
+  the agent's master: skills and rules ticked) and runs its sign-in; a Claude subscription can be a setup token
+  instead. Settings › Subscriptions marks each agent's master and syncs a subscription with it either way, after
+  showing what changes.
 - **Active sessions**: every running session of every agent, also the ones started by hand, with its title, state
   (working, idle, waiting for approval) and context fill. A click brings its terminal tab forward; Stop ends it with
   everything it started.
@@ -92,7 +95,7 @@ check boxes for the sign-ins, transcripts and project copies; Remove only makes 
 **Signing in** happens on the server, with each agent's own sign-in, in a terminal here through `ssh -t`: "+" on the
 card with the server chosen as the machine, **+** on Settings › Subscriptions with the server picked in **Machine**, or
 **New agent** on the server's tile of an agent not
-signed in there yet (`claude setup-token`, `codex login --device-auth`; Antigravity asks on its first start). A server has its own subscriptions; the tray copies no token or sign-in folder between
+signed in there yet (`claude auth login` or `claude setup-token`, `codex login --device-auth`; Antigravity asks on its first start). A server has its own subscriptions; the tray copies no token or sign-in folder between
 machines. The server is for your own agents: the providers' terms, including who may use an account and from where,
 apply there as they do on this computer.
 

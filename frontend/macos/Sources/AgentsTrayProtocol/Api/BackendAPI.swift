@@ -201,6 +201,21 @@ public struct SubscriptionsAPI: Sendable {
     public func addWithToken(machineId: String? = nil, name: String, token: String) async throws -> AccountsChange {
         try await rpc.call(BackendMethod.subscriptionsAddWithToken, params: SubscriptionsAddWithTokenParams(machineId: machineId, name: name, token: token))
     }
+
+    /// subscriptions.setMaster
+    public func setMaster(machineId: String? = nil, id: String) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsSetMaster, params: SubscriptionsSetMasterParams(machineId: machineId, id: id))
+    }
+
+    /// subscriptions.syncPreview (items nil: every item of the agent)
+    public func syncPreview(machineId: String? = nil, id: String, direction: SyncDirection, items: [SeedItem]? = nil) async throws -> SyncReport {
+        try await rpc.call(BackendMethod.subscriptionsSyncPreview, params: SubscriptionsSyncParams(machineId: machineId, id: id, direction: direction, items: items))
+    }
+
+    /// subscriptions.sync
+    public func sync(machineId: String? = nil, id: String, direction: SyncDirection, items: [SeedItem]) async throws -> SyncReport {
+        try await rpc.call(BackendMethod.subscriptionsSync, params: SubscriptionsSyncParams(machineId: machineId, id: id, direction: direction, items: items))
+    }
 }
 
 /// AgentsTray.Protocol.Api.ISettingsApi
@@ -622,6 +637,30 @@ private struct SubscriptionsSeedChoicesParams: Encodable, Sendable {
     enum CodingKeys: String, CodingKey {
         case machineId
         case agent
+    }
+}
+
+private struct SubscriptionsSetMasterParams: Encodable, Sendable {
+    let machineId: String?
+    let id: String
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+        case id
+    }
+}
+
+private struct SubscriptionsSyncParams: Encodable, Sendable {
+    let machineId: String?
+    let id: String
+    let direction: SyncDirection
+    let items: [SeedItem]?
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+        case id
+        case direction
+        case items
     }
 }
 

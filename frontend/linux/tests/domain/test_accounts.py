@@ -217,9 +217,11 @@ def test_codex_accounts_can_be_renamed_within_their_agent() -> None:
 # Beyond the C# tests
 
 
-def test_claude_subscriptions_are_no_folders_and_a_state_without_a_main_one_says_so() -> None:
-    with pytest.raises(ValueError, match="Claude subscriptions are not folders"):
-        accounts.add_with_folder(accounts.initial(NOW), AgentKind.CLAUDE, "Work", NOW)
+def test_a_claude_subscription_can_have_a_folder_and_a_state_without_a_main_one_says_so() -> None:
+    added = accounts.add_with_folder(accounts.initial(NOW), AgentKind.CLAUDE, "Work", NOW).value
+    assert added is not None
+    work = added.accounts[-1]
+    assert (work.agent, work.has_folder, work.has_token, work.can_be_master) == (AgentKind.CLAUDE, True, False, True)
     empty = dataclasses.replace(accounts.initial(NOW), accounts=())
     with pytest.raises(ValueError, match="Codex has no subscriptions"):
         accounts.main_of(empty, AgentKind.CODEX)
@@ -245,3 +247,41 @@ def test_a_token_is_printable_ascii_with_the_prefix() -> None:
     assert accounts.is_valid_token(TOKEN)
     assert not accounts.is_valid_token(TOKEN + "é")
     assert not accounts.is_valid_token("sk-ant-" + "x" * 506)
+
+
+def test_each_main_subscription_starts_as_its_agents_master() -> None:
+    state = accounts.initial(NOW)
+
+    assert [account.is_master for account in state.accounts] == [True, True, True]
+    assert accounts.master_of(state, AgentKind.CLAUDE).id == accounts.MAIN_ID
+
+
+def test_a_folder_becomes_the_master_and_a_token_cannot() -> None:
+    state = with_work(value(accounts.add_with_folder(accounts.initial(NOW), AgentKind.CLAUDE, "Team", NOW)))
+
+    team = value(accounts.set_master(state, "team"))
+
+    assert accounts.master_of(team, AgentKind.CLAUDE).id == "team"
+    assert accounts.master_on(team, None, AgentKind.CLAUDE) == accounts.find(team, "team")
+    assert not accounts.find(team, accounts.MAIN_ID).is_master  # type: ignore[union-attr]
+    assert accounts.master_of(team, AgentKind.CODEX).id == accounts.CODEX_MAIN_ID
+    assert accounts.set_master(state, "work").error == AccountError.MASTER_NEEDS_FOLDER
+    assert accounts.set_master(state, "nope").error == AccountError.NOT_FOUND
+
+
+def test_a_removed_master_gives_way_to_the_main_subscription() -> None:
+    state = value(accounts.add_with_folder(accounts.initial(NOW), AgentKind.CODEX, "Team", NOW))
+    team = value(accounts.set_master(state, "team"))
+
+    removed = value(accounts.remove(team, "team"))
+
+    assert accounts.master_of(removed, AgentKind.CODEX).id == accounts.CODEX_MAIN_ID
+    assert accounts.find(removed, accounts.CODEX_MAIN_ID).is_master  # type: ignore[union-attr]
+
+
+def test_a_server_that_marks_no_master_has_its_main_one() -> None:
+    server = dataclasses.replace(accounts.codex_main_account(NOW), machine_id="build-box", is_master=False)
+    state = dataclasses.replace(accounts.initial(NOW), accounts=(*accounts.initial(NOW).accounts, server))
+
+    assert accounts.master_on(state, "build-box", AgentKind.CODEX) == server
+    assert accounts.master_on(state, "elsewhere", AgentKind.CODEX) is None

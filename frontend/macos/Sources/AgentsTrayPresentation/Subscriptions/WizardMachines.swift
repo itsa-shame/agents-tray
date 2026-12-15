@@ -7,10 +7,13 @@ import Foundation
 public struct MachineFacts: Sendable {
     public var machines: [Machine]
     public var scan: SessionsSnapshot?
+    /// The subscriptions as published: each machine's master, which a new folder copies from.
+    public var accounts: AccountsState?
 
-    public init(machines: [Machine] = [], scan: SessionsSnapshot? = nil) {
+    public init(machines: [Machine] = [], scan: SessionsSnapshot? = nil, accounts: AccountsState? = nil) {
         self.machines = machines
         self.scan = scan
+        self.accounts = accounts
     }
 
     public static let none = MachineFacts()

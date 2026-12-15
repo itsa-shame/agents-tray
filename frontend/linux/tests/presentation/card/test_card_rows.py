@@ -479,3 +479,19 @@ def test_rows_keep_their_machine_and_send_it_back() -> None:
     assert card_rows.session(active_session(), EN, accounts.initial(NOW)).machine_id is None
     assert tile.new_agent_request(PROJECTS).machine_id == "build-server"
     assert recent.to_session().machine_id == "build-server"
+
+
+def test_a_claude_folder_shows_its_plan_and_can_be_the_master_while_a_token_says_token() -> None:
+    folder = Account(id="team", name="Team", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE)
+    token = Account(id="work", name="Work", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE, is_token=True)
+
+    signed_in = card_rows.account(folder, "Max", None, False, RU, NOW)
+    assert (signed_in.plan, signed_in.has_folder, signed_in.can_be_master, signed_in.is_master) == (
+        "Max",
+        True,
+        True,
+        False,
+    )
+    assert card_rows.account(folder, None, None, False, RU, NOW).plan == ""
+    tokened = card_rows.account(token, None, None, False, RU, NOW)
+    assert (tokened.plan, tokened.has_folder, tokened.can_be_master) == ("токен", False, False)

@@ -6,6 +6,8 @@ using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.Sessions.Processes;
 using AgentsTray.Core.Services.StatusLine.Models;
 using AgentsTray.Core.Services.StatusLine.Records;
+using AgentsTray.Core.Services.Subscriptions.Models;
+using AgentsTray.Domain.Accounts;
 
 namespace AgentsTray.Core.Tests.Services.Sessions;
 
@@ -23,7 +25,7 @@ public class SessionScannerTests
         var app = new TempDir();
         var appPaths = new AppPaths(app.Path);
         var scanner = new SessionScanner(
-            new ClaudePaths(claude.Path),
+            () => [new ClaudeHome(AccountsState.MainId, new ClaudePaths(claude.Path))],
             new StatusStore(appPaths.StatusDir),
             new LaunchMarkerStore(appPaths.LaunchDir),
             new FakeProbe(alive),

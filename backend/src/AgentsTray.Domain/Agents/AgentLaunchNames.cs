@@ -9,6 +9,9 @@ public static class AgentLaunchNames
     /// <summary>A Claude subscription's token, for a subscription besides the main one.</summary>
     public const string ClaudeTokenVariable = "CLAUDE_CODE_OAUTH_TOKEN";
 
+    /// <summary>The configuration folder of a Claude subscription in a folder of its own.</summary>
+    public const string ClaudeConfigDirVariable = "CLAUDE_CONFIG_DIR";
+
     /// <summary>The subscription a Claude session runs under, read back by the status line.</summary>
     public const string TrayAccountVariable = "AGENTS_TRAY_ACCOUNT";
 

@@ -77,7 +77,7 @@ internal static class Samples
 
     public static AccountsState Accounts { get; } = new(
     [
-        Account.Main(Now), new Account("work", "Work", false, null, Now), Account.CodexMain(Now),
+        Account.Main(Now), new Account("work", "Work", false, null, Now) { IsToken = true }, Account.CodexMain(Now),
         new Account("codex-team", "Team", false, null, Now), Account.Main(Now) with { MachineId = Server },
         Account.CodexMain(Now) with { MachineId = Server }
     ], "work") { DefaultCodexAccountId = Server + "/codex" };
@@ -113,12 +113,24 @@ internal static class Samples
         Now)
     {
         Installed = [AgentKind.Claude, AgentKind.Codex], SignedIn = [AgentKind.Claude],
+        Plans = new Dictionary<string, string> { ["work"] = "Max" },
         Servers =
         [
             new ServerScan(Server, Now.AddSeconds(-5))
-                { Installed = [AgentKind.Claude, AgentKind.Codex], SignedIn = [AgentKind.Codex], MainPlan = "Pro", Stale = true }
+                {
+                    Installed = [AgentKind.Claude, AgentKind.Codex], SignedIn = [AgentKind.Codex], MainPlan = "Pro",
+                    Plans = new Dictionary<string, string> { ["team"] = "" }, Stale = true
+                }
         ]
     };
+
+    /// <summary>A sync with the master that replaced a rule, added a skill and removed the MCP servers.</summary>
+    public static SyncReport Sync { get; } = new(
+    [
+        new SyncChange("claude-rules", "rules/sql.md", SyncChangeKind.Replaced),
+        new SyncChange("claude-skills", "skills/review/SKILL.md", SyncChangeKind.Added),
+        new SyncChange("claude-mcp", ".claude.json › mcpServers", SyncChangeKind.Removed)
+    ], "/home/user/.local/share/AgentsTray/sync-backups/20261215-120000-claude-work");
 
     public static AgentInstall Install { get; } =
         new(AgentKind.Claude, InstallMethod.Native, "/home/user/.local/bin/claude", "2.1.332")

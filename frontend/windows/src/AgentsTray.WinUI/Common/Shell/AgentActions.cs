@@ -15,6 +15,7 @@ using AgentsTray.WinUI.Common.Platform;
 using AgentsTray.WinUI.Components.Card.Helpers;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Card.ViewModels;
+using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Subscriptions.ViewModels;
 using AgentsTray.WinUI.Resources;
 using Microsoft.Extensions.Logging;
@@ -112,11 +113,13 @@ public sealed partial class AgentActions(
             return;
         }
 
+        // A session in a subscription's own folder resumes there; one of Claude's main folder on its default subscription
+        // (a token runs there too).
         var claude = State.Accounts.Default;
         Launch(new LaunchRequest(folder,
-            AgentKinds.HasFolders(row.Agent)
+            row.Agent != AgentKind.Claude || row.AccountId is not null
                 ? row.AccountId ?? AccountsState.MainIdOf(row.Agent)
-                : (claude.IsLocal ? row.IsLocal : claude.MachineId == row.MachineId)
+                : (claude.IsLocal ? row.IsLocal : claude.MachineId == row.MachineId) && !claude.HasFolder
                     ? claude.Id
                     : AccountsState.MainId,
             row.SessionId, row.Agent) { MachineId = row.MachineId });
@@ -254,13 +257,69 @@ public sealed partial class AgentActions(
         return RenameAccountAsync(machineId, AccountsState.MainIdOf(agent), name);
     }
 
+    /// <summary>The name of the agent's master on the machine as the forms show it; empty when the machine lists none.</summary>
+    public string MasterName(string? machineId, AgentKind agent)
+    {
+        return State.Accounts.MasterOn(machineId, agent) is { } master ? T.AccountName(master) : "";
+    }
+
+    /// <summary>Makes the subscription its agent's master; returns the error text, or null when it is the master now.</summary>
+    public async Task<string?> SetMasterAsync(string? machineId, string id)
+    {
+        try
+        {
+            var result = await backend.Subscriptions.SetMasterAsync(machineId ?? MachineIds.Local, id);
+            return result.IsOk ? null : T.ErrorText(result.Error!.Value);
+        }
+        catch (BackendException error)
+        {
+            _logger.LogError(error, "accounts: could not change the master");
+            return $"{T.ActionError}: {error.Message}";
+        }
+    }
+
     /// <summary>
-    ///     Removes a subscription after asking; for a Codex or Antigravity one the answer also says whether its folder
+    ///     What a sync with the master would change (<paramref name="items" /> null: every item of the agent); the
+    ///     report, or the error text.
+    /// </summary>
+    public async Task<SyncAnswer> SyncPreviewAsync(string? machineId, string id, SyncDirection direction,
+        IReadOnlyCollection<SeedItem>? items)
+    {
+        try
+        {
+            return new SyncAnswer(
+                await backend.Subscriptions.SyncPreviewAsync(machineId ?? MachineIds.Local, id, direction, items), null);
+        }
+        catch (BackendException error)
+        {
+            _logger.LogError(error, "accounts: could not compare with the master");
+            return new SyncAnswer(null, $"{T.ActionError}: {error.Message}");
+        }
+    }
+
+    /// <summary>Mirrors the chosen items between the subscription and the master; the report, or the error text.</summary>
+    public async Task<SyncAnswer> SyncAsync(string? machineId, string id, SyncDirection direction,
+        IReadOnlyCollection<SeedItem> items)
+    {
+        try
+        {
+            return new SyncAnswer(
+                await backend.Subscriptions.SyncAsync(machineId ?? MachineIds.Local, id, direction, items), null);
+        }
+        catch (BackendException error)
+        {
+            _logger.LogError(error, "accounts: could not sync with the master");
+            return new SyncAnswer(null, $"{T.ActionError}: {error.Message}");
+        }
+    }
+
+    /// <summary>
+    ///     Removes a subscription after asking; for one with a folder of its own the answer also says whether its folder
     ///     goes too.
     /// </summary>
     public async Task RemoveAccountAsync(AccountRow row)
     {
-        if (AgentKinds.HasFolders(row.Agent))
+        if (row.HasFolder)
         {
             await RemoveFolderAccountAsync(row);
             return;

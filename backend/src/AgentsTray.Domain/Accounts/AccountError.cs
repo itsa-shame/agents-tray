@@ -8,5 +8,8 @@ public enum AccountError
     NameTaken,
     TokenInvalid,
     NotFound,
-    MainImmutable
+    MainImmutable,
+
+    /// <summary>A Claude token was to become the master: it has no folder of its own to copy from.</summary>
+    MasterNeedsFolder
 }

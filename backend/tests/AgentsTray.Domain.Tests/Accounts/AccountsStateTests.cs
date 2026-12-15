@@ -98,6 +98,79 @@ public class AccountsStateTests
         Assert.Equal(AccountError.NameTaken, renamed.Rename("work", "main").Error);
     }
 
+    [Fact]
+    public void A_claude_subscription_can_be_a_folder_besides_a_token()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Team", Now).Value!;
+        state = state.AddWithToken("Work", Token, Protector, Now).Value!;
+
+        Assert.True(state.Find("team")!.HasFolder);
+        Assert.Null(state.Find("team")!.ProtectedToken);
+        Assert.False(state.Find("work")!.HasFolder);
+        Assert.False(state.Find("main")!.HasFolder);
+        Assert.Equal(AccountError.NameTaken, state.AddWithFolder(AgentKind.Claude, "team", Now).Error);
+
+        // What clients get has no token, and still tells a token from a folder.
+        var published = state.Accounts.Select(account => account.WithoutToken()).ToList();
+        Assert.All(published, account => Assert.Null(account.ProtectedToken));
+        Assert.True(published.Single(account => account.Id == "work").IsToken);
+        Assert.False(published.Single(account => account.Id == "work").HasFolder);
+        Assert.True(published.Single(account => account.Id == "team").HasFolder);
+        Assert.False(published.Single(account => account.Id == "work").CanBeMaster);
+    }
+
+    [Fact]
+    public void Each_agent_starts_with_its_main_one_as_master()
+    {
+        var state = AccountsState.Initial(Now);
+
+        Assert.All(AgentKinds.All, agent => Assert.True(state.MasterOf(agent).IsMain));
+        Assert.Equal(3, state.Accounts.Count(account => account.IsMaster));
+    }
+
+    [Fact]
+    public void A_master_is_one_per_agent_and_never_a_token()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Team", Now).Value!;
+        state = state.AddWithToken("Work", Token, Protector, Now).Value!;
+        state = state.AddWithFolder(AgentKind.Codex, "Team", Now).Value!;
+
+        var claude = state.SetMaster("team").Value!;
+
+        Assert.Equal("team", claude.MasterOf(AgentKind.Claude).Id);
+        Assert.False(claude.Find("main")!.IsMaster);
+        Assert.Equal("codex", claude.MasterOf(AgentKind.Codex).Id);
+        Assert.Equal(AccountError.MasterNeedsFolder, claude.SetMaster("work").Error);
+        Assert.Equal(AccountError.NotFound, claude.SetMaster("nobody").Error);
+        Assert.True(state.Find("main")!.IsMaster);
+    }
+
+    [Fact]
+    public void A_removed_master_gives_way_to_the_main_one_and_a_rename_keeps_it()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Team", Now).Value!;
+        state = state.SetMaster("team").Value!.Rename("team", "Office").Value!;
+
+        Assert.Equal("team", state.MasterOf(AgentKind.Claude).Id);
+
+        var removed = state.Remove("team").Value!;
+
+        Assert.Equal("main", removed.MasterOf(AgentKind.Claude).Id);
+        Assert.True(removed.Find("main")!.IsMaster);
+    }
+
+    [Fact]
+    public void A_server_s_masters_stay_its_own()
+    {
+        var server = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Team", Now).Value!
+            .SetMaster("team").Value!;
+
+        var merged = AccountsState.Initial(Now).WithServer("box", server.Accounts);
+
+        Assert.Equal("main", merged.MasterOf(AgentKind.Claude).Id);
+        Assert.True(merged.Find("box", "team")!.IsMaster);
+    }
+
     private sealed class ReversingProtector : ITokenProtector
     {
         public string Protect(string token)

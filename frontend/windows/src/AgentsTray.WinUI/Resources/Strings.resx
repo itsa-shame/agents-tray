@@ -517,8 +517,8 @@
     <value>It gets a Codex folder of its own (CODEX_HOME) in the app's data folder, with its own sign-in, sessions and history. After adding, a terminal runs codex login: sign in with the other ChatGPT account in the browser (a private window keeps your main login; the terminal shows the link).</value>
   </data>
     <data name="CodexCopyField" xml:space="preserve">
-    <value>Copy from the main Codex folder:</value>
-  </data>
+        <value>Copy from {0}, the master Codex subscription:</value>
+    </data>
     <data name="CodexSeedConfig" xml:space="preserve">
     <value>Settings (config.toml): model, MCP servers, trusted projects</value>
   </data>
@@ -565,8 +565,8 @@
     <value>Risk to your Google account: Antigravity's terms call access through third-party tools a breach, and using several accounts to get around quotas or pool them a violation; Google has suspended accounts for both. Forum answers, not official policy, allow switching by hand between separately paid accounts. This app starts the official agy on a login of its own in a way Google does not document. You decide whether to add it.</value>
   </data>
     <data name="AgyCopyField" xml:space="preserve">
-    <value>Copy from the main Antigravity folder:</value>
-  </data>
+        <value>Copy from {0}, the master Antigravity subscription:</value>
+    </data>
     <data name="AgySeedSettings" xml:space="preserve">
     <value>Settings (settings.json): trusted folders, model; the status line is set either way</value>
   </data>
@@ -2430,4 +2430,100 @@
   <data name="SignInNameHelp" xml:space="preserve">
     <value>The subscription's name in the tray. Left empty, it keeps the name it has.</value>
   </data>
+    <data name="ClaudeAddTitle" xml:space="preserve">
+        <value>Add a Claude subscription</value>
+    </data>
+    <data name="ClaudeAddHelp" xml:space="preserve">
+        <value>It gets a Claude Code folder of its own (CLAUDE_CONFIG_DIR) in the app's data folder, with its own full sign-in (Remote Control works), settings, sessions and history. After adding, a terminal runs claude auth login: sign in with the other Claude account in the browser (a private window keeps your main login; the terminal shows the link).</value>
+    </data>
+    <data name="ClaudeCopyField" xml:space="preserve">
+        <value>Copy from {0}, the master Claude subscription:</value>
+    </data>
+    <data name="ClaudeSeedSettings" xml:space="preserve">
+        <value>Settings (settings.json): permissions, hooks, model</value>
+    </data>
+    <data name="ClaudeSeedInstructions" xml:space="preserve">
+        <value>Instructions (CLAUDE.md)</value>
+    </data>
+    <data name="ClaudeSeedRules" xml:space="preserve">
+        <value>Rules (rules)</value>
+    </data>
+    <data name="ClaudeSeedSkills" xml:space="preserve">
+        <value>Skills (skills, without those synced from claude.ai)</value>
+    </data>
+    <data name="ClaudeSeedAgents" xml:space="preserve">
+        <value>Subagents (agents)</value>
+    </data>
+    <data name="ClaudeSeedCommands" xml:space="preserve">
+        <value>Commands (commands)</value>
+    </data>
+    <data name="ClaudeSeedOutputStyles" xml:space="preserve">
+        <value>Output styles (output-styles)</value>
+    </data>
+    <data name="ClaudeSeedMcp" xml:space="preserve">
+        <value>MCP servers (mcpServers of .claude.json)</value>
+    </data>
+    <data name="ClaudeSeedNothing" xml:space="preserve">
+        <value>The master has nothing to copy: Claude Code starts with its defaults.</value>
+    </data>
+    <data name="UseSetupToken" xml:space="preserve">
+        <value>Use a setup token instead</value>
+    </data>
+    <data name="UseOwnFolder" xml:space="preserve">
+        <value>Use a folder with its own sign-in instead</value>
+    </data>
+    <data name="MasterBadge" xml:space="preserve">
+        <value>master</value>
+    </data>
+    <data name="MakeMaster" xml:space="preserve">
+        <value>Make master</value>
+    </data>
+    <data name="TakeFromMaster" xml:space="preserve">
+        <value>Take from master</value>
+    </data>
+    <data name="GiveToMaster" xml:space="preserve">
+        <value>Give to master</value>
+    </data>
+    <data name="SyncTitleFrom" xml:space="preserve">
+        <value>From {0} (master) into {1}</value>
+    </data>
+    <data name="SyncTitleTo" xml:space="preserve">
+        <value>From {0} into {1} (master)</value>
+    </data>
+    <data name="SyncHelp" xml:space="preserve">
+        <value>{0} becomes a copy of {1} for the ticked items: what {1} lacks is removed from {0}. Files that are replaced or removed are copied to a backup folder first. Sessions, memory and the sign-in are not touched.</value>
+    </data>
+    <data name="SyncItemsField" xml:space="preserve">
+        <value>Items:</value>
+    </data>
+    <data name="SyncChangesField" xml:space="preserve">
+        <value>Changes:</value>
+    </data>
+    <data name="SyncNothing" xml:space="preserve">
+        <value>Nothing to change.</value>
+    </data>
+    <data name="SyncApply" xml:space="preserve">
+        <value>Sync</value>
+    </data>
+    <data name="SyncAdded" xml:space="preserve">
+        <value>added</value>
+    </data>
+    <data name="SyncReplaced" xml:space="preserve">
+        <value>replaced</value>
+    </data>
+    <data name="SyncRemoved" xml:space="preserve">
+        <value>removed</value>
+    </data>
+    <data name="SyncDone" xml:space="preserve">
+        <value>Done: {0} changes. Backup: {1}</value>
+    </data>
+    <data name="SyncDoneNoBackup" xml:space="preserve">
+        <value>Done: {0} changes.</value>
+    </data>
+    <data name="ErrMasterNeedsFolder" xml:space="preserve">
+        <value>A setup-token subscription has no folder of its own: it cannot be the master.</value>
+    </data>
+    <data name="TrayVariableClaudeConfigDir" xml:space="preserve">
+        <value>The subscription's own Claude Code folder: its sign-in, settings and sessions.</value>
+    </data>
 </root>

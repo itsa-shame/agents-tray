@@ -73,12 +73,28 @@ struct AddSubscriptionModelTests {
         #expect(wizard.machineOptions.last?.isChecked == true)
     }
 
+    @Test func claudeStartsWithAFolderFormThatCopiesFromTheMasterAndOffersTheTokenInstead() async {
+        let wizard = wizard(.claude, Self.facts())
+        wizard.chooseMachine(MachineIds.local)
+        wizard.next()
+
+        #expect(wizard.showFolderForm)
+        #expect(wizard.canUseToken)
+        #expect(wizard.copyField.contains("the master Claude subscription"))
+        wizard.useToken()
+        #expect(wizard.showTokenForm)
+        #expect(wizard.canUseFolder)
+        wizard.useFolder()
+        #expect(wizard.showFolderForm)
+    }
+
     @Test func claudeHereAddsItsTokenSubscriptionOnThisComputerAndCloses() async {
         let wizard = wizard(.claude, Self.facts())
         var closed = false
         wizard.onClose = { closed = true }
         wizard.chooseMachine(MachineIds.local)
         wizard.next()
+        wizard.useToken()
 
         #expect(wizard.step == .subscription)
         #expect(wizard.showTokenForm)
@@ -101,6 +117,7 @@ struct AddSubscriptionModelTests {
         wizard.onClose = { closed = true }
         wizard.chooseMachine(MachineIds.local)
         wizard.next()
+        wizard.useToken()
         wizard.tokenName = "Work"
         wizard.token = "sk-ant-oat01-test"
         wizard.add()
@@ -115,6 +132,7 @@ struct AddSubscriptionModelTests {
         let wizard = wizard(.claude, Self.facts())
         wizard.chooseMachine("build-box")
         wizard.next()
+        wizard.useToken()
         wizard.getToken()
         wizard.tokenName = "Team"
         wizard.token = "sk-ant-oat01-test"

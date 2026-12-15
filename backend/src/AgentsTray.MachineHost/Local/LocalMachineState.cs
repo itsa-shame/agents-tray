@@ -7,7 +7,7 @@ namespace AgentsTray.MachineHost.Local;
 public sealed class LocalMachineState : IMachineState
 {
     public MachineState Current => new(
-        _state.Accounts.Accounts.Select(account => account with { ProtectedToken = null }).ToList(),
+        _state.Accounts.Accounts.Select(account => account.WithoutToken()).ToList(),
         _state.Config.LaunchConfigs, _state.Config.Versions);
 
     private readonly AppState _state;

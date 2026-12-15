@@ -77,7 +77,7 @@ struct InstallPage: View {
     }
 }
 
-/// The subscription: Claude's token, another Codex or Antigravity folder, or the main subscription's sign-in.
+/// The subscription: another folder (Claude's also as a setup token), or the main subscription's sign-in.
 struct SubscriptionPage: View {
     @Bindable var model: AddSubscriptionModel
 
@@ -93,6 +93,11 @@ struct SubscriptionPage: View {
         let texts = model.texts
         return VStack(alignment: .leading, spacing: 8) {
             Text(texts.addHelp).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if model.canUseFolder {
+                Button(texts.useOwnFolder) { model.useFolder() }.buttonStyle(.link)
+                    .control("add-subscription-use-folder", text: texts.useOwnFolder,
+                             actions: ControlActions(click: { model.useFolder() }))
+            }
             if !model.tokenNote.isEmpty { HelpText(id: "add-subscription-token-note", text: model.tokenNote) }
             FillField(id: "add-subscription-name", placeholder: texts.addName, text: $model.tokenName)
             FillField(id: "add-subscription-token", placeholder: texts.addToken, text: $model.token, secure: true) {
@@ -108,17 +113,29 @@ struct SubscriptionPage: View {
     private var folderForm: some View {
         let texts = model.texts
         let isAgy = model.agent == .antigravity
+        let help = switch model.agent {
+        case .claude: texts.claudeAddHelp
+        case .antigravity: texts.agyAddHelp
+        default: texts.codexAddHelp
+        }
+        let nothing = switch model.agent {
+        case .claude: texts.claudeSeedNothing
+        case .antigravity: texts.agySeedNothing
+        default: texts.codexSeedNothing
+        }
         return VStack(alignment: .leading, spacing: 8) {
-            Text(isAgy ? texts.agyAddHelp : texts.codexAddHelp).font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(help).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if model.canUseToken {
+                Button(texts.useSetupToken) { model.useToken() }.buttonStyle(.link)
+                    .control("add-subscription-use-token", text: texts.useSetupToken,
+                             actions: ControlActions(click: { model.useToken() }))
+            }
             if isAgy { HelpText(id: "add-subscription-folder-warning", text: texts.agyAddWarning, color: .orange) }
             FillField(id: "add-subscription-folder-name", placeholder: texts.addName, text: $model.folderName) {
                 model.add()
             }
-            Text(isAgy ? texts.agyCopyField : texts.codexCopyField)
-            if model.seeds.isEmpty {
-                Text(isAgy ? texts.agySeedNothing : texts.codexSeedNothing).foregroundStyle(.secondary)
-            }
+            Text(model.copyField)
+            if model.seeds.isEmpty { Text(nothing).foregroundStyle(.secondary) }
             ForEach(model.seeds, id: \.item.key) { seed in
                 CheckChoice(id: "seed:\(seed.item.key)", text: seed.text, isChecked: seed.chosen) {
                     model.toggleSeed(seed.item.key)

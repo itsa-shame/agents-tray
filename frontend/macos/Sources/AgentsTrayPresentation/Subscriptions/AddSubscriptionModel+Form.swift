@@ -1,9 +1,10 @@
 import AgentsTrayProtocol
 import Foundation
 
-/// The subscription on the chosen machine: Claude's name and setup token (Get a token… runs `claude setup-token` there);
-/// for Codex or Antigravity signed in there, another subscription with a folder of its own (then its sign-in); not signed
-/// in, the main subscription's sign-in in a terminal, then a wait until the scan sees it. A server that is still
+/// The subscription on the chosen machine: a subscription with a folder of its own, what it copies from the agent's
+/// master ticked (skills and rules at first), then its sign-in in a terminal (Claude's `claude auth login`); for Claude
+/// also, by a link, a setup token instead (Get a token… runs `claude setup-token` there). Codex or Antigravity not signed
+/// in there gets the main subscription's sign-in first, then a wait until the scan sees it. A server that is still
 /// connecting (right after its setup) is waited for first. A subscription added closes the window; the card shows its
 /// tile.
 extension AddSubscriptionModel {
@@ -33,6 +34,42 @@ extension AddSubscriptionModel {
     }
 
     public var canSignIn: Bool { showSignIn && !signedIn }
+
+    /// Claude's folder form: the link to a setup-token subscription instead.
+    public var canUseToken: Bool { form == .folder && agent == .claude }
+
+    /// Claude's token form: the link back to a folder with its own sign-in.
+    public var canUseFolder: Bool { form == .token }
+
+    /// The name of the agent's master on the chosen machine, which a new folder copies from.
+    public var masterName: String {
+        facts.accounts?.master(on: target, agent: agent).map(texts.accountName) ?? ""
+    }
+
+    /// "Copy from Main, the master Claude subscription:"
+    public var copyField: String {
+        let format = switch agent {
+        case .claude: texts.claudeCopyField
+        case .antigravity: texts.agyCopyField
+        default: texts.codexCopyField
+        }
+        return Texts.format(format, masterName)
+    }
+
+    /// Claude: a setup-token subscription in place of the folder's form.
+    public func useToken() {
+        guard canUseToken else { return }
+        tokenName = ""
+        token = ""
+        tokenError = nil
+        form = .token
+    }
+
+    /// Back from Claude's token form to the folder's.
+    public func useFolder() {
+        guard canUseFolder else { return }
+        startFolderForm()
+    }
 
     public func getToken() {
         actions.openSetupToken(machineId: target)
@@ -107,7 +144,7 @@ extension AddSubscriptionModel {
         guard WizardMachines.isReady(facts, target) else { return }
         let loggedIn = WizardMachines.isSignedIn(facts, target, agent)
         switch form {
-        case .waiting where agent == .claude: form = .token
+        case .waiting where agent == .claude: startFolderForm()
         case .waiting where loggedIn: startFolderForm()
         case .signIn where loggedIn && !signInStarted: startFolderForm()
         case .waiting: form = .signIn
@@ -121,14 +158,16 @@ extension AddSubscriptionModel {
         return signInStarted && !signedIn ? texts.waitingForSignIn : ""
     }
 
-    /// Another subscription's form, offering what the main folder there has to copy.
+    /// Another subscription's form, offering what the agent's master there has to copy (skills and rules ticked).
     private func startFolderForm() {
         form = .folder
+        seeds = []
+        seedsRead = false
         let machine = target
         Task {
             let items = (try? await api.subscriptions.seedChoices(machineId: machine, agent: agent)) ?? []
             guard isSubscriptionStep, machine == target, form == .folder else { return }
-            seeds = items.map { (item: $0, text: texts.seedName($0), chosen: true) }
+            seeds = items.map { (item: $0, text: texts.seedName($0), chosen: SeedRules.tickedAtFirst($0)) }
             seedsRead = true
         }
     }

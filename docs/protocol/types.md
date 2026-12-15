@@ -19,6 +19,7 @@ Why a change to the subscriptions was refused.
 | `tokenInvalid` |
 | `notFound` |
 | `mainImmutable` |
+| `masterNeedsFolder` |
 
 ### `AgentKind`
 
@@ -440,6 +441,25 @@ Why an install cannot be moved to another version from the app.
 | `unknownInstall` |
 | `toolMissing` |
 
+### `SyncChangeKind`
+
+What a sync does to one file (or value) of the target.
+
+| Value | Meaning |
+|---|---|
+| `added` | The source has it, the target not yet. |
+| `replaced` | Both have it, with different contents: the source's replaces the target's. |
+| `removed` | Only the target has it: the mirror removes it. |
+
+### `SyncDirection`
+
+Which way a sync with the agent's master copies (Settings › Subscriptions' Take from / Give to master).
+
+| Value | Meaning |
+|---|---|
+| `fromMaster` | The master's items into the chosen subscription's folder. |
+| `toMaster` | The chosen subscription's items into the master's folder. |
+
 ### `TerminalTarget`
 
 | Value |
@@ -527,7 +547,7 @@ How an install moves to another version.
 
 ### Account
 
-A subscription of Claude, Codex or Antigravity. Claude's main one is Claude Code's own login (~/.claude); its others are long-lived tokens from `claude setup-token`, stored encrypted. The main Codex and Antigravity ones are their CLI's own login and folder (CODEX_HOME or ~/.codex; ~/.gemini); their others each have a folder of their own in the app's data folder (`AppPaths.FolderFor`) and no token.
+A subscription of Claude, Codex or Antigravity. The main one of each agent is its CLI's own login and folder (~/.claude or CLAUDE_CONFIG_DIR; CODEX_HOME or ~/.codex; ~/.gemini). The others each have a folder of their own in the app's data folder (`AppPaths.FolderFor`; Claude's as its CLAUDE_CONFIG_DIR, with a full sign-in) and no token, except a Claude subscription that is a long-lived token from `claude setup-token`, stored encrypted, which runs on the main folder. A client never gets `protectedToken` (the backend leaves it out) and tells a token by `isToken`: a folder is `!isMain && (agent != claude || !isToken)`.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
@@ -537,6 +557,8 @@ A subscription of Claude, Codex or Antigravity. Claude's main one is Claude Code
 | `protectedToken` | string | yes |  |
 | `createdAt` | date-time |  |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
+| `isToken` | boolean |  | A Claude setup-token subscription (its token left out): it runs on the main folder and is never a master. |
+| `isMaster` | boolean |  | The agent's master on its machine: a new subscription copies its folder's items from it, the sync compares with it (`subscriptions.setMaster`). One per agent and machine; a client that finds none of an agent marked (a server of an earlier version) treats the main one as the master. Never a Claude token. |
 | `machineId` | string | yes | The machine the subscription belongs to; left out for this computer. Ids are unique within a machine. |
 
 ### AccountUsage
@@ -1371,7 +1393,7 @@ macOS: osascript could not open the terminal for a launch that had already been 
 
 ### SeedItem
 
-Something a new subscription's folder can start with, copied from the agent's own folder: a file or a folder at `RelativePath`, without the child named `SkipChild`.
+Something a subscription's folder can take from another's (a new one's from the master, a sync with the master): a file or a folder at `RelativePath`, without the child named `SkipChild`; Claude's `claude-mcp` is the `mcpServers` value of `.claude.json`. Keys: `claude-settings`, `claude-instructions`, `claude-rules`, `claude-skills`, `claude-agents`, `claude-commands`, `claude-output-styles`, `claude-mcp`; `codex-config`, `codex-instructions`, `codex-skills`, `codex-prompts`, `codex-rules`; `agy-settings`, `agy-mcp`.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
@@ -1391,6 +1413,7 @@ A server's part of a scan ([SessionsSnapshot](#sessionssnapshot) `servers`): wha
 | `installed` | [AgentKind](#agentkind)[] |  | The agents installed on the server. |
 | `signedIn` | [AgentKind](#agentkind)[] |  |  |
 | `mainPlan` | string | yes | The server's main Claude subscription's plan, from its credentials there. |
+| `plans` | map&lt;string, string&gt; |  | The server's signed-in Claude subscriptions in folders of their own, by id (as `SessionsSnapshot` `plans`). |
 | `error` | string | yes | Why the server's sessions could not be read. |
 | `stale` | boolean |  | The part is an earlier read: the server did not answer by the time this computer's part was ready, or it is not connected now (then the snapshot holds none of its sessions). |
 
@@ -1475,6 +1498,7 @@ One scan of every agent as a client shows it: the running sessions (or why they 
 | `now` | date-time |  |  |
 | `installed` | [AgentKind](#agentkind)[] |  | This computer's. |
 | `signedIn` | [AgentKind](#agentkind)[] |  | This computer's. |
+| `plans` | map&lt;string, string&gt; |  | This computer's signed-in Claude subscriptions in folders of their own, by id, with their plan (`oauthAccount.planDisplayName` of the folder's `.claude.json`; "" when it gives none). One not listed is not signed in. A server's are in its part. |
 | `servers` | [ServerScan](#serverscan)[] |  | Each server's part, in the order the servers were added ([README](README.md#a-servers-data)). |
 
 ### SettingsDraft
@@ -1576,6 +1600,26 @@ The app cannot do it: why, and the missing tool when that is the reason.
 |---|---|---|---|
 | `reason` | [SwitchBlock](#switchblock) |  |  |
 | `tool` | string | yes |  |
+
+### SyncChange
+
+One change a sync with the master makes in the target folder.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `itemKey` | string |  | The item it belongs to ([SeedItem](#seeditem) `key`). |
+| `path` | string |  | Where, relative to the folder, with `/` between the parts (`skills/review/SKILL.md`); a value inside a file is named after the file and the value (`.claude.json › mcpServers`). |
+| `kind` | [SyncChangeKind](#syncchangekind) |  |  |
+
+### SyncReport
+
+What a sync with the master changes (`subscriptions.syncPreview`) or changed (`subscriptions.sync`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `changes` | [SyncChange](#syncchange)[] |  | By item in the agent's order, then added and replaced by path, then removed by path. |
+| `backupFolder` | string | yes | Where the replaced and removed files were copied first; left out for a preview and when nothing was replaced or removed. |
+| `items` | [SeedItem](#seeditem)[] |  | Every item of the agent, in its order: what a sync form offers to tick (not only those compared). |
 
 ### TerminalAppChoice
 

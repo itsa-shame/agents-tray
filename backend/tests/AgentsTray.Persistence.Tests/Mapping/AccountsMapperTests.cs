@@ -53,7 +53,7 @@ public class AccountsMapperTests
         using var db = new TestDatabase();
         SqliteProbe.Execute(db.File,
             "insert into accounts (account_id, position, agent, name, is_main, protected_token, created_at) values " +
-            "('no-token', 0, 'claude', 'No token', 0, null, '2026-11-01 00:00:00+00:00'), " +
+            "('blank-token', 0, 'claude', 'Blank token', 0, '  ', '2026-11-01 00:00:00+00:00'), " +
             "('main', 1, 'claude', 'Personal', 1, null, '2026-11-01 00:00:00+00:00'), " +
             "('codex', 2, 'claude', 'Reserved', 0, 'cipher', '2026-11-01 00:00:00+00:00'), " +
             "('ok', 3, 'claude', 'Ok', 0, 'cipher', '2026-11-01 00:00:00+00:00')");
@@ -63,6 +63,43 @@ public class AccountsMapperTests
         Assert.Equal(["main", "ok", "codex", "antigravity"], read.Accounts.Select(account => account.Id));
         Assert.Equal("Personal", read.Find("main")!.Name);
         Assert.Equal(AgentKind.Codex, read.Find("codex")!.Agent);
+    }
+
+    /// <summary>Schema 8: a Claude subscription without a token is a folder of its own.</summary>
+    [Fact]
+    public void A_claude_subscription_without_a_token_is_a_folder()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Work", Now).Value!;
+        state = state.AddWithToken("Token", "sk-ant-oat01-" + new string('a', 40), new SameProtector(), Now).Value!;
+
+        var loaded = StoredSettings.RoundTrip(state, Now);
+
+        Assert.True(loaded.Find("work")!.HasFolder);
+        Assert.False(loaded.Find("token")!.HasFolder);
+        Assert.Equal(AgentKind.Claude, loaded.Find("work")!.Agent);
+    }
+
+    /// <summary>A store before schema 8 marks no master: each agent's main one is.</summary>
+    [Fact]
+    public void Each_agent_has_one_master_its_main_one_unless_another_is_marked()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
+        state = state.AddWithFolder(AgentKind.Claude, "Team", Now).Value!;
+        state = state.SetMaster("work").Value!;
+
+        var loaded = StoredSettings.RoundTrip(state, Now);
+
+        Assert.Equal("work", loaded.MasterOf(AgentKind.Codex).Id);
+        Assert.Equal("main", loaded.MasterOf(AgentKind.Claude).Id);
+        Assert.Equal("antigravity", loaded.MasterOf(AgentKind.Antigravity).Id);
+        Assert.Single(loaded.Accounts, account => account is { IsMaster: true, Agent: AgentKind.Codex });
+
+        using var db = new TestDatabase();
+        db.Commit(work => AccountsMapper.Write(work, state));
+        SqliteProbe.Execute(db.File, "update accounts set is_master = 0");
+        var unmarked = db.Read(work => AccountsMapper.Read(work, Now))!;
+        Assert.Equal(["main", "codex", "antigravity"],
+            unmarked.Accounts.Where(account => account.IsMaster).Select(account => account.Id));
     }
 
     /// <summary>The main ones, a Claude token subscription (default) and a second Codex folder (default).</summary>
@@ -104,5 +141,19 @@ public class AccountsMapperTests
             Accounts = [.. state.Accounts, new Account("work", "Work", false, "cipher", Now)]
         };
         return state.SetDefault("work").Value!.SetDefault("second").Value!;
+    }
+
+    /// <summary>Keeps the token as it is: the store only ever sees what a protector made.</summary>
+    private sealed class SameProtector : ITokenProtector
+    {
+        public string Protect(string token)
+        {
+            return token;
+        }
+
+        public string Unprotect(string protectedToken)
+        {
+            return protectedToken;
+        }
     }
 }

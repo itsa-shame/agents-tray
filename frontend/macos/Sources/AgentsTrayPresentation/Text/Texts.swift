@@ -869,6 +869,70 @@ public struct Texts: Sendable {
     public var configurationTip: String { text("ConfigurationTip") }
 
     public var agentDefaultNone: String { text("AgentDefaultNone") }
+
+    public var claudeAddTitle: String { text("ClaudeAddTitle") }
+
+    public var claudeAddHelp: String { text("ClaudeAddHelp") }
+
+    public var claudeCopyField: String { text("ClaudeCopyField") }
+
+    public var claudeSeedSettings: String { text("ClaudeSeedSettings") }
+
+    public var claudeSeedInstructions: String { text("ClaudeSeedInstructions") }
+
+    public var claudeSeedRules: String { text("ClaudeSeedRules") }
+
+    public var claudeSeedSkills: String { text("ClaudeSeedSkills") }
+
+    public var claudeSeedAgents: String { text("ClaudeSeedAgents") }
+
+    public var claudeSeedCommands: String { text("ClaudeSeedCommands") }
+
+    public var claudeSeedOutputStyles: String { text("ClaudeSeedOutputStyles") }
+
+    public var claudeSeedMcp: String { text("ClaudeSeedMcp") }
+
+    public var claudeSeedNothing: String { text("ClaudeSeedNothing") }
+
+    public var useSetupToken: String { text("UseSetupToken") }
+
+    public var useOwnFolder: String { text("UseOwnFolder") }
+
+    public var masterBadge: String { text("MasterBadge") }
+
+    public var makeMaster: String { text("MakeMaster") }
+
+    public var takeFromMaster: String { text("TakeFromMaster") }
+
+    public var giveToMaster: String { text("GiveToMaster") }
+
+    public var syncTitleFrom: String { text("SyncTitleFrom") }
+
+    public var syncTitleTo: String { text("SyncTitleTo") }
+
+    public var syncHelp: String { text("SyncHelp") }
+
+    public var syncItemsField: String { text("SyncItemsField") }
+
+    public var syncChangesField: String { text("SyncChangesField") }
+
+    public var syncNothing: String { text("SyncNothing") }
+
+    public var syncApply: String { text("SyncApply") }
+
+    public var syncAdded: String { text("SyncAdded") }
+
+    public var syncReplaced: String { text("SyncReplaced") }
+
+    public var syncRemoved: String { text("SyncRemoved") }
+
+    public var syncDone: String { text("SyncDone") }
+
+    public var syncDoneNoBackup: String { text("SyncDoneNoBackup") }
+
+    public var trayVariableClaudeConfigDir: String { text("TrayVariableClaudeConfigDir") }
+
+    public var errMasterNeedsFolder: String { text("ErrMasterNeedsFolder") }
 }
 
 private let englishTexts: [String: String] = [
@@ -1036,7 +1100,7 @@ private let englishTexts: [String: String] = [
     "AddCodexSubscription": "Add Codex subscription",
     "CodexAddTitle": "Add a Codex subscription",
     "CodexAddHelp": "It gets a Codex folder of its own (CODEX_HOME) in the app's data folder, with its own sign-in, sessions and history. After adding, a terminal runs codex login: sign in with the other ChatGPT account in the browser (a private window keeps your main login; the terminal shows the link).",
-    "CodexCopyField": "Copy from the main Codex folder:",
+    "CodexCopyField": "Copy from {0}, the master Codex subscription:",
     "CodexSeedConfig": "Settings (config.toml): model, MCP servers, trusted projects",
     "CodexSeedInstructions": "Instructions (AGENTS.md)",
     "CodexSeedSkills": "Skills (skills)",
@@ -1052,7 +1116,7 @@ private let englishTexts: [String: String] = [
     "AgyAddTitle": "Add an Antigravity subscription",
     "AgyAddHelp": "It gets a folder of its own in the app's data folder, with its own sign-in, conversations and settings. Antigravity keeps this login in a file in that folder, which it does when it runs over SSH: SSH_CONNECTION is set for it and for the commands it runs. After adding, a terminal runs agy: sign in with the other Google account in the browser (a private window keeps your main login).",
     "AgyAddWarning": "Risk to your Google account: Antigravity's terms call access through third-party tools a breach, and using several accounts to get around quotas or pool them a violation; Google has suspended accounts for both. Forum answers, not official policy, allow switching by hand between separately paid accounts. This app starts the official agy on a login of its own in a way Google does not document. You decide whether to add it.",
-    "AgyCopyField": "Copy from the main Antigravity folder:",
+    "AgyCopyField": "Copy from {0}, the master Antigravity subscription:",
     "AgySeedSettings": "Settings (settings.json): trusted folders, model; the status line is set either way",
     "AgySeedMcp": "MCP servers (mcp_config.json)",
     "AgySeedNothing": "The main Antigravity folder has nothing to copy: Antigravity starts with its defaults.",
@@ -1344,6 +1408,38 @@ private let englishTexts: [String: String] = [
     "HelperSilentText": "{0} opened the folder but did not start the agent. If the plugin was installed just now, restart {0}; also check that the plugin is enabled.",
     "OpenMethodSettings": "Open Settings",
     "SearchWordsMethod": "launch method terminal ide vs code vscode cursor jetbrains rider idea intellij webstorm pycharm clion goland plugin wezterm alacritty iterm ghostty kitty console",
+    "ClaudeAddTitle": "Add a Claude subscription",
+    "ClaudeAddHelp": "It gets a Claude Code folder of its own (CLAUDE_CONFIG_DIR) in the app's data folder, with its own full sign-in (Remote Control works), settings, sessions and history. After adding, a terminal runs claude auth login: sign in with the other Claude account in the browser (a private window keeps your main login; the terminal shows the link).",
+    "ClaudeCopyField": "Copy from {0}, the master Claude subscription:",
+    "ClaudeSeedSettings": "Settings (settings.json): permissions, hooks, model",
+    "ClaudeSeedInstructions": "Instructions (CLAUDE.md)",
+    "ClaudeSeedRules": "Rules (rules)",
+    "ClaudeSeedSkills": "Skills (skills, without those synced from claude.ai)",
+    "ClaudeSeedAgents": "Subagents (agents)",
+    "ClaudeSeedCommands": "Commands (commands)",
+    "ClaudeSeedOutputStyles": "Output styles (output-styles)",
+    "ClaudeSeedMcp": "MCP servers (mcpServers of .claude.json)",
+    "ClaudeSeedNothing": "The master has nothing to copy: Claude Code starts with its defaults.",
+    "UseSetupToken": "Use a setup token instead",
+    "UseOwnFolder": "Use a folder with its own sign-in instead",
+    "MasterBadge": "master",
+    "MakeMaster": "Make master",
+    "TakeFromMaster": "Take from master",
+    "GiveToMaster": "Give to master",
+    "SyncTitleFrom": "From {0} (master) into {1}",
+    "SyncTitleTo": "From {0} into {1} (master)",
+    "SyncHelp": "{0} becomes a copy of {1} for the ticked items: what {1} lacks is removed from {0}. Files that are replaced or removed are copied to a backup folder first. Sessions, memory and the sign-in are not touched.",
+    "SyncItemsField": "Items:",
+    "SyncChangesField": "Changes:",
+    "SyncNothing": "Nothing to change.",
+    "SyncApply": "Sync",
+    "SyncAdded": "added",
+    "SyncReplaced": "replaced",
+    "SyncRemoved": "removed",
+    "SyncDone": "Done: {0} changes. Backup: {1}",
+    "SyncDoneNoBackup": "Done: {0} changes.",
+    "TrayVariableClaudeConfigDir": "The subscription's own Claude Code folder: its sign-in, settings and sessions.",
+    "ErrMasterNeedsFolder": "A setup-token subscription has no folder of its own: it cannot be the master.",
 ]
 
 private let russianTexts: [String: String] = [
@@ -1511,7 +1607,7 @@ private let russianTexts: [String: String] = [
     "AddCodexSubscription": "Добавить подписку Codex",
     "CodexAddTitle": "Добавить подписку Codex",
     "CodexAddHelp": "У неё будет своя папка Codex (CODEX_HOME) в папке данных приложения: свой вход, сессии и история. После добавления в терминале запустится codex login: войдите в браузере под другим аккаунтом ChatGPT (приватное окно сохранит основной вход; ссылка есть в терминале).",
-    "CodexCopyField": "Скопировать из основной папки Codex:",
+    "CodexCopyField": "Скопировать из {0}, эталонной подписки Codex:",
     "CodexSeedConfig": "Настройки (config.toml): модель, MCP-серверы, доверенные проекты",
     "CodexSeedInstructions": "Инструкции (AGENTS.md)",
     "CodexSeedSkills": "Навыки (skills)",
@@ -1527,7 +1623,7 @@ private let russianTexts: [String: String] = [
     "AgyAddTitle": "Добавить подписку Antigravity",
     "AgyAddHelp": "У неё будет своя папка в папке данных приложения: свой вход, разговоры и настройки. Antigravity хранит этот вход в файле в этой папке, как делает при работе по SSH: для него и запускаемых им команд задаётся SSH_CONNECTION. После добавления в терминале запустится agy: войдите в браузере под другим аккаунтом Google (приватное окно сохранит основной вход).",
     "AgyAddWarning": "Риск для аккаунта Google: условия Antigravity называют нарушением доступ через сторонние инструменты и использование нескольких аккаунтов, чтобы обойти квоты или объединить их; Google блокировал аккаунты и за то, и за другое. Ответы на форуме, а не официальные правила, разрешают вручную переключаться между отдельно оплаченными аккаунтами. Приложение запускает официальный agy со своим входом способом, который Google не документирует. Решение о добавлении за вами.",
-    "AgyCopyField": "Скопировать из основной папки Antigravity:",
+    "AgyCopyField": "Скопировать из {0}, эталонной подписки Antigravity:",
     "AgySeedSettings": "Настройки (settings.json): доверенные папки, модель; status line прописывается в любом случае",
     "AgySeedMcp": "MCP-серверы (mcp_config.json)",
     "AgySeedNothing": "В основной папке Antigravity нечего копировать: Antigravity начнёт с настроек по умолчанию.",
@@ -1819,4 +1915,36 @@ private let russianTexts: [String: String] = [
     "HelperSilentText": "{0} открыл папку, но не запустил агента. Если плагин только что установлен, перезапустите {0}; также проверьте, что плагин включён.",
     "OpenMethodSettings": "Открыть настройки",
     "SearchWordsMethod": "способ запуска терминал среда разработки иде плагин консоль",
+    "ClaudeAddTitle": "Добавить подписку Claude",
+    "ClaudeAddHelp": "У неё будет своя папка Claude Code (CLAUDE_CONFIG_DIR) в папке данных приложения: свой полноценный вход (работает Remote Control), настройки, сессии и история. После добавления в терминале запустится claude auth login: войдите в браузере под другим аккаунтом Claude (приватное окно сохранит основной вход; ссылка есть в терминале).",
+    "ClaudeCopyField": "Скопировать из {0}, эталонной подписки Claude:",
+    "ClaudeSeedSettings": "Настройки (settings.json): разрешения, хуки, модель",
+    "ClaudeSeedInstructions": "Инструкции (CLAUDE.md)",
+    "ClaudeSeedRules": "Правила (rules)",
+    "ClaudeSeedSkills": "Навыки (skills, кроме синхронизированных с claude.ai)",
+    "ClaudeSeedAgents": "Субагенты (agents)",
+    "ClaudeSeedCommands": "Команды (commands)",
+    "ClaudeSeedOutputStyles": "Стили вывода (output-styles)",
+    "ClaudeSeedMcp": "MCP-серверы (mcpServers из .claude.json)",
+    "ClaudeSeedNothing": "В эталонной подписке нечего копировать: Claude Code начнёт с настроек по умолчанию.",
+    "UseSetupToken": "Использовать токен setup-token",
+    "UseOwnFolder": "Использовать папку со своим входом",
+    "MasterBadge": "эталон",
+    "MakeMaster": "Сделать эталоном",
+    "TakeFromMaster": "Взять из эталона",
+    "GiveToMaster": "Отдать в эталон",
+    "SyncTitleFrom": "Из {0} (эталон) в {1}",
+    "SyncTitleTo": "Из {0} в {1} (эталон)",
+    "SyncHelp": "{0} станет копией {1} по отмеченным пунктам: чего нет в {1}, будет удалено из {0}. Заменяемые и удаляемые файлы сначала копируются в резервную папку. Сессии, память и вход не меняются.",
+    "SyncItemsField": "Пункты:",
+    "SyncChangesField": "Изменения:",
+    "SyncNothing": "Менять нечего.",
+    "SyncApply": "Синхронизировать",
+    "SyncAdded": "добавится",
+    "SyncReplaced": "заменится",
+    "SyncRemoved": "удалится",
+    "SyncDone": "Готово: изменений {0}. Резервная копия: {1}",
+    "SyncDoneNoBackup": "Готово: изменений {0}.",
+    "TrayVariableClaudeConfigDir": "Своя папка Claude Code у подписки: вход, настройки и сессии.",
+    "ErrMasterNeedsFolder": "У подписки на токене нет своей папки: она не может быть эталоном.",
 ]

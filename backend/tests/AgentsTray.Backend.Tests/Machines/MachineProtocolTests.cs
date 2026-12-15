@@ -1,5 +1,6 @@
 using System.Reflection;
 using AgentsTray.Backend.Tests.Machines;
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
@@ -106,6 +107,19 @@ public sealed class MachineProtocolTests : IAsyncLifetime
 
         Assert.True(renamed.IsOk);
         Assert.Equal("Office", _remote.State.Current.Accounts.Single(account => account.Id == "work").Name);
+    }
+
+    [Fact]
+    public async Task The_master_and_a_sync_go_through_the_channel()
+    {
+        var master = await _remote.Subscriptions.SetMasterAsync(AccountsState.MainId);
+        var refused = await Assert.ThrowsAsync<BackendException>(() =>
+            _remote.Subscriptions.SyncPreviewAsync(AccountsState.MainId, SyncDirection.ToMaster,
+                [new SeedItem("claude-rules", "rules", true)]));
+
+        Assert.True(master.IsOk);
+        Assert.True(master.Value!.Accounts.Single(account => account.Id == AccountsState.MainId).IsMaster);
+        Assert.Equal(BackendErrorCode.InvalidArgument, refused.Code);
     }
 
     [Fact]

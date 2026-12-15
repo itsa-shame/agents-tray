@@ -17,10 +17,11 @@ namespace AgentsTray.Core.Services.Launch.Run;
 
 /// <summary>
 ///     From a run request and what the tray app's settings say about it to the agent's process: the chosen install (else
-///     the agent's own search), a Claude subscription's token in claude's environment (never on a command line), a Codex or
-///     Antigravity subscription's own folder, the launch configuration checked again, the agent's telemetry off as the
-///     settings say (<see cref="TelemetryOptOut" />), and the Antigravity CLI's updater off while its updates are frozen. On a server the agent's notes are written first and Codex without a configuration
-///     gets its sandbox with requests (<see cref="ServerAgentNotes" />).
+///     the agent's own search), a Claude token subscription's token in claude's environment (never on a command line), a
+///     subscription's own folder (Claude's CLAUDE_CONFIG_DIR, Codex's CODEX_HOME, Antigravity's --gemini_dir), the launch
+///     configuration checked again, the agent's telemetry off as the settings say (<see cref="TelemetryOptOut" />), and
+///     the Antigravity CLI's updater off while its updates are frozen. On a server the agent's notes are written first and
+///     Codex without a configuration gets its sandbox with requests (<see cref="ServerAgentNotes" />).
 /// </summary>
 /// <param name="protector">Made when a token is read: on macOS and Linux it opens the key store.</param>
 /// <param name="logger">The run's own lines: a configuration left out is reported there.</param>
@@ -46,9 +47,10 @@ public sealed class RunPlanner(
         try
         {
             token = request.Agent == AgentKind.Claude ? TokenFor(settings.Account, request.AccountId) : null;
-            accountFolder = AgentKinds.HasFolders(request.Agent)
-                ? FolderFor(settings.Account, request.Agent, request.AccountId)
-                : null;
+            accountFolder = FolderFor(settings.Account, request.Agent, request.AccountId);
+            if (request.SignIn && token is not null)
+                throw new RunRefusedException(
+                    $"The Claude subscription '{request.AccountId}' is a token: it has nothing to sign in to.");
         }
         catch (Exception error) when (error is InvalidOperationException or TokenProtectionException or IOException
                                           or UnauthorizedAccessException)
@@ -69,19 +71,20 @@ public sealed class RunPlanner(
         return LaunchChoice.WithFreeze(spec, request.Agent, userEnvironment);
     }
 
+    /// <summary>A Claude token subscription's token; null for the main one and for one in a folder of its own.</summary>
     private string? TokenFor(Account? account, string accountId)
     {
         if (accountId == AccountsState.MainId) return null;
 
-        if (account is not { Agent: AgentKind.Claude, ProtectedToken: { } protectedToken })
+        if (account is not { Agent: AgentKind.Claude })
             throw new RunRefusedException($"The Claude subscription '{accountId}' is not set up in the tray app.");
 
-        return protector().Unprotect(protectedToken);
+        return account.ProtectedToken is { } protectedToken ? protector().Unprotect(protectedToken) : null;
     }
 
     /// <summary>
-    ///     The folder of a Codex or Antigravity subscription (created if missing); null for the main one, which is the
-    ///     agent's own.
+    ///     The folder of a subscription in a folder of its own (created if missing); null for the main one, which is the
+    ///     agent's own, and for a Claude token.
     /// </summary>
     /// <param name="account">The subscription with <paramref name="accountId" />, if there is one.</param>
     private string? FolderFor(Account? account, AgentKind agent, string accountId)
@@ -91,6 +94,8 @@ public sealed class RunPlanner(
         if (account is null || account.Agent != agent)
             throw new RunRefusedException(
                 $"The {AgentKinds.DisplayName(agent)} subscription '{accountId}' is not set up in the tray app.");
+
+        if (!account.HasFolder) return null;
 
         var folder = paths.FolderFor(agent, accountId);
         Directory.CreateDirectory(folder);

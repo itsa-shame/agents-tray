@@ -110,6 +110,7 @@ from agents_tray.presentation.settings.vm_history import HistoryPart
 from agents_tray.presentation.settings.vm_hotkeys import NO_PROBLEMS, HotkeysPart
 from agents_tray.presentation.settings.vm_launch_folders import LaunchFoldersPart
 from agents_tray.presentation.settings.vm_machines import MachinesPart
+from agents_tray.presentation.settings.vm_master import MasterPart
 from agents_tray.presentation.settings.vm_methods import MethodsPart
 from agents_tray.presentation.settings.vm_navigation import NavigationPart
 from agents_tray.presentation.settings.vm_subscriptions import SubscriptionsPart
@@ -126,6 +127,7 @@ _log = logging.getLogger(__name__)
 class SettingsViewModel(
     NavigationPart,
     SubscriptionsPart,
+    MasterPart,
     TilesPart,
     HistoryPart,
     LaunchFoldersPart,
@@ -160,6 +162,7 @@ class SettingsViewModel(
         )
         self._init_navigation()
         self._init_subscriptions()
+        self._init_master()
         self._init_tiles()
         self._init_history()
         self._init_launch_folders()
@@ -241,6 +244,7 @@ class SettingsViewModel(
         texts = texts_for(state.config.language)
         if texts is not self._t:
             self._machines_model.show_texts(texts)
+            self._show_master_texts()
         self._set("t", texts)
         self._set("data_folder", state.info.data_dir)
         self._draft = drafts.against(self._draft, state.config, self._saved_default_id)

@@ -121,9 +121,8 @@ public static class TerminalCommands
         if (request.ConfigId is not null && !LaunchConfigs.IsId(request.ConfigId))
             throw new ArgumentException("The configuration id is not valid.", nameof(request));
 
-        if (request.SignIn && (request.Agent == AgentKind.Claude || request.ResumeSessionId is not null))
-            throw new ArgumentException("Only Codex and Antigravity sign in from the tray, and not while resuming.",
-                nameof(request));
+        if (request.SignIn && request.ResumeSessionId is not null)
+            throw new ArgumentException("A sign-in does not resume a session.", nameof(request));
     }
 
     internal static void RequireFullPath(HostOs os, string path, string parameter)

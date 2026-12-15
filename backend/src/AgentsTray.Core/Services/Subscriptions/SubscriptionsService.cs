@@ -1,3 +1,4 @@
+using System.Globalization;
 using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Settings.State;
@@ -10,17 +11,22 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Core.Services.Subscriptions;
 
 /// <summary>
-///     The subscriptions over the app's state: the slow parts (filling a folder, protecting a token) run on the thread
-///     pool, the save and its <see cref="AppState.Changed" /> on the calling thread, which the app's UI listens on.
+///     The subscriptions over the app's state: the slow parts (filling a folder, a sync, protecting a token) run on the
+///     thread pool, the save and its <see cref="AppState.Changed" /> on the calling thread, which the app's UI listens on.
 /// </summary>
 /// <param name="protector">Made when first needed: on macOS and Linux it opens the key store.</param>
-/// <param name="cli">The CLI a new Antigravity folder's status line runs.</param>
+/// <param name="cli">The CLI a new folder's status line runs.</param>
+/// <param name="afterCopy">
+///     Called with the agent and the folder after items were copied into it: puts the agents' update freeze back
+///     (null: nothing to do).
+/// </param>
 public sealed class SubscriptionsService(
     IAgentsService agents,
     AppState state,
     Func<ITokenProtector> protector,
     TrayCli cli,
-    ILogger<SubscriptionsService> logger) : ISubscriptionsService
+    ILogger<SubscriptionsService> logger,
+    Action<AgentKind, string>? afterCopy = null) : ISubscriptionsService
 {
     public AccountsState Accounts => state.Accounts;
 
@@ -39,6 +45,11 @@ public sealed class SubscriptionsService(
         return Save(state.Accounts.SetDefaultTo(account), "changed a default subscription to a server's");
     }
 
+    public AccountsChange SetMaster(string id)
+    {
+        return Save(state.Accounts.SetMaster(id), "changed a master subscription");
+    }
+
     public AccountsChange Remove(string id)
     {
         return Save(state.Accounts.Remove(id), "removed a subscription");
@@ -53,7 +64,7 @@ public sealed class SubscriptionsService(
 
     public IReadOnlyList<SeedItem> SeedChoices(AgentKind agent)
     {
-        return agents.Find(agent).Subscriptions.SeedChoices();
+        return agents.Find(agent).Subscriptions.SeedChoices(FolderOf(state.Accounts.MasterOf(agent)));
     }
 
     public async Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name,
@@ -63,7 +74,9 @@ public sealed class SubscriptionsService(
         if (!result.IsOk) return result;
 
         var folder = state.Paths.FolderFor(agent, result.Value!.Accounts[^1].Id);
-        await Task.Run(() => Seed(agents.Find(agent).Subscriptions, folder, items));
+        var source = FolderOf(state.Accounts.MasterOf(agent));
+        await Task.Run(() => Seed(agents.Find(agent).Subscriptions, source, folder, items));
+        afterCopy?.Invoke(agent, folder);
         return Save(result,
             $"added a subscription ({AgentKinds.Code(agent)}, {items.Count} items to copy)");
     }
@@ -76,11 +89,62 @@ public sealed class SubscriptionsService(
         return Save(result, "added a subscription");
     }
 
+    public Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
+    {
+        var (subscriptions, source, target, _) = SyncPair(id, direction);
+        var chosen = items ?? subscriptions.SeedItems;
+        return Task.Run(() =>
+            new SyncReport(subscriptions.Compare(source, target, chosen), null) { Items = subscriptions.SeedItems });
+    }
+
+    public async Task<SyncReport> SyncAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
+    {
+        var (subscriptions, source, target, targetAccount) = SyncPair(id, direction);
+        var chosen = items ?? subscriptions.SeedItems;
+        var backup = Path.Combine(state.Paths.SyncBackupsDir,
+            string.Create(CultureInfo.InvariantCulture,
+                $"{DateTime.Now:yyyyMMdd-HHmmss}-{AgentKinds.Code(targetAccount.Agent)}-{targetAccount.Id}"));
+        var report = await Task.Run(() => subscriptions.Mirror(source, target, chosen, backup, cli));
+        afterCopy?.Invoke(targetAccount.Agent, target);
+        logger.LogInformation("accounts: synced a {Agent} subscription {Direction} its master: {Count} changes",
+            AgentKinds.Code(targetAccount.Agent), direction == SyncDirection.FromMaster ? "from" : "to",
+            report.Changes.Count);
+        return report with { Items = subscriptions.SeedItems };
+    }
+
     public IReadOnlyList<SubscriptionFolder> FoldersOf(AgentKind agent)
     {
-        return agents.Find(agent).Subscriptions.MainFolder is { } main
-            ? SubscriptionFolders.For(state.Accounts, agent, main, state.Paths)
-            : [];
+        return SubscriptionFolders.For(state.Accounts, agent, agents.Find(agent).Subscriptions.MainFolder,
+            state.Paths);
+    }
+
+    /// <summary>The folder a subscription runs on: the agent's own for the main one, else its own in the data folder.</summary>
+    /// <exception cref="ArgumentException">A Claude token subscription: it has no folder.</exception>
+    private string FolderOf(Account account)
+    {
+        if (account.IsMain) return agents.Find(account.Agent).Subscriptions.MainFolder;
+
+        return account.HasFolder
+            ? state.Paths.FolderFor(account.Agent, account.Id)
+            : throw new ArgumentException($"The subscription '{account.Name}' has no folder of its own.");
+    }
+
+    /// <summary>The agent's copies and the two folders: from the master into the subscription, or the other way.</summary>
+    /// <exception cref="ArgumentException">No such subscription, a token, or the master itself.</exception>
+    private (IAgentSubscriptions Subscriptions, string Source, string Target, Account TargetAccount) SyncPair(
+        string id, SyncDirection direction)
+    {
+        var account = state.Accounts.Find(id)
+                      ?? throw new ArgumentException($"There is no subscription '{id}' on this machine.");
+        var master = state.Accounts.MasterOf(account.Agent);
+        if (master.Id == account.Id)
+            throw new ArgumentException($"'{account.Name}' is the master: there is nothing to sync it with.");
+
+        var folder = FolderOf(account);
+        var masterFolder = FolderOf(master);
+        return direction == SyncDirection.FromMaster
+            ? (agents.Find(account.Agent).Subscriptions, masterFolder, folder, account)
+            : (agents.Find(account.Agent).Subscriptions, folder, masterFolder, master);
     }
 
     private AccountsChange Save(AccountsChange result, string done)
@@ -93,12 +157,13 @@ public sealed class SubscriptionsService(
     }
 
     /// <summary>A folder left from a removed subscription keeps its own items; a new one that fails to fill is removed again.</summary>
-    private void Seed(IAgentSubscriptions subscriptions, string folder, IReadOnlyCollection<SeedItem> items)
+    private void Seed(IAgentSubscriptions subscriptions, string source, string folder,
+        IReadOnlyCollection<SeedItem> items)
     {
         var existed = Directory.Exists(folder);
         try
         {
-            subscriptions.Seed(folder, items, cli);
+            subscriptions.Seed(source, folder, items, cli);
         }
         catch (Exception error) when (!existed && error is IOException or UnauthorizedAccessException)
         {

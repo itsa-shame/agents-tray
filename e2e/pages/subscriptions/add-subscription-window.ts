@@ -43,7 +43,10 @@ export class AddSubscriptionWindow {
   readonly getToken: Locator;
   readonly tokenNote: Locator;
   readonly tokenError: Locator;
-  // Another Codex or Antigravity folder
+  /** Claude: the setup-token form instead of the folder's, and back. */
+  readonly useToken: Locator;
+  readonly useFolder: Locator;
+  // Another folder (Claude's too: a CLAUDE_CONFIG_DIR with its own sign-in)
   readonly folderName: Locator;
   readonly folderWarning: Locator;
   readonly folderError: Locator;
@@ -76,6 +79,8 @@ export class AddSubscriptionWindow {
     this.getToken = id('get-token');
     this.tokenNote = id('token-note');
     this.tokenError = id('token-error');
+    this.useToken = id('use-token');
+    this.useFolder = id('use-folder');
     this.folderName = id('folder-name');
     this.folderWarning = id('folder-warning');
     this.folderError = id('folder-error');
@@ -149,8 +154,9 @@ export class AddSubscriptionWindow {
     await this.next.click();
   }
 
-  /** Claude's form: names the subscription, pastes the token and adds it. */
+  /** Claude's token form (from the folder's, which comes first): names the subscription, pastes the token, adds it. */
   async addToken(name: string, token: string): Promise<void> {
+    await this.showTokenForm();
     await this.name.fill(name);
     await this.token.fill(token);
     await this.add.click();
@@ -163,6 +169,14 @@ export class AddSubscriptionWindow {
     await this.waitForStep('Subscription');
     await this.addToken(name, token);
     await this.waitClosed();
+  }
+
+  /** Claude's token form in place of the folder's (the folder's comes first). */
+  async showTokenForm(): Promise<void> {
+    if ((await this.name.query())?.visible) return;
+
+    await this.useToken.click();
+    await this.name.waitFor({ state: 'visible' });
   }
 
   /** Another folder's form: names the subscription and adds it (its folder is seeded, then the sign-in starts). */

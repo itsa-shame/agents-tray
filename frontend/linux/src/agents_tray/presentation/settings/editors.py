@@ -1,6 +1,6 @@
 """The settings' forms, kept across refreshes so typing never rebuilds them
 (UI/Components/Settings/ViewModels/Editors/RenameEditor.cs, AddSubscriptionEditor.cs, AddFolderEditor.cs,
-SeedChoice.cs; the configuration's row editors are in row_editors.py).
+SeedChoice.cs; the sync with the master is in sync_editor.py, the configuration's row editors in row_editors.py).
 
 Each is a view model of its own: the view binds its controls to the properties (watching `changed` names equal to
 them) and calls the methods. C#'s commands are the methods; a command's CanExecute is a `can_*` property.
@@ -135,14 +135,22 @@ class AddSubscriptionEditor(NotifyingModel):
         self.error = None
 
 
-class SeedChoice(NotifyingModel):
-    """One check box of a new subscription's form: an item to copy from the agent's main folder (checked at first)."""
+def ticked_at_first(item: SeedItem) -> bool:
+    """SeedChoice.TickedAtFirst: skills and rules, and Antigravity's two files; settings, instructions and the rest
+    are the person's choice."""
+    return item.key.endswith(("-skills", "-rules")) or item.key.startswith("agy-")
 
-    def __init__(self, item: SeedItem, text: str) -> None:
+
+class SeedChoice(NotifyingModel):
+    """One check box of a new subscription's form or of the sync with the master: an item of the agent's folder
+    (skills and rules ticked at first). `toggled`: called after a tick changes (the sync filters its changes)."""
+
+    def __init__(self, item: SeedItem, text: str, toggled: Callable[[], None] | None = None) -> None:
         super().__init__()
         self._item = item
         self._text = text
-        self._is_checked = True
+        self._is_checked = ticked_at_first(item)
+        self._toggled = toggled
 
     @property
     def item(self) -> SeedItem:
@@ -162,18 +170,22 @@ class SeedChoice(NotifyingModel):
 
     def toggle(self) -> None:
         self.is_checked = not self._is_checked
+        if self._toggled is not None:
+            self._toggled()
 
 
 class AddFolderEditor(NotifyingModel):
-    """A new Codex or Antigravity subscription's form, under the agent's table: its name, what its folder starts with
-    (copied from the main one; only the items that folder has are offered), and the agent's texts: title, help and,
-    for Antigravity, the risk to the account."""
+    """A new subscription's form with a folder, under the agent's table: its name, what its folder starts with
+    (copied from the agent's master; only the items it has are offered), and the agent's texts: title, help and, for
+    Antigravity, the risk to the account. Claude's leads to its setup-token form (`use_token`)."""
 
-    def __init__(self, confirm: Confirm, cancel: Callable[[], None]) -> None:
+    def __init__(self, confirm: Confirm, cancel: Callable[[], None], use_token: Callable[[], None]) -> None:
         super().__init__()
         self._confirm = confirm
         self._cancel = cancel
+        self._use_token = use_token
         self._agent = AgentKind.CODEX
+        self._master = ""
         self._texts = _NO_FOLDER_TEXTS
         self._name = ""
         self._choices: tuple[SeedChoice, ...] = ()
@@ -201,6 +213,15 @@ class AddFolderEditor(NotifyingModel):
     @property
     def has_warning(self) -> bool:
         return len(self.warning) > 0
+
+    @property
+    def can_use_token(self) -> bool:
+        """Claude: the way to a setup-token subscription instead of a folder."""
+        return self._agent == AgentKind.CLAUDE
+
+    def use_token(self) -> None:
+        if self.can_use_token:
+            self._use_token()
 
     @property
     def copy_field(self) -> str:
@@ -271,15 +292,17 @@ class AddFolderEditor(NotifyingModel):
 
     def show_texts(self, texts: Texts) -> None:
         """The language changed: the agent's texts in it, the name and the choices kept."""
-        self._texts = texts.folder_form(self._agent)
+        form = texts.folder_form(self._agent)
+        self._texts = form._replace(copy_field=texts.format_with(form.copy_field, self._master))
         self.changed("title", "help", "warning", "has_warning", "copy_field", "nothing_text")
 
-    def reset(self, agent: AgentKind, texts: Texts, choices: tuple[SeedChoice, ...]) -> None:
-        """An empty form for `agent` offering `choices`."""
+    def reset(self, agent: AgentKind, texts: Texts, choices: tuple[SeedChoice, ...], master: str = "") -> None:
+        """An empty form for `agent` offering `choices`, copied from the master `master` (its name)."""
         self._agent = agent
-        self._texts = texts.folder_form(agent)
+        self._master = master
         self.name = ""
         self.error = None
         if self._set("choices", choices):
             self.changed("has_choices", "has_no_choices")
-        self.changed("agent", "title", "help", "warning", "has_warning", "copy_field", "nothing_text")
+        self.changed("agent", "can_use_token")
+        self.show_texts(texts)

@@ -1,8 +1,11 @@
-"""The subscription on the chosen machine (the Windows client's AddSubscriptionViewModel.Form.cs): Claude's name and
-setup token (Get a token… runs `claude setup-token` there); for Codex or Antigravity signed in there, another
-subscription with a folder of its own (then its sign-in); not signed in, the main subscription's sign-in in a terminal
-(with the name it gets in the tray, when one is typed: it is "Main" otherwise), then a wait until the scan sees it. A server that is still connecting (right after its setup) is waited for first. A
-subscription added closes the window; the card shows its tile."""
+"""The subscription on the chosen machine (the Windows client's AddSubscriptionViewModel.Form.cs).
+
+Claude's in a folder of its own (then `claude auth login` there), or from a setup token instead (Get a token… runs
+`claude setup-token` there); for Codex or Antigravity signed in there, another subscription with a folder of its own
+(then its sign-in); not signed in, the main subscription's sign-in in a terminal (with the name it gets in the tray,
+when one is typed: it is "Main" otherwise), then a wait until the scan sees it. A server that is still connecting (right
+after its setup) is waited for first. A subscription added closes the window; the card shows its tile.
+"""
 
 from __future__ import annotations
 
@@ -35,6 +38,24 @@ class FormPart(WizardBase):
     @property
     def show_sign_in(self) -> bool:
         return self._form == SubscriptionForm.SIGN_IN
+
+    @property
+    def can_use_folder(self) -> bool:
+        """Claude's token form: the way back to a subscription with a folder of its own."""
+        return self._form == SubscriptionForm.TOKEN and self.agent == AgentKind.CLAUDE
+
+    def use_token(self) -> None:
+        """Claude's folder form: a setup-token subscription instead."""
+        if self._form == SubscriptionForm.FOLDER and self.agent == AgentKind.CLAUDE:
+            self.token.reset()
+            self._set_form(SubscriptionForm.TOKEN)
+            self._raise_buttons()
+
+    def use_folder(self) -> None:
+        """Claude's token form: a subscription with a folder of its own instead."""
+        if self.can_use_folder:
+            self._start_folder_form()
+            self._raise_buttons()
 
     @property
     def show_add_button(self) -> bool:
@@ -161,7 +182,7 @@ class FormPart(WizardBase):
         signed_in = wizard_machines.is_signed_in(self._facts, self._target, self.agent)
         match self._form:
             case SubscriptionForm.WAITING if self.agent == AgentKind.CLAUDE:
-                self._set_form(SubscriptionForm.TOKEN)
+                self._start_folder_form()
             case SubscriptionForm.WAITING if signed_in:
                 self._start_folder_form()
             case SubscriptionForm.SIGN_IN if signed_in and not self._sign_in_started:
@@ -184,17 +205,23 @@ class FormPart(WizardBase):
             self.changed("done_text", "close_text", "can_sign_in")
 
     def _start_folder_form(self) -> None:
-        """Another subscription's form, offering what the main folder there has to copy."""
-        self.folder.reset(self.agent, self._texts, ())
+        """Another subscription's form, offering what the agent's master there has to copy."""
+        self._seeds_read = False
+        self.folder.reset(self.agent, self._texts, (), self._actions.master_name(self._target, self.agent))
         self._set_form(SubscriptionForm.FOLDER)
-        start(self._load_seeds(self._target), _log, "add subscription: what the main folder has")
+        start(self._load_seeds(self._target), _log, "add subscription: what the master has")
 
     async def _load_seeds(self, machine: str | None) -> None:
         seeds = await self._actions.seed_choices(machine, self.agent)
         if not self.is_subscription_step or machine != self._target or self._form != SubscriptionForm.FOLDER:
             return
         t = self._texts
-        self.folder.reset(self.agent, t, tuple(SeedChoice(item, t.seed_name(item)) for item in seeds))
+        self.folder.reset(
+            self.agent,
+            t,
+            tuple(SeedChoice(item, t.seed_name(item)) for item in seeds),
+            self._actions.master_name(machine, self.agent),
+        )
         self._seeds_read = True
         self._raise_buttons()
 

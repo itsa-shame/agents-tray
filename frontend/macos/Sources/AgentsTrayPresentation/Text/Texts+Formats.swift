@@ -52,6 +52,7 @@ extension Texts {
         case .tokenInvalid: errTokenInvalid
         case .notFound: errNotFound
         case .mainImmutable: errMainImmutable
+        case .masterNeedsFolder: errMasterNeedsFolder
         }
     }
 }

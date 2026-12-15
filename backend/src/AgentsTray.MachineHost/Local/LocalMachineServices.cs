@@ -57,7 +57,8 @@ public static class LocalMachineServices
         services.TryAddSingleton<ISubscriptionsService>(sp => new SubscriptionsService(
             sp.GetRequiredService<IAgentsService>(), sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<Func<ITokenProtector>>(), sp.GetRequiredService<TrayCli>(),
-            sp.GetRequiredService<ILogger<SubscriptionsService>>()));
+            sp.GetRequiredService<ILogger<SubscriptionsService>>(),
+            (agent, folder) => sp.GetRequiredService<IInstallationService>().FollowFreeze(agent, folder)));
         services.TryAddSingleton<IHttpText, HttpText>();
         services.TryAddSingleton<IInstallationService>(sp =>
         {
@@ -106,7 +107,7 @@ public static class LocalMachineServices
             agent => agents.Find(agent).FindExecutable() is not null || installations.Last?.For(agent).IsEmpty == false,
             services.GetRequiredService<ILogger<SessionsService>>());
         return new LiveSessionSource(sessions,
-            new HistoryService(sessions, services.GetRequiredService<ILogger<HistoryService>>()), agents.Claude.Paths);
+            new HistoryService(sessions, services.GetRequiredService<ILogger<HistoryService>>()));
     }
 
     /// <summary>What this machine's terminals would run, with the variables the options name.</summary>

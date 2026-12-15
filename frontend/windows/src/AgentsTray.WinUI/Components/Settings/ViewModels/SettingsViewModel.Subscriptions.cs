@@ -71,12 +71,8 @@ public sealed partial class SettingsViewModel
 
     public bool HasSubscriptionsMachineNote => SubscriptionsMachineNote.Length > 0;
 
-    /// <summary>"+": another Claude subscription; for Codex and Antigravity the main one's sign-in, then more subscriptions.</summary>
-    public bool CanAddRow => ShownAgentType switch
-    {
-        AgentKind.Claude => !_adding,
-        var agent => !IsSignedIn(agent) || !ShowFolderAddForm
-    };
+    /// <summary>"+": another subscription in the form under the table (for Codex and Antigravity not signed in, the main one's sign-in first).</summary>
+    public bool CanAddRow => !IsSignedIn(ShownAgentType) || (!ShowFolderAddForm && !ShowAddForm);
 
     public string AddTip => ShownAgentType switch
     {
@@ -135,10 +131,11 @@ public sealed partial class SettingsViewModel
     /// <summary>Esc in the settings: stops a rename or an add in progress first. True when there was one.</summary>
     public bool CancelEditing()
     {
-        var editing = _renamingKey is not null || _adding || _addingFolder;
+        var editing = _renamingKey is not null || _adding || _addingFolder || _syncKey is not null;
         CancelRename();
         CancelAdd();
         CancelAddFolder();
+        CancelSync();
         return Machines.CancelEditing() || editing;
     }
 
@@ -183,6 +180,7 @@ public sealed partial class SettingsViewModel
         CancelRename();
         CancelAdd();
         CancelAddFolder();
+        CancelSync();
     }
 
     private void SelectRow(string key)
@@ -204,11 +202,10 @@ public sealed partial class SettingsViewModel
     private void AddRow()
     {
         var agent = ShownAgentType;
-        if (agent == AgentKind.Claude)
-            StartAdd();
-        else if (!IsSignedIn(agent))
+        if (!IsSignedIn(agent))
             _actions.SignIn(ShownSubscriptionsMachine, agent);
-        else if (AgentKinds.HasFolders(agent)) StartAddFolder(agent);
+        else
+            StartAddFolder(agent);
     }
 
     private void RemoveRow()
@@ -227,6 +224,7 @@ public sealed partial class SettingsViewModel
 
         CancelAdd();
         CancelAddFolder();
+        CancelSync();
         _selectedRowKey = key;
         _renamingKey = key;
         _renameEditor.Name = tile.Name;
@@ -264,6 +262,7 @@ public sealed partial class SettingsViewModel
     {
         CancelRename();
         CancelAddFolder();
+        CancelSync();
         Add.Reset();
         _adding = true;
         UpdateSubscriptions();
@@ -303,7 +302,9 @@ public sealed partial class SettingsViewModel
         var seeds = await _actions.SeedChoicesAsync(ShownSubscriptionsMachine, agent);
         CancelRename();
         CancelAdd();
-        AddFolder.Reset(agent, T, seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList());
+        CancelSync();
+        AddFolder.Reset(agent, T, seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList(),
+            _actions.MasterName(ShownSubscriptionsMachine, agent));
         _addingFolder = true;
         UpdateSubscriptions();
     }
@@ -343,6 +344,7 @@ public sealed partial class SettingsViewModel
         if (_renamingKey is { } renaming && Tile(renaming) is null)
             // Removed meanwhile.
             _renamingKey = null;
+        if (_syncKey is { } syncing && Tile(syncing) is null) _syncKey = null;
 
         MachineOptions = MachineChoices();
         FollowSearch();
@@ -367,6 +369,7 @@ public sealed partial class SettingsViewModel
         Raise(nameof(CanRenameRow));
         Raise(nameof(ShowAddForm));
         Raise(nameof(ShowFolderAddForm));
+        RaiseMaster();
     }
 
     /// <summary>A search that finds rows only under another agent type or machine shows that one.</summary>
@@ -387,6 +390,7 @@ public sealed partial class SettingsViewModel
             tile.Key,
             tile.Name,
             tile.PlanName.Length > 0 ? tile.PlanName : T.SignedIn,
+            tile.IsMaster,
             tile.Key == ShownDefaultId,
             tile.Key == _selectedRowKey,
             _match.Keys.Contains(SettingsKeys.Agent(tile.Key)),

@@ -54,4 +54,10 @@ public interface IInstallationService
     ///     <see cref="UnauthorizedAccessException" /> or <see cref="FormatException" />.
     /// </summary>
     void SetFreeze(AgentKind agent, bool frozen);
+
+    /// <summary>
+    ///     A subscription folder that just got items copied in takes the agent's freeze when its own folder has it
+    ///     (<see cref="Freeze.UpdateFreeze.Follow" />); throws as <see cref="SetFreeze" /> does.
+    /// </summary>
+    void FollowFreeze(AgentKind agent, string folder);
 }

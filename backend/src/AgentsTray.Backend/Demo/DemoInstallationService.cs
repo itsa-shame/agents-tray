@@ -81,4 +81,9 @@ public sealed class DemoInstallationService(
     {
         // Screenshots write nothing.
     }
+
+    public void FollowFreeze(AgentKind agent, string folder)
+    {
+        // Screenshots write nothing.
+    }
 }

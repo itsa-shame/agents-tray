@@ -14,6 +14,7 @@ class AccountError(enum.StrEnum):
     TOKEN_INVALID = "tokenInvalid"
     NOT_FOUND = "notFound"
     MAIN_IMMUTABLE = "mainImmutable"
+    MASTER_NEEDS_FOLDER = "masterNeedsFolder"
 
 
 class AgentKind(enum.StrEnum):
@@ -263,3 +264,18 @@ register_flags(
         ("shift", HotkeyModifiers.SHIFT),
     ),
 )
+
+
+class SyncDirection(enum.StrEnum):
+    """Which way a sync with the agent's master copies."""
+
+    FROM_MASTER = "fromMaster"
+    TO_MASTER = "toMaster"
+
+
+class SyncChangeKind(enum.StrEnum):
+    """What a sync does to one file (or value) of the target."""
+
+    ADDED = "added"
+    REPLACED = "replaced"
+    REMOVED = "removed"

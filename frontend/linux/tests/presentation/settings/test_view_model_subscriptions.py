@@ -82,7 +82,13 @@ def test_a_new_claude_subscription_is_added_in_the_form_under_the_table() -> Non
         view_model = opened.view_model
 
         view_model.add_row()
-        assert view_model.show_add_form and not view_model.can_add_row
+        await settle()
+        # "+" opens the folder form; its link leads to the setup-token form.
+        assert view_model.show_folder_add_form and view_model.add_folder.can_use_token
+        t = view_model.t
+        assert view_model.add_folder.copy_field == t.format_with(t.claude_copy_field, "Main")
+        view_model.add_folder.use_token()
+        assert view_model.show_add_form and not view_model.show_folder_add_form and not view_model.can_add_row
         view_model.add.name = "Team"
         view_model.add.token = "sk-ant-token"
         view_model.add.get_token()
@@ -185,8 +191,10 @@ def test_codex_signs_in_first_then_adds_subscriptions_in_folders() -> None:
             "Settings (config.toml): model, MCP servers, trusted projects",
             "Skills (skills)",
         ]
-        assert [choice.is_checked for choice in form.choices] == [True, True]
+        # Skills and rules are ticked at first, settings are the person's choice.
+        assert [choice.is_checked for choice in form.choices] == [False, True]
         assert form.title != "" and not form.has_warning
+        form.choices[0].toggle()
         form.choices[1].toggle()
         form.name = "Work"
         form.confirm()

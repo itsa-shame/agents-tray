@@ -1,4 +1,4 @@
-using AgentsTray.Core.Services.Agents.Claude;
+using AgentsTray.Domain.Agents;
 using AgentsTray.Core.Services.Sessions;
 using AgentsTray.Core.Services.Sessions.Helpers;
 using AgentsTray.Core.Services.Sessions.Models;
@@ -7,7 +7,7 @@ using AgentsTray.Domain.Sessions;
 namespace AgentsTray.MachineHost.Sessions;
 
 /// <summary>This machine's sessions: one scan of every agent read, with the recent sessions and folders when asked.</summary>
-public sealed class LiveSessionSource(ISessionsService sessions, IHistoryService history, ClaudePaths claude)
+public sealed class LiveSessionSource(ISessionsService sessions, IHistoryService history)
     : ISessionSource
 {
     public SessionsSnapshot Scan(SessionsQuery query)
@@ -24,9 +24,10 @@ public sealed class LiveSessionSource(ISessionsService sessions, IHistoryService
         return history.History(excludeIds.ToHashSet(StringComparer.Ordinal), max);
     }
 
+    /// <summary>The folders of Claude's prompt histories (every Claude folder's).</summary>
     public IReadOnlyList<string> RecentFolders(int max)
     {
-        return Core.Services.Sessions.Helpers.RecentFolders.Read(claude.HistoryFile, max, Directory.Exists);
+        return sessions.SessionsOf(AgentKind.Claude).RecentFolders(max);
     }
 
     public void Housekeeping()
@@ -38,6 +39,6 @@ public sealed class LiveSessionSource(ISessionsService sessions, IHistoryService
         IReadOnlyList<string> folders, bool detailed)
     {
         return new SessionsSnapshot(scan.Scan.Sessions, scan.Scan.Error, scan.Usage, scan.MainPlan, recent, folders,
-            detailed, scan.Now) { Installed = scan.Installed, SignedIn = scan.SignedIn };
+            detailed, scan.Now) { Installed = scan.Installed, SignedIn = scan.SignedIn, Plans = scan.Plans };
     }
 }

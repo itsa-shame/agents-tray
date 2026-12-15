@@ -74,12 +74,41 @@ public class AgentLaunchTests
         Assert.Empty(agy.Arguments);
         Assert.Equal(["-w", "new", "new-tab", "-d", @"C:\Users\user", Cli, "run", "--agent", "codex", "--sign-in"],
             spec.Arguments);
-        Assert.Throws<ArgumentException>(() =>
-            terminals.ForAgent(new LaunchRequest(@"C:\Users\user", "main", null, AgentKind.Claude, true), Cli,
-                TerminalTarget.NewWindow));
+        Assert.Equal(["-w", "new", "new-tab", "-d", @"C:\Users\user", Cli, "run", "--account", "team", "--sign-in"],
+            terminals.ForAgent(new LaunchRequest(@"C:\Users\user", "team", null, AgentKind.Claude, true), Cli,
+                TerminalTarget.NewWindow).Arguments);
         Assert.Throws<ArgumentException>(() =>
             terminals.ForAgent(new LaunchRequest(@"C:\Users\user", "main", ThreadId, AgentKind.Codex, true), Cli,
                 TerminalTarget.NewWindow));
+    }
+
+    [Fact]
+    public void A_claude_folder_runs_with_its_config_dir_and_signs_in_with_auth_login()
+    {
+        var folder = OperatingSystem.IsWindows()
+            ? @"C:\Users\user\AppData\Local\AgentsTray\claude\team"
+            : "/home/user/.local/share/AgentsTray/claude/team";
+
+        var run = AgentCommand.For(AgentKind.Claude, "/usr/local/bin/claude", "/home/user/src", "team", null, null,
+            accountFolder: folder);
+        var signIn = AgentCommand.For(AgentKind.Claude, "/usr/local/bin/claude", "/home/user", "team", null, null, true,
+            folder);
+        var token = AgentCommand.For(AgentKind.Claude, "/usr/local/bin/claude", "/home/user", "work", "sk-ant-oat01-x",
+            null);
+
+        Assert.Empty(run.Arguments);
+        Assert.Equal(folder, run.Environment["CLAUDE_CONFIG_DIR"]);
+        Assert.Null(run.Environment["CLAUDE_CODE_OAUTH_TOKEN"]);
+        Assert.Equal("team", run.Environment["AGENTS_TRAY_ACCOUNT"]);
+        Assert.Equal(["auth", "login"], signIn.Arguments);
+        Assert.Equal(folder, signIn.Environment["CLAUDE_CONFIG_DIR"]);
+        Assert.False(token.Environment.ContainsKey("CLAUDE_CONFIG_DIR"));
+        Assert.Equal("sk-ant-oat01-x", token.Environment["CLAUDE_CODE_OAUTH_TOKEN"]);
+        Assert.Throws<ArgumentException>(() =>
+            AgentCommand.For(AgentKind.Claude, "/usr/local/bin/claude", "/home/user", "work", "sk-ant-oat01-x", null,
+                true));
+        Assert.Throws<ArgumentException>(() =>
+            AgentCommand.For(AgentKind.Claude, "/usr/local/bin/claude", "/home/user", "team", null, null));
     }
 
     [Fact]

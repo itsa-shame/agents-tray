@@ -17,7 +17,8 @@ What a view watches (each raised through `changed(name)`):
         server's steps run, else None)
     install: install_intro, method_options (MethodOption), install_help, can_install
     subscription: form, show_token_form, show_folder_form, show_sign_in, show_add_button, token (AddSubscriptionEditor),
-        folder (AddFolderEditor), token_note, sign_in_intro, signed_in, done_text, add_text, can_add, can_sign_in
+        folder (AddFolderEditor), can_use_folder, use_token(), use_folder(), token_note, sign_in_intro, signed_in,
+        done_text, add_text, can_add, can_sign_in
 
 Its controls: choose_machine(value), next(), choose_method(method), install(), add(), sign_in(), go_back(), close().
 Event: `close_requested` (Signal). The shell calls show(facts) with every scan and machines' change, closed() when the
@@ -60,7 +61,7 @@ class AddSubscriptionViewModel(FormPart, InstallPart, MachinePart):
         self.token = AddSubscriptionEditor(
             self._confirm_token, self.close, lambda: actions.open_setup_token(self._target)
         )
-        self.folder = AddFolderEditor(self._confirm_folder, self.close)
+        self.folder = AddFolderEditor(self._confirm_folder, self.close, self.use_token)
         self.token.watch_all(lambda _: self._raise_buttons())
         self.folder.watch_all(lambda _: self._raise_buttons())
         self._show_machines()

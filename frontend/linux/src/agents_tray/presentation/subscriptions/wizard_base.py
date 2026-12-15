@@ -283,7 +283,9 @@ class WizardBase(NotifyingModel):
 
     def _set_form(self, form: SubscriptionForm) -> None:
         if self._set("form", form):
-            self.changed("show_token_form", "show_folder_form", "show_sign_in", "show_add_button", "add_text")
+            self.changed(
+                "show_token_form", "show_folder_form", "show_sign_in", "show_add_button", "add_text", "can_use_folder"
+            )
 
     # The parts' hooks.
 

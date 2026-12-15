@@ -20,6 +20,7 @@ from agents_tray.events import Event
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.view_model import SettingsViewModel
+from agents_tray.presentation.shell.agent_actions_master import SyncAnswer
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
     AccountsState,
@@ -52,6 +53,8 @@ from agents_tray.protocol.models import (
     SwitchBlock,
     SwitchPlan,
     SwitchPlanUnsupported,
+    SyncDirection,
+    SyncReport,
     VersionChoices,
     VersionsSnapshot,
 )
@@ -104,7 +107,10 @@ def tile(
     plan_name: str = "",
     machine_id: str | None = None,
     machine_name: str = "",
+    has_folder: bool = False,
+    is_master: bool = False,
 ) -> AccountRow:
+    """A subscription's tile; a main one (`can_remove` False) or one with a folder can be the master."""
     return AccountRow(
         id=account_id,
         name=name,
@@ -118,10 +124,13 @@ def tile(
         plan_name=plan_name,
         machine_id=machine_id,
         machine_name=machine_name,
+        has_folder=has_folder,
+        is_master=is_master,
+        can_be_master=has_folder or not can_remove,
     )
 
 
-MAIN = tile("main", "Main", is_default=True, can_remove=False, plan_name="Max 5x")
+MAIN = tile("main", "Main", is_default=True, can_remove=False, plan_name="Max 5x", is_master=True)
 WORK = tile("work", "Work", plan_name="Pro")
 CODEX = tile("codex", "Main", AgentKind.CODEX, can_remove=False, plan_name="Plus")
 
@@ -155,6 +164,10 @@ class FakeSettingsActions:
     helper_outcome: HelperInstallOutcome = field(
         default_factory=lambda: HelperInstallOutcome(state=LaunchHelperState.INSTALLED, restart_needed=True)
     )
+    master: str = "Main"
+    master_error: str | None = None
+    sync_report: SyncReport | None = None
+    sync_error: str | None = None
     _chord: asyncio.Future[KeyChord | None] | None = None
     progress: Event[MachineProgress] = field(default_factory=Event[MachineProgress])
     this_build: str = "1.0.0+test"
@@ -205,6 +218,28 @@ class FakeSettingsActions:
         self.calls.append(("add_folder_account", (machine_id, agent, name, tuple(items))))
         await asyncio.sleep(0)
         return self.add_error
+
+    def master_name(self, machine_id: str | None, agent: AgentKind) -> str:
+        return self.master
+
+    async def set_master(self, machine_id: str | None, account_id: str) -> str | None:
+        self.calls.append(("set_master", (machine_id, account_id)))
+        await asyncio.sleep(0)
+        return self.master_error
+
+    async def sync_preview(
+        self, machine_id: str | None, account_id: str, direction: SyncDirection, items: Sequence[SeedItem] | None
+    ) -> SyncAnswer:
+        self.calls.append(("sync_preview", (machine_id, account_id, direction, items)))
+        await asyncio.sleep(0)
+        return SyncAnswer(self.sync_report, self.sync_error)
+
+    async def sync(
+        self, machine_id: str | None, account_id: str, direction: SyncDirection, items: Sequence[SeedItem]
+    ) -> SyncAnswer:
+        self.calls.append(("sync", (machine_id, account_id, direction, tuple(items))))
+        await asyncio.sleep(0)
+        return SyncAnswer(self.sync_report, self.sync_error)
 
     def open_setup_token(self, machine_id: str | None) -> None:
         self.calls.append(("open_setup_token", (machine_id,)))

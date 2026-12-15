@@ -9,5 +9,8 @@
     "codex"
   ],
   "mainPlan": "Pro",
-  "stale": true
+  "stale": true,
+  "plans": {
+    "team": ""
+  }
 }

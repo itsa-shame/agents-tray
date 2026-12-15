@@ -215,6 +215,32 @@ class SettingsBase(NotifyingModel):
     def _update_subscriptions(self) -> None:
         raise NotImplementedError
 
+    @property
+    def _selected_tile(self) -> AccountRow | None:
+        """The subscription selected in the agents table, while the table shows it (subscriptions)."""
+        raise NotImplementedError
+
+    def _stop_subscription_edits(self) -> None:
+        """A rename, an add or a sync in progress on the agents page stops (subscriptions)."""
+        raise NotImplementedError
+
+    @property
+    def _syncing(self) -> bool:
+        """The sync with the master is open (master)."""
+        raise NotImplementedError
+
+    def _cancel_sync(self) -> None:
+        """The sync with the master closes (master)."""
+        raise NotImplementedError
+
+    def _raise_master(self) -> None:
+        """The master's buttons and form follow the selection (master)."""
+        raise NotImplementedError
+
+    def _show_master_texts(self) -> None:
+        """The language changed: the sync form's texts (master)."""
+        raise NotImplementedError
+
     def _update_tiles(self) -> None:
         raise NotImplementedError
 

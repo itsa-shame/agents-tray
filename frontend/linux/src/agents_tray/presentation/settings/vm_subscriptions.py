@@ -3,8 +3,9 @@ the machine select from the Windows client's R7).
 
 A select picks the machine (shown once a server is stored: this computer or a server, decision 4: a server has its own
 subscriptions), a select picks the agent type (the ones installed there), the table lists its subscriptions there. The
-toolbar adds ("+": a subscription in the form under the table; for Codex and Antigravity the main one's sign-in first),
-removes and renames the selected row; a double click renames too. The radio drafts the default (a subscription key: a
+toolbar adds ("+": a subscription with a folder in the form under the table, Claude's leading to its setup-token form;
+for Codex and Antigravity the main one's sign-in first), removes and renames the selected row; a double click renames
+too; the master's buttons are in vm_master.py. The radio drafts the default (a subscription key: a
 server's is `machine/id`); adding, renaming and removing happen at once on the machine shown (they have their own
 confirmations). A search hit on another type's or machine's row switches the selects. A server that is not connected
 shows its last subscriptions with a note; a change there is refused by the backend and told.
@@ -55,7 +56,7 @@ class SubscriptionsPart(SettingsBase):
             self._cancel_add,
             lambda: self._actions.open_setup_token(self._shown_subscriptions_machine),
         )
-        self._add_folder = AddFolderEditor(self._confirm_add_folder, self._cancel_add_folder)
+        self._add_folder = AddFolderEditor(self._confirm_add_folder, self._cancel_add_folder, self._use_token)
 
     @property
     def agent_type_options(self) -> tuple[SelectOption[AgentKind], ...]:
@@ -100,11 +101,9 @@ class SubscriptionsPart(SettingsBase):
 
     @property
     def can_add_row(self) -> bool:
-        """ "+": another Claude subscription; for Codex and Antigravity the main one's sign-in, then more."""
+        """ "+": another subscription; for Codex and Antigravity the main one's sign-in first."""
         agent = self._shown_agent_type
-        if agent == AgentKind.CLAUDE:
-            return not self._adding
-        return not self._is_signed_in(agent) or not self.show_folder_add_form
+        return not self._is_signed_in(agent) or not (self.show_folder_add_form or self.show_add_form)
 
     @property
     def add_tip(self) -> str:
@@ -133,7 +132,7 @@ class SubscriptionsPart(SettingsBase):
 
     @property
     def show_folder_add_form(self) -> bool:
-        """The form of a new Codex or Antigravity subscription, while the table shows that agent."""
+        """The form of a new subscription with a folder, while the table shows that agent."""
         return self._adding_folder and self._shown_agent_type == self._add_folder.agent
 
     @property
@@ -143,7 +142,7 @@ class SubscriptionsPart(SettingsBase):
 
     @property
     def add_folder(self) -> AddFolderEditor:
-        """The new Codex or Antigravity subscription's form under the table."""
+        """The new subscription's form with a folder under the table."""
         return self._add_folder
 
     @property
@@ -173,11 +172,9 @@ class SubscriptionsPart(SettingsBase):
         return tile if tile.machine_id == self._shown_subscriptions_machine else None
 
     def cancel_editing(self) -> bool:
-        """Esc in the settings: stops a rename or an add in progress first. True when there was one."""
-        editing = self._renaming_key is not None or self._adding or self._adding_folder
-        self._cancel_rename()
-        self._cancel_add()
-        self._cancel_add_folder()
+        """Esc in the settings: stops a rename, an add or a sync in progress first. True when there was one."""
+        editing = self._renaming_key is not None or self._adding or self._adding_folder or self._syncing
+        self._stop_subscription_edits()
         return self._machines_cancel_editing() or editing
 
     def choose_agent_type(self, agent: AgentKind) -> None:
@@ -210,9 +207,7 @@ class SubscriptionsPart(SettingsBase):
     def add_row(self) -> None:
         """The toolbar's "+"."""
         agent = self._shown_agent_type
-        if agent == AgentKind.CLAUDE:
-            self._start_add()
-        elif not self._is_signed_in(agent):
+        if not self._is_signed_in(agent):
             self._actions.sign_in(self._shown_subscriptions_machine, agent)
         elif agents.has_folders(agent):
             self._start_add_folder(agent)
@@ -236,6 +231,7 @@ class SubscriptionsPart(SettingsBase):
             return
         self._cancel_add()
         self._cancel_add_folder()
+        self._cancel_sync()
         self._selected_row_key = key
         self._renaming_key = key
         self._rename_editor.name = tile.name
@@ -246,6 +242,7 @@ class SubscriptionsPart(SettingsBase):
         self._cancel_rename()
         self._cancel_add()
         self._cancel_add_folder()
+        self._cancel_sync()
 
     def _agent_types(self) -> tuple[AgentKind, ...]:
         """The agent types the select offers: installed on the machine shown, or with a subscription saved there."""
@@ -297,6 +294,7 @@ class SubscriptionsPart(SettingsBase):
     def _start_add(self) -> None:
         self._cancel_rename()
         self._cancel_add_folder()
+        self._cancel_sync()
         self._add.reset()
         self._adding = True
         self._update_subscriptions()
@@ -319,15 +317,27 @@ class SubscriptionsPart(SettingsBase):
         self._add.reset()
         self._update_subscriptions()
 
+    def _use_token(self) -> None:
+        """From Claude's folder form to its setup-token form."""
+        if self.show_folder_add_form and self._add_folder.agent == AgentKind.CLAUDE:
+            self._start_add()
+
     def _start_add_folder(self, agent: AgentKind) -> None:
-        """Opens the agent's form, offering what its main folder on the machine shown has to copy."""
+        """Opens the agent's form, offering what its master on the machine shown has to copy."""
         start(self._start_add_folder_async(agent), _log, "opening a new subscription's form")
 
     async def _start_add_folder_async(self, agent: AgentKind) -> None:
-        seeds = await self._actions.seed_choices(self._shown_subscriptions_machine, agent)
+        machine = self._shown_subscriptions_machine
+        seeds = await self._actions.seed_choices(machine, agent)
         self._cancel_rename()
         self._cancel_add()
-        self._add_folder.reset(agent, self._t, tuple(SeedChoice(item, self._t.seed_name(item)) for item in seeds))
+        self._cancel_sync()
+        self._add_folder.reset(
+            agent,
+            self._t,
+            tuple(SeedChoice(item, self._t.seed_name(item)) for item in seeds),
+            self._actions.master_name(machine, agent),
+        )
         self._adding_folder = True
         self._update_subscriptions()
 
@@ -385,6 +395,7 @@ class SubscriptionsPart(SettingsBase):
             "show_add_form",
             "show_folder_add_form",
         )
+        self._raise_master()
 
     def _follow_search(self) -> None:
         """A search that finds rows only under another agent type or machine shows that one."""
@@ -410,4 +421,5 @@ class SubscriptionsPart(SettingsBase):
             is_editing=editing,
             editor=self._rename_editor if editing else None,
             t=self._t,
+            is_master=tile.is_master,
         )

@@ -6,11 +6,13 @@ from datetime import UTC, datetime
 
 from agents_tray.domain import sessions
 from agents_tray.protocol.models import (
+    Account,
     AccountUsage,
     ActiveSession,
     AgentKind,
     LimitWindow,
     RecentSession,
+    ServerScan,
     SessionsSnapshot,
     SessionStatus,
     UsageWindow,
@@ -102,3 +104,32 @@ def test_a_snapshot_without_installed_agents_has_no_agent() -> None:
     assert not sessions.any_agent(snapshot)
     assert sessions.sessions_query(False) == sessions.BRIEF_QUERY
     assert sessions.sessions_query(True).recent_folders == sessions.DEFAULT_RECENT_FOLDERS
+
+
+def _claude_folder(account_id: str, machine_id: str | None = None) -> Account:
+    return Account(
+        id=account_id, name=account_id, is_main=False, created_at=EPOCH, agent=AgentKind.CLAUDE, machine_id=machine_id
+    )
+
+
+def test_a_claude_folder_has_its_plan_when_signed_in_and_none_before() -> None:
+    folder = _claude_folder
+
+    snapshot = SessionsSnapshot(
+        sessions=(),
+        usage={},
+        recent=(),
+        recent_folders=(),
+        detailed=False,
+        now=EPOCH,
+        installed=(AgentKind.CLAUDE,),
+        signed_in=(AgentKind.CLAUDE,),
+        plans={"team": "Max", "office": ""},
+        servers=(ServerScan(machine_id="build-box", read_at=EPOCH, plans={"team": "Pro"}),),
+    )
+
+    assert sessions.folder_plan_of(snapshot, folder("team")) == "Max"
+    assert sessions.folder_plan_of(snapshot, folder("office")) == ""
+    assert sessions.folder_plan_of(snapshot, folder("new")) is None
+    assert sessions.folder_plan_of(snapshot, folder("team", "build-box")) == "Pro"
+    assert sessions.folder_plan_of(snapshot, folder("team", "gone")) is None
