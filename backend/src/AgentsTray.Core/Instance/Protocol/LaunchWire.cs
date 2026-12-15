@@ -16,11 +16,10 @@ namespace AgentsTray.Core.Instance.Protocol;
 ///     The answer to the CLI's question about a launch (the backend's <c>launch.settings</c>, asked with
 ///     <c>{"agent": "codex", "account": "work", "config": "plan" | null}</c>):
 ///     <c>
-///         {"status": "ok", "pref": {"install", "pinned"}, "account": {"id", "agent", "name", "main", "token",
-///         "created"} | null, "configs": [{"id", "name", "args": [{"flag", "value"}], "env": [{"name", "value"}]}] | null,
+///         {"status": "ok", "pref": {"install", "pinned"}, "account": {"id", "agent", "name", "main", "created"} | null, "configs": [{"id", "name", "args": [{"flag", "value"}], "env": [{"name", "value"}]}] | null,
 ///         "telemetry": ["codex-analytics"]}
 ///     </c>
-///     or <c>{"status": "unavailable"}</c> while the app is starting. The token is the protected one, as stored. The
+///     or <c>{"status": "unavailable"}</c> while the app is starting. The
 ///     values are read the way the database rows are (an install that is not a full path reads as none, a subscription
 ///     or configuration that fails the checks as missing), so the answer is what the CLI would have read itself. An
 ///     answer of another shape, or about another subscription than the one asked for, is not used.
@@ -104,7 +103,6 @@ public static class LaunchWire
         writer.WriteString("agent", AgentKinds.Code(account.Agent));
         writer.WriteString("name", account.Name);
         writer.WriteBoolean("main", account.IsMain);
-        writer.WriteString("token", account.ProtectedToken);
         writer.WriteString("created", account.CreatedAt.ToString("O", CultureInfo.InvariantCulture));
         writer.WriteEndObject();
     }
@@ -167,13 +165,12 @@ public static class LaunchWire
         if (!element.IsObject()) return false;
 
         var id = element.Str("id");
-        var token = NullableString(element, "token", out var tokenOk);
         if (Ids.IsAccountId(id) && AgentKinds.Parse(element.Str("agent")) is { } agent &&
             ValueChecks.Trimmed(element.Str("name"), Account.MaxNameLength) is { } name &&
-            element.Bool("main") is { } isMain && tokenOk &&
+            element.Bool("main") is { } isMain &&
             DateTimeOffset.TryParseExact(element.Str("created"), "O", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var created))
-            account = new Account(id!, name, isMain, token, created) { Agent = agent };
+            account = new Account(id!, name, isMain, created) { Agent = agent };
 
         return true;
     }

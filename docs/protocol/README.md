@@ -132,7 +132,7 @@ once, then with growing pauses (1 s up to 60 s) while the server cannot be reach
   (nothing can act on them, and they may have ended). A client tells by the machine's `connection`. A server never
   reached in this run has nothing in the answers. A server forgotten (`machines.remove`, a clean) goes with all of it,
   and so do the local choices about it.
-- **Terminals.** A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on a server open a terminal
+- **Terminals.** A sign-in and a CLI's install, switch or uninstall on a server open a terminal
   here running the server's command through `ssh -t` ([methods.md](methods.md#terminals-on-a-server)).
 - **Agents.** An agent of a server's subscription starts there, in the tray's tmux, shown by a terminal here (the
   subscription's launch method) whose program is the local runner ([`launch.launch`](methods.md#launchlaunch),
@@ -225,7 +225,6 @@ JSON-RPC 2.0 over the channel:
 | `data.kind` | Why |
 |---|---|
 | `storage` | A file or the settings database could not be read or written; the change is not saved |
-| `tokenProtection` | A subscription's token could not be protected (DPAPI, the key ring) |
 | `network` | A download (a version list) failed or was cut off |
 | `invalidArgument` | The call named something the backend does not know (an install it no longer finds) |
 | `failed` | Anything else; the message says what |
@@ -247,9 +246,6 @@ Messages without an `id`, from the backend to every client. `params` is the valu
 | `machines.progress` | [MachineProgress](types.md#machineprogress) | A step of a setup, update or clean run as it goes (to every client): started, a line of its output, done, unavailable, failed |
 | `machines.changed` | [MachinesChange](types.md#machineschange) | The stored servers changed (a setup, a clean, a remove), or a server's connection did: the machines as `machines.list` gives them; they are not on `state.changed` |
 | `folders.changed` | [FoldersChange](types.md#folderschange) | A mapping's state changed: made, its preparation or pass went on (at most a few a second), in step, a conflict or problem came or went, paused with its server, removed; every mapping as `folders.list` gives them |
-
-The published subscriptions never carry their protected tokens (`protectedToken` is left out): only the backend and
-the CLI read them.
 
 ## The CLI's question: `launch.settings`
 

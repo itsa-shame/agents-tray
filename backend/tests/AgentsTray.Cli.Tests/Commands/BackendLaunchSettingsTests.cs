@@ -14,7 +14,7 @@ public sealed class BackendLaunchSettingsTests : IDisposable
     private static readonly LaunchQuery Query = new(AgentKind.Codex, "work", null);
 
     private static readonly LaunchSettings Settings = new(new AgentVersionPref(null, null),
-        new Account("work", "Work", false, null, DateTimeOffset.UnixEpoch), null);
+        new Account("work", "Work", false, DateTimeOffset.UnixEpoch), null);
 
     /// <summary>
     ///     Time for a backend that answers: an answer comes at once, but a busy machine (a CI runner running the other

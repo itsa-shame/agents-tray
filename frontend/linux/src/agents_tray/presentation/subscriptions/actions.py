@@ -11,14 +11,6 @@ from agents_tray.protocol.models import AgentKind, InstallMethod, SeedItem, Swit
 
 
 class AddSubscriptionActions(Protocol):
-    async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
-        """A Claude subscription from a setup token; the error text, or None when it was added."""
-        ...
-
-    def open_setup_token(self, machine_id: str | None) -> None:
-        """A terminal running `claude setup-token` there (a server's through ssh)."""
-        ...
-
     async def rename_main(self, machine_id: str | None, agent: AgentKind, name: str) -> str | None:
         """The agent's main subscription there under another name in the tray (before its sign-in); the error text,
         or None when it was renamed."""

@@ -56,11 +56,6 @@ def has_folders(kind: AgentKind) -> bool:
     return kind in (AgentKind.CLAUDE, AgentKind.CODEX, AgentKind.ANTIGRAVITY)
 
 
-def has_tokens(kind: AgentKind) -> bool:
-    """Whether a subscription can also be a setup token run on the main folder (Claude)."""
-    return kind == AgentKind.CLAUDE
-
-
 def launch_default(chosen: AgentKind, installed: Sequence[AgentKind]) -> AgentKind:
     """The agent "New agent" starts without a tile: the chosen one while installed, else the first installed one."""
     return chosen if not installed or chosen in installed else installed[0]

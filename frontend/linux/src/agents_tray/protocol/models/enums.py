@@ -11,10 +11,8 @@ class AccountError(enum.StrEnum):
     NAME_REQUIRED = "nameRequired"
     NAME_TOO_LONG = "nameTooLong"
     NAME_TAKEN = "nameTaken"
-    TOKEN_INVALID = "tokenInvalid"
     NOT_FOUND = "notFound"
     MAIN_IMMUTABLE = "mainImmutable"
-    MASTER_NEEDS_FOLDER = "masterNeedsFolder"
 
 
 class AgentKind(enum.StrEnum):

@@ -286,7 +286,6 @@
           "isMain": true,
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
-          "isToken": false,
           "isMaster": true
         },
         {
@@ -295,7 +294,6 @@
           "isMain": false,
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
-          "isToken": true,
           "isMaster": false
         },
         {
@@ -304,7 +302,6 @@
           "isMain": true,
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "codex",
-          "isToken": false,
           "isMaster": true
         },
         {
@@ -313,7 +310,6 @@
           "isMain": false,
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
-          "isToken": false,
           "isMaster": false
         },
         {
@@ -323,7 +319,6 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
           "machineId": "build-server",
-          "isToken": false,
           "isMaster": true
         },
         {
@@ -333,7 +328,6 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "codex",
           "machineId": "build-server",
-          "isToken": false,
           "isMaster": true
         }
       ],

@@ -322,8 +322,7 @@ a change to a sample changes them by hand, in the same change.
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
-      "isMaster": true,
-      "isToken": false
+      "isMaster": true
     },
     {
       "id": "work",
@@ -331,8 +330,7 @@ a change to a sample changes them by hand, in the same change.
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
-      "isMaster": false,
-      "isToken": true
+      "isMaster": false
     },
     {
       "id": "codex",
@@ -340,8 +338,7 @@ a change to a sample changes them by hand, in the same change.
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "codex",
-      "isMaster": true,
-      "isToken": false
+      "isMaster": true
     },
     {
       "id": "codex-team",
@@ -349,8 +346,7 @@ a change to a sample changes them by hand, in the same change.
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
-      "isMaster": false,
-      "isToken": false
+      "isMaster": false
     },
     {
       "id": "main",
@@ -359,7 +355,6 @@ a change to a sample changes them by hand, in the same change.
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
       "isMaster": true,
-      "isToken": false,
       "machineId": "build-server"
     },
     {
@@ -369,7 +364,6 @@ a change to a sample changes them by hand, in the same change.
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "codex",
       "isMaster": true,
-      "isToken": false,
       "machineId": "build-server"
     }
   ],
@@ -667,9 +661,6 @@ a change to a sample changes them by hand, in the same change.
     "kind": "agentNotFound",
     "agent": "codex",
     "command": "codex"
-  },
-  {
-    "kind": "claudeNotFound"
   },
   {
     "kind": "appMissing",
@@ -1360,8 +1351,7 @@ a change to a sample changes them by hand, in the same change.
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": true,
-        "isToken": false
+        "isMaster": true
       },
       {
         "id": "work",
@@ -1369,8 +1359,7 @@ a change to a sample changes them by hand, in the same change.
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": false,
-        "isToken": true
+        "isMaster": false
       },
       {
         "id": "codex",
@@ -1378,8 +1367,7 @@ a change to a sample changes them by hand, in the same change.
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
-        "isMaster": true,
-        "isToken": false
+        "isMaster": true
       },
       {
         "id": "codex-team",
@@ -1387,8 +1375,7 @@ a change to a sample changes them by hand, in the same change.
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": false,
-        "isToken": false
+        "isMaster": false
       },
       {
         "id": "main",
@@ -1397,7 +1384,6 @@ a change to a sample changes them by hand, in the same change.
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
         "isMaster": true,
-        "isToken": false,
         "machineId": "build-server"
       },
       {
@@ -1407,7 +1393,6 @@ a change to a sample changes them by hand, in the same change.
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
         "isMaster": true,
-        "isToken": false,
         "machineId": "build-server"
       }
     ],
@@ -1471,7 +1456,8 @@ a change to a sample changes them by hand, in the same change.
   },
   {
     "refusal": {
-      "kind": "claudeNotFound"
+      "kind": "cliMissing",
+      "path": "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli"
     }
   }
 ]

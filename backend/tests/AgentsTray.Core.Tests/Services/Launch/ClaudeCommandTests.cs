@@ -10,7 +10,7 @@ public class ClaudeCommandTests
     [Fact]
     public void The_main_account_clears_any_inherited_token()
     {
-        var spec = ClaudeCommand.For(Claude, @"D:\Projects", "main", null, null);
+        var spec = ClaudeCommand.For(Claude, @"D:\Projects", "main", null);
 
         Assert.Equal(Claude, spec.FileName);
         Assert.Empty(spec.Arguments);
@@ -21,12 +21,14 @@ public class ClaudeCommandTests
     }
 
     [Fact]
-    public void Another_account_gets_its_token_and_can_resume()
+    public void Another_account_runs_on_its_folder_clears_any_inherited_token_and_can_resume()
     {
-        var spec = ClaudeCommand.For(Claude, @"D:\Projects", "work", "sk-ant-oat01-x", "abc-123");
+        const string folder = @"C:\Users\user\AppData\Local\AgentsTray\claude\work";
+        var spec = ClaudeCommand.For(Claude, @"D:\Projects", "work", "abc-123", folder);
 
         Assert.Equal(["--resume", "abc-123"], spec.Arguments);
-        Assert.Equal("sk-ant-oat01-x", spec.Environment[ClaudeCommand.TokenVariable]);
+        Assert.Equal(folder, spec.Environment[ClaudeCommand.ConfigDirVariable]);
+        Assert.Null(spec.Environment[ClaudeCommand.TokenVariable]);
         Assert.Equal("work", spec.Environment[ClaudeCommand.AccountVariable]);
     }
 
@@ -52,9 +54,9 @@ public class ClaudeCommandTests
     }
 
     [Fact]
-    public void Another_account_without_a_token_is_an_error()
+    public void Another_account_without_its_folder_is_an_error()
     {
-        Assert.Throws<ArgumentException>(() => ClaudeCommand.For(Claude, @"D:\Projects", "work", null, null));
+        Assert.Throws<ArgumentException>(() => ClaudeCommand.For(Claude, @"D:\Projects", "work", null));
     }
 
     [Fact]

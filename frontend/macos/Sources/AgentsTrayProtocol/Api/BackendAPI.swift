@@ -197,11 +197,6 @@ public struct SubscriptionsAPI: Sendable {
         try await rpc.call(BackendMethod.subscriptionsAddWithFolder, params: SubscriptionsAddWithFolderParams(machineId: machineId, agent: agent, name: name, items: items))
     }
 
-    /// subscriptions.addWithToken
-    public func addWithToken(machineId: String? = nil, name: String, token: String) async throws -> AccountsChange {
-        try await rpc.call(BackendMethod.subscriptionsAddWithToken, params: SubscriptionsAddWithTokenParams(machineId: machineId, name: name, token: token))
-    }
-
     /// subscriptions.setMaster
     public func setMaster(machineId: String? = nil, id: String) async throws -> AccountsChange {
         try await rpc.call(BackendMethod.subscriptionsSetMaster, params: SubscriptionsSetMasterParams(machineId: machineId, id: id))
@@ -374,11 +369,6 @@ public struct LaunchAPI: Sendable {
     /// launch.cancel: a waiting call by its request's callId, or a launch whose agent has not opened by its id.
     public func cancelLaunch(id: String) async throws -> Bool {
         try await rpc.call(BackendMethod.launchCancel, params: LaunchCancelParams(id: id))
-    }
-
-    /// launch.setupToken
-    public func setupToken(machineId: String? = nil) async throws -> LaunchOutcome {
-        try await rpc.call(BackendMethod.launchSetupToken, params: MachineParams(machineId: machineId))
     }
 
     /// launch.install
@@ -675,18 +665,6 @@ private struct SubscriptionsAddWithFolderParams: Encodable, Sendable {
         case agent
         case name
         case items
-    }
-}
-
-private struct SubscriptionsAddWithTokenParams: Encodable, Sendable {
-    let machineId: String?
-    let name: String
-    let token: String
-
-    enum CodingKeys: String, CodingKey {
-        case machineId
-        case name
-        case token
     }
 }
 

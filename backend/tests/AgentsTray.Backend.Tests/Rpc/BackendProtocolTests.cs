@@ -48,11 +48,10 @@ public sealed class BackendProtocolTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_welcome_mirrors_the_state_without_tokens()
+    public void The_welcome_mirrors_the_state()
     {
         Assert.Equal(Language.En, _client.State.Config.Language);
         Assert.Contains(_client.State.Accounts.Accounts, account => account.Id == "work");
-        Assert.All(_client.State.Accounts.Accounts, account => Assert.Null(account.ProtectedToken));
         Assert.False(_client.State.Info.SavesChanges);
     }
 
@@ -146,7 +145,6 @@ public sealed class BackendProtocolTests : IAsyncLifetime
             await Refused(() => _client.Sessions.StopAsync(SessionStop.Of(session with { MachineId = Server }))),
             await Refused(() => _client.Launch.LaunchAsync(
                 new LaunchRequest("/home/user", "work", null) { MachineId = Server })),
-            await Refused(() => _client.Launch.SetupTokenAsync(Server)),
             await Refused(() => _client.Installations.SnapshotAsync(Server)),
             await Refused(() => _client.Installations.PlanSwitchAsync(install with { MachineId = Server }, "2.1.330")),
             await Refused(() => _client.Settings.ApplyAsync(new SettingsDraft(Launch: LaunchConfigs.None.With(

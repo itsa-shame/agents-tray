@@ -17,7 +17,6 @@ namespace AgentsTray.Core.Tests.Services.Subscriptions;
 
 public class SubscriptionsServiceTests
 {
-    private const string Token = "sk-ant-oat01-abcdefghijklmnopqrstuvwxyz0123456789";
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
 
     private static (SubscriptionsService Service, AppState State) Make(TempDir dir,
@@ -27,8 +26,8 @@ public class SubscriptionsServiceTests
             AccountsState.Initial(Now), new UnsavedSettingsStore());
         var agents = AgentsService.For(AgentMachine.Current(), ClaudePaths.Resolve(null, dir.Path),
             new CodexPaths(dir.Combine(".codex")), AntigravityPaths.For(dir.Path));
-        var service = new SubscriptionsService(agents, state, () => new PrefixProtector(),
-            new TrayCli(HostOs.Windows, "agents-tray-cli"), NullLogger<SubscriptionsService>.Instance, afterCopy);
+        var service = new SubscriptionsService(agents, state, new TrayCli(HostOs.Windows, "agents-tray-cli"),
+            NullLogger<SubscriptionsService>.Instance, afterCopy);
         return (service, state);
     }
 
@@ -49,19 +48,24 @@ public class SubscriptionsServiceTests
         Assert.Equal(1, changes);
     }
 
+    /// <summary>A Claude subscription that was a setup token before schema 8 has no folder yet.</summary>
     [Fact]
-    public async Task A_claude_subscription_keeps_its_token_protected()
+    public void A_subscription_without_its_folder_gets_one_with_the_status_line_and_the_freeze()
     {
         using var dir = new TempDir();
-        var (service, _) = Make(dir);
+        var copied = new List<(AgentKind Agent, string Folder)>();
+        var (service, state) = Make(dir, (agent, folder) => copied.Add((agent, folder)));
+        state.UpdateAccounts(state.Accounts.AddWithFolder(AgentKind.Claude, "Work", Now).Value!
+            .AddWithFolder(AgentKind.Codex, "Team", Now).Value!);
+        var team = state.Paths.FolderFor(AgentKind.Codex, "team");
+        Directory.CreateDirectory(team);
 
-        var added = await service.AddWithTokenAsync("Work", Token);
-        var refused = await service.AddWithTokenAsync("Other", "not-a-token");
+        service.PrepareMissingFolders();
 
-        Assert.True(added.IsOk);
-        Assert.Equal("protected:" + Token, service.Accounts.Find("work")!.ProtectedToken);
-        Assert.Equal(AccountError.TokenInvalid, refused.Error);
-        Assert.Null(service.Accounts.Find("other"));
+        var work = state.Paths.FolderFor(AgentKind.Claude, "work");
+        Assert.Contains("statusLine", File.ReadAllText(Path.Combine(work, "settings.json")));
+        Assert.Equal([(AgentKind.Claude, work)], copied);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(team));
     }
 
     [Fact]
@@ -164,29 +168,14 @@ public class SubscriptionsServiceTests
     }
 
     [Fact]
-    public async Task There_is_no_sync_for_the_master_itself_or_a_token()
+    public async Task There_is_no_sync_for_the_master_itself_or_an_unknown_subscription()
     {
         using var dir = new TempDir();
         var (service, _) = Make(dir);
-        await service.AddWithTokenAsync("Work", Token);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             service.SyncPreviewAsync(AccountsState.MainId, SyncDirection.FromMaster, [ClaudeSubscriptions.Rules]));
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.SyncAsync("work", SyncDirection.FromMaster, [ClaudeSubscriptions.Rules]));
-        Assert.Equal(AccountError.MasterNeedsFolder, service.SetMaster("work").Error);
-    }
-
-    private sealed class PrefixProtector : ITokenProtector
-    {
-        public string Protect(string token)
-        {
-            return "protected:" + token;
-        }
-
-        public string Unprotect(string protectedToken)
-        {
-            return protectedToken["protected:".Length..];
-        }
+            service.SyncAsync("nobody", SyncDirection.FromMaster, [ClaudeSubscriptions.Rules]));
     }
 }

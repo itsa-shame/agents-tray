@@ -11,7 +11,8 @@ namespace AgentsTray.Persistence;
 
 /// <summary>
 ///     The settings store as the app and the CLI open it: the database migrated (a damaged one moved aside and made
-///     anew), then config.json and accounts.json of an earlier version imported once.
+///     anew), then config.json and accounts.json of an earlier version imported once, and the setup tokens taken out
+///     of what the import left (<see cref="LegacyTokenScrub" />).
 /// </summary>
 public static class AppStorage
 {
@@ -28,6 +29,7 @@ public static class AppStorage
         var database = new AppDatabase(paths.DatabaseFile);
         MigrateOrRenew(database, logger);
         JsonImport.Run(database, paths, defaults, now, logger);
+        LegacyTokenScrub.Run(paths, logger);
         return new UnitOfWorkFactory(database);
     }
 

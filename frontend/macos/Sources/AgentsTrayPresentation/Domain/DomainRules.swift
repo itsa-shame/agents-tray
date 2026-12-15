@@ -15,12 +15,9 @@ extension AgentKind {
         }
     }
 
-    /// Whether a subscription besides the main one can live in a folder of its own: every agent's can (Claude's in a
-    /// CLAUDE_CONFIG_DIR, besides its setup tokens).
+    /// Whether a subscription besides the main one lives in a folder of its own: every agent's does (Claude's in a
+    /// CLAUDE_CONFIG_DIR).
     public var hasFolders: Bool { true }
-
-    /// Whether a subscription besides the main one can be a long-lived token instead of a folder (Claude).
-    public var hasTokens: Bool { self == .claude }
 
     /// The agent "New agent" starts without a tile: the chosen default while it is installed, else the first installed.
     public static func launchDefault(_ chosen: AgentKind, installed: [AgentKind]) -> AgentKind {

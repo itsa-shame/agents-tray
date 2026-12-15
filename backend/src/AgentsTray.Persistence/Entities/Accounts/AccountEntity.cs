@@ -5,8 +5,8 @@ using AgentsTray.Domain.Agents;
 namespace AgentsTray.Persistence.Entities.Accounts;
 
 /// <summary>
-///     accounts: a subscription of Claude, Codex or Antigravity, in the order by <see cref="Position" />. A Claude token
-///     stays encrypted as the token protector wrote it (DPAPI, or <c>v1:</c> AES-GCM).
+///     accounts: a subscription of Claude, Codex or Antigravity, in the order by <see cref="Position" />. Schema 8 dropped
+///     the encrypted setup tokens (protected_token): a Claude subscription that had one is a folder one since.
 /// </summary>
 internal sealed class AccountEntity : IPositionedEntity
 {
@@ -20,8 +20,6 @@ internal sealed class AccountEntity : IPositionedEntity
 
     public bool IsMain { get; set; }
 
-    public string? ProtectedToken { get; set; }
-
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>The master of its agent (schema 8); a store where none of an agent is marked has its main one.</summary>
@@ -29,13 +27,13 @@ internal sealed class AccountEntity : IPositionedEntity
 
     /// <summary>
     ///     The subscription; null for a bad id, an unknown agent or a name that is empty or too long. The rules between
-    ///     subscriptions (main ones, reserved ids, tokens) are the reader's (<see cref="Mapping.AccountsMapper" />).
+    ///     subscriptions (main ones, reserved ids) are the reader's (<see cref="Mapping.AccountsMapper" />).
     /// </summary>
     public Account? ToAccount()
     {
         return Ids.IsAccountId(AccountId) && AgentKinds.Parse(Agent) is { } agent &&
                ValueChecks.Trimmed(Name, Account.MaxNameLength) is { } name
-            ? new Account(AccountId, name, IsMain, ProtectedToken, CreatedAt) { Agent = agent, IsMaster = IsMaster }
+            ? new Account(AccountId, name, IsMain, CreatedAt) { Agent = agent, IsMaster = IsMaster }
             : null;
     }
 
@@ -47,7 +45,6 @@ internal sealed class AccountEntity : IPositionedEntity
             Agent = AgentKinds.Code(account.Agent),
             Name = account.Name,
             IsMain = account.IsMain,
-            ProtectedToken = account.ProtectedToken,
             CreatedAt = account.CreatedAt,
             IsMaster = account.IsMaster
         };

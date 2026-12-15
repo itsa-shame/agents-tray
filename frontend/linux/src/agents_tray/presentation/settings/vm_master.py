@@ -2,7 +2,7 @@
 
 Each agent's master on the machine shown is marked in the table; the toolbar makes the selected subscription the master,
 or syncs it with the master either way (Take from / Give to) in the form under the table, which lists what the ticked
-items change before anything is written. A Claude token has no folder: it is never the master nor synced.
+items change before anything is written.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class MasterPart(SettingsBase):
     def can_make_master(self) -> bool:
         """The selected subscription can be the master and is not: it can become one or be synced with it."""
         tile = self._selected_tile
-        return tile is not None and tile.can_be_master and not tile.is_master and self._sync_key is None
+        return tile is not None and not tile.is_master and self._sync_key is None
 
     @property
     def can_sync(self) -> bool:
@@ -65,7 +65,7 @@ class MasterPart(SettingsBase):
     def make_master(self) -> None:
         """The toolbar's Make master."""
         tile = self._selected_tile
-        if tile is not None and tile.can_be_master and not tile.is_master:
+        if tile is not None and not tile.is_master:
             start(self._make_master_async(tile), _log, "changing the master")
 
     def take_from_master(self) -> None:
@@ -80,7 +80,7 @@ class MasterPart(SettingsBase):
     def _start_sync(self, direction: SyncDirection) -> None:
         """Opens the sync of the selected subscription with its master and asks the backend what it would change."""
         tile = self._selected_tile
-        if tile is None or not tile.can_be_master or tile.is_master:
+        if tile is None or tile.is_master:
             return
         self._stop_subscription_edits()
         self._set_subscriptions_error(None)

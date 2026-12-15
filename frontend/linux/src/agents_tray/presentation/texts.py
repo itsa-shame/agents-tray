@@ -139,8 +139,7 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
     subscriptions_help = Text("SubscriptionsHelp")
     add_claude_subscription = Text("AddClaudeSubscription")
 
-    # A Claude subscription in a folder of its own (CLAUDE_CONFIG_DIR): its form, what to copy from the master, the
-    # links between it and the setup-token form.
+    # A Claude subscription in a folder of its own (CLAUDE_CONFIG_DIR): its form and what to copy from the master.
     claude_add_title = Text("ClaudeAddTitle")
     claude_add_help = Text("ClaudeAddHelp")
     claude_copy_field = Text("ClaudeCopyField")
@@ -153,8 +152,6 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
     claude_seed_output_styles = Text("ClaudeSeedOutputStyles")
     claude_seed_mcp = Text("ClaudeSeedMcp")
     claude_seed_nothing = Text("ClaudeSeedNothing")
-    use_setup_token = Text("UseSetupToken")
-    use_own_folder = Text("UseOwnFolder")
 
     # Each agent's master: the mark, the toolbar's buttons and the sync form under the table.
     master_badge = Text("MasterBadge")
@@ -223,7 +220,6 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
     subscriptions = Text("Subscriptions")
     add_subscription = Text("AddSubscription")
     main_account_name = Text("MainAccountName")
-    token_badge = Text("TokenBadge")
     default_badge = Text("DefaultBadge")
     remove_account = Text("RemoveAccount")
     five_hour_limit = Text("FiveHourLimit")
@@ -264,7 +260,6 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
     launch_error = Text("LaunchError")
     action_error = Text("ActionError")
     window_not_found = Text("WindowNotFound")
-    claude_not_found = Text("ClaudeNotFound")
     agent_not_found = Text("AgentNotFound")
     # A launch on a server whose folder could not be mapped there: {0} is the refusal's raw detail.
     folder_map_refused = Text("FolderMapRefused")
@@ -355,12 +350,7 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
     exit = Text("Exit")
 
     # Add-subscription dialog.
-    add_title = Text("AddTitle")
     add_name = Text("AddName")
-    add_token = Text("AddToken")
-    add_get_token = Text("AddGetToken")
-    add_help = Text("AddHelp")
-    add_button = Text("AddButton")
     remove_title = Text("RemoveTitle")
     remove_text = Text("RemoveText")
 
@@ -368,10 +358,8 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
     err_name_required = Text("ErrNameRequired")
     err_name_too_long = Text("ErrNameTooLong")
     err_name_taken = Text("ErrNameTaken")
-    err_token_invalid = Text("ErrTokenInvalid")
     err_not_found = Text("ErrNotFound")
     err_main_immutable = Text("ErrMainImmutable")
-    err_master_needs_folder = Text("ErrMasterNeedsFolder")
 
     # Plural forms: one / few / many (Russian; English uses one and many).
     sessions_one = Text("SessionsOne")
@@ -473,10 +461,8 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderT
             AccountError.NAME_REQUIRED: self.err_name_required,
             AccountError.NAME_TOO_LONG: self.err_name_too_long,
             AccountError.NAME_TAKEN: self.err_name_taken,
-            AccountError.TOKEN_INVALID: self.err_token_invalid,
             AccountError.NOT_FOUND: self.err_not_found,
             AccountError.MAIN_IMMUTABLE: self.err_main_immutable,
-            AccountError.MASTER_NEEDS_FOLDER: self.err_master_needs_folder,
         }
         return texts.get(error, self.action_error)
 

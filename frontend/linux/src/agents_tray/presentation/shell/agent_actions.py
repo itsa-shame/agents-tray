@@ -15,7 +15,6 @@ from collections.abc import Sequence
 from agents_tray.domain import accounts, agents, subscription_keys
 from agents_tray.domain.config import default_folder
 from agents_tray.domain.hotkeys import KeyChord
-from agents_tray.domain.subscription_keys import same_machine
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
 from agents_tray.presentation.shell.agent_actions_master import MasterActions
 from agents_tray.presentation.tasks import spawn
@@ -41,7 +40,7 @@ from agents_tray.protocol.models import (
     TileMode,
     is_local_machine,
 )
-from agents_tray.protocol.rpc import BackendError, BackendErrorCode
+from agents_tray.protocol.rpc import BackendError
 
 _log = logging.getLogger(__name__)
 
@@ -104,14 +103,8 @@ class AgentActions(MasterActions):
                 "resume: tell the unmapped folder",
             )
             return
-        # A session in a subscription's own folder resumes there; one of Claude's main folder on its default
-        # subscription (a token runs there too).
-        if row.agent != AgentKind.CLAUDE or row.account_id is not None:
-            account_id = row.account_id if row.account_id is not None else accounts.main_id_of(row.agent)
-        else:
-            claude = accounts.default(self._state.accounts)
-            runs_here = same_machine(claude.machine_id, row.machine_id) and not claude.has_folder
-            account_id = claude.id if runs_here else accounts.MAIN_ID
+        # A session in a subscription's own folder resumes there, one of the agent's own folder on its main one.
+        account_id = row.account_id if row.account_id is not None else accounts.main_id_of(row.agent)
         self._launch(
             LaunchRequest(
                 folder=folder,
@@ -205,10 +198,6 @@ class AgentActions(MasterActions):
             _log.exception("stop: pid %s", row.pid)
             await self.info(self._texts.action_error, error.message)
 
-    def open_setup_token(self, machine_id: str | None) -> None:
-        """A terminal running `claude setup-token` on the machine (a server's through ssh)."""
-        spawn(self._tell(self._backend.launch.setup_token(machine_id), self._texts.launch_error), _log, "setup token")
-
     async def rename_account(self, machine_id: str | None, account_id: str, name: str) -> str | None:
         """Renames a machine's subscription; the error text, or None when it was renamed and saved."""
         try:
@@ -272,19 +261,6 @@ class AgentActions(MasterActions):
             )
         )
         return None
-
-    async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
-        try:
-            result = await self._backend.subscriptions.add_with_token(machine_id, name, token)
-        except BackendError as error:
-            _log.exception(
-                "accounts: could not protect the token"
-                if error.code == BackendErrorCode.TOKEN_PROTECTION
-                else "accounts: could not save"
-            )
-            return f"{self._texts.action_error}: {error.message}"
-
-        return None if result.error is None else self._texts.error_text(result.error)
 
     def set_tile_look(self, machine_id: str | None, account_id: str, look: TileLook) -> None:
         """A tile's menu: hides the tile or sets its background (tile_looks)."""

@@ -163,7 +163,6 @@ public struct Texts: Sendable {
 
     public var mainAccountName: String { text("MainAccountName") }
 
-    public var tokenBadge: String { text("TokenBadge") }
 
     public var defaultBadge: String { text("DefaultBadge") }
 
@@ -232,7 +231,6 @@ public struct Texts: Sendable {
 
     public var windowNotFound: String { text("WindowNotFound") }
 
-    public var claudeNotFound: String { text("ClaudeNotFound") }
 
     public var agentNotFound: String { text("AgentNotFound") }
 
@@ -264,17 +262,12 @@ public struct Texts: Sendable {
 
     public var exit: String { text("Exit") }
 
-    public var addTitle: String { text("AddTitle") }
 
     public var addName: String { text("AddName") }
 
-    public var addToken: String { text("AddToken") }
 
-    public var addGetToken: String { text("AddGetToken") }
 
-    public var addHelp: String { text("AddHelp") }
 
-    public var addButton: String { text("AddButton") }
 
     public var removeTitle: String { text("RemoveTitle") }
 
@@ -286,7 +279,6 @@ public struct Texts: Sendable {
 
     public var errNameTaken: String { text("ErrNameTaken") }
 
-    public var errTokenInvalid: String { text("ErrTokenInvalid") }
 
     public var errNotFound: String { text("ErrNotFound") }
 
@@ -856,7 +848,6 @@ public struct Texts: Sendable {
 
     public var trayVariableWhenFrozen: String { text("TrayVariableWhenFrozen") }
 
-    public var trayVariableClaudeCodeOauthToken: String { text("TrayVariableClaudeCodeOauthToken") }
 
     public var trayVariableAgentsTrayAccount: String { text("TrayVariableAgentsTrayAccount") }
 
@@ -894,9 +885,7 @@ public struct Texts: Sendable {
 
     public var claudeSeedNothing: String { text("ClaudeSeedNothing") }
 
-    public var useSetupToken: String { text("UseSetupToken") }
 
-    public var useOwnFolder: String { text("UseOwnFolder") }
 
     public var masterBadge: String { text("MasterBadge") }
 
@@ -932,7 +921,6 @@ public struct Texts: Sendable {
 
     public var trayVariableClaudeConfigDir: String { text("TrayVariableClaudeConfigDir") }
 
-    public var errMasterNeedsFolder: String { text("ErrMasterNeedsFolder") }
 }
 
 private let englishTexts: [String: String] = [
@@ -1002,7 +990,6 @@ private let englishTexts: [String: String] = [
     "Subscriptions": "Subscriptions",
     "AddSubscription": "Add subscription",
     "MainAccountName": "Main",
-    "TokenBadge": "token",
     "DefaultBadge": "Default",
     "RemoveAccount": "Remove",
     "FiveHourLimit": "5-hour",
@@ -1043,7 +1030,6 @@ private let englishTexts: [String: String] = [
     "FolderMapRefused": "The folder could not be prepared on the server: {0}",
     "ActionError": "That didn't work",
     "WindowNotFound": "Couldn't find the window of this session",
-    "ClaudeNotFound": "Claude Code was not found",
     "AgentNotFound": "{0} was not found",
     "TerminalNotAllowed": "Agents Tray may not control Terminal",
     "TerminalNotAllowedText": "macOS did not let Agents Tray open Terminal: its question about it was declined or not answered. Try again and answer Allow (OK); if macOS does not ask any more, turn on Terminal under Agents Tray in System Settings > Privacy & Security > Automation.",
@@ -1059,18 +1045,12 @@ private let englishTexts: [String: String] = [
     "OpenDataFolder": "Open data folder",
     "OpenCard": "Open card",
     "Exit": "Exit",
-    "AddTitle": "Add a Claude subscription",
     "AddName": "Name",
-    "AddToken": "Token",
-    "AddGetToken": "Get a token…",
-    "AddHelp": "“Get a token” runs claude setup-token in a terminal. Sign in with the other account in the browser (a private window keeps your main login), then copy the token from the terminal and paste it here. It is stored encrypted, readable only by your user account.",
-    "AddButton": "Add",
     "RemoveTitle": "Remove subscription?",
     "RemoveText": "“{0}” and its stored token will be removed.",
     "ErrNameRequired": "Enter a name",
     "ErrNameTooLong": "The name is too long",
     "ErrNameTaken": "This name is already used",
-    "ErrTokenInvalid": "This doesn't look like a Claude token (sk-ant-…)",
     "ErrNotFound": "This subscription is gone",
     "ErrMainImmutable": "The main subscription can't be removed",
     "LanguageName": "English",
@@ -1091,7 +1071,7 @@ private let englishTexts: [String: String] = [
     "SearchWordsSystem": "system general common",
     "SearchWordsLanguage": "language interface",
     "SearchWordsDataFolder": "data folder logs config settings files",
-    "SearchWordsAgents": "default agent subscriptions account token name rename add remove sign in claude codex antigravity",
+    "SearchWordsAgents": "default agent subscriptions account master sync name rename add remove sign in claude codex antigravity",
     "SearchWordsLaunch": "launch start run",
     "SearchWordsFolders": "default folder directory last used recent pin pinned always",
     "SearchWordsTerminal": "terminal wt window tab console",
@@ -1365,7 +1345,6 @@ private let englishTexts: [String: String] = [
     "TrayVariableWhenOtherSubscription": "for subscriptions besides the main one",
     "TrayVariableWhenAlways": "for every launch from the tray",
     "TrayVariableWhenFrozen": "while updates are frozen (Installations)",
-    "TrayVariableClaudeCodeOauthToken": "The subscription's token from claude setup-token.",
     "TrayVariableAgentsTrayAccount": "Tells the status line which subscription the session runs on.",
     "TrayVariableCodexHome": "The subscription's own Codex folder: its sign-in, sessions and config.",
     "TrayVariableSshConnection": "agy keeps the sign-in in a file of its folder, not in the system's credential store, only in an SSH session; this marker makes the session one, so a subscription besides the main one keeps its own sign-in. agy and the commands it runs see an SSH session.",
@@ -1420,8 +1399,6 @@ private let englishTexts: [String: String] = [
     "ClaudeSeedOutputStyles": "Output styles (output-styles)",
     "ClaudeSeedMcp": "MCP servers (mcpServers of .claude.json)",
     "ClaudeSeedNothing": "The master has nothing to copy: Claude Code starts with its defaults.",
-    "UseSetupToken": "Use a setup token instead",
-    "UseOwnFolder": "Use a folder with its own sign-in instead",
     "MasterBadge": "master",
     "MakeMaster": "Make master",
     "TakeFromMaster": "Take from master",
@@ -1439,7 +1416,6 @@ private let englishTexts: [String: String] = [
     "SyncDone": "Done: {0} changes. Backup: {1}",
     "SyncDoneNoBackup": "Done: {0} changes.",
     "TrayVariableClaudeConfigDir": "The subscription's own Claude Code folder: its sign-in, settings and sessions.",
-    "ErrMasterNeedsFolder": "A setup-token subscription has no folder of its own: it cannot be the master.",
 ]
 
 private let russianTexts: [String: String] = [
@@ -1509,7 +1485,6 @@ private let russianTexts: [String: String] = [
     "Subscriptions": "Подписки",
     "AddSubscription": "Добавить подписку",
     "MainAccountName": "Основная",
-    "TokenBadge": "токен",
     "DefaultBadge": "По умолчанию",
     "RemoveAccount": "Удалить",
     "FiveHourLimit": "5 часов",
@@ -1550,7 +1525,6 @@ private let russianTexts: [String: String] = [
     "FolderMapRefused": "Не удалось подготовить папку на сервере: {0}",
     "ActionError": "Не получилось",
     "WindowNotFound": "Не удалось найти окно этой сессии",
-    "ClaudeNotFound": "Claude Code не найден",
     "AgentNotFound": "{0} не найден",
     "TerminalNotAllowed": "Agents Tray не может управлять Terminal",
     "TerminalNotAllowedText": "macOS не дала Agents Tray открыть Terminal: вопрос об этом отклонён или остался без ответа. Попробуйте снова и ответьте «Разрешить» (OK); если macOS больше не спрашивает, включите Terminal у Agents Tray в Системных настройках > Конфиденциальность и безопасность > Автоматизация.",
@@ -1566,18 +1540,12 @@ private let russianTexts: [String: String] = [
     "OpenDataFolder": "Открыть папку данных",
     "OpenCard": "Открыть карточку",
     "Exit": "Выход",
-    "AddTitle": "Добавить подписку Claude",
     "AddName": "Название",
-    "AddToken": "Токен",
-    "AddGetToken": "Получить токен…",
-    "AddHelp": "«Получить токен» запускает claude setup-token в терминале. Войдите в браузере под другим аккаунтом (приватное окно сохранит основной вход), скопируйте токен из терминала и вставьте сюда. Он хранится зашифрованным и доступен только вашей учётной записи.",
-    "AddButton": "Добавить",
     "RemoveTitle": "Удалить подписку?",
     "RemoveText": "Подписка «{0}» и её сохранённый токен будут удалены.",
     "ErrNameRequired": "Введите название",
     "ErrNameTooLong": "Слишком длинное название",
     "ErrNameTaken": "Такое название уже есть",
-    "ErrTokenInvalid": "Это не похоже на токен Claude (sk-ant-…)",
     "ErrNotFound": "Подписка не найдена",
     "ErrMainImmutable": "Основную подписку удалить нельзя",
     "LanguageName": "Русский",
@@ -1598,7 +1566,7 @@ private let russianTexts: [String: String] = [
     "SearchWordsSystem": "системные общие основные",
     "SearchWordsLanguage": "язык интерфейс",
     "SearchWordsDataFolder": "папка данных логи конфиг настройки файлы",
-    "SearchWordsAgents": "агент подписки аккаунт токен название имя переименовать добавить удалить войти по умолчанию",
+    "SearchWordsAgents": "агент подписки аккаунт эталон синхронизировать название имя переименовать добавить удалить войти по умолчанию",
     "SearchWordsLaunch": "запуск старт",
     "SearchWordsFolders": "папка каталог последняя недавняя закрепить всегда",
     "SearchWordsTerminal": "терминал окно вкладка консоль",
@@ -1872,7 +1840,6 @@ private let russianTexts: [String: String] = [
     "TrayVariableWhenOtherSubscription": "для подписок, кроме основной",
     "TrayVariableWhenAlways": "при каждом запуске из трея",
     "TrayVariableWhenFrozen": "пока обновления заморожены (Установки)",
-    "TrayVariableClaudeCodeOauthToken": "Токен подписки из claude setup-token.",
     "TrayVariableAgentsTrayAccount": "Сообщает строке статуса, на какой подписке идёт сессия.",
     "TrayVariableCodexHome": "Своя папка Codex у подписки: вход, сессии и конфиг.",
     "TrayVariableSshConnection": "agy хранит вход в файле своей папки, а не в системном хранилище, только в SSH-сессии; эта метка делает сессию такой, и у подписки, кроме основной, остаётся свой вход. agy и запущенные им команды видят SSH-сессию.",
@@ -1927,8 +1894,6 @@ private let russianTexts: [String: String] = [
     "ClaudeSeedOutputStyles": "Стили вывода (output-styles)",
     "ClaudeSeedMcp": "MCP-серверы (mcpServers из .claude.json)",
     "ClaudeSeedNothing": "В эталонной подписке нечего копировать: Claude Code начнёт с настроек по умолчанию.",
-    "UseSetupToken": "Использовать токен setup-token",
-    "UseOwnFolder": "Использовать папку со своим входом",
     "MasterBadge": "эталон",
     "MakeMaster": "Сделать эталоном",
     "TakeFromMaster": "Взять из эталона",
@@ -1946,5 +1911,4 @@ private let russianTexts: [String: String] = [
     "SyncDone": "Готово: изменений {0}. Резервная копия: {1}",
     "SyncDoneNoBackup": "Готово: изменений {0}.",
     "TrayVariableClaudeConfigDir": "Своя папка Claude Code у подписки: вход, настройки и сессии.",
-    "ErrMasterNeedsFolder": "У подписки на токене нет своей папки: она не может быть эталоном.",
 ]

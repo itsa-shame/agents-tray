@@ -88,8 +88,6 @@ public static class BackendErrors
             BackendException => null,
             // A server without OpenSSL: the part refused instead of aborting the process.
             MissingLibraryException => new BackendException(BackendErrorCode.Unsupported, error.Message, error),
-            TokenProtectionException or CryptographicException or PlatformNotSupportedException =>
-                new BackendException(BackendErrorCode.TokenProtection, error.Message, error),
             IOException or UnauthorizedAccessException =>
                 new BackendException(BackendErrorCode.Storage, error.Message, error),
             HttpRequestException =>

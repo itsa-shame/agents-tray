@@ -1,6 +1,6 @@
 # Robustness
 
-Broken and hand-edited data files, missing agents and folders, secrets and the Keychain key, crashes, the Russian
+Broken and hand-edited data files, missing agents and folders, secrets, crashes, the Russian
 interface, appearance, displays and long-term behaviour on macOS. Feature behaviour lives in the area files; this file
 checks how the app holds up around it. The status-line command's own robustness is in [09-cli.md](09-cli.md).
 
@@ -145,7 +145,7 @@ Claude subscription.
 
 ## Secrets
 
-### ROB-07 · A Claude token never appears on a command line
+### ROB-07 · A Claude agent's command line holds no credentials
 `P2` · `account` `agent`
 
 **Needs:** second Claude subscription.
@@ -154,37 +154,20 @@ Claude subscription.
 2. `ps -axo pid,command | grep -E 'claude|agents-tray-cli|osascript' | grep -v grep`
 
 **Expect:**
-- No command line contains `sk-ant-`. The CLI's line has `run … --account <id>`.
+- No command line contains `sk-ant-`. The CLI's line has `run … --account <id>`; the subscription's folder travels in
+  `CLAUDE_CONFIG_DIR`, not in the arguments.
 - The session's row in **Active sessions** names the second subscription.
 
-### ROB-08 · No token in the app's files and logs
+### ROB-08 · No credentials in the app's files and logs
 `P2` · `safe`
 
 **Needs:** ROB-07 done.
 
 1. `grep -rl 'sk-ant-' "$D"`
-2. `sqlite3 "$D/agents-tray.db" "select account_id, substr(protected_token, 1, 3) from accounts"`
 
 **Expect:**
 - No hit: not in `agents-tray.db` (nor its `-wal`/`-shm`), `logs/`, `status/`, `launches/`, nor in a
   `config.json.imported` / `accounts.json.imported` kept from the upgrade.
-- `accounts.protected_token` holds the token only as a `v1:` value (AES-GCM); step 2 prints `v1:` for each token
-  subscription.
-
-### ROB-33 · The Keychain key is gone
-`P3` · `system` `account`
-
-**Needs:** second Claude subscription; a test machine (the stored tokens become unreadable).
-
-1. `security delete-generic-password -s AgentsTray -a token-key`
-2. Select the second Claude subscription's tile; click **New agent**.
-3. Remove that subscription and add it again with its token.
-
-**Expect:**
-- Step 2: the terminal prints `There is no encryption key in the macOS Keychain; add the subscription again.` and
-  `Press Enter to close this window.`; no `claude` starts.
-- Step 3 creates a new key (`security find-generic-password -s AgentsTray -a token-key` finds it) and the subscription
-  launches again.
 
 ## Folders and names
 

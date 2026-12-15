@@ -1,6 +1,6 @@
 namespace AgentsTray.Core.Processes;
 
-/// <summary>What a short helper command (security, secret-tool, ps, osascript, hyprctl) printed.</summary>
+/// <summary>What a short helper command (ps, osascript, hyprctl, tmux) printed.</summary>
 public sealed record CommandResult(int ExitCode, string Output, string Error)
 {
     public bool Succeeded => ExitCode == 0;

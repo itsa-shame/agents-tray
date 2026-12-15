@@ -13,8 +13,8 @@ from agents_tray.domain import launch_names
 from agents_tray.domain.known_flags import pascal
 from agents_tray.protocol.models import AgentKind
 
-SECRET_SHOWN_AS = "••••••••"
 SUBSCRIPTION_SHOWN_AS = "<subscription>"
+FOLDER_SHOWN_AS = "<subscription folder>"
 
 
 class TrayVariableWhen(enum.StrEnum):
@@ -30,12 +30,11 @@ class TrayVariableWhen(enum.StrEnum):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TrayVariable:
-    """A variable the tray sets for the session: its name, the value as the page shows it (a secret is hidden), when."""
+    """A variable the tray sets for the session: its name, the value as the page shows it, when."""
 
     name: str
     value: str
     when: TrayVariableWhen
-    is_secret: bool = False
 
     @property
     def help_key(self) -> str:
@@ -65,10 +64,9 @@ def tray_variables_for(agent: AgentKind, codex_home_example: str) -> tuple[TrayV
         case _:
             return (
                 TrayVariable(
-                    name=launch_names.CLAUDE_TOKEN_VARIABLE,
-                    value=SECRET_SHOWN_AS,
+                    name=launch_names.CLAUDE_CONFIG_DIR_VARIABLE,
+                    value=FOLDER_SHOWN_AS,
                     when=TrayVariableWhen.OTHER_SUBSCRIPTION,
-                    is_secret=True,
                 ),
                 TrayVariable(
                     name=launch_names.TRAY_ACCOUNT_VARIABLE, value=SUBSCRIPTION_SHOWN_AS, when=TrayVariableWhen.ALWAYS

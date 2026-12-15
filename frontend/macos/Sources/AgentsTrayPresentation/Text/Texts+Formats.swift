@@ -49,10 +49,8 @@ extension Texts {
         case .nameRequired: errNameRequired
         case .nameTooLong: errNameTooLong
         case .nameTaken: errNameTaken
-        case .tokenInvalid: errTokenInvalid
         case .notFound: errNotFound
         case .mainImmutable: errMainImmutable
-        case .masterNeedsFolder: errMasterNeedsFolder
         }
     }
 }

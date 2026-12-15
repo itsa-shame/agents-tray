@@ -9,7 +9,7 @@ from presentation.settings.settings_fakes import MAIN, FakeSettingsActions, open
 RULES = SeedItem(key="claude-rules", relative_path="rules", is_folder=True)
 SETTINGS = SeedItem(key="claude-settings", relative_path="settings.json", is_folder=False)
 TEAM = tile("team", "Team", has_folder=True)
-TOKEN = tile("work", "Work")
+WORK = tile("work", "Work", has_folder=True)
 PREVIEW = SyncReport(
     changes=(
         SyncChange(item_key="claude-rules", path="rules/sql.md", kind=SyncChangeKind.ADDED),
@@ -19,11 +19,11 @@ PREVIEW = SyncReport(
 )
 
 
-def test_the_master_is_marked_and_only_a_folder_that_is_not_the_master_can_become_one() -> None:
+def test_the_master_is_marked_and_any_other_subscription_can_become_it() -> None:
     async def scenario() -> None:
-        actions = FakeSettingsActions(master_error="A token has no folder")
+        actions = FakeSettingsActions(master_error="Not found")
         opened = open_settings(actions)
-        show(opened, tiles=(MAIN, TEAM, TOKEN))
+        show(opened, tiles=(MAIN, TEAM, WORK))
         view_model = opened.view_model
 
         assert [(row.id, row.master_text) for row in view_model.rows] == [
@@ -34,14 +34,14 @@ def test_the_master_is_marked_and_only_a_folder_that_is_not_the_master_can_becom
         view_model.select_row("main")
         assert not view_model.can_make_master and not view_model.can_sync
         view_model.select_row("work")
-        assert not view_model.can_make_master
+        assert view_model.can_make_master
         view_model.select_row("team")
         assert view_model.can_make_master and view_model.can_sync
 
         view_model.make_master()
         await settle()
         assert actions.named("set_master") == [(None, "team")]
-        assert view_model.subscriptions_error == "A token has no folder" and view_model.has_subscriptions_error
+        assert view_model.subscriptions_error == "Not found" and view_model.has_subscriptions_error
 
     run(scenario)
 

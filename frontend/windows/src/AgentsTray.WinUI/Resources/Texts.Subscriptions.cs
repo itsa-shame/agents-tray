@@ -33,7 +33,6 @@ public sealed partial class Texts
     public string InstallNoMethod => Get();
 
     // The subscription.
-    public string TokenOnServerNote => Get();
     public string SignInIntro => Get();
     public string SignInNameHelp => Get();
     public string WaitingForSignIn => Get();

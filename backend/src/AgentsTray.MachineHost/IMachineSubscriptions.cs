@@ -16,8 +16,6 @@ public interface IMachineSubscriptions
 
     Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items);
 
-    Task<AccountsChange> AddWithTokenAsync(string name, string token);
-
     Task<AccountsChange> SetMasterAsync(string id);
 
     Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items);

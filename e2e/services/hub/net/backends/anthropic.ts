@@ -6,8 +6,8 @@ import { hints, json, type NetRequest, type NetRoute } from '../types';
  * Anthropic's side of Claude Code: the Messages API (`api.anthropic.com/v1/messages`, streamed, with the unified
  * limiter's `anthropic-ratelimit-unified-*` headers), the first-party event logging
  * (`api.anthropic.com/api/event_logging/v2/batch`), the subscription usage (`/api/oauth/usage`), Datadog's log intake
- * (`http-intake.logs.us5.datadoghq.com/api/v2/logs`), and `claude setup-token`'s code exchange
- * (`platform.claude.com/v1/oauth/token`), which answers a long-lived subscription token.
+ * (`http-intake.logs.us5.datadoghq.com/api/v2/logs`), and `claude auth login`'s code exchange
+ * (`platform.claude.com/v1/oauth/token`), which answers a subscription token.
  */
 export function anthropicRoutes(backends: () => Backends): NetRoute {
   return (request: NetRequest) => {

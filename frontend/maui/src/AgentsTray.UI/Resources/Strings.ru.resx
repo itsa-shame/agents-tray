@@ -216,9 +216,6 @@
     <data name="MainAccountName" xml:space="preserve">
     <value>Основная</value>
   </data>
-    <data name="TokenBadge" xml:space="preserve">
-    <value>токен</value>
-  </data>
     <data name="DefaultBadge" xml:space="preserve">
     <value>По умолчанию</value>
   </data>
@@ -315,9 +312,6 @@
     <data name="WindowNotFound" xml:space="preserve">
     <value>Не удалось найти окно этой сессии</value>
   </data>
-    <data name="ClaudeNotFound" xml:space="preserve">
-    <value>Claude Code не найден</value>
-  </data>
     <data name="AgentNotFound" xml:space="preserve">
     <value>{0} не найден</value>
   </data>
@@ -369,14 +363,8 @@
     <data name="AddName" xml:space="preserve">
     <value>Название</value>
   </data>
-    <data name="AddToken" xml:space="preserve">
-    <value>Токен</value>
-  </data>
-    <data name="AddGetToken" xml:space="preserve">
-    <value>Получить токен…</value>
-  </data>
     <data name="AddHelp" xml:space="preserve">
-    <value>«Получить токен» запускает claude setup-token в терминале. Войдите в браузере под другим аккаунтом (приватное окно сохранит основной вход), скопируйте токен из терминала и вставьте сюда. Он хранится зашифрованным и доступен только вашей учётной записи.</value>
+    <value>У неё будет своя папка Claude Code (CLAUDE_CONFIG_DIR) в папке данных приложения: свой полноценный вход (работает Remote Control), настройки, сессии и история. После добавления в терминале запустится claude auth login: войдите в браузере под другим аккаунтом Claude (приватное окно сохранит основной вход; ссылка есть в терминале).</value>
   </data>
     <data name="AddButton" xml:space="preserve">
     <value>Добавить</value>
@@ -395,9 +383,6 @@
   </data>
     <data name="ErrNameTaken" xml:space="preserve">
     <value>Такое название уже есть</value>
-  </data>
-    <data name="ErrTokenInvalid" xml:space="preserve">
-    <value>Это не похоже на токен Claude (sk-ant-…)</value>
   </data>
     <data name="ErrNotFound" xml:space="preserve">
     <value>Подписка не найдена</value>
@@ -460,7 +445,7 @@
     <value>папка данных логи конфиг настройки файлы</value>
   </data>
     <data name="SearchWordsAgents" xml:space="preserve">
-    <value>агент подписки аккаунт токен название имя переименовать добавить удалить войти по умолчанию</value>
+    <value>агент подписки аккаунт эталон синхронизировать название имя переименовать добавить удалить войти по умолчанию</value>
   </data>
     <data name="SearchWordsLaunch" xml:space="preserve">
     <value>запуск старт</value>
@@ -1230,8 +1215,8 @@
     <data name="TrayVariableWhenFrozen" xml:space="preserve">
     <value>пока обновления заморожены (Установки)</value>
   </data>
-    <data name="TrayVariableClaudeCodeOauthToken" xml:space="preserve">
-    <value>Токен подписки из claude setup-token.</value>
+    <data name="TrayVariableClaudeConfigDir" xml:space="preserve">
+    <value>Своя папка Claude Code у подписки: вход, настройки и сессии.</value>
   </data>
     <data name="TrayVariableAgentsTrayAccount" xml:space="preserve">
     <value>Сообщает строке статуса, на какой подписке идёт сессия.</value>

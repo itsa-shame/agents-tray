@@ -31,8 +31,7 @@ public class RunPlannerTests
             AntigravityPaths.For(dir.Path));
         var paths = new AppPaths(dir.Combine("data"));
         var log = new ListLogger<RunPlannerTests>();
-        return (new RunPlanner(agents, paths, () => new ReversingProtector(), new NoEnvironment(), log, server), paths,
-            log);
+        return (new RunPlanner(agents, paths, new NoEnvironment(), log, server), paths, log);
     }
 
     private static RunRequest Request(AgentKind agent, string account, string folder, string? config = null)
@@ -53,20 +52,22 @@ public class RunPlannerTests
     }
 
     [Fact]
-    public void A_claude_subscription_runs_with_its_token_and_one_not_set_up_is_refused()
+    public void A_claude_subscription_runs_on_its_own_folder_and_one_not_set_up_is_refused()
     {
         using var dir = new TempDir();
-        var (planner, _, _) = Make(dir);
+        var (planner, paths, _) = Make(dir);
         var claude = dir.Write("claude.exe", "");
         var pref = new AgentVersionPref(claude, null);
-        var work = new Account("work", "Work", false, "nekot", Now);
+        var work = new Account("work", "Work", false, Now);
 
         var spec = planner.Plan(Request(AgentKind.Claude, "work", dir.Path), new LaunchSettings(pref, work, null));
         var refused = Assert.Throws<RunRefusedException>(() =>
             planner.Plan(Request(AgentKind.Claude, "other", dir.Path), new LaunchSettings(pref, null, null)));
 
         Assert.Equal(claude, spec.FileName);
-        Assert.Equal("token", spec.Environment[ClaudeCommand.TokenVariable]);
+        Assert.Equal(paths.FolderFor(AgentKind.Claude, "work"), spec.Environment[ClaudeCommand.ConfigDirVariable]);
+        Assert.True(Directory.Exists(paths.FolderFor(AgentKind.Claude, "work")));
+        Assert.Null(spec.Environment[ClaudeCommand.TokenVariable]);
         Assert.Equal("1", spec.Environment["DISABLE_TELEMETRY"]);
         Assert.Equal("1", spec.Environment["DISABLE_ERROR_REPORTING"]);
         Assert.Contains("'other' is not set up", refused.Message);
@@ -78,7 +79,7 @@ public class RunPlannerTests
         using var dir = new TempDir();
         var (planner, paths, _) = Make(dir);
         var codex = dir.Write("codex.exe", "");
-        var work = new Account("work", "Work", false, null, Now) { Agent = AgentKind.Codex };
+        var work = new Account("work", "Work", false, Now) { Agent = AgentKind.Codex };
 
         var spec = planner.Plan(Request(AgentKind.Codex, "work", dir.Path),
             new LaunchSettings(new AgentVersionPref(codex, null), work, null));
@@ -136,19 +137,6 @@ public class RunPlannerTests
 
         Assert.Equal(claude, spec.FileName);
         Assert.Contains(log.Lines, line => line.Level == LogLevel.Warning && line.Text.Contains("'plan' no longer exists"));
-    }
-
-    private sealed class ReversingProtector : ITokenProtector
-    {
-        public string Protect(string token)
-        {
-            return new string(token.Reverse().ToArray());
-        }
-
-        public string Unprotect(string protectedToken)
-        {
-            return new string(protectedToken.Reverse().ToArray());
-        }
     }
 
     private sealed class NoEnvironment : IUserEnvironment

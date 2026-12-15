@@ -90,7 +90,6 @@ public sealed class MachineLinksTests : IAsyncLifetime
         Assert.Equal("build/main", serverMain.Key);
         Assert.Contains(accounts.Accounts, a => a is { Id: "work", MachineId: "build" });
         Assert.Equal(AccountsState.MainId, accounts.Find(AccountsState.MainId)!.Key);
-        Assert.All(accounts.Accounts, a => Assert.Null(a.ProtectedToken));
         Assert.Equal("build", _published.Servers[0].MachineId);
         Assert.True(changes > 0);
     }
@@ -292,7 +291,7 @@ public sealed class MachineLinksTests : IAsyncLifetime
         Store(Build);
         _links.Start();
         await Until(() => _published.Servers.Count == 1);
-        var service = new Core.Services.Subscriptions.SubscriptionsService(null!, _state, null!, null!,
+        var service = new Core.Services.Subscriptions.SubscriptionsService(null!, _state, null!,
             NullLogger<Core.Services.Subscriptions.SubscriptionsService>.Instance);
         var subscriptions = new SubscriptionsApi(Hosts(), service, _router, () => _published.Accounts);
 

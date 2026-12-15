@@ -56,11 +56,6 @@ internal sealed class SubscriptionsApi(MachineHosts hosts, ISubscriptionsService
         return hosts.Subscriptions(machineId).AddWithFolderAsync(agent, name, items);
     }
 
-    public Task<AccountsChange> AddWithTokenAsync(string? machineId, string name, string token)
-    {
-        return hosts.Subscriptions(machineId).AddWithTokenAsync(name, token);
-    }
-
     public Task<AccountsChange> SetMasterAsync(string? machineId, string id)
     {
         return hosts.Subscriptions(machineId).SetMasterAsync(id);

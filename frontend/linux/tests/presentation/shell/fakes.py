@@ -48,7 +48,7 @@ HOME = "/home/user"
 CARD = "card window"
 SETTINGS = "settings window"
 
-WORK = Account(id="work", name="Work", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE, is_token=True)
+WORK = Account(id="work", name="Work", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE)
 TEAM = Account(id="team", name="Team", is_main=False, created_at=NOW, agent=AgentKind.CODEX)
 
 type Params = Mapping[str, object]

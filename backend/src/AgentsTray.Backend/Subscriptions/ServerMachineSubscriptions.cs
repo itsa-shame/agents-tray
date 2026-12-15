@@ -42,12 +42,6 @@ internal sealed class ServerMachineSubscriptions(ServerMachineHost server) : IMa
             .ConfigureAwait(false));
     }
 
-    public async Task<AccountsChange> AddWithTokenAsync(string name, string token)
-    {
-        return Stamped(await server.AskAsync((machine, _) => machine.Subscriptions.AddWithTokenAsync(name, token))
-            .ConfigureAwait(false));
-    }
-
     public async Task<AccountsChange> SetMasterAsync(string id)
     {
         return Stamped(await server.AskAsync((machine, _) => machine.Subscriptions.SetMasterAsync(id))

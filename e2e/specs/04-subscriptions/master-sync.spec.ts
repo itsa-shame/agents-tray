@@ -1,6 +1,5 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { setupToken } from '../../data/claude';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { account } from '../../helpers/db';
@@ -10,22 +9,19 @@ const SYNC_TIMEOUT_MS = 15_000;
 test.describe('Subscriptions: the master and the sync with it', () => {
   test.use({ agents: ['claude'] });
 
-  test('SUB-44 · each agent has one master: the main one at first, never a token; a removed master gives way to the main one',
+  test('SUB-44 · each agent has one master: the main one at first; a removed master gives way to the main one',
     cases('SUB-44'), async ({ api, sandbox, subscriptions }) => {
       await api.call('subscriptions.addWithFolder', { agent: 'claude', name: 'Team', items: [] });
-      await api.call('subscriptions.addWithToken', { name: 'Work', token: setupToken() });
       await subscriptions.open();
       await subscriptions.chooseAgent('Claude');
 
-      await test.step('"Main" is marked; the main one and a token cannot become the master or be synced', async () => {
+      await test.step('"Main" is marked; the master itself cannot become the master or be synced', async () => {
         await subscriptions.row('main').byId('master').waitFor({ state: 'visible' });
         expect((await subscriptions.row('team').byId('master').query())?.visible ?? false).toBe(false);
-        for (const id of ['main', 'work']) {
-          await subscriptions.selectRow(id);
-          await subscriptions.makeMaster.waitFor({ state: 'disabled' });
-          await subscriptions.takeFromMaster.waitFor({ state: 'disabled' });
-          await subscriptions.giveToMaster.waitFor({ state: 'disabled' });
-        }
+        await subscriptions.selectRow('main');
+        await subscriptions.makeMaster.waitFor({ state: 'disabled' });
+        await subscriptions.takeFromMaster.waitFor({ state: 'disabled' });
+        await subscriptions.giveToMaster.waitFor({ state: 'disabled' });
       });
 
       await test.step('Make master moves the mark to "Team" and the store follows', async () => {

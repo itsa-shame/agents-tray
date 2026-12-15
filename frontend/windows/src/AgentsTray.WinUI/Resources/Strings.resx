@@ -222,9 +222,6 @@
     <data name="MainAccountName" xml:space="preserve">
     <value>Main</value>
   </data>
-    <data name="TokenBadge" xml:space="preserve">
-    <value>token</value>
-  </data>
     <data name="DefaultBadge" xml:space="preserve">
     <value>Default</value>
   </data>
@@ -345,9 +342,6 @@
     <data name="WindowNotFound" xml:space="preserve">
     <value>Couldn't find the window of this session</value>
   </data>
-    <data name="ClaudeNotFound" xml:space="preserve">
-    <value>Claude Code was not found</value>
-  </data>
     <data name="AgentNotFound" xml:space="preserve">
     <value>{0} was not found</value>
   </data>
@@ -393,23 +387,8 @@
     <data name="Exit" xml:space="preserve">
     <value>Exit</value>
   </data>
-    <data name="AddTitle" xml:space="preserve">
-    <value>Add a Claude subscription</value>
-  </data>
     <data name="AddName" xml:space="preserve">
     <value>Name</value>
-  </data>
-    <data name="AddToken" xml:space="preserve">
-    <value>Token</value>
-  </data>
-    <data name="AddGetToken" xml:space="preserve">
-    <value>Get a token…</value>
-  </data>
-    <data name="AddHelp" xml:space="preserve">
-    <value>“Get a token” runs claude setup-token in a terminal. Sign in with the other account in the browser (a private window keeps your main login), then copy the token from the terminal and paste it here. It is stored encrypted, readable only by your user account.</value>
-  </data>
-    <data name="AddButton" xml:space="preserve">
-    <value>Add</value>
   </data>
     <data name="RemoveTitle" xml:space="preserve">
     <value>Remove subscription?</value>
@@ -425,9 +404,6 @@
   </data>
     <data name="ErrNameTaken" xml:space="preserve">
     <value>This name is already used</value>
-  </data>
-    <data name="ErrTokenInvalid" xml:space="preserve">
-    <value>This doesn't look like a Claude token (sk-ant-…)</value>
   </data>
     <data name="ErrNotFound" xml:space="preserve">
     <value>This subscription is gone</value>
@@ -490,7 +466,7 @@
     <value>data folder logs config settings files</value>
   </data>
     <data name="SearchWordsAgents" xml:space="preserve">
-    <value>default agent subscriptions account token name rename add remove sign in claude codex antigravity</value>
+    <value>default agent subscriptions account master sync name rename add remove sign in claude codex antigravity</value>
   </data>
     <data name="SearchWordsLaunch" xml:space="preserve">
     <value>launch start run</value>
@@ -1274,9 +1250,6 @@
   </data>
     <data name="TrayVariableWhenFrozen" xml:space="preserve">
     <value>while updates are frozen (Installations)</value>
-  </data>
-    <data name="TrayVariableClaudeCodeOauthToken" xml:space="preserve">
-    <value>The subscription's token from claude setup-token.</value>
   </data>
     <data name="TrayVariableAgentsTrayAccount" xml:space="preserve">
     <value>Tells the status line which subscription the session runs on.</value>
@@ -2286,9 +2259,6 @@
   <data name="InstallNoMethod" xml:space="preserve">
     <value>{0} has no install method {1}: install it by hand, then go back and choose the machine again.</value>
   </data>
-  <data name="TokenOnServerNote" xml:space="preserve">
-    <value>The subscription is kept {0}, in the server's own list; Get a token… runs claude setup-token there.</value>
-  </data>
   <data name="SignInIntro" xml:space="preserve">
     <value>{0} is not signed in {1} yet: this adds its main subscription. Sign in runs the sign-in {1} in a terminal; finish it in the browser.</value>
   </data>
@@ -2466,12 +2436,6 @@
     <data name="ClaudeSeedNothing" xml:space="preserve">
         <value>The master has nothing to copy: Claude Code starts with its defaults.</value>
     </data>
-    <data name="UseSetupToken" xml:space="preserve">
-        <value>Use a setup token instead</value>
-    </data>
-    <data name="UseOwnFolder" xml:space="preserve">
-        <value>Use a folder with its own sign-in instead</value>
-    </data>
     <data name="MasterBadge" xml:space="preserve">
         <value>master</value>
     </data>
@@ -2519,9 +2483,6 @@
     </data>
     <data name="SyncDoneNoBackup" xml:space="preserve">
         <value>Done: {0} changes.</value>
-    </data>
-    <data name="ErrMasterNeedsFolder" xml:space="preserve">
-        <value>A setup-token subscription has no folder of its own: it cannot be the master.</value>
     </data>
     <data name="TrayVariableClaudeConfigDir" xml:space="preserve">
         <value>The subscription's own Claude Code folder: its sign-in, settings and sessions.</value>

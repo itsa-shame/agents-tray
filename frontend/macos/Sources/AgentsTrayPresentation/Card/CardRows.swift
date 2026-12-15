@@ -61,7 +61,7 @@ public enum CardRows {
     public static func account(_ account: Account, planLabel: String?, usage: AccountUsage?, isDefault: Bool,
                                texts: Texts, now: Date, showAgent: Bool, machineName: String = "") -> AccountRow
     {
-        let plan = planLabel ?? (account.agent == .claude && !account.isMain && !account.hasFolder ? texts.tokenBadge : "")
+        let plan = planLabel ?? ""
         let limits = limits(usage, texts: texts, now: now)
         let shownPlan = [showAgent ? account.agent.displayName : "", plan, machineName]
             .filter { !$0.isEmpty }.joined(separator: separator)
@@ -73,7 +73,6 @@ public enum CardRows {
         row.agent = account.agent
         row.hasFolder = account.hasFolder
         row.isMaster = account.isMaster
-        row.canBeMaster = account.canBeMaster
         row.machineId = account.machineId
         row.planName = plan
         row.machineName = machineName

@@ -77,8 +77,8 @@ internal static class Samples
 
     public static AccountsState Accounts { get; } = new(
     [
-        Account.Main(Now), new Account("work", "Work", false, null, Now) { IsToken = true }, Account.CodexMain(Now),
-        new Account("codex-team", "Team", false, null, Now), Account.Main(Now) with { MachineId = Server },
+        Account.Main(Now), new Account("work", "Work", false, Now), Account.CodexMain(Now),
+        new Account("codex-team", "Team", false, Now), Account.Main(Now) with { MachineId = Server },
         Account.CodexMain(Now) with { MachineId = Server }
     ], "work") { DefaultCodexAccountId = Server + "/codex" };
 
@@ -159,7 +159,7 @@ internal static class Samples
     public static IReadOnlyList<LaunchOutcome> Outcomes { get; } =
     [
         new LaunchOutcome.Started("0123456789abcdef0123456789abcdef"), new LaunchOutcome.FolderMissing("/gone"), new LaunchOutcome.CliMissing("/cli"),
-        new LaunchOutcome.AgentNotFound(AgentKind.Codex, "codex"), new LaunchOutcome.ClaudeNotFound(),
+        new LaunchOutcome.AgentNotFound(AgentKind.Codex, "codex"),
         new LaunchOutcome.AppMissing("wezterm"), new LaunchOutcome.HelperMissing("rider", "Rider 2026.3"),
         new LaunchOutcome.Failed("wt.exe not found"), new LaunchOutcome.FolderNotMapped(FolderSamples.Review)
     ];
@@ -287,12 +287,15 @@ internal static class Samples
     ]);
 
     /// <summary>What a server's terminal would run (<c>launch.*Command</c>): a command, and a refusal.</summary>
+    /// <summary>A server's CLI, by the path that survives an update.</summary>
+    public const string ServerCli = "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli";
+
     public static IReadOnlyList<LaunchCommand> Commands { get; } =
     [
-        LaunchCommand.Of(new ProcessStartSpec("/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli",
+        LaunchCommand.Of(new ProcessStartSpec(ServerCli,
             ["run", "--agent", "codex", "--sign-in", "--device-auth"],
             new Dictionary<string, string?> { ["PATH"] = "/home/agents-tray/.local/bin:/usr/local/bin:/usr/bin:/bin" },
             "/home/agents-tray")),
-        LaunchCommand.Refused(new LaunchOutcome.ClaudeNotFound())
+        LaunchCommand.Refused(new LaunchOutcome.CliMissing(ServerCli))
     ];
 }

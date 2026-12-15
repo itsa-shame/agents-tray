@@ -54,14 +54,14 @@ backend\src\AgentsTray.Domain     net10.0, no references: the domain models, wit
                           passes (full path, trimmed, cut)
   Agents\                 AgentKind (claude | codex | antigravity): codes, names, command names, login ids, which keep
                           folders; AgentLaunchNames (the variables and the flag the tray starts an agent with)
-  Accounts\               Account (name length, the setup-token check; Key), AccountsState (a default per agent by key,
-                          reserved ids; its changes: add with a token or a folder, rename, remove, default (SetDefaultTo:
+  Accounts\               Account (name length; Key; HasFolder: all but the main one), AccountsState (a default and a
+                          master per agent by key, reserved ids; its changes: add with a folder, rename, remove, default,
+                          master (SetDefaultTo:
                           a server's subscription too), each a new state or an AccountError, as an AccountsChange;
                           WithServer: a server's subscriptions after this computer's, stamped; Find by machine and id,
                           FindKey), DefaultAccount, SubscriptionKeys + SubscriptionKey (a subscription across machines: its
                           id here, `<machineId>/<id>` on a server; what tile looks, launch-method choices, defaults and a
-                          scan's usage are keyed by), ITokenProtector (the port Core's DPAPI / AES-GCM protectors fill),
-                          SeedItem + SubscriptionFolder (a folder subscription's seed, folder)
+                          scan's usage are keyed by), SeedItem + SubscriptionFolder (a folder subscription's seed, folder)
   Config\                 AppConfig + its items (GeneralSettings, HotkeyBinding + Hotkey/Hotkeys: parse, format, Windows key
                           codes, checks; AccountTileLook + TileLooks, TileColor; HistoryFolder(s), PinnedSession(s),
                           AgentVersionPref(s), AgentVersionSetting), Language, TerminalTarget, TileMode (the subscription
@@ -131,7 +131,7 @@ common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client 
                           carries; null = this computer); protocol 4: settings and a scan's usage name a subscription by
                           its key, IBackendState.Servers (each server's own settings: ServerSettings), BackendStateViews
                           (a machine's launch configurations and version choices);
-                          BackendException + BackendErrorCode (storage, token protection, network, invalid argument,
+                          BackendException + BackendErrorCode (storage, network, invalid argument,
                           failed, machine unavailable, unavailable) in place of Core's exceptions. On the wire
                           (BackendProtocol: the method names, the version, the backend's folder and socket): JSON-RPC
                           2.0, one message per line, named parameters; Rpc\: RpcConnection, RpcParams, and a server's
@@ -144,7 +144,7 @@ common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client 
                           read); Rpc\: RpcConnection (either end: requests handled on the reading thread in the order
                           they came, what a handler sends goes before its answer, waiting calls fail as unavailable when
                           the peer goes), LineReader, RpcParams, RpcErrorCodes; Models\: BackendHello / BackendWelcome
-                          (protocol, build, the state), PublishedState (the subscriptions without their tokens, the servers'
+                          (protocol, build, the state), PublishedState (the subscriptions, the servers'
                           own settings), ServerSettings, BackendInfo; BackendBuild (the build a client restarts a backend of
                           another one by). MachineProtocol: what a backend asks of a machine it reaches (a server's
                           part, through the relay), version 1: machine.hello (MachineHello / MachineWelcome: protocol,
@@ -173,7 +173,7 @@ backend\src\AgentsTray.MachineHost  net10.0, Core + Persistence + Protocol + Tra
                           thread, reads and scans off it, Core's failures as BackendException) and its registration,
                           LocalMachineServices.AddLocalMachine(LocalMachineOptions): the state, Core's services and the
                           parts, each TryAdd, so a host registers first what differs where it runs (the opened state,
-                          the token protector, IHttpText, the installation service, the session source, IRunnerDesktop).
+                          IHttpText, the installation service, the session source, IRunnerDesktop).
                           Rpc\: the contract on
                           the wire: Endpoints\ (a class per method of the machine protocol, MachineXxxEndpoint, each made
                           with the part it calls), MachineEndpoints.Of(machine) (the table of them over one machine) and
@@ -224,7 +224,7 @@ backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core, Persist
                           errors, no answer or a lost link as machineUnavailable, its answers stamped and what goes there
                           unstamped; its parts, each in its feature's folder: ServerMachineSubscriptions, Installations,
                           Settings, Sessions, Commands in Launch\, Copies in Folders\); Launch\: LaunchApi, LaunchWatch,
-                          ServerTerminals (a sign-in, setup-token, a CLI's install, switch or
+                          ServerTerminals (a sign-in, a CLI's install, switch or
                           uninstall on a server: its LaunchCommand through ssh -t in a local terminal, the subscription's
                           or the default launch method's), ServerLaunches (R5, R6: an agent on a server: the folder's
                           mapping (none: the launch answers folderNotMapped with its review), its first pass waited for
@@ -273,9 +273,9 @@ backend\src\AgentsTray.BackendHost  agents-tray-backend [--cli <path>] [--instan
 backend\src\AgentsTray.ServerHost  agents-tray-server [--cli <path>] [--instance <folder>]: the server part's process
                           (docs/protocol/relay.md), started on a server by the CLI's relay; references MachineHost only
                           (no Backend, no Client). ServerPart.Services: a service provider of AddLocalMachine wired for a
-                          server (the token key in a file, no runner desktop, the terminals' commands with its PATH;
-                          without OpenSSL token protection and downloads refuse); ServerPart.Start: housekeeping, the
-                          installs logged, the agents' status lines set. Program: the data folder 0700 before the log,
+                          server (no runner desktop, the terminals' commands with its PATH; without OpenSSL downloads
+                          refuse); ServerPart.Start: housekeeping, the installs logged, the agents' status lines set, the
+                          subscription folders that are missing made. Program: the data folder 0700 before the log,
                           InstanceLock, OpenSSL checked, `~/.local/bin` first on PATH, the database before the channel,
                           MachineServer on <data>/backend/backend.sock (the server's runners attach there), IdleLifetime
                           (a backend that said hello or a runner keeps it), StopSignals: SIGTERM / SIGINT stop it cleanly;
@@ -294,7 +294,7 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           (a part refused instead: the backend answers it as Unsupported)
   Paths\                  AppPaths: the app's data folder per OS and what lives in it (database, status records, logs,
                           the instance folder, subscription folders, the versions page's files, the tray's SSH files
-                          ssh/config + ssh/known_hosts, a server's token.key)
+                          ssh/config + ssh/known_hosts)
   IO\                     SharedFile (a write replaces the file in one step, a read survives a concurrent replace),
                           PrivateFolder (0700, made or narrowed) + PrivateFile (0600 from its creation, replaced in one
                           step, CreateNew; IsOwnerOnly), RealPath (a path with every link and junction resolved; Same:
@@ -340,17 +340,15 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           lines write and the scans read (Claude: StatusLineParser, StatusStore; agy: AgyStatusParser,
                           AgyStatusStore); Editors\: status lines in the agents' settings.json (ClaudeSettingsEditor,
                           AgySettingsEditor; StatusLineFile: add / remove with a backup, for the CLI and the macOS app)
-    Subscriptions\        ISubscriptionsService + SubscriptionsService (add with a token or a folder, rename, remove,
-                          default, master, sync with the master (preview, mirror with a backup in <data>/sync-backups),
-                          delete a folder, FoldersOf); Abstractions\: IAgentSubscriptions; Folders\:
+    Subscriptions\        ISubscriptionsService + SubscriptionsService (add with a folder, rename, remove, default,
+                          master, sync with the master (preview, mirror with a backup in <data>/sync-backups), delete a
+                          folder, make the folders that are missing (PrepareMissingFolders: a subscription that had a
+                          setup token before schema 8), FoldersOf); Abstractions\: IAgentSubscriptions; Folders\:
                           FolderSubscriptions (the copies every agent shares; an agent names its items and what it
                           keeps in a folder: the status line), SubscriptionFolders, StatusLineSetting, FolderSeed
                           (delete); Sync\: SyncItem (FileSyncItem, TreeSyncItem with children to skip, JsonKeySyncItem:
                           Claude's mcpServers in .claude.json), SubscriptionSync (seed: what the target lacks; compare;
-                          mirror); Models\: ClaudeHome, CodexHome; Protection\: DPAPI |
-                          AES-GCM + Keychain / Secret Service key, or on a server (TokenProtectors.ForServer) the
-                          FileKeySource (<data>/token.key, 0600; one others may read is refused); RefusingTokenProtector
-                          (OpenSSL missing); Helpers\: plan labels
+                          mirror); Models\: ClaudeHome, CodexHome; Helpers\: plan labels
     Remote\               IRemoteService + RemoteService: the SSH layer of remote agents (docs/remote-agents/PLAN.md,
                           docs/protocol/relay.md); every ssh it builds reads the tray's configuration (-F), the user's
                           own SSH files are never written. Config\: SshConfigText (one Host entry per server,
@@ -427,16 +425,16 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           ticket, 30 min); Failures\: StepFailures (ssh's, the wrapper's and sudo's refusals by their
                           measured texts), SecretScrubber, SetupFailedException; Abstractions\: IServerVerifier,
                           IMachineStore, ISshRunner
-    Launch\               ILaunchService + LaunchService (the terminals the app opens: an agent through run, setup-token,
+    Launch\               ILaunchService + LaunchService (the terminals the app opens: an agent through run,
                           install / switch / uninstall, a folder, any command (OpenCommand: ssh -t to a server); ScriptFailed
                           for osascript); Commands\MachineCommands (what this machine's terminals would run for a sign-in,
-                          setup-token, an install, switch or uninstall, as a LaunchCommand: a server answers the local
+                          an install, switch or uninstall, as a LaunchCommand: a server answers the local
                           backend with it; Codex signs in with --device-auth); Run\:
-                          RunPlanner (what `run` starts: the chosen install, a subscription's token or folder, the
+                          RunPlanner (what `run` starts: the chosen install, a subscription's folder, the
                           configuration checked again; RunRequest in, refusals as RunRefusedException); Commands\: agent
                           commands (resume flags, a launch configuration's flags and variables), FolderCommand, shell
                           quoting; Terminals\: terminal commands per OS (wt / osascript+Terminal / Linux terminals; run,
-                          setup-token, switch) and AppTerminals (the other terminals: conhost, WezTerm, Alacritty;
+                          switch) and AppTerminals (the other terminals: conhost, WezTerm, Alacritty;
                           iTerm2 by AppleScript, Ghostty, kitty, WezTerm, Alacritty through the login shell); Apps\: the
                           launch methods found (LaunchAppScanner over TerminalApps, VsCodeBuilds, JetBrainsInstalls
                           (product-info.json), DesktopEntries (Linux icons), Executables; LaunchApps: the scan kept 3 s,
@@ -468,8 +466,9 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           are Domain's (Config\Draft\)
 backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents-tray.db (SQLite, EF Core 10); references Core
                           (and through it Domain, whose models the repositories hand out); neither knows EF Core
-  AppDatabase             open, migrate unless user_version = SchemaVersion (logged: from, to, duration), WAL, move a
-                          damaged file aside
+  AppDatabase             open, migrate unless user_version = SchemaVersion (logged: from, to, duration), WAL, a
+                          migrated file compacted (VACUUM + WAL checkpoint: dropped values such as the setup tokens
+                          leave the file), move a damaged file aside
   AppStorage              open + import + read the aggregates (AppConfig, AccountsState), for the app and the CLI
   DatabaseSettingsStore   Core's ISettingsStore over units of work (AppState saves through it)
   AppDbContext, StorageGuard, StorageException (an IOException), AppDbContextDesignFactory (dotnet ef)
@@ -487,7 +486,7 @@ backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents
                           the fewest creates / updates / deletes / one reorder against what is stored),
                           LaunchSettingsMapper (what one launch reads)
   Legacy\                 config.json / accounts.json of 0.8.0 and before: the old readers and JsonImport (once, then
-                          renamed *.imported)
+                          renamed *.imported); LegacyTokenScrub (protectedToken out of accounts.json(.imported))
   Migrations\             EF Core migrations (InitialCreate, AddLaunchMethods, AddStopAction, AddMachines: schema 4,
                           AddMachineKeys: schema 5, a machine column in the keys of tile_looks, launch_methods,
                           pinned_sessions and in default_accounts, which lost its foreign key; earlier rows are this
@@ -495,7 +494,7 @@ backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents
 backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in [--device-auth]]
                           [--config <id>] [--launch <id>] [--machine <id> [--new --server-cwd <folder>]] [--server-launch <id>]
                           | switch --agent … --install <path> --to <version> | install --agent …
-                          --method … | uninstall --agent … --install <path> | setup-token --claude <path> | versions |
+                          --method … | uninstall --agent … --install <path> | versions |
                           install-statusline |
                           uninstall-statusline (both with [--agent claude|antigravity]) | relay | attach <launch id> [--new
                           --cwd <folder>] [agent words] | askpass <prompt> | --help
@@ -509,10 +508,8 @@ backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|an
                           --server-launch; the tmux server in a systemd-run --user --scope where it can; exit 4 for a
                           session that is gone; errors on stderr only), AskpassCommand (ssh's SSH_ASKPASS: Program comes here whenever
                           AGENTS_TRAY_ASKPASS is set and no command is named; prints the backend's password for that
-                          reference, nothing else), SshCommand (Windows, and Linux with --keep: a server's terminal
-                          command, ssh run with SshExitLog, the tab closed after it worked and kept until Enter after a
-                          failure or with --keep), SetupTokenCommand (Windows, Linux: claude setup-token in this terminal,
-                          then Enter, so the token stays on screen; the token is never read or logged, the end is 0)
+                          reference, nothing else), SshCommand (Windows: a server's terminal command, ssh run with
+                          SshExitLog, the tab closed after it worked and kept until Enter after a failure)
   Shim\                   Windows: the CLI as Mutagen's and git's ssh and scp, started from its mutagen-ssh\ folder
                           (ssh.exe and scp.exe there are application hosts the project makes with the SDK's CreateAppHost
                           task, running ..\agents-tray-cli.dll): WindowsSshShim (the system's ssh with -F and BatchMode,
@@ -601,10 +598,10 @@ e2e\sandbox\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a rele
                           in place of the real programs, playing the one its file is named after (Emulators\
                           EmulatorRoles), in the solution's layers. Emulators\ the played programs (Agents\ Claude,
                           Codex, Agy + ScriptedAgent: the hub's steps; Tools\ wt, xdg-terminal-exec, osascript, winget,
-                          security, secret-tool): arguments in, output through the logger; Services\<Feature>\ (+
-                          Models\) their logic: installers, sign-ins, setup-token, updater, status lines, terminal
+                          ssh, tmux, mutagen): arguments in, output through the logger; Services\<Feature>\ (+
+                          Models\) their logic: installers, sign-ins, updater, status lines, terminal
                           launch, WinGet's source and portable packages; Storage\ the files they keep (the agents'
-                          folders, session files, rollouts, the key ring, the sandbox's home and user environment);
+                          folders, session files, rollouts, the sandbox's home and user environment);
                           Clients\ Hub (the hub client), Net (the hub's copy of the internet), Backends (model calls
                           with limits, telemetry); Helpers\ (EmulatorVersion: every build reads its version from its
                           own end; command lines, files, piped processes); Logging\ EmulatorLogging: the program's
@@ -799,7 +796,7 @@ backend\tests\AgentsTray.Remote.IntegrationTests   remote agents against a real 
                           setup login; sudo-rs; the vendors' installers with AGENTS_TRAY_TEST_AGENTS=1. R4's
                           RemoteAgentsTests: a server set up as above, then through the local backend's API its
                           subscriptions, installs, usage and sessions merged; Claude switched, uninstalled and installed and
-                          setup-token and Codex's sign-in run, each through the terminal the backend would open (recorded,
+                          the sign-ins of a Claude folder and of Codex run, each through the terminal the backend would open (recorded,
                           never shown: TestBackend.Terminals) run here by ServerTerminal (its ssh with -tt); AgentStandIns
                           (POSIX stand-ins for claude, codex and curl on the server); the server's backend killed, its part
                           missing, the container frozen, another build (OlderBuild) → machines.update; this computer's scans
@@ -810,7 +807,7 @@ backend\tests\AgentsTray.Remote.IntegrationTests   remote agents against a real 
                           killed (detached, the agent alive), attached again (the same screen), focused, a second
                           session of the subscription, the server's backend killed under both, one ending by itself, one
                           stopped from here (process group, tmux session and local runner gone); a launch while the
-                          server is unreachable starts nothing; a setup-token terminal closed leaves nothing there.
+                          server is unreachable starts nothing; a sign-in's terminal closed leaves nothing there.
                           FolderSyncTests (R6, debian:12-slim and ubuntu:26.04, the real Mutagen): a made-up repository
                           mapped through the API (the review, the first pass), edits each way, ignored output staying on
                           its side, a .gitignore change, the executable bit, commits and branches each way with clean
@@ -836,8 +833,8 @@ backend\tests\AgentsTray.Remote.IntegrationTests   remote agents against a real 
                           through relay, the server part (data folder 0700, a refusal logged, the end without company,
                           SIGTERM), a password login through the CLI as ssh's askpass helper. Needs Docker with Linux
                           containers and OpenSSH's client
-e2e\sandbox\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles, the key stores' output byte for byte,
-                          session files, rollouts, status lines, rate limits, sign-ins and setup-token on a captured
+e2e\sandbox\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles,
+                          session files, rollouts, status lines, rate limits, sign-ins on a captured
                           terminal (TerminalCapture: the real loggers), the updater's switches, wt's and WinGet's command
                           lines, WinGet manifests and version lists, the user's Path, the version trailer, file
                           replacement; Logging (stdout / stderr / file, secrets, prompts); ArchitectureTests (no app
@@ -985,8 +982,9 @@ tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--ac
         within 1 s -> reads them from the database
         (LaunchSettingsMapper: the agent's version row, the subscription's row, the agent's configurations when
         --config is given)
-        drops inherited agent-session variables (Windows), finds the agent (IAgent.FindExecutable); Claude: sets
-        CLAUDE_CODE_OAUTH_TOKEN (non-main) and AGENTS_TRAY_ACCOUNT, writes launches/<claudePid>.json;
+        drops inherited agent-session variables (Windows), finds the agent (IAgent.FindExecutable); Claude: clears
+        CLAUDE_CODE_OAUTH_TOKEN, sets AGENTS_TRAY_ACCOUNT and, besides the main subscription, CLAUDE_CONFIG_DIR=
+        <data>/claude/<id> (`claude auth login` with --sign-in), writes launches/<claudePid>.json;
         Codex: `codex [resume <id>]`, with CODEX_HOME=<data>/codex/<id> for a subscription besides the main
         one (`codex login` with --sign-in); Antigravity: `agy [--conversation <id>]`, with --gemini_dir=<data>/agy/<id>
         and SSH_CONNECTION (login kept in a file there) for a subscription besides the main one; waits. While the agent
@@ -1035,7 +1033,7 @@ Settings change (card, menus, settings OK/Apply) -> AppState.UpdateConfig / Upda
    state changes and Changed fires; a failed save (StorageException) leaves the state as it was
 Start (app or CLI) -> AppStorage.Open: AppDatabase.Migrate (EF only when user_version < SchemaVersion; a file that is
    not a database -> agents-tray.db.corrupt-<time>, a new one) -> JsonImport when config.json / accounts.json exist
-   and the database lacks their part (one IMMEDIATE transaction, then *.imported)
+   and the database lacks their part (one IMMEDIATE transaction, then *.imported) -> LegacyTokenScrub
 ```
 
 Account of a session: launch marker > status record (AGENTS_TRAY_ACCOUNT) > main (Claude); Codex: the
@@ -1059,9 +1057,8 @@ State outside the repository (never commit, never reset without asking). `<data>
 
 | Path | Holds |
 |---|---|
-| `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite; `user_version` = the schema version). `general_settings` (one row: language, terminal, terminal_app (Linux), default_agent, pinned_folder, last_folder, subscription_view, launch_app, stop_action), `hotkeys`, `tile_looks`, `history_folders`, `pinned_sessions`, `agent_versions`, `launch_methods` (a subscription's own launch method; the default is `general_settings.launch_app`; these three and `default_accounts` carry a `machine_id`, `local` for this computer's rows, a server's id for the local user's choices about that server's subscriptions and sessions), `launch_agents` (an agent listed; not listed = the presets) + `launch_configs` + `launch_arguments` + `launch_variables` + `launch_choices`, `accounts` (this computer's; Claude tokens DPAPI-encrypted on Windows, `v1:` AES-GCM on macOS/Linux), `default_accounts` (no foreign key: a default may be a server's), `machines` (the servers: name, address, port, user, identity file path, known build; never a key or a password; this computer has no row) + `folder_mappings` (machine, local folder, server folder, ignores, line endings, exchanged refs; removed with their machine); `__EFMigrationsHistory`. A file that is not a database is moved to `agents-tray.db.corrupt-<time>` |
+| `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite; `user_version` = the schema version). `general_settings` (one row: language, terminal, terminal_app (Linux), default_agent, pinned_folder, last_folder, subscription_view, launch_app, stop_action), `hotkeys`, `tile_looks`, `history_folders`, `pinned_sessions`, `agent_versions`, `launch_methods` (a subscription's own launch method; the default is `general_settings.launch_app`; these three and `default_accounts` carry a `machine_id`, `local` for this computer's rows, a server's id for the local user's choices about that server's subscriptions and sessions), `launch_agents` (an agent listed; not listed = the presets) + `launch_configs` + `launch_arguments` + `launch_variables` + `launch_choices`, `accounts` (this computer's; `is_master` marks each agent's master; schema 8 dropped the setup tokens), `default_accounts` (no foreign key: a default may be a server's), `machines` (the servers: name, address, port, user, identity file path, known build; never a key or a password; this computer has no row) + `folder_mappings` (machine, local folder, server folder, ignores, line endings, exchanged refs; removed with their machine); `__EFMigrationsHistory`. A file that is not a database is moved to `agents-tray.db.corrupt-<time>` |
 | `<data>/ssh/` | the tray's own SSH files (docs/protocol/relay.md; 0700): `config` (0600: one Host entry per stored server, `agents-tray-<id>`, then `Match all` and an Include of `~/.ssh/config` (the user's file for every host); written by the backend at its start and when the servers change, none while there never was a server; read by every ssh the tray starts with `-F`), `known_hosts` (0600: host keys confirmed for the servers, read before the user's `~/.ssh/known_hosts`); a host-key read's throwaway file lives here for a moment. The user's own `~/.ssh` files are never written |
-| `<data>/token.key` | a server part's subscription token key (64 hex digits, 0600), there instead of a key ring; a desktop has none |
 | `<data>/install-id` | this tray install's id (32 hex digits, written once): the owner every server's install record names; a server part of another id is another install's (clean only) |
 | `~/.ssh/id_ed25519_agents_tray` (`_2`, `_3`…) + `.pub` | a key pair `machines.createKey` made (ssh-keygen, no passphrase) under a name no file had; the tray writes nothing else in `~/.ssh` |
 | on a set-up server | the service user `agents-tray` (home: `.local/lib/agents-tray/<build>/` + `current`, `.local/share/AgentsTray/` (with `tmux/`: the tray's tmux socket `sessions` and `tmux.conf`, written by `attach`), `.local/bin/` the agents' CLIs, `projects/<name>-<id>/` the copies of local folders (each with its own `.git`; `~/.local/share/AgentsTray/folders/aside/` what a conflict's resolution moved aside there; `~/.mutagen/` Mutagen's agent, put there by Mutagen), `.local/lib/agents-tray/dotfiles` what the installers changed, `jobs/` its jobs), the agents' status lines (`~/.claude/settings.json`, Antigravity's settings when it is there) naming the server's CLI through `current`, written by the server's backend at its start, the root helper `/usr/local/lib/agents-tray-remote/agents-tray-remote`, its rule `/etc/sudoers.d/agents-tray-remote`, the install record `/var/lib/agents-tray-remote/install.json` (+ `packages-before`), root's jobs `/run/agents-tray-remote/jobs/` (until a clean or a reboot), linger for the service user. A full clean removes all of it and the packages the record names |
@@ -1077,7 +1074,6 @@ State outside the repository (never commit, never reset without asking). `<data>
 | every Codex folder's `config.toml` `check_for_update_on_startup`, `app-server-daemon/settings.json` `updater.autoUpdateEnabled` | written by "Freeze updates" for Codex (the daemon's only where its package is installed) |
 | `AGY_CLI_DISABLE_AUTO_UPDATE` in HKCU\Environment / `~/.config/environment.d/agents-tray.conf` / a marked block in `~/.zprofile` | written by "Freeze updates" for the Antigravity CLI |
 | `<data>/codex/<id>/` | the Codex folder (CODEX_HOME) of a Codex subscription besides the main one: its sign-in, sessions, history, copied config; deleted only when the subscription is removed with "delete folder" |
-| Keychain / Secret Service item `AgentsTray` / `token-key` | the AES key (macOS/Linux) |
 | `<data>/status/`, `launches/` | status-line records (pruned after 14 days), launch markers |
 | `<data>/instance/` | `app.lock` (single instance); `app.sock` (macOS/Linux: the instance channel; folder 0700, socket 0600). On Windows the channel is the named pipe `\\.\pipe\AgentsTray-<16 hex>` (from the SHA-256 of the instance folder's path), open to the current user only |
 | `<data>/backend/` | `backend.lock` (one backend per data folder); `backend.sock` (macOS/Linux: the backend's channel; folder 0700, socket 0600). On Windows the channel is the named pipe `\\.\pipe\AgentsTray-<16 hex>` of this folder |
@@ -1207,8 +1203,8 @@ The agents page is an IDE's table setting: a select picks the agent type, then a
 toolbar ("+ − ✎"), column headers (default, name, plan) and rows (the default's `RadioMark`, a selection
 fill under the hover fill; a double click renames). A rename turns the row into a text box with Save and
 Cancel (the caret goes in, `FocusOnShowBehavior`); a new subscription's form is a control-filled box with a
-hairline (`TreeForm`) under the table — Claude's (name, token) or Codex's (name, then a check box per item
-to copy from the main Codex folder: `RadioRow` with `IsCheckBox`, drawn by `CheckMark` like WinUI's). A form
+hairline (`TreeForm`) under the table — a subscription's (name, then a check box per item to copy from the
+agent's master: `RadioRow` with `IsCheckBox`, drawn by `CheckMark` like WinUI's). A form
 that opens is scrolled into sight as a whole once laid out (`ScrollReveal`), only when it opens: the
 view models raise their flags on every refresh.
 
@@ -1238,7 +1234,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | The protocol is described in `docs/protocol` and each client implements it by hand; nothing is generated (the texts, marks and launch rules the Swift and Python clients carry are kept in step by hand too) | The contracts are settled (protocol 1), and the two generators (C# tools walking `ProtocolJson`'s metadata, one per client) cost more than the code they wrote: they needed the .NET SDK beside Python and Swift, bound each client's sources to C#'s reflection (the Linux one broke when the protocol's JSON moved to compile-time metadata), and a reader still had to learn the wire from generated code. The document names every method, type, field and JSON rule; a protocol change updates the C# side, the document and each client in one change (`docs/protocol/README.md`). Nothing compares a client with C# automatically any more: the samples' JSON (C#'s tests pin it, the clients' fixtures are copies of it) and the e2e suite, which drives each client against the real backend, show a mismatch. |
 | Protocol 3: what belongs to a machine (sessions, subscriptions, installs, launch configurations, usage) carries a `machineId`, absent for this computer (whose id is `local`); a call about it names the machine, and one the backend cannot act on is refused with `machineUnavailable` before anything runs | Remote agents (`docs/remote-agents/PLAN.md`, decision 7): the clients talk to the local backend only, which answers for every machine. Leaving this computer's id out keeps every local value as it was on the wire. Refusing instead of falling back means a call meant for a server is never done here. The settings draft stays this computer's (its launch configurations are refused for another machine). |
 | Protocol 4: the local backend merges every stored server's subscriptions, own settings, usage, installs and sessions into its answers (stamped with the machine) and routes a call naming a server to that server's backend (`MachineRouter`); a setting or a map names a subscription by its key, the id here and `<machineId>/<id>` on a server | A subscription's id is unique within its machine only (every server has a `main`), so tile looks, launch-method choices, defaults and usage keyed by id collided; the key keeps this computer's values as they were (stored rows and the wire), and the meaning changed for an older client, hence the version. What lives in a server's database (subscriptions, launch-configuration and version choices, installs, freezes) is changed there; the local user's choices about a server (its tiles' looks, launch methods, the default, pins) are saved here and go when the server is forgotten. An answer about this computer never waits for a server: each scan starts the next read of every server and takes the server's part as it stands (`readAt`, `stale`); while a server is unreachable its subscriptions and last usage stay, its sessions do not (nothing can act on them). |
-| On a server a sign-in, `claude setup-token` and a CLI's install, switch or uninstall run in a terminal here through `ssh -t`, the command being the server's own (`machine.commands.*`: absolute paths, its PATH with `~/.local/bin` first, the Antigravity freeze, Codex's `--device-auth`) | The server has no desktop and its CLIs need a person at a terminal (links to open, codes to paste, sudo or installer questions); the server knows its own paths and choices, so the local side only wraps them. An SSH login's PATH lacks `~/.local/bin` and may hold a machine's own copy of a CLI first (an npm Codex in `/usr/local/bin`); a freeze in `~/.config/environment.d` reaches no SSH login, so the commands carry what they need. The server's backend also writes the agents' status lines to its own CLI (no installer runs there), so a server's limits come as on a desktop. |
+| On a server a sign-in and a CLI's install, switch or uninstall run in a terminal here through `ssh -t`, the command being the server's own (`machine.commands.*`: absolute paths, its PATH with `~/.local/bin` first, the Antigravity freeze, Codex's `--device-auth`) | The server has no desktop and its CLIs need a person at a terminal (links to open, codes to paste, sudo or installer questions); the server knows its own paths and choices, so the local side only wraps them. An SSH login's PATH lacks `~/.local/bin` and may hold a machine's own copy of a CLI first (an npm Codex in `/usr/local/bin`); a freeze in `~/.config/environment.d` reaches no SSH login, so the commands carry what they need. The server's backend also writes the agents' status lines to its own CLI (no installer runs there), so a server's limits come as on a desktop. |
 | A server's part is reached by the system's `ssh` running `agents-tray-cli relay` there, with the tray's own SSH configuration (`<data>/ssh/config`, `-F`): a Host entry per server, then `Match all` and an `Include` of the user's `~/.ssh/config` (inside a `Host` block it would belong to that block only); the machine's proxy (`RemoteMachineHost`) talks to it over the ssh process (`ServerConnector`) | No port is opened anywhere, and the relay, the terminals and Mutagen share one description of a server (docs/remote-agents/PLAN.md, decisions 6 and 8). ssh takes the first value per keyword, so the tray's entries win for its hosts and the user's file adds a jump host or an agent; the user's files are never written. The relay's ssh never asks (`BatchMode`); the server's backend must be of this protocol and build, else the server part needs an update. Every ssh child gets a kill timeout, and a command whose result matters reports its exit code in its output (`RemoteCommand.Reporting`): the Windows client now and then crashes at exit and loses it (see Traps). |
 | Remote agents' screens (R7, Windows first; docs/remote-agents/ui.md): Settings › Machines as a top-level page (a table of machines, the selected server's details and folders), a server's subscriptions and CLIs on the existing Subscriptions and Installations pages through a Machine select, Add machine / Clean / a folder's review as windows of their own, the password only in the view's box | The settings are a fixed tree of pages with tables; one implementation of each table serves every machine. Flows with forms, long lists and minutes of output need a window, not a dialog over the card. The password is read at the probe's call and cleared after it and on close (decision 10), so no view model holds it. A server's version choices are drafted like this computer's and written by OK / Apply with calls naming the server (they live in its database). The only protocol change: `machines.rename`. |
 | A server runs a process of its own, `agents-tray-server` (started by relay), not the backend in a server mode: it answers the machine protocol (`MachineProtocol`: one method per call of the machine contract, no machine ids) over the same machine code the backend runs in its own process for its own computer (`AgentsTray.MachineHost`); the token key in a 0600 file, alive while a backend or a runner is attached, a clean stop on SIGTERM, the database opened before the channel, the data folder 0700, refused calls logged; OpenSSL checked at the start | The backend had two modes in one program: half of the clients' protocol was refused on a server, a third of the classes took null for what the other mode lacked, and the server-only calls sat in the protocol the clients read. The machine contract names exactly what a backend asks of a machine, so the server part needs no desktop code and no client protocol, and the backend has one mode. The logic is not written twice: both sides run MachineHost's local side over Core (decision 5's reason holds). A runner keeps the server part because sessions on a server outlive every connection |
@@ -1261,14 +1257,13 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Platform code behind each client's shell; pure parts in Core, the UI library or plain modules | The command builders and parsers (Core) and the placement math stay unit-testable on any OS. The Linux client keeps the split: `LinuxShell` and `platform/x11.py` over plain modules without gi (`platform/placement.py`, `tray/layout.py`), tested by pytest anywhere. |
 | Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels on Windows and Linux: HICON on Windows, ARGB32 IconPixmap for StatusNotifierItem (the Linux client's port, `design/tray_icon_raster.py`). No graphics stack per platform. The Swift client draws its template image itself (`TrayIcon`). |
 | Single instance via lock file + Unix domain socket | One mechanism on all three OSes (named events do not exist on Unix); `--show` and `--exit` travel over it. The Linux client speaks the same words over the same files (`instance/`); the Swift client keeps a socket in the data folder too (`SingleInstance`). |
-| A Claude subscription besides the main one: a folder of its own (`<data>/claude/<id>` as `CLAUDE_CONFIG_DIR`, signed in with `claude auth login`), or a `claude setup-token` token in `CLAUDE_CODE_OAUTH_TOKEN` on the main folder; a folder is a non-main Claude subscription without a token (docs/subscription-folders/PLAN.md) | A token is inference-only: Remote Control, Claude in Chrome and cloud sessions refuse it. Claude Code keeps a login per configuration folder (on macOS a Keychain entry keyed to the folder); its `.claude.json` there tells the sign-in and plan (`oauthAccount`) without a process. No new column: every stored Claude subscription so far has a token. Sessions are never copied between folders: a transcript names the account that owns it, and Claude Code asks or refuses when another continues it; the tray reads every folder and resumes in the session's own. |
-| One master subscription per agent and machine (`accounts.is_master`, schema 8); a new folder copies the ticked items from it (skills and rules ticked at first); Settings › Subscriptions syncs a subscription with it either way by hand: a mirror of the chosen items after a preview, what is replaced or removed backed up first | The user's choice (2026-12-15): no continuous sync; one reference per agent, changed only on purpose. Skills synced from claude.ai (a `.bucket-*` file), Claude's `skills/.trash` and Codex's `skills/.system` are never copied or removed; the tray's status line and the update freeze are put back after a copy. A Claude token cannot be the master: it has no folder. |
-| macOS/Linux tokens: AES-GCM, key in Keychain (`security`) / Secret Service (`secret-tool`) | The key reaches the store over stdin (`security -i`, `secret-tool store`), never a command line; the security tool creates the item, so app and CLI read it without a prompt. |
+| A Claude subscription besides the main one: a folder of its own (`<data>/claude/<id>` as `CLAUDE_CONFIG_DIR`, signed in with `claude auth login`); no setup tokens (schema 8 made each stored one a folder subscription, signed in there later; docs/subscription-folders/PLAN.md) | A setup token is inference-only: Remote Control, Claude in Chrome and cloud sessions refuse it, and a second way to add a subscription kept a key store, a token window and a column for that alone. Claude Code keeps a login per configuration folder (on macOS a Keychain entry keyed to the folder); its `.claude.json` there tells the sign-in and plan (`oauthAccount`) without a process. Sessions are never copied between folders: a transcript names the account that owns it, and Claude Code asks or refuses when another continues it; the tray reads every folder and resumes in the session's own. |
+| One master subscription per agent and machine (`accounts.is_master`, schema 8); a new folder copies the ticked items from it (skills and rules ticked at first); Settings › Subscriptions syncs a subscription with it either way by hand: a mirror of the chosen items after a preview, what is replaced or removed backed up first | No continuous sync: one reference per agent, changed only on purpose. Skills synced from claude.ai (a `.bucket-*` file), Claude's `skills/.trash` and Codex's `skills/.system` are never copied or removed; the tray's status line and the update freeze are put back after a copy. |
 | Limits from the status line, not `/api/oauth/usage` | Documented input, no token handling, no extra requests. Cost: data only while a session runs on that account. |
 | Codex: processes + rollouts, no hooks | Nothing to configure and no hook trust to approve (Codex silently skips untrusted user hooks until `/hooks` approves them). Cost: no "needs approval" state (Codex does not persist approval requests), status lags a rollout write. |
 | Codex limits from rollouts, not `codex app-server` / `wham/usage` | The same documented-input rule as Claude: nothing runs in the background, no tokens read. |
 | Antigravity: its status-line command | The only official feed of state, title, context and quota; its session files are internal SQLite/protobuf. Its FAQ forbids wrapping `agy` in third-party apps, so the app never runs `agy` in the background (no `agy -p /usage`). |
-| Codex subscriptions as a Codex folder (`CODEX_HOME`) each: the main one is Codex's own, the others `<data>/codex/<id>` | Codex has no per-process token like `CLAUDE_CODE_OAUTH_TOKEN`: its login lives in its folder's `auth.json` (or a keyring entry keyed by that folder), and `codex login --with-access-token` writes that file, so a folder per subscription is the only way to run several at once. Cost: sessions, history and config are per subscription — the card merges sessions and history, and the config is copied once when the subscription is added. |
+| Codex subscriptions as a Codex folder (`CODEX_HOME`) each: the main one is Codex's own, the others `<data>/codex/<id>` | Codex has no per-process token: its login lives in its folder's `auth.json` (or a keyring entry keyed by that folder), and `codex login --with-access-token` writes that file, so a folder per subscription is the only way to run several at once. Cost: sessions, history and config are per subscription — the card merges sessions and history, and the config is copied once when the subscription is added. |
 | A new subscription folder starts with plain copies the user ticks (Codex: config.toml, AGENTS.md, skills without `.system`, prompts, rules; Antigravity: settings.json, mcp_config.json, plus the status line always) | Codex rewrites config.toml by replacing the file (a project's trust, `/model`), which turns a link into a copy without a word; Windows symlinks need Developer Mode; Codex's SQLite state cannot be shared at all. A folder kept from a removed subscription keeps its own items. |
 | A Codex session's subscription comes from CODEX_HOME in the process's environment | Folder and start time alone give a thread to the wrong process when two subscriptions work in one folder, and sessions started by hand count too. The environment is read like the folder and command line (PEB, /proc, KERN_PROCARGS2); only the asked variable is kept, and its value is never logged. |
 | Removing a Codex or Antigravity subscription asks: keep its folder or delete it | The folder holds the subscription's sign-in and session history; keeping it lets the same name pick them up again. Deleting touches only `<data>/codex/<id>` or `<data>/agy/<id>` (a link loses the link only). |
@@ -1663,11 +1658,6 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   a Windows program: measuring Mutagen from Git Bash needs `MSYS_NO_PATHCONV=1`. The product passes its arguments directly.
 - **A named pipe lingers after its server in the same process**: a test that starts a backend again on the same instance
   folder could not listen ("access denied"); the folder tests give the second backend another channel.
-- **`claude setup-token` ends as soon as it printed the token**, and the token is shown once. Windows Terminal's default
-  `closeOnExit` closes a tab whose command ended with 0, and a Linux terminal emulator closes with its command, so a
-  window running Claude directly took the token away before it could be read (0.11.1 and earlier, Windows and Linux).
-  The CLI's `setup-token` runs it and waits for Enter; a server's goes through the CLI's `ssh --keep` on Linux as on
-  Windows. macOS' Terminal keeps the window itself.
 
 ## Testing and verification
 

@@ -1,7 +1,7 @@
 """The subscription on the chosen machine (the Windows client's AddSubscriptionViewModel.Form.cs).
 
-Claude's in a folder of its own (then `claude auth login` there), or from a setup token instead (Get a token… runs
-`claude setup-token` there); for Codex or Antigravity signed in there, another subscription with a folder of its own
+Claude's in a folder of its own (then `claude auth login` there); for Codex or Antigravity signed in there, another
+subscription with a folder of its own
 (then its sign-in); not signed in, the main subscription's sign-in in a terminal (with the name it gets in the tray,
 when one is typed: it is "Main" otherwise), then a wait until the scan sees it. A server that is still connecting (right
 after its setup) is waited for first. A subscription added closes the window; the card shows its tile.
@@ -28,10 +28,6 @@ class FormPart(WizardBase):
         return self._form
 
     @property
-    def show_token_form(self) -> bool:
-        return self._form == SubscriptionForm.TOKEN
-
-    @property
     def show_folder_form(self) -> bool:
         return self._form == SubscriptionForm.FOLDER
 
@@ -40,34 +36,9 @@ class FormPart(WizardBase):
         return self._form == SubscriptionForm.SIGN_IN
 
     @property
-    def can_use_folder(self) -> bool:
-        """Claude's token form: the way back to a subscription with a folder of its own."""
-        return self._form == SubscriptionForm.TOKEN and self.agent == AgentKind.CLAUDE
-
-    def use_token(self) -> None:
-        """Claude's folder form: a setup-token subscription instead."""
-        if self._form == SubscriptionForm.FOLDER and self.agent == AgentKind.CLAUDE:
-            self.token.reset()
-            self._set_form(SubscriptionForm.TOKEN)
-            self._raise_buttons()
-
-    def use_folder(self) -> None:
-        """Claude's token form: a subscription with a folder of its own instead."""
-        if self.can_use_folder:
-            self._start_folder_form()
-            self._raise_buttons()
-
-    @property
     def show_add_button(self) -> bool:
-        """The step's Add: Claude's form, or another folder's."""
-        return self._form in (SubscriptionForm.TOKEN, SubscriptionForm.FOLDER)
-
-    @property
-    def token_note(self) -> str:
-        """Under Claude's form on a server: the token's terminal runs there, the subscription is the server's."""
-        if self._target is None:
-            return ""
-        return self._texts.format_with(self._texts.token_on_server_note, self._place(self._target))
+        """The step's Add: the folder's form."""
+        return self._form == SubscriptionForm.FOLDER
 
     @property
     def sign_in_intro(self) -> str:
@@ -87,29 +58,19 @@ class FormPart(WizardBase):
 
     @property
     def add_text(self) -> str:
-        """The step's action: Add (Claude), Add and sign in (another folder)."""
-        return self._texts.codex_add_button if self._form == SubscriptionForm.FOLDER else self._texts.add_button
+        """The step's action: Add and sign in."""
+        return self._texts.codex_add_button
 
     @property
     def can_add(self) -> bool:
-        match self._form:
-            case SubscriptionForm.TOKEN:
-                return not self.token.busy
-            case SubscriptionForm.FOLDER:
-                return not self.folder.busy and self._seeds_read
-            case _:
-                return False
+        return self._form == SubscriptionForm.FOLDER and not self.folder.busy and self._seeds_read
 
     @property
     def can_sign_in(self) -> bool:
         return self.show_sign_in and not self._signed_in
 
     def add(self) -> None:
-        if not self.can_add:
-            return
-        if self._form == SubscriptionForm.TOKEN:
-            self.token.confirm()
-        else:
+        if self.can_add:
             self.folder.confirm()
 
     @property
@@ -163,7 +124,6 @@ class FormPart(WizardBase):
             self.changed("has_sign_in_error")
 
     def _enter_subscription(self) -> None:
-        self.token.reset()
         self._seeds_read = False
         self._sign_in_started = False
         self._set_signed_in(False)
@@ -171,7 +131,7 @@ class FormPart(WizardBase):
         self._set_sign_in_error(None)
         self._set_form(SubscriptionForm.WAITING)
         self._go_to(AddSubscriptionStep.SUBSCRIPTION)
-        self.changed("token_note", "sign_in_intro")
+        self.changed("sign_in_intro")
         self._follow_form()
         self._refresh()
 
@@ -224,18 +184,6 @@ class FormPart(WizardBase):
         )
         self._seeds_read = True
         self._raise_buttons()
-
-    async def _confirm_token(self) -> None:
-        token = self.token
-        token.busy = True
-        try:
-            token.error = await self._actions.add_account(self._target, token.name, token.token)
-        finally:
-            token.busy = False
-        if token.error is not None:
-            return
-        token.reset()
-        self.close()
 
     async def _confirm_folder(self) -> None:
         folder = self.folder

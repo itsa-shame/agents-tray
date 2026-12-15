@@ -102,7 +102,6 @@ extension AddSubscriptionModel {
         switch outcome {
         case .started: nil
         case .agentNotFound(let missing): missing.command
-        case .claudeNotFound: ""
         case .folderMissing(let missing): missing.folder
         case .cliMissing(let missing): missing.path
         case .appMissing(let missing): missing.appId

@@ -53,10 +53,6 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         """Removes a subscription after asking (Codex, Antigravity: keep or delete its folder)."""
         ...
 
-    async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
-        """Adds a Claude subscription on the machine; the error text, or None when it was added."""
-        ...
-
     async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
         """What the agent's master has to copy into a new subscription's folder."""
         ...
@@ -85,10 +81,6 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         self, machine_id: str | None, account_id: str, direction: SyncDirection, items: Sequence[SeedItem]
     ) -> SyncAnswer:
         """Mirrors the chosen items between the subscription and the master, files replaced or removed backed up."""
-        ...
-
-    def open_setup_token(self, machine_id: str | None) -> None:
-        """Opens a terminal running `claude setup-token` on the machine (a server's through ssh)."""
         ...
 
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:

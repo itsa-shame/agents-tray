@@ -9,8 +9,7 @@ import type { ClientTarget, DataFolders, LaunchOptions } from '../types';
 
 /**
  * The macOS client (frontend/macos: Swift, AppKit and SwiftUI): its icon in the menu bar with the card as a panel under
- * it, settings and history in windows of their own, Terminal through AppleScript (`osascript`), the Keychain
- * (`security`) for the token key, Homebrew after npm. The app bundle carries its CLI as a helper it installs into
+ * it, settings and history in windows of their own, Terminal through AppleScript (`osascript`), Homebrew after npm. The app bundle carries its CLI as a helper it installs into
  * `<data>/bin` (and the backend beside it); the test bundle has neither, so the harness publishes the test builds of
  * both and puts them there first.
  */
@@ -25,13 +24,12 @@ export const macosClient: ClientTarget = {
     'Launch', 'Method', 'Folders',
     'History',
   ],
-  tokenProtection: 'aes-gcm-keyring',
   osInstallMethod: { value: 'Homebrew', text: 'Homebrew', tool: 'brew' },
   knownIssues: {},
   // The client starts both by absolute path; sandbox.json maps those paths to the stand-ins.
   shellTools: {
-    names: ['osascript', 'security'],
-    absolute: { '/usr/bin/osascript': 'osascript', '/usr/bin/security': 'security' },
+    names: ['osascript'],
+    absolute: { '/usr/bin/osascript': 'osascript' },
   },
 
   executable: () => testBuildExecutable('e2e', '.build', 'macos', 'Agents Tray.app', 'Contents', 'MacOS', 'agents-tray'),

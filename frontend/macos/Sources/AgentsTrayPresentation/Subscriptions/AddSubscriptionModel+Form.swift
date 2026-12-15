@@ -2,44 +2,27 @@ import AgentsTrayProtocol
 import Foundation
 
 /// The subscription on the chosen machine: a subscription with a folder of its own, what it copies from the agent's
-/// master ticked (skills and rules at first), then its sign-in in a terminal (Claude's `claude auth login`); for Claude
-/// also, by a link, a setup token instead (Get a token… runs `claude setup-token` there). Codex or Antigravity not signed
-/// in there gets the main subscription's sign-in first, then a wait until the scan sees it. A server that is still
+/// master ticked (skills and rules at first), then its sign-in in a terminal (Claude's `claude auth login`). Codex or
+/// Antigravity not signed in there gets the main subscription's sign-in first, then a wait until the scan sees it. A server that is still
 /// connecting (right after its setup) is waited for first. A subscription added closes the window; the card shows its
 /// tile.
 extension AddSubscriptionModel {
-    public var showTokenForm: Bool { form == .token }
     public var showFolderForm: Bool { form == .folder }
     public var showSignIn: Bool { form == .signIn }
-    /// The step's Add: Claude's form, or another folder's.
-    public var showAddButton: Bool { form == .token || form == .folder }
-
-    /// Under Claude's form on a server: the token's terminal runs there, the subscription is the server's.
-    public var tokenNote: String { target == nil ? "" : Texts.format(texts.tokenOnServerNote, place(target)) }
+    /// The step's Add: the folder's form.
+    public var showAddButton: Bool { form == .folder }
 
     /// "Codex is not signed in on build box yet: …"
     public var signInIntro: String { Texts.format(texts.signInIntro, agentName, place(target)) }
 
     public var doneText: String { signedIn ? Texts.format(texts.signedInDone, agentName, place(target)) : "" }
 
-    /// The step's action: Add (Claude), Add and sign in (another folder).
-    public var addText: String { form == .folder ? texts.codexAddButton : texts.addButton }
+    /// The step's action: Add and sign in.
+    public var addText: String { texts.codexAddButton }
 
-    public var canAdd: Bool {
-        switch form {
-        case .token: !addBusy
-        case .folder: !addBusy && seedsRead
-        default: false
-        }
-    }
+    public var canAdd: Bool { form == .folder && !addBusy && seedsRead }
 
     public var canSignIn: Bool { showSignIn && !signedIn }
-
-    /// Claude's folder form: the link to a setup-token subscription instead.
-    public var canUseToken: Bool { form == .folder && agent == .claude }
-
-    /// Claude's token form: the link back to a folder with its own sign-in.
-    public var canUseFolder: Bool { form == .token }
 
     /// The name of the agent's master on the chosen machine, which a new folder copies from.
     public var masterName: String {
@@ -56,25 +39,6 @@ extension AddSubscriptionModel {
         return Texts.format(format, masterName)
     }
 
-    /// Claude: a setup-token subscription in place of the folder's form.
-    public func useToken() {
-        guard canUseToken else { return }
-        tokenName = ""
-        token = ""
-        tokenError = nil
-        form = .token
-    }
-
-    /// Back from Claude's token form to the folder's.
-    public func useFolder() {
-        guard canUseFolder else { return }
-        startFolderForm()
-    }
-
-    public func getToken() {
-        actions.openSetupToken(machineId: target)
-    }
-
     public func toggleSeed(_ key: String) {
         seeds = seeds.map { $0.item.key == key ? ($0.item, $0.text, !$0.chosen) : $0 }
     }
@@ -84,11 +48,7 @@ extension AddSubscriptionModel {
         addBusy = true
         let machine = target
         Task {
-            if form == .token {
-                await addToken(machine)
-            } else {
-                await addFolder(machine)
-            }
+            await addFolder(machine)
             addBusy = false
         }
     }
@@ -123,9 +83,6 @@ extension AddSubscriptionModel {
     }
 
     func enterSubscription() {
-        token = ""
-        tokenName = ""
-        tokenError = nil
         folderName = ""
         folderError = nil
         seeds = []
@@ -170,13 +127,6 @@ extension AddSubscriptionModel {
             seeds = items.map { (item: $0, text: texts.seedName($0), chosen: SeedRules.tickedAtFirst($0)) }
             seedsRead = true
         }
-    }
-
-    private func addToken(_ machine: String?) async {
-        tokenError = await actions.addClaude(name: tokenName, token: token, machineId: machine)
-        guard tokenError == nil else { return }
-        token = ""
-        close()
     }
 
     /// A new folder subscription is added, then signed in on its machine at once (as the settings' form does).

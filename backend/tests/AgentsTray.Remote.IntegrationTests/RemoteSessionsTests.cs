@@ -156,22 +156,23 @@ public sealed class RemoteSessionsTests(ServerPackage package, ITestOutputHelper
         Assert.Equal("", (await server.RunAsync("pgrep -u agents-tray -f '[a]gents-tray-cli run' || true")).Trim());
     }
 
-    /// <summary>A server terminal (claude setup-token) whose ssh goes: its command on the server ends too.</summary>
+    /// <summary>A server terminal (Claude's sign-in) whose ssh goes: its command on the server ends too.</summary>
     private async Task AServerTerminalEndsWithItsSshAsync(TestBackend backend, SetupServer server, ServerMachine machine)
     {
         var before = backend.Terminals.Count;
-        Assert.IsType<LaunchOutcome.Started>(await backend.Client.Launch.SetupTokenAsync(machine.Id));
+        Assert.IsType<LaunchOutcome.Started>(await backend.Client.Launch.LaunchAsync(
+            new LaunchRequest(Home, AccountsState.MainId, null, AgentKind.Claude, true) { MachineId = machine.Id }));
         var terminal = Assert.Single(backend.Terminals.Skip(before));
         var (ssh, arguments) = ServerTerminal.SshOf(terminal);
         using var console = PseudoConsole.Start(WindowsCommandLine.Of([ssh, .. arguments]), backend.Home,
             backend.CliEnvironment);
         Assert.True(await console.WaitForAsync("Paste code here", Wait), console.Text);
-        Assert.NotEqual("", (await server.RunAsync("pgrep -u agents-tray -f 'setup-token' || true")).Trim());
+        Assert.NotEqual("", (await server.RunAsync("pgrep -u agents-tray -f 'auth login' || true")).Trim());
 
         console.Close();
 
-        await UntilAsync(async () => (await server.RunAsync("pgrep -u agents-tray -f 'setup-token' || true")).Trim() == "");
-        output.WriteLine("setup-token's terminal closed: nothing of it is left on the server");
+        await UntilAsync(async () => (await server.RunAsync("pgrep -u agents-tray -f 'auth login' || true")).Trim() == "");
+        output.WriteLine("the sign-in's terminal closed: nothing of it is left on the server");
     }
 
     private static async Task UntilAsync(Func<Task<bool>> condition)

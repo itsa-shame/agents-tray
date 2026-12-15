@@ -136,7 +136,6 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(LaunchOutcome.FolderMissing))]
 [JsonSerializable(typeof(LaunchOutcome.CliMissing))]
 [JsonSerializable(typeof(LaunchOutcome.AgentNotFound))]
-[JsonSerializable(typeof(LaunchOutcome.ClaudeNotFound))]
 [JsonSerializable(typeof(LaunchOutcome.AppMissing))]
 [JsonSerializable(typeof(LaunchOutcome.HelperMissing))]
 [JsonSerializable(typeof(LaunchOutcome.Failed), TypeInfoPropertyName = "LaunchFailed")]

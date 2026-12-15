@@ -17,8 +17,7 @@ namespace AgentsTray.Backend.Launch;
 
 /// <summary>
 ///     The launch API over the launch service: a terminal opens on the caller's thread, as before; osascript's late
-///     failures come with what macOS answers about the permission. On a server a sign-in, <c>claude setup-token</c> and a
-///     CLI's install, switch or uninstall run in a terminal here through <c>ssh -t</c> (<see cref="ServerTerminals" />);
+///     failures come with what macOS answers about the permission. On a server a sign-in and a CLI's install, switch or uninstall run in a terminal here through <c>ssh -t</c> (<see cref="ServerTerminals" />);
 ///     an agent there starts in the launch method here, attached to its tmux session there (<see cref="ServerLaunches" />).
 ///     A server's launch with a <c>callId</c> can be cancelled while it waits for its folder's first copy; a started launch
 ///     until its agent opened.
@@ -69,21 +68,11 @@ public sealed class LaunchApi : ILaunchApi
             : outcome;
     }
 
-    /// <summary>setup-token's window stays: the token is read from it.</summary>
-    public Task<LaunchOutcome> SetupTokenAsync(string? machineId)
-    {
-        return MachineRouter.IsLocal(machineId)
-            ? BackendErrors.Now(() => _launches.SetupToken())
-            : _servers.OpenAsync(machineId!, "setup-token", AgentKind.Claude, server => server.SetupTokenAsync(),
-                true, null);
-    }
-
     public Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method)
     {
         return MachineRouter.IsLocal(machineId)
             ? BackendErrors.Now(() => _launches.Install(agent, method))
-            : _servers.OpenAsync(machineId!, "install", agent, server => server.InstallAsync(agent, method), false,
-                null);
+            : _servers.OpenAsync(machineId!, "install", agent, server => server.InstallAsync(agent, method), null);
     }
 
     public Task<LaunchOutcome> SwitchAsync(AgentInstall install, string version)
@@ -91,7 +80,7 @@ public sealed class LaunchApi : ILaunchApi
         return MachineRouter.IsLocal(install.MachineId)
             ? BackendErrors.Now(() => _launches.Switch(install, version))
             : _servers.OpenAsync(install.MachineId!, "switch", install.Agent,
-                server => server.SwitchAsync(install, version), false, null);
+                server => server.SwitchAsync(install, version), null);
     }
 
     public Task<LaunchOutcome> UninstallAsync(AgentInstall install)
@@ -99,7 +88,7 @@ public sealed class LaunchApi : ILaunchApi
         return MachineRouter.IsLocal(install.MachineId)
             ? BackendErrors.Now(() => _launches.Uninstall(install))
             : _servers.OpenAsync(install.MachineId!, "uninstall", install.Agent,
-                server => server.UninstallAsync(install), false, null);
+                server => server.UninstallAsync(install), null);
     }
 
     public Task<LaunchOutcome> OpenFolderAsync(string folder)
@@ -148,7 +137,7 @@ public sealed class LaunchApi : ILaunchApi
 
         if (request.SignIn)
             return await _servers.OpenAsync(request.MachineId!, "sign-in", request.Agent,
-                server => server.SignInAsync(request.Agent, request.AccountId), false,
+                server => server.SignInAsync(request.Agent, request.AccountId),
                 SubscriptionKeys.Of(request.MachineId, request.AccountId)).ConfigureAwait(false);
 
         if (_serverLaunches is null)

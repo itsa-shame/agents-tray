@@ -52,7 +52,7 @@ helpers are plain functions; fixtures put them together for each test.
 | `pages/` | page objects of the app's windows: `card/` (the card and its Claude form), `history/`, `settings/` (the window with its tree, search, breadcrumbs, OK / Apply / Cancel and the small pages; Installations, Configurations, Subscriptions and Machines on their own), remote agents' `machines/` (Add machine, Clean, a run's steps) and `folders/` (a folder's review) — locators by the ids of [ui-ids.md](ui-ids.md) and the actions a person takes there |
 | `services/` | what the tests drive besides the UI: `engine/` (protocol 1: the JSON-RPC client, its locators and values), `clients/` (the app under test, one module per OS: see Clients below), `hub/` (the hub and the emulators' handles; `net/` its copy of the internet: `backends/` the agents' model APIs, `sources/` the install sources, replay, the emulator builds), `sandbox/` (the folder tree, its environment, the package managers, the terminal and key-store stand-ins, what a person runs in a terminal), `agents/` (the agent specs, the installs, sessions started by hand), `remote/` (fake servers, the remote stand-ins in the sandbox, the API helpers), `backend/` (the backend alone as a JSON-RPC client) |
 | `helpers/` | plain functions over files and processes: the settings database, logs, status records, the hub's net records, this OS's paths and command lines, waits, the plans' case catalog (`cases.ts`, `plan-catalog.ts`) |
-| `data/` | test data: the launch presets, Claude's status-line state and setup tokens |
+| `data/` | test data: the launch presets, Claude's status-line state |
 | `reporters/` | `cases-coverage.ts`: the plans' cases the specs check (`pnpm cases`) |
 | `setup/`, `scripts/`, `record/`, `recorded/`, `docker/` | the global setup (builds the test build), the build and container scripts, record mode, the live recordings, the Linux image |
 
@@ -89,7 +89,7 @@ folders, and `AGENTS_TRAY_SANDBOX=<sandbox.json>`. What variables cannot redirec
 | `home`, `localAppData`, `appData`, `programFiles` | the known folders (Windows' `GetFolderPath` ignores the environment) |
 | `userEnvironment` | HKCU\Environment, `~/.zprofile`, `environment.d` (Settings › Freeze updates) |
 | `urls` + `blockOtherUrls` | the feeds, downloads and install scripts: prefixes mapped to local stand-ins, every other URL refused |
-| `programs` | absolute program paths: macOS `/usr/bin/osascript` and `/usr/bin/security`, mapped to the stand-ins in `bin` |
+| `programs` | absolute program paths: macOS `/usr/bin/osascript`, mapped to the stand-ins in `bin` |
 | `systemRoot` | `/` for the system-wide folders the app looks into on macOS and Linux (`/usr/local/bin`, `/opt/homebrew`, `/var/lib/dpkg`): the sandbox's empty `system` folder, so a real agent or package manager there stays out |
 | `urls` from the harness | `https://` → `<hub>net/`: every HTTPS call of the app reaches the hub under its own host |
 | — | registry reads are off; only processes with the same `AGENTS_TRAY_SANDBOX` count as agents |
@@ -280,7 +280,7 @@ about the agents' channels, sign-in and device identification is in [agents.md](
 
 `e2e\sandbox\AgentsTray.Sandbox` (`sandbox-emulator`): one executable that plays the program its file is named after — the
 agents (`claude…`, `codex…`, `agy…` / `antigravity…` / `cli_…`; `Emulators/Agents`) and the tools the app drives around
-them (`wt`, `xdg-terminal-exec`, `osascript`, `winget`, `security`, `secret-tool`; `Emulators/Tools`), with their logic
+them (`wt`, `xdg-terminal-exec`, `osascript`, `winget`; `Emulators/Tools`), with their logic
 in `Services`, the files they keep in `Storage` and the hub and the network in `Clients`. The remote agents' stand-ins (`ssh`,
 `ssh-keygen`, `tmux`, `mutagen`) and the fake servers they reach: [remote.md](remote.md). It takes the solution's
 infrastructure (Domain, Core's logging, files, platform) but none of the app's knowledge of the agents: it writes the
@@ -291,7 +291,7 @@ What a stand-in prints is the real program's output, as the app reads it back: o
 the text alone. Every line also goes to `<sandbox>/logs/emulator-<role>-yyyyMMdd.log` (the app's log format), with the
 stand-in's own trace at Debug — the program's start and exit code, the hub registration, each step and its failure
 with the stack, a hub that stopped answering, the status-line runs — and without the secrets a program prints (a
-token, a keychain secret). A failed test carries these files as `emulator-logs/…` attachments.
+token). A failed test carries these files as `emulator-logs/…` attachments.
 
 `services/agents/installer.ts` installs the agents before the app starts, named in `test.use({ agents: [...] })` as
 `<agent>[:<how>][@<version>]`: `claude` (its own installer, the latest version), `claude@2.0.8`, `codex:npm@0.171.0`,
@@ -304,13 +304,12 @@ install each agent is set up as a person leaves it: Codex and agy signed in, Cla
 
 | Name | Installed by | Plays |
 |---|---|---|
-| `claude` | `claude.ai/install.ps1` → bootstrap → `claude install`: `~/.local/bin/claude(.exe)`, `~/.local/share/claude/versions/<v>`; or npm (`%APPDATA%\npm\claude.cmd`), or WinGet; the status line through `agents-tray-cli install-statusline` | `--version`; `install [stable\|latest\|<version>]` (fetches the version, checks its sha256, keeps it, replaces even a running launcher); `setup-token` (a code on its input → the token from the hub's `platform.claude.com`); the background updater of a native install at the start of a session (off with `DISABLE_AUTOUPDATER` in the environment or the settings' `env`); a session in the current folder (`--resume <id>` keeps an id): `sessions/<pid>.json` (pid, `procStart` on Windows, `idle` / `busy`), the transcript `projects/<folder>/<session>.jsonl`, `history.jsonl`; the Messages API, whose limit headers go to the status line; the telemetry; the status-line command from `settings.json` |
+| `claude` | `claude.ai/install.ps1` → bootstrap → `claude install`: `~/.local/bin/claude(.exe)`, `~/.local/share/claude/versions/<v>`; or npm (`%APPDATA%\npm\claude.cmd`), or WinGet; the status line through `agents-tray-cli install-statusline` | `--version`; `install [stable\|latest\|<version>]` (fetches the version, checks its sha256, keeps it, replaces even a running launcher); `auth login` / `auth status` (login takes a code on its input from the hub's `platform.claude.com`); the background updater of a native install at the start of a session (off with `DISABLE_AUTOUPDATER` in the environment or the settings' `env`); a session in the current folder (`--resume <id>` keeps an id): `sessions/<pid>.json` (pid, `procStart` on Windows, `idle` / `busy`), the transcript `projects/<folder>/<session>.jsonl`, `history.jsonl`; the Messages API, whose limit headers go to the status line; the telemetry; the status-line command from `settings.json` |
 | `codex` | `chatgpt.com/codex/install.ps1` → releases → package: `CODEX_HOME/packages/standalone/releases/<v>`, `current`, `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin`; `auth.json` as `codex login` leaves it (unless `signedOut`) | `--version`; `login` (the hub's `auth.openai.com` token exchange, `auth.json` in CODEX_HOME); the TUI (`resume <id>`): the update check, the rollout `sessions/YYYY/MM/DD/rollout-…-<thread>.jsonl` (meta, turn, `task_started` / `task_complete`, `token_count` with the backend's limits), `session_index.jsonl` names; the Responses API; analytics and OTLP metrics |
 | `agy` | `antigravity.google/cli/install.ps1` → manifest → build → `agy install`: `%LOCALAPPDATA%\agy\bin\agy.exe`; the sign-in token file (unless `signedOut`); the status line | `--version`; `install`; a session (`--conversation`, `--gemini_dir`), signed in first when its folder has no token file (the hub's `oauth2.googleapis.com`): the update check, `loadCodeAssist`, every state change to the status-line command through `cmd /c` / `sh -c`, `history.jsonl`, the conversation, `last_conversations.json`; `streamGenerateContent` and `retrieveUserQuota`; usage statistics to Clearcut |
 | `wt` | copied to `<sandbox>/bin/wt.exe` (Windows; first on `PATH`) | Windows Terminal: parses `-w … new-tab -d <folder> <program> <args…>`, records it in `/sink/terminal`, starts the program in that folder with no window and its input closed (a command that waits for Enter at its end sees it pressed), returns at once |
 | `xdg-terminal-exec` | copied to `<sandbox>/bin` (Linux; first on `PATH`, so the app prefers it) | the freedesktop terminal launcher: `<program> <args…>` started in the folder it runs in, recorded in `/sink/terminal` like `wt` |
 | `osascript` | copied to `<sandbox>/bin`, mapped from `/usr/bin/osascript` (macOS) | Terminal's `do script` with the shell command as its argument: recorded (the `cd` folder, program and arguments) and run by `/bin/sh -c` with no window; the variant that closes its window waits for the command; the automation probe answers `granted`; other scripts go to `/sink/osascript` |
-| `security` / `secret-tool` | copied to `<sandbox>/bin` (macOS: mapped from `/usr/bin/security`; Linux: first on `PATH`) | the Keychain's generic passwords (`find-generic-password … -w`, `add-generic-password` also through `security -i`) and the Secret Service (`lookup`, `store` from input, `clear`), kept in `<sandbox>/keyring.json`: the token protector's key |
 | `winget` | copied to `%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe` (`tools: ['winget']`) | WinGet for portable packages: `install --id <id> [--version v] [--force]` reads the version list and the merged manifest from the hub's copy of its CDN, downloads the installer it names, checks its sha256, puts it in `WinGet\Packages\<id>_Microsoft.Winget.Source_8wekyb3d8bbwe` (a zip unpacked), links the command in `WinGet\Links` and adds that folder to the user's `Path`; `uninstall --id <id>`; WinGet's messages and exit codes |
 
 Steps (`AgentHandle.send` / `post`):
@@ -332,7 +331,7 @@ The app under test is one client per OS — the MAUI heads on Windows and macOS,
 
 | Module | Holds |
 |---|---|
-| `types.ts` | `ClientTarget`: what a client is to the tests — its test build and CLI, its data folder, the OS programs it drives (stand-ins and the absolute paths mapped to them), what it prepares before its first start, how it is launched, and what it offers that differs per OS (tray kind, global shortcuts, settings pages, token protection, the OS's install method, the `run` arguments and install-script command line it shows, its open issues) |
+| `types.ts` | `ClientTarget`: what a client is to the tests — its test build and CLI, its data folder, the OS programs it drives (stand-ins and the absolute paths mapped to them), what it prepares before its first start, how it is launched, and what it offers that differs per OS (tray kind, global shortcuts, settings pages, the OS's install method, the `run` arguments and install-script command line it shows, its open issues) |
 | `windows/`, `macos/`, `linux/` | one `ClientTarget` per OS (`windowsClient`, `macosClient`, `linuxClient`) |
 | `tray-client.ts` | `TrayClient`: a running client driven through the engine's protocol 1 (tray, shortcuts, dialogs, picker, windows, journal); every client launches it today |
 | `index.ts` | `CLIENT`: the client of the OS the tests run on, and `installMethodOptions` |
@@ -457,7 +456,7 @@ Where things are:
   `settingsDump`), `helpers/logs.ts` (`waitForLog(sandbox, 'app' | 'cli', text)` over the messages of `<data>/logs`),
   `helpers/status-records.ts`, `services/sandbox/environment.ts` (`userEnvironment`: the user's variables).
 - The client: `CLIENT` (`services/clients`) — what the app under test does on this OS (its settings pages, global
-  shortcuts, token protection, the OS's install method, the install script and `run` command lines it shows, its open
+  shortcuts, the OS's install method, the install script and `run` command lines it shows, its open
   issues): ask it, not `isWindows`, when the difference is the client's.
 - This OS: `helpers/platform.ts` (where each agent's files are, WinGet's and npm's, the downloads); `helpers/paths.ts`
   (`isWindows`, `isMac`, the stand-ins' build).

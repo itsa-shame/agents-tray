@@ -27,7 +27,6 @@ public static class MachineProtocol
     public const string SubscriptionsDeleteFolder = "machine.subscriptions.deleteFolder";
     public const string SubscriptionsSeedChoices = "machine.subscriptions.seedChoices";
     public const string SubscriptionsAddWithFolder = "machine.subscriptions.addWithFolder";
-    public const string SubscriptionsAddWithToken = "machine.subscriptions.addWithToken";
     public const string SubscriptionsSetMaster = "machine.subscriptions.setMaster";
     public const string SubscriptionsSyncPreview = "machine.subscriptions.syncPreview";
     public const string SubscriptionsSync = "machine.subscriptions.sync";
@@ -45,7 +44,6 @@ public static class MachineProtocol
     public const string SettingsSetSubscriptionConfig = "machine.settings.setSubscriptionConfig";
     public const string SettingsSetVersionPref = "machine.settings.setVersionPref";
 
-    public const string CommandsSetupToken = "machine.commands.setupToken";
     public const string CommandsSignIn = "machine.commands.signIn";
     public const string CommandsInstall = "machine.commands.install";
     public const string CommandsSwitch = "machine.commands.switch";

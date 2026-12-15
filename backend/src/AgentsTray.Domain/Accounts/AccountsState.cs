@@ -88,7 +88,7 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
     public Account MasterOf(AgentKind agent)
     {
         return Accounts.FirstOrDefault(account =>
-                   account is { IsMaster: true, IsLocal: true } && account.Agent == agent && account.CanBeMaster)
+                   account is { IsMaster: true, IsLocal: true } && account.Agent == agent)
                ?? MainOf(agent);
     }
 
@@ -104,7 +104,7 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
                                                (Config.Machines.MachineIds.IsLocal(machineId) ||
                                                 account.MachineId == machineId))
             .ToList();
-        return listed.FirstOrDefault(account => account is { IsMaster: true, CanBeMaster: true })
+        return listed.FirstOrDefault(account => account.IsMaster)
                ?? listed.FirstOrDefault(account => account.IsMain);
     }
 
@@ -144,19 +144,6 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
         };
     }
 
-    /// <summary>A Claude subscription from a <c>claude setup-token</c> token, which is stored protected.</summary>
-    public AccountsChange AddWithToken(string name, string token, ITokenProtector protector, DateTimeOffset now)
-    {
-        var cleanName = name.Trim();
-        if (ValidateName(AgentKind.Claude, cleanName, null) is { } nameError) return AccountsChange.Fail(nameError);
-
-        var cleanToken = token.Trim();
-        if (!Account.IsValidToken(cleanToken)) return AccountsChange.Fail(AccountError.TokenInvalid);
-
-        var account = new Account(NewId(cleanName), cleanName, false, protector.Protect(cleanToken), now);
-        return AccountsChange.Ok(this with { Accounts = [.. Accounts, account] });
-    }
-
     /// <summary>
     ///     A subscription in a folder of its own (<see cref="AgentKinds.HasFolders" />; Claude's: a CLAUDE_CONFIG_DIR): a
     ///     name only, the login lives in its folder. It is the new state's last account.
@@ -170,7 +157,7 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
         var cleanName = name.Trim();
         if (ValidateName(agent, cleanName, null) is { } nameError) return AccountsChange.Fail(nameError);
 
-        var account = new Account(NewId(cleanName), cleanName, false, null, now) { Agent = agent };
+        var account = new Account(NewId(cleanName), cleanName, false, now) { Agent = agent };
         return AccountsChange.Ok(this with { Accounts = [.. Accounts, account] });
     }
 
@@ -189,13 +176,11 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
 
     /// <summary>
     ///     Makes this computer's subscription the master of its agent, the others of that agent on this computer no longer
-    ///     are. A Claude token has no folder to copy from, so it cannot be the master.
+    ///     are.
     /// </summary>
     public AccountsChange SetMaster(string id)
     {
         if (Find(id) is not { } account) return AccountsChange.Fail(AccountError.NotFound);
-
-        if (!account.CanBeMaster) return AccountsChange.Fail(AccountError.MasterNeedsFolder);
 
         return AccountsChange.Ok(this with
         {

@@ -17,7 +17,7 @@ public struct SubscriptionRow: Sendable, Hashable, Identifiable {
 /// The Subscriptions page: a select picks the machine (shown once a server is added: this computer or a server,
 /// decision 4: a server has its own subscriptions), a select the agent type (the ones installed there), the table lists
 /// its subscriptions there (the default's radio drafts a subscription key, rename, add, remove: at once, on the machine
-/// shown), Claude's form (name, setup token) and Codex's or Antigravity's (name, what the new folder starts with). A
+/// shown), the form of a new subscription with a folder (name, what the new folder copies from the master). A
 /// search hit on another type's or machine's row switches the selects. A server that is not connected shows its last
 /// subscriptions with a note; a change there is refused by the backend and told.
 extension SettingsModel {
@@ -60,11 +60,8 @@ extension SettingsModel {
     public var emptyText: String { isSignedIn(shownAgentType) ? texts.nothingToShow : texts.notSignedIn }
 
     public var canAddRow: Bool {
-        !isSignedIn(shownAgentType) || (folderForm != shownAgentType && !addingClaude)
+        !isSignedIn(shownAgentType) || folderForm != shownAgentType
     }
-
-    /// Claude's folder form: the link to its setup-token form.
-    public var canUseToken: Bool { showFolderForm && folderForm == .claude }
 
     /// "Copy from Main, the master Codex subscription:"
     public var folderCopyField: String {
@@ -98,7 +95,6 @@ extension SettingsModel {
 
     public var canRemoveRow: Bool { selectedSubscription?.canRemove ?? false }
     public var canRenameRow: Bool { selectedSubscription != nil }
-    public var showClaudeForm: Bool { addingClaude && shownAgentType == .claude }
     public var showFolderForm: Bool { folderForm != nil && folderForm == shownAgentType }
 
     public func chooseAgentType(_ agent: AgentKind) {
@@ -135,12 +131,6 @@ extension SettingsModel {
         }
     }
 
-    /// From Claude's folder form to its setup-token form.
-    public func useToken() {
-        guard canUseToken else { return }
-        startAddClaude()
-    }
-
     public func removeRow() {
         guard let tile = selectedSubscription, tile.canRemove else { return }
         Task { await remove(tile) }
@@ -152,7 +142,6 @@ extension SettingsModel {
 
     public func startRename(_ key: String) {
         guard let tile = tiles.first(where: { $0.key == key }) else { return }
-        cancelAddClaude()
         cancelAddFolder()
         cancelSync()
         selectedRowId = key
@@ -178,36 +167,6 @@ extension SettingsModel {
         renamingId = nil
         renameError = nil
     }
-
-    public func startAddClaude() {
-        cancelRename()
-        cancelAddFolder()
-        cancelSync()
-        claudeName = ""
-        claudeToken = ""
-        claudeError = nil
-        addingClaude = true
-    }
-
-    public func confirmAddClaude() {
-        guard !addBusy, let actions else { return }
-        addBusy = true
-        let machine = shownSubscriptionsMachine
-        Task {
-            claudeError = await actions.addClaude(name: claudeName, token: claudeToken, machineId: machine)
-            addBusy = false
-            if claudeError == nil { cancelAddClaude() }
-        }
-    }
-
-    public func cancelAddClaude() {
-        addingClaude = false
-        claudeName = ""
-        claudeToken = ""
-        claudeError = nil
-    }
-
-    public func getToken() { actions?.openSetupToken(machineId: shownSubscriptionsMachine) }
 
     public func toggleSeed(_ key: String) {
         seeds = seeds.map { $0.item.key == key ? ($0.item, $0.text, !$0.chosen) : $0 }
@@ -245,7 +204,6 @@ extension SettingsModel {
 
     func cancelEditing() {
         cancelRename()
-        cancelAddClaude()
         cancelAddFolder()
         cancelSync()
     }
@@ -278,7 +236,6 @@ extension SettingsModel {
         Task {
             let items = (try? await api.subscriptions.seedChoices(machineId: machine, agent: agent)) ?? []
             cancelRename()
-            cancelAddClaude()
             cancelSync()
             seeds = items.map { (item: $0, text: texts.seedName($0), chosen: SeedRules.tickedAtFirst($0)) }
             folderName = ""

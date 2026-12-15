@@ -93,9 +93,6 @@ public sealed class AddFolderEditor : ObservableObject
 
     public ICommand CancelCommand { get; }
 
-    /// <summary>Claude: the way to a setup-token subscription instead of a folder.</summary>
-    public bool CanUseToken => Agent == AgentKind.Claude;
-
     /// <summary>
     ///     An empty form for <paramref name="agent" /> offering <paramref name="choices" />, which are copied from the
     ///     master <paramref name="master" /> (its name).
@@ -108,7 +105,6 @@ public sealed class AddFolderEditor : ObservableObject
         Choices = choices;
         _master = master;
         Raise(nameof(Agent));
-        Raise(nameof(CanUseToken));
         ShowTexts(texts);
     }
 

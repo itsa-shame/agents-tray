@@ -123,7 +123,7 @@ struct FolderTests {
     }
 
     @Test func aLaunchInAFolderWithoutACopyCarriesItsReview() throws {
-        let outcome = try read(LaunchOutcome.self, "LaunchOutcome.9.json")
+        let outcome = try read(LaunchOutcome.self, "LaunchOutcome.8.json")
         let review = try read(FolderReview.self, "FolderReview.1.json")
         let written = try kind(of: outcome)
 

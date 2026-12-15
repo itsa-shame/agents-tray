@@ -14,8 +14,6 @@ public class BackendErrorsTests
         { new IOException("disk"), BackendErrorCode.Storage },
         { new UnauthorizedAccessException("denied"), BackendErrorCode.Storage },
         { new StorageException("database", new IOException()), BackendErrorCode.Storage },
-        { new TokenProtectionException("key ring"), BackendErrorCode.TokenProtection },
-        { new CryptographicException("dpapi"), BackendErrorCode.TokenProtection },
         { new HttpRequestException("offline"), BackendErrorCode.Network },
         { new TaskCanceledException("timed out"), BackendErrorCode.Network },
         { new ArgumentException("no such install"), BackendErrorCode.InvalidArgument },

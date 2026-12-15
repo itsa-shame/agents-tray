@@ -17,7 +17,7 @@ from agents_tray.domain import agents
 from agents_tray.events import Signal
 from agents_tray.presentation.machines.add_machine_view_model import AddMachineViewModel
 from agents_tray.presentation.machines.models import AddMachineEmbedding
-from agents_tray.presentation.settings.editors import AddFolderEditor, AddSubscriptionEditor
+from agents_tray.presentation.settings.editors import AddFolderEditor
 from agents_tray.presentation.settings.install_picks import NO_INSTALL, InstallPick
 from agents_tray.presentation.settings.vm_support import NotifyingModel
 from agents_tray.presentation.subscriptions import wizard_machines
@@ -79,8 +79,6 @@ class WizardBase(NotifyingModel):
     _texts: Texts
     _new_server: Callable[[AddMachineEmbedding], AddMachineViewModel]
     close_requested: Signal
-    token: AddSubscriptionEditor
-    """Claude's form: name and setup token."""
     folder: AddFolderEditor
     """Another Codex or Antigravity subscription's form: name and what its folder starts with."""
 
@@ -191,7 +189,7 @@ class WizardBase(NotifyingModel):
     @property
     def can_go_back(self) -> bool:
         """Back: from the install or the subscription to the machine (Add machine's steps have their own Back)."""
-        return (self.is_agent_step or self.is_subscription_step) and not self.token.busy and not self.folder.busy
+        return (self.is_agent_step or self.is_subscription_step) and not self.folder.busy
 
     @property
     def close_text(self) -> str:
@@ -283,9 +281,7 @@ class WizardBase(NotifyingModel):
 
     def _set_form(self, form: SubscriptionForm) -> None:
         if self._set("form", form):
-            self.changed(
-                "show_token_form", "show_folder_form", "show_sign_in", "show_add_button", "add_text", "can_use_folder"
-            )
+            self.changed("show_folder_form", "show_sign_in", "show_add_button", "add_text")
 
     # The parts' hooks.
 

@@ -150,12 +150,6 @@ final class RecordingActions: CardActions {
     var focused = 0
     /// The sign-ins asked: "<machine or local>|<agent>".
     var signIns: [String] = []
-    /// The setup tokens asked, by machine ("local" for this computer).
-    var setupTokens: [String] = []
-    /// The Claude subscriptions added: "<machine or local>|<name>|<token>".
-    var tokens: [String] = []
-    /// What adding a Claude subscription answers (nil: added).
-    var addError: String?
     /// The agents the Add subscription window was asked for.
     var addWindows: [AgentKind] = []
     /// The launches given up (the card's cancel).
@@ -186,7 +180,6 @@ final class RecordingActions: CardActions {
     func openFolder(_ path: String) {}
     func openDataFolder() {}
     func signIn(_ agent: AgentKind, machineId: String?) { signIns.append("\(machineId ?? "local")|\(agent.rawValue)") }
-    func openSetupToken(machineId: String?) { setupTokens.append(machineId ?? "local") }
     func setSubscriptionView(_ view: TileMode) {}
     func pinFolder(_ folder: String?) {}
     func choosePinnedFolder() {}
@@ -194,10 +187,6 @@ final class RecordingActions: CardActions {
     func showAllTiles() {}
     func setLanguage(_ language: Language) {}
     func setHistoryFolders(_ folders: HistoryFolders) {}
-    func addClaude(name: String, token: String, machineId: String?) async -> String? {
-        tokens.append("\(machineId ?? "local")|\(name)|\(token)")
-        return addError
-    }
     func alert(_ title: String, _ message: String) async {}
     func confirm(_ title: String, _ message: String, accept: String, cancel: String) async -> Bool { false }
     func choose(_ title: String, _ message: String, buttons: [String], cancel: String) async -> String? { nil }

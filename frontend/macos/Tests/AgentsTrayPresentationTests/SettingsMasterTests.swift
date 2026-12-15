@@ -23,12 +23,12 @@ struct SettingsMasterTests {
     "backupFolder":"/Users/user/data/sync-backups/1","items":[]}
     """#
 
-    /// Claude's main subscription (the master), a folder ("Team") and a setup token ("Work").
+    /// Claude's main subscription (the master) and two folders: "Team" (signed in, Max) and "Work" (not signed in).
     private func state() -> PublishedState {
         let accounts = AccountsState(accounts: [
             Account(id: "main", name: "Main", isMain: true, createdAt: now, agent: .claude, isMaster: true),
             Account(id: "team", name: "Team", isMain: false, createdAt: now, agent: .claude),
-            Account(id: "work", name: "Work", isMain: false, createdAt: now, agent: .claude, isToken: true)
+            Account(id: "work", name: "Work", isMain: false, createdAt: now, agent: .claude)
         ], defaultAccountId: "main", defaultCodexAccountId: "codex", defaultAntigravityAccountId: "antigravity")
         let samples = RemoteSamples.state()
         return PublishedState(config: samples.config, accounts: accounts, servers: [])
@@ -49,23 +49,23 @@ struct SettingsMasterTests {
         }
     }
 
-    @Test func theMasterIsMarkedAndOnlyAFolderThatIsNotTheMasterCanBecomeOne() async {
-        let rpc = RecordingRpc(answers: ["subscriptions.setMaster": #"{"error":"masterNeedsFolder"}"#])
+    @Test func theMasterIsMarkedAndAnyOtherSubscriptionCanBecomeIt() async {
+        let rpc = RecordingRpc(answers: ["subscriptions.setMaster": #"{"error":"notFound"}"#])
         let model = settings(rpc)
 
         #expect(model.subscriptionRows.map(\.isMaster) == [true, false, false])
-        #expect(model.subscriptionRows.map(\.plan) == [model.texts.signedIn, "Max", model.texts.tokenBadge])
+        #expect(model.subscriptionRows.map(\.plan) == [model.texts.signedIn, "Max", model.texts.notSignedIn])
         model.selectRow("main")
         #expect(!model.canMakeMaster && !model.canSync)
         model.selectRow("work")
-        #expect(!model.canMakeMaster)
+        #expect(model.canMakeMaster)
         model.selectRow("team")
         #expect(model.canMakeMaster && model.canSync)
 
         model.makeMaster()
         await settle { model.subscriptionsError != nil }
         #expect(rpc.calls.map(\.method).filter { $0.hasPrefix("subscriptions.") } == ["subscriptions.setMaster"])
-        #expect(model.subscriptionsError == model.texts.errMasterNeedsFolder)
+        #expect(model.subscriptionsError == model.texts.errNotFound)
     }
 
     @Test func takeFromMasterListsTheTickedItemsChangesThenSyncsThemAndSaysWhereTheBackupWent() async {
@@ -98,17 +98,15 @@ struct SettingsMasterTests {
         #expect(!model.showSyncForm && model.canSync)
     }
 
-    @Test func plusOpensClaudesFolderFormCopyingFromTheMasterWithTheWayToItsTokenForm() async {
+    @Test func plusOpensClaudesFolderFormCopyingFromTheMaster() async {
         let rules = #"[{"key":"claude-rules","relativePath":"rules","isFolder":true}]"#
         let rpc = RecordingRpc(answers: ["subscriptions.seedChoices": rules])
         let model = settings(rpc)
 
         model.addRow()
         await settle { model.showFolderForm }
-        #expect(model.canUseToken)
         #expect(model.folderCopyField == Texts.format(model.texts.claudeCopyField, "Main"))
         #expect(model.seeds.map(\.chosen) == [true])
-        model.useToken()
-        #expect(model.showClaudeForm && !model.showFolderForm && !model.canAddRow)
+        #expect(!model.canAddRow)
     }
 }

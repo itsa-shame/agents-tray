@@ -98,8 +98,7 @@ public sealed partial class Texts
     public string SubscriptionsHelp => Get();
     public string AddClaudeSubscription => Get();
 
-    // A Claude subscription in a folder of its own: its form (name, what to copy from the master) and the way back to a
-    // setup token.
+    // A Claude subscription in a folder of its own: its form (name, what to copy from the master).
     public string ClaudeAddTitle => Get();
     public string ClaudeAddHelp => Get();
     public string ClaudeCopyField => Get();
@@ -112,8 +111,6 @@ public sealed partial class Texts
     public string ClaudeSeedOutputStyles => Get();
     public string ClaudeSeedMcp => Get();
     public string ClaudeSeedNothing => Get();
-    public string UseSetupToken => Get();
-    public string UseOwnFolder => Get();
 
     // The master subscription of each agent and a sync with it (Settings › Subscriptions).
     public string MasterBadge => Get();
@@ -132,7 +129,6 @@ public sealed partial class Texts
     public string SyncRemoved => Get();
     public string SyncDone => Get();
     public string SyncDoneNoBackup => Get();
-    public string ErrMasterNeedsFolder => Get();
 
     // A Codex subscription: its form (name, what to copy from the master Codex subscription) and its removal.
     public string AddCodexSubscription => Get();
@@ -184,7 +180,6 @@ public sealed partial class Texts
     public string Subscriptions => Get();
     public string AddSubscription => Get();
     public string MainAccountName => Get();
-    public string TokenBadge => Get();
     public string DefaultBadge => Get();
     public string RemoveAccount => Get();
     public string FiveHourLimit => Get();
@@ -231,7 +226,6 @@ public sealed partial class Texts
     public string LaunchError => Get();
     public string ActionError => Get();
     public string WindowNotFound => Get();
-    public string ClaudeNotFound => Get();
     public string AgentNotFound => Get();
 
     // macOS: osascript could not open Terminal (the Automation permission was refused, or its question timed out).
@@ -326,13 +320,8 @@ public sealed partial class Texts
 
     public string Exit => Get();
 
-    // Add-subscription dialog.
-    public string AddTitle => Get();
+    // A new subscription's form and a removal.
     public string AddName => Get();
-    public string AddToken => Get();
-    public string AddGetToken => Get();
-    public string AddHelp => Get();
-    public string AddButton => Get();
     public string RemoveTitle => Get();
     public string RemoveText => Get();
 
@@ -340,7 +329,6 @@ public sealed partial class Texts
     public string ErrNameRequired => Get();
     public string ErrNameTooLong => Get();
     public string ErrNameTaken => Get();
-    public string ErrTokenInvalid => Get();
     public string ErrNotFound => Get();
     public string ErrMainImmutable => Get();
 
@@ -470,10 +458,8 @@ public sealed partial class Texts
             AccountError.NameRequired => ErrNameRequired,
             AccountError.NameTooLong => ErrNameTooLong,
             AccountError.NameTaken => ErrNameTaken,
-            AccountError.TokenInvalid => ErrTokenInvalid,
             AccountError.NotFound => ErrNotFound,
             AccountError.MainImmutable => ErrMainImmutable,
-            AccountError.MasterNeedsFolder => ErrMasterNeedsFolder,
             _ => ActionError
         };
     }

@@ -16,11 +16,7 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
     public IReadOnlyList<SeedItem> Seeds { get; set; } =
         [new("codex-config", "config.toml", false), new("codex-skills", "skills", true)];
 
-    public List<(string? Machine, string Name, string Token)> Tokens { get; } = [];
-
     public List<(string? Machine, AgentKind Agent, string Name, int Items)> Folders { get; } = [];
-
-    public List<string?> SetupTokens { get; } = [];
 
     public List<(string? Machine, AgentKind Agent)> SignIns { get; } = [];
 
@@ -30,17 +26,6 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
     public string? RenameError { get; set; }
 
     public List<(string? Machine, AgentKind Agent, InstallMethod Method)> Installs { get; } = [];
-
-    public Task<string?> AddAccountAsync(string? machineId, string name, string token)
-    {
-        Tokens.Add((machineId, name, token));
-        return Task.FromResult(AddError);
-    }
-
-    public void OpenSetupToken(string? machineId)
-    {
-        SetupTokens.Add(machineId);
-    }
 
     public Task<string?> RenameMainAsync(string? machineId, AgentKind agent, string name)
     {

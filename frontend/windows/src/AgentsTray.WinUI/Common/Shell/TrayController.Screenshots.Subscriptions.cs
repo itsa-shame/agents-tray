@@ -13,8 +13,8 @@ namespace AgentsTray.WinUI.Common.Shell;
 
 /// <summary>
 ///     <c>--screenshots</c>' Add subscription window over the made-up servers (docs/remote-agents/ui.md): the machine
-///     step for Codex (<c>add-subscription-*.png</c>), and in the dark run Claude's form on build box
-///     (<c>add-subscription-token-dark.png</c>), the main subscription's sign-in with its name there
+///     step for Codex (<c>add-subscription-*.png</c>), and in the dark run Claude's folder form on build box
+///     (<c>add-subscription-folder-dark.png</c>), the main subscription's sign-in with its name there
 ///     (<c>add-subscription-sign-in-dark.png</c>) and a new server's access step (<c>add-subscription-server-dark.png</c>).
 ///     Nothing is sent: the shots stop before a call, and a new server's steps answer from made-up calls.
 /// </summary>
@@ -32,8 +32,8 @@ internal sealed partial class TrayController
         claude.MachineOptions.First(option => option.Value == DemoMachines.BuildId).Choose
             .Execute(DemoMachines.BuildId);
         claude.NextCommand.Execute(null);
-        claude.Token.Name = "Team";
-        await CaptureWizardAsync(claude, Path.Combine(folder, $"add-subscription-token-{name}.png"));
+        claude.Folder.Name = "Team";
+        await CaptureWizardAsync(claude, Path.Combine(folder, $"add-subscription-folder-{name}.png"));
 
         // Codex installed on build box and not signed in there: the main subscription's sign-in with its name.
         var notSignedIn = scan with

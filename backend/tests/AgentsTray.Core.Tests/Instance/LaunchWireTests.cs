@@ -38,9 +38,9 @@ public class LaunchWireTests
     }
 
     [Fact]
-    public void A_protected_token_and_any_text_travel_on_one_line()
+    public void Any_text_travels_on_one_line()
     {
-        var team = new Account("team", "Команда\n\"A\"", false, "AQAAANCMnd8BFdER/+token==",
+        var team = new Account("team", "Команда\n\"A\"", false,
             SampleLaunch.Created);
         var settings = new LaunchSettings(AgentVersionPref.None, team, null);
 
@@ -90,7 +90,7 @@ public class LaunchWireTests
     {
         var json = """
                    {"status": "ok", "pref": {"install": "codex", "pinned": "latest"},
-                    "account": {"id": "work", "agent": "cursor", "name": "Work", "main": false, "token": null,
+                    "account": {"id": "work", "agent": "cursor", "name": "Work", "main": false,
                                 "created": "2026-11-20T09:30:00.0000000+03:00"},
                     "configs": [{"id": "Bad Id", "name": "Bad", "args": [], "env": []},
                                 {"id": "plan", "name": "  Plan  ", "args": [{"flag": "", "value": "x"},

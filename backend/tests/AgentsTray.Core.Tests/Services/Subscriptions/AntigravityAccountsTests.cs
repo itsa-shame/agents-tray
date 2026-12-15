@@ -26,7 +26,7 @@ public class AntigravityAccountsTests
         state = state.SetDefault("work").Value!;
 
         Assert.Equal(AgentKind.Antigravity, agy.Agent);
-        Assert.Null(agy.ProtectedToken);
+        Assert.True(agy.HasFolder);
         Assert.Equal(["antigravity", "work"], state.Of(AgentKind.Antigravity).Select(a => a.Id));
         Assert.Equal("work", state.DefaultFor(AgentKind.Antigravity).Id);
         Assert.Equal("codex", state.DefaultFor(AgentKind.Codex).Id);

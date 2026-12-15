@@ -33,11 +33,6 @@ public sealed class LocalMachineSubscriptions(ISubscriptionsService subscription
         return BackendErrors.RunAsync(() => subscriptions.AddWithFolderAsync(agent, name, items));
     }
 
-    public Task<AccountsChange> AddWithTokenAsync(string name, string token)
-    {
-        return BackendErrors.RunAsync(() => subscriptions.AddWithTokenAsync(name, token));
-    }
-
     public Task<AccountsChange> SetMasterAsync(string id)
     {
         return BackendErrors.Now(() => subscriptions.SetMaster(id));

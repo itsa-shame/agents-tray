@@ -62,8 +62,6 @@ public class ProtocolJsonTests
         var json = JsonSerializer.Serialize(Samples.Sync, ProtocolJson.Options);
 
         Assert.True(accounts.Find("codex-team")!.IsMaster);
-        Assert.True(accounts.Find("work")!.IsToken);
-        Assert.Equal(AccountError.MasterNeedsFolder, Samples.Accounts.SetMaster("work").Error);
         Assert.False(accounts.Find("main")!.IsMaster);
         Assert.Equal(Samples.Sync.Changes, sync.Changes);
         Assert.Equal(Samples.Sync.BackupFolder, sync.BackupFolder);
@@ -262,8 +260,8 @@ public class ProtocolJsonTests
         Assert.All(Samples.Commands, command => Assert.Equal(
             JsonSerializer.Serialize(command, ProtocolJson.Options),
             JsonSerializer.Serialize(RoundTrip(command), ProtocolJson.Options)));
-        Assert.Equal(new LaunchOutcome.ClaudeNotFound(), RoundTrip(Samples.Commands[1]).Refusal);
-        Assert.Contains("\"refusal\":{\"kind\":\"claudeNotFound\"}",
+        Assert.Equal(new LaunchOutcome.CliMissing(Samples.ServerCli), RoundTrip(Samples.Commands[1]).Refusal);
+        Assert.Contains("\"refusal\":{\"kind\":\"cliMissing\"",
             JsonSerializer.Serialize(Samples.Commands[1], ProtocolJson.Options), StringComparison.Ordinal);
     }
 

@@ -77,36 +77,14 @@ struct InstallPage: View {
     }
 }
 
-/// The subscription: another folder (Claude's also as a setup token), or the main subscription's sign-in.
+/// The subscription: another folder, or the main subscription's sign-in.
 struct SubscriptionPage: View {
     @Bindable var model: AddSubscriptionModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.showTokenForm { tokenForm }
             if model.showFolderForm { folderForm }
             if model.showSignIn { signIn }
-        }
-    }
-
-    private var tokenForm: some View {
-        let texts = model.texts
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(texts.addHelp).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if model.canUseFolder {
-                Button(texts.useOwnFolder) { model.useFolder() }.buttonStyle(.link)
-                    .control("add-subscription-use-folder", text: texts.useOwnFolder,
-                             actions: ControlActions(click: { model.useFolder() }))
-            }
-            if !model.tokenNote.isEmpty { HelpText(id: "add-subscription-token-note", text: model.tokenNote) }
-            FillField(id: "add-subscription-name", placeholder: texts.addName, text: $model.tokenName)
-            FillField(id: "add-subscription-token", placeholder: texts.addToken, text: $model.token, secure: true) {
-                model.add()
-            }
-            Button(texts.addGetToken) { model.getToken() }.buttonStyle(.link)
-                .control("add-subscription-get-token", text: texts.addGetToken,
-                         actions: ControlActions(click: { model.getToken() }))
-            if let error = model.tokenError { HelpText(id: "add-subscription-token-error", text: error, color: .red) }
         }
     }
 
@@ -125,11 +103,6 @@ struct SubscriptionPage: View {
         }
         return VStack(alignment: .leading, spacing: 8) {
             Text(help).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if model.canUseToken {
-                Button(texts.useSetupToken) { model.useToken() }.buttonStyle(.link)
-                    .control("add-subscription-use-token", text: texts.useSetupToken,
-                             actions: ControlActions(click: { model.useToken() }))
-            }
             if isAgy { HelpText(id: "add-subscription-folder-warning", text: texts.agyAddWarning, color: .orange) }
             FillField(id: "add-subscription-folder-name", placeholder: texts.addName, text: $model.folderName) {
                 model.add()

@@ -49,10 +49,6 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("position");
 
-                    b.Property<string>("ProtectedToken")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("protected_token");
-
                     b.HasKey("AccountId")
                         .HasName("pk_accounts");
 

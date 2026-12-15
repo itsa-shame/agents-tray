@@ -72,18 +72,12 @@ public static class AgentKinds
     }
 
     /// <summary>
-    ///     Whether a subscription besides the main one can live in a folder of its own: every agent's can (Claude's in a
-    ///     CLAUDE_CONFIG_DIR, besides its setup tokens: <see cref="HasTokens" />).
+    ///     Whether a subscription besides the main one lives in a folder of its own: every agent's does (Claude's in a
+    ///     CLAUDE_CONFIG_DIR, Codex's in a CODEX_HOME, Antigravity's in a --gemini_dir); false for a value no agent has.
     /// </summary>
     public static bool HasFolders(AgentKind kind)
     {
         return kind is AgentKind.Claude or AgentKind.Codex or AgentKind.Antigravity;
-    }
-
-    /// <summary>Whether a subscription besides the main one can be a long-lived token instead of a folder (Claude).</summary>
-    public static bool HasTokens(AgentKind kind)
-    {
-        return kind == AgentKind.Claude;
     }
 
     /// <summary>

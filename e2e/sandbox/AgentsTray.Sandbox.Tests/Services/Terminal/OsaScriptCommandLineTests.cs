@@ -36,11 +36,11 @@ public class OsaScriptCommandLineTests
     [Fact]
     public void A_command_without_cd_or_exec_has_no_folder()
     {
-        var (folder, program, arguments) = OsaScriptCommandLine.ShellCommand("'/Users/user/.local/bin/claude' setup-token");
+        var (folder, program, arguments) = OsaScriptCommandLine.ShellCommand("'/Users/user/.local/bin/claude' auth login");
 
         Assert.Null(folder);
         Assert.Equal("/Users/user/.local/bin/claude", program);
-        Assert.Equal(["setup-token"], arguments);
+        Assert.Equal(["auth", "login"], arguments);
     }
 
     [Fact]

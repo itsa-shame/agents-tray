@@ -16,10 +16,8 @@ Why a change to the subscriptions was refused.
 | `nameRequired` |
 | `nameTooLong` |
 | `nameTaken` |
-| `tokenInvalid` |
 | `notFound` |
 | `mainImmutable` |
-| `masterNeedsFolder` |
 
 ### `AgentKind`
 
@@ -516,7 +514,6 @@ What starting a terminal came to: started, or why not (the service has logged it
 | `folderMissing` | [LaunchOutcome.FolderMissing](#launchoutcomefoldermissing) |
 | `cliMissing` | [LaunchOutcome.CliMissing](#launchoutcomeclimissing) |
 | `agentNotFound` | [LaunchOutcome.AgentNotFound](#launchoutcomeagentnotfound) |
-| `claudeNotFound` | [LaunchOutcome.ClaudeNotFound](#launchoutcomeclaudenotfound) |
 | `appMissing` | [LaunchOutcome.AppMissing](#launchoutcomeappmissing) |
 | `helperMissing` | [LaunchOutcome.HelperMissing](#launchoutcomehelpermissing) |
 | `failed` | [LaunchOutcome.Failed](#launchoutcomefailed) |
@@ -547,18 +544,16 @@ How an install moves to another version.
 
 ### Account
 
-A subscription of Claude, Codex or Antigravity. The main one of each agent is its CLI's own login and folder (~/.claude or CLAUDE_CONFIG_DIR; CODEX_HOME or ~/.codex; ~/.gemini). The others each have a folder of their own in the app's data folder (`AppPaths.FolderFor`; Claude's as its CLAUDE_CONFIG_DIR, with a full sign-in) and no token, except a Claude subscription that is a long-lived token from `claude setup-token`, stored encrypted, which runs on the main folder. A client never gets `protectedToken` (the backend leaves it out) and tells a token by `isToken`: a folder is `!isMain && (agent != claude || !isToken)`.
+A subscription of Claude, Codex or Antigravity. The main one of each agent is its CLI's own login and folder (~/.claude or CLAUDE_CONFIG_DIR; CODEX_HOME or ~/.codex; ~/.gemini). The others each have a folder of their own in the app's data folder (`AppPaths.FolderFor`; Claude's as its CLAUDE_CONFIG_DIR, Codex's as its CODEX_HOME, Antigravity's as its --gemini_dir), where their own sign-in, settings and sessions live.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `id` | string |  |  |
 | `name` | string |  |  |
 | `isMain` | boolean |  |  |
-| `protectedToken` | string | yes |  |
 | `createdAt` | date-time |  |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
-| `isToken` | boolean |  | A Claude setup-token subscription (its token left out): it runs on the main folder and is never a master. |
-| `isMaster` | boolean |  | The agent's master on its machine: a new subscription copies its folder's items from it, the sync compares with it (`subscriptions.setMaster`). One per agent and machine; a client that finds none of an agent marked (a server of an earlier version) treats the main one as the master. Never a Claude token. |
+| `isMaster` | boolean |  | The agent's master on its machine: a new subscription copies its folder's items from it, the sync compares with it (`subscriptions.setMaster`). One per agent and machine; a client that finds none of an agent marked (a server of an earlier version) treats the main one as the master. |
 | `machineId` | string | yes | The machine the subscription belongs to; left out for this computer. Ids are unique within a machine. |
 
 ### AccountUsage
@@ -1053,12 +1048,12 @@ A flag a configuration passes to the agent: `--model opus`, or a switch without 
 
 ### LaunchCommand
 
-What a backend would run in a terminal for a sign-in, `claude setup-token` or a CLI's install, switch or uninstall, without opening one (`machine.commands.*`, the machine protocol: [relay.md](relay.md#what-a-machines-terminals-would-run)): the command, or why there is none. One of the two is there.
+What a backend would run in a terminal for a sign-in or a CLI's install, switch or uninstall, without opening one (`machine.commands.*`, the machine protocol: [relay.md](relay.md#what-a-machines-terminals-would-run)): the command, or why there is none. One of the two is there.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `spec` | [ProcessStartSpec](#processstartspec) | yes | The program by its absolute path, its arguments, the variables it needs, its folder (the home folder). |
-| `refusal` | [LaunchOutcome](#launchoutcome) | yes | Why there is no command (`claudeNotFound`, `cliMissing`, `agentNotFound`, `failed`). |
+| `refusal` | [LaunchOutcome](#launchoutcome) | yes | Why there is no command (`cliMissing`, `agentNotFound`, `failed`). |
 
 ### LaunchConfig
 
@@ -1106,12 +1101,6 @@ The launch method (a terminal or an IDE) is not on this machine any more.
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `appId` | string |  |  |
-
-### LaunchOutcome.ClaudeNotFound
-
-No claude to run `setup-token` with.
-
-No fields.
 
 ### LaunchOutcome.CliMissing
 
@@ -1161,7 +1150,7 @@ The terminal or the IDE took the launch.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
-| `launchId` | string | yes | Names the launch in `launch.settled`, which tells when its agent opened; an agent's launch (`launch.launch`) has one, the other terminals (a sign-in token, an install) none. |
+| `launchId` | string | yes | Names the launch in `launch.settled`, which tells when its agent opened; an agent's launch (`launch.launch`) has one, the other terminals (a sign-in, an install) none. |
 
 ### LaunchSettled
 

@@ -2,7 +2,6 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Sandbox.Emulators.Agents;
 using AgentsTray.Sandbox.Emulators.Tools;
 using AgentsTray.Sandbox.Storage;
-using AgentsTray.Sandbox.Storage.Keys;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Sandbox.Emulators;
@@ -12,7 +11,7 @@ namespace AgentsTray.Sandbox.Emulators;
 ///     named before and after their installers run: <c>claude</c>, <c>claude-2.1.0-win32-x64</c>; <c>codex</c>,
 ///     <c>codex-x86_64-pc-windows-msvc</c>; <c>agy</c>, <c>antigravity</c>, <c>cli_windows_x64</c>. The tools the app
 ///     drives around them: the terminals (<c>wt</c> on Windows, <c>xdg-terminal-exec</c> on Linux, <c>osascript</c> for
-///     Terminal.app on macOS), <c>winget</c>, and the key stores (<c>security</c> on macOS, <c>secret-tool</c> on Linux).
+///     Terminal.app on macOS) and <c>winget</c>.
 ///     For remote agents (docs/testing/harness/remote.md): <c>ssh</c> and <c>ssh-keygen</c> reaching the sandbox's fake
 ///     servers, <c>tmux</c> on a fake server, <c>mutagen</c> keeping a folder and its copy in step.
 /// </summary>
@@ -29,10 +28,6 @@ public static class EmulatorRoles
         Tool(LinuxTerminal.Name, context => new LinuxTerminal(context)),
         Tool(MacTerminal.Name, context => new MacTerminal(context)),
         Tool(WinGetEmulator.Name, context => new WinGetEmulator(context)),
-        Tool(SecurityTool.Name, context =>
-            new SecurityTool(context.Args, RingOf(context), context.Input, context.Logs.CreateLogger<SecurityTool>())),
-        Tool(SecretTool.Name, context =>
-            new SecretTool(context.Args, RingOf(context), context.Input, context.Logs.CreateLogger<SecretTool>())),
         Tool(SshEmulator.Name, context => new SshEmulator(context)),
         Tool(SshKeygenEmulator.Name, context => new SshKeygenEmulator(context)),
         Tool(TmuxEmulator.Name, context => new TmuxEmulator(context)),
@@ -72,12 +67,5 @@ public static class EmulatorRoles
     private static EmulatorRole Tool(string name, Func<EmulatorContext, IEmulator> create)
     {
         return new EmulatorRole(name, fileName => fileName == name, create);
-    }
-
-    /// <summary>The sandbox machine's key store; null (the reason on stderr) outside a sandbox.</summary>
-    private static KeyRing? RingOf(EmulatorContext context)
-    {
-        var logger = context.Logs.CreateLogger(typeof(EmulatorRoles));
-        return SandboxHome.MachineFile(KeyRing.FileName, logger) is { } file ? new KeyRing(file) : null;
     }
 }

@@ -70,7 +70,7 @@ class AccountRow:
     """A subscription of Claude, Codex or Antigravity: a tile of the card.
 
     is_default: its agent is the default agent (the tray menu's "New agent") and its subscription that agent's default.
-    plan_name: the plan alone ("Max 5x", "token", "Plus"), without the agent `plan` may carry.
+    plan_name: the plan alone ("Max 5x", "Not signed in", "Plus"), without the agent `plan` may carry.
     config_name: the launch configuration a launch on this subscription uses ("" = none).
     config_tip: the tooltip's line naming the configuration ("Configuration: Plan"); "" without one.
     launch_app: the app a launch on this subscription opens (its own method, else the default, else the system's
@@ -111,8 +111,6 @@ class AccountRow:
     """A folder of its own (Account.has_folder): its removal asks about the folder."""
     is_master: bool = False
     """Its agent's master on its machine."""
-    can_be_master: bool = False
-    """The main one or a folder (not a Claude token)."""
 
     @property
     def key(self) -> str:

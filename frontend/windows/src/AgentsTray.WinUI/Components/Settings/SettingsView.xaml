@@ -564,51 +564,9 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- A new Claude subscription: name and setup token. -->
-                            <Border x:Name="ClaudeForm" Visibility="{x:Bind ViewModel.ShowAddForm, Mode=OneWay}"
-                                    Style="{StaticResource TreeForm}">
-                                <StackPanel>
-                                    <TextBlock Text="{x:Bind ViewModel.T.AddTitle, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
-                                    <TextBlock Text="{x:Bind ViewModel.T.AddHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                                               Margin="{StaticResource SettingsEditorMargin}" />
-                                    <TextBlock Text="{x:Bind ViewModel.T.AddName, Mode=OneWay}" Style="{StaticResource TypeBody}"
-                                               Margin="{StaticResource SettingsFieldLabelMargin}" />
-                                    <TextBox Text="{x:Bind ViewModel.Add.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                             MaxLength="32" Style="{StaticResource Field}"
-                                             AutomationProperties.AutomationId="claude-form-name"
-                                             controls:FocusOnShow.Enabled="True" />
-                                    <Grid Margin="{StaticResource SettingsFieldLabelMargin}">
-                                        <TextBlock Text="{x:Bind ViewModel.T.AddToken, Mode=OneWay}" Style="{StaticResource TypeBody}" />
-                                        <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.AddGetToken, Mode=OneWay}"
-                                                             AutomationProperties.AutomationId="claude-form-get-token"
-                                                             HorizontalAlignment="Right"
-                                                             Command="{x:Bind ViewModel.Add.GetTokenCommand, Mode=OneWay}" />
-                                    </Grid>
-                                    <PasswordBox Password="{x:Bind ViewModel.Add.Token, Mode=TwoWay}"
-                                                 AutomationProperties.AutomationId="claude-form-token"
-                                                 controls:Submit.Command="{x:Bind ViewModel.Add.ConfirmCommand, Mode=OneWay}" />
-                                    <TextBlock Text="{x:Bind ViewModel.Add.Error, Mode=OneWay}"
-                                               Visibility="{x:Bind ViewModel.Add.HasError, Mode=OneWay}"
-                                               AutomationProperties.AutomationId="claude-form-error"
-                                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
-                                               Margin="{StaticResource SettingsEditorMargin}" />
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
-                                                Margin="{StaticResource SettingsFormButtonsMargin}">
-                                        <controls:CardButton Kind="Accent" Text="{x:Bind ViewModel.T.AddButton, Mode=OneWay}"
-                                                             AutomationProperties.AutomationId="claude-form-confirm"
-                                                             Command="{x:Bind ViewModel.Add.ConfirmCommand, Mode=OneWay}"
-                                                             MinWidth="{StaticResource FormButtonWidth}" />
-                                        <controls:CardButton Kind="Standard" Text="{x:Bind ViewModel.T.Cancel, Mode=OneWay}"
-                                                             AutomationProperties.AutomationId="claude-form-cancel"
-                                                             Command="{x:Bind ViewModel.Add.CancelCommand, Mode=OneWay}"
-                                                             MinWidth="{StaticResource FormButtonWidth}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-
                             <!--
-                              A new Codex or Antigravity subscription: name, the risk (Antigravity), and what its folder starts
-                              with, copied from the main one. The texts come from the form, which knows its agent.
+                              A new subscription with a folder of its own: name, the risk (Antigravity), and what its folder
+                              starts with, copied from the master. The texts come from the form, which knows its agent.
                             -->
                             <Border x:Name="FolderForm" Visibility="{x:Bind ViewModel.ShowFolderAddForm, Mode=OneWay}"
                                     Style="{StaticResource TreeForm}">
@@ -617,11 +575,6 @@
                                                Style="{StaticResource TypeBodyStrong}" />
                                     <TextBlock Text="{x:Bind ViewModel.AddFolder.Help, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                                                Margin="{StaticResource SettingsEditorMargin}" />
-                                    <controls:CardButton Kind="Text" HorizontalAlignment="Left"
-                                                         Text="{x:Bind ViewModel.T.UseSetupToken, Mode=OneWay}"
-                                                         Visibility="{x:Bind ViewModel.AddFolder.CanUseToken, Mode=OneWay}"
-                                                         Command="{x:Bind ViewModel.UseTokenCommand}"
-                                                         AutomationProperties.AutomationId="folder-form-use-token" />
                                     <TextBlock Text="{x:Bind ViewModel.AddFolder.Warning, Mode=OneWay}"
                                                AutomationProperties.AutomationId="folder-form-warning"
                                                Visibility="{x:Bind ViewModel.AddFolder.HasWarning, Mode=OneWay}"

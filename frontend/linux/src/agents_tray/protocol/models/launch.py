@@ -95,11 +95,6 @@ class LaunchOutcomeAppMissing:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class LaunchOutcomeClaudeNotFound:
-    pass
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchOutcomeCliMissing:
     path: str
 
@@ -171,7 +166,6 @@ type LaunchOutcome = (
     | LaunchOutcomeFolderMissing
     | LaunchOutcomeCliMissing
     | LaunchOutcomeAgentNotFound
-    | LaunchOutcomeClaudeNotFound
     | LaunchOutcomeAppMissing
     | LaunchOutcomeHelperMissing
     | LaunchOutcomeFailed
@@ -185,7 +179,6 @@ LAUNCH_OUTCOME_CODEC: Codec[LaunchOutcome] = union_of(
         "folderMissing": LaunchOutcomeFolderMissing,
         "cliMissing": LaunchOutcomeCliMissing,
         "agentNotFound": LaunchOutcomeAgentNotFound,
-        "claudeNotFound": LaunchOutcomeClaudeNotFound,
         "appMissing": LaunchOutcomeAppMissing,
         "helperMissing": LaunchOutcomeHelperMissing,
         "failed": LaunchOutcomeFailed,
@@ -312,9 +305,6 @@ register(
 )
 
 
-register(LaunchOutcomeClaudeNotFound, ())
-
-
 register(
     LaunchOutcomeCliMissing,
     (Field("path", "path", STR),),
@@ -400,7 +390,7 @@ register(
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchCommand:
-    """AgentsTray.Domain.Launch.LaunchCommand: what a backend would run in a terminal for a sign-in, setup-token or a
+    """AgentsTray.Domain.Launch.LaunchCommand: what a backend would run in a terminal for a sign-in or a
     CLI's install, switch or uninstall (`launch.*Command`; the local backend asks a server's, clients do not): the
     command, or why there is none."""
 

@@ -189,7 +189,7 @@ public struct TrayVariable: Sendable, Hashable {
             [TrayVariable(name: "SSH_CONNECTION", value: "127.0.0.1 0 127.0.0.1 22", when: .otherSubscription),
              TrayVariable(name: "AGY_CLI_DISABLE_AUTO_UPDATE", value: "true", when: .frozen)]
         default:
-            [TrayVariable(name: "CLAUDE_CODE_OAUTH_TOKEN", value: "••••••••", when: .otherSubscription),
+            [TrayVariable(name: "CLAUDE_CONFIG_DIR", value: "<subscription folder>", when: .otherSubscription),
              TrayVariable(name: "AGENTS_TRAY_ACCOUNT", value: "<subscription>", when: .always)]
         }
     }

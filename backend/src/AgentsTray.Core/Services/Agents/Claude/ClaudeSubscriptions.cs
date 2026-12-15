@@ -11,8 +11,7 @@ namespace AgentsTray.Core.Services.Agents.Claude;
 ///     skills, agents, commands, output styles and the MCP servers of .claude.json, which sits beside the main folder
 ///     (<see cref="ClaudePaths.GlobalConfigFile" />) and inside any other. Skills synced from claude.ai (a
 ///     <c>.bucket-*</c> file inside) and the skills' <c>.trash</c> belong to the account's own sync and are left alone.
-///     Its settings.json always gets the app's status line, so the card learns its limits. A token subscription has no
-///     folder: it runs on the main one.
+///     Its settings.json always gets the app's status line, so the card learns its limits.
 /// </summary>
 public sealed class ClaudeSubscriptions(ClaudePaths main) : FolderSubscriptions
 {

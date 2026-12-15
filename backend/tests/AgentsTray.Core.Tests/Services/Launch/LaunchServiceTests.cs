@@ -59,17 +59,5 @@ public class LaunchServiceTests
         var outcome = service.Launch(new LaunchRequest(dir.Path, AccountsState.CodexMainId, null, AgentKind.Codex));
 
         Assert.Equal(new LaunchOutcome.AgentNotFound(AgentKind.Codex, "codex"), outcome);
-        Assert.IsType<LaunchOutcome.ClaudeNotFound>(service.SetupToken());
-    }
-
-    [Fact]
-    public void A_token_on_windows_needs_the_cli_that_keeps_its_window()
-    {
-        using var dir = new TempDir();
-        var bin = Directory.CreateDirectory(Path.Combine(dir.Path, ".local", "bin")).FullName;
-        File.WriteAllText(Path.Combine(bin, "claude.exe"), "");
-        var cli = dir.Combine("agents-tray-cli.exe");
-
-        Assert.Equal(new LaunchOutcome.CliMissing(cli), Make(dir, cli).SetupToken());
     }
 }

@@ -12,41 +12,6 @@ export interface SubscriptionRow {
   readonly IsEditing: boolean;
 }
 
-/** Claude's token form under the table, reached from Claude's folder form ("Use a setup token instead"). */
-export class ClaudeForm {
-  readonly name: Locator;
-  readonly useToken: Locator;
-  readonly token: Locator;
-  readonly getToken: Locator;
-  readonly error: Locator;
-  readonly confirm: Locator;
-
-  constructor(window: AppWindow) {
-    this.name = window.byId('claude-form-name');
-    this.useToken = window.byId('folder-form-use-token');
-    this.token = window.byId('claude-form-token');
-    this.getToken = window.byId('claude-form-get-token');
-    this.error = window.byId('claude-form-error');
-    this.confirm = window.byId('claude-form-confirm');
-  }
-
-  /** From the folder form "+" opens: the token form, the name and token, Add. */
-  async add(name: string, token: string): Promise<void> {
-    await this.show();
-    await this.name.fill(name);
-    await this.token.fill(token);
-    await this.confirm.click();
-  }
-
-  /** The token form in place of Claude's folder form. */
-  async show(): Promise<void> {
-    if ((await this.name.query())?.visible) return;
-
-    await this.useToken.click();
-    await this.name.waitFor({ state: 'visible' });
-  }
-}
-
 /** The sync with the master under the table (`sync-form`): items to tick, the changes they make, Sync, what it did. */
 export class SyncForm {
   readonly form: Locator;
@@ -130,7 +95,6 @@ export class SubscriptionsPage {
   /** Why the last master change was refused. */
   readonly error: Locator;
   readonly help: Locator;
-  readonly claudeForm: ClaudeForm;
   readonly folderForm: FolderForm;
   readonly syncForm: SyncForm;
 
@@ -148,7 +112,6 @@ export class SubscriptionsPage {
     this.giveToMaster = window.byId('subscriptions-give-to-master');
     this.error = window.byId('subscriptions-error');
     this.help = window.byId('subscriptions-help');
-    this.claudeForm = new ClaudeForm(window);
     this.folderForm = new FolderForm(window);
     this.syncForm = new SyncForm(window);
   }

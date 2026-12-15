@@ -64,7 +64,7 @@ public interface IRemoteService
 
     /// <summary>
     ///     <c>ssh -t</c> to a stored server running a command in a terminal the user sees (the configuration written
-    ///     first): a sign-in, <c>claude setup-token</c>, a CLI's install, switch or uninstall there.
+    ///     first): a sign-in, a CLI's install, switch or uninstall there.
     /// </summary>
     /// <exception cref="SshException">No ssh on this computer.</exception>
     /// <exception cref="ArgumentException">The machine is this computer, or has no endpoint.</exception>

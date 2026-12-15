@@ -21,7 +21,6 @@ from agents_tray.protocol.models import (
     Language,
     LaunchOutcome,
     LaunchOutcomeAgentNotFound,
-    LaunchOutcomeClaudeNotFound,
     LaunchOutcomeCliMissing,
     LaunchOutcomeFailed,
     LaunchOutcomeFolderMissing,
@@ -131,7 +130,7 @@ def test_sign_in_opens_the_main_subscription_of_the_agent_in_the_default_folder(
     asyncio.run(scenario())
 
 
-def test_resume_runs_claude_on_the_default_subscription_and_others_in_their_subscription_folder() -> None:
+def test_resume_runs_a_session_in_the_subscription_whose_folder_holds_it() -> None:
     async def scenario() -> None:
         shell = make_shell(accounts_state=make_accounts(default_id=WORK.id))
         shell.actions.resume(recent_row(AgentKind.CLAUDE, None))
@@ -141,8 +140,9 @@ def test_resume_runs_claude_on_the_default_subscription_and_others_in_their_subs
         shell.actions.resume(recent_row(AgentKind.CLAUDE, "office"))
         await settle()
 
+        # A session of Claude's own folder resumes on the main subscription, whatever the default.
         assert [(request.account_id, request.agent) for request in shell.backend.launched()] == [
-            (WORK.id, AgentKind.CLAUDE),
+            (accounts.MAIN_ID, AgentKind.CLAUDE),
             (TEAM.id, AgentKind.CODEX),
             (accounts.ANTIGRAVITY_MAIN_ID, AgentKind.ANTIGRAVITY),
             ("office", AgentKind.CLAUDE),
@@ -162,7 +162,6 @@ def test_resume_runs_claude_on_the_default_subscription_and_others_in_their_subs
             LaunchOutcomeAgentNotFound(agent=AgentKind.CODEX, command="codex"),
             (T.format_with(T.agent_not_found, "Codex"), "codex"),
         ),
-        (LaunchOutcomeClaudeNotFound(), (T.claude_not_found, "")),
         (LaunchOutcomeFolderMissing(folder=HOME + "/gone"), (T.launch_error, HOME + "/gone")),
         (LaunchOutcomeCliMissing(path="/opt/agents-tray/cli"), (T.launch_error, "/opt/agents-tray/cli")),
         (LaunchOutcomeFailed(error="no terminal"), (T.launch_error, "no terminal")),
@@ -211,17 +210,14 @@ def test_opening_a_folder_tells_its_failure_as_an_action_error() -> None:
     asyncio.run(scenario())
 
 
-def test_setup_token_and_data_folder_tell_failures_under_their_titles() -> None:
+def test_the_data_folder_tells_a_failure_under_its_title() -> None:
     async def scenario() -> None:
         shell = make_shell()
-        shell.backend.answers[api.LAUNCH_SETUP_TOKEN] = returns(LaunchOutcomeFailed(error="no terminal"))
         shell.backend.answers[api.LAUNCH_OPEN_DATA_FOLDER] = returns(LaunchOutcomeFailed(error="no file manager"))
-        shell.actions.open_setup_token(None)
-        await settle()
         shell.actions.open_data_folder()
         await settle()
 
-        assert shell.dialogs.told() == [(T.launch_error, "no terminal"), (T.action_error, "no file manager")]
+        assert shell.dialogs.told() == [(T.action_error, "no file manager")]
 
     asyncio.run(scenario())
 
@@ -464,24 +460,6 @@ def test_a_folder_subscription_that_was_not_added_returns_why_and_opens_nothing(
         await settle()
 
         assert shell.backend.launched() == []
-
-    asyncio.run(scenario())
-
-
-def test_adding_a_token_subscription_returns_none_the_refusal_or_the_failure() -> None:
-    async def scenario() -> None:
-        shell = make_shell()
-        assert await shell.actions.add_account(None, "Work", "sk-ant-token") is None
-        shell.backend.answers[api.SUBSCRIPTIONS_ADD_WITH_TOKEN] = returns(
-            AccountsChange(error=AccountError.TOKEN_INVALID)
-        )
-        assert await shell.actions.add_account(None, "Work", "bad") == T.error_text(AccountError.TOKEN_INVALID)
-        shell.backend.answers[api.SUBSCRIPTIONS_ADD_WITH_TOKEN] = raises(
-            "no keyring", BackendErrorCode.TOKEN_PROTECTION
-        )
-        assert await shell.actions.add_account(None, "Work", "sk-ant-token") == f"{T.action_error}: no keyring"
-
-        assert shell.backend.params_of(api.SUBSCRIPTIONS_ADD_WITH_TOKEN)[0] == {"name": "Work", "token": "sk-ant-token"}
 
     asyncio.run(scenario())
 

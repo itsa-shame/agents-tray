@@ -127,12 +127,7 @@ def account(
     show_agent: whether to put the agent before the plan (other agents are listed too).
     machine_name: a server's name, after the plan and in the tooltip; "" for this computer.
     """
-    if plan_label is not None:
-        plan = plan_label
-    elif subscription.agent == AgentKind.CLAUDE and subscription.has_token:
-        plan = texts.token_badge
-    else:
-        plan = ""
+    plan = plan_label if plan_label is not None else ""
     limits = _limits(usage, texts, now)
     agent = agents.display_name(subscription.agent) if show_agent else ""
     shown_plan = _SEPARATOR.join(part for part in (agent, plan, machine_name) if part)
@@ -158,7 +153,6 @@ def account(
         machine_tip=texts.format_with(texts.machine_tip, machine_name) if machine_name else "",
         has_folder=subscription.has_folder,
         is_master=subscription.is_master,
-        can_be_master=subscription.can_be_master,
     )
 
 

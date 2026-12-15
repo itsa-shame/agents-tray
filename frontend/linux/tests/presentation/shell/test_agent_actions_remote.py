@@ -340,20 +340,16 @@ def test_new_agent_on_a_tile_whose_server_cannot_be_reached_says_why_and_starts_
     asyncio.run(scenario())
 
 
-def test_a_server_s_sign_in_setup_token_and_subscriptions_name_the_server() -> None:
+def test_a_server_s_sign_in_and_subscriptions_name_the_server() -> None:
     async def scenario() -> None:
         shell = server_shell()
         shell.actions.sign_in(SERVER, AgentKind.CODEX)
-        shell.actions.open_setup_token(SERVER)
         await shell.actions.rename_account(SERVER, accounts.MAIN_ID, "Server")
-        await shell.actions.add_account(SERVER, "Team", "sk-ant-token")
         await settle()
 
         (request,) = shell.backend.launched()
         assert (request.machine_id, request.agent, request.sign_in) == (SERVER, AgentKind.CODEX, True)
-        assert shell.backend.params_of(api.LAUNCH_SETUP_TOKEN) == [{"machineId": SERVER}]
         assert shell.backend.params_of(api.SUBSCRIPTIONS_RENAME)[0]["machineId"] == SERVER
-        assert shell.backend.params_of(api.SUBSCRIPTIONS_ADD_WITH_TOKEN)[0]["machineId"] == SERVER
 
     asyncio.run(scenario())
 

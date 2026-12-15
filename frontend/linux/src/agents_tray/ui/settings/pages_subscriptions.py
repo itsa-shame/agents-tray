@@ -4,8 +4,8 @@ of a form from SettingsView.xaml.cs).
 The agent type select, then the table of its subscriptions or login (toolbar "+ − ✎", column headers, rows with the
 default's radio; a click selects a row, a double click renames it: the name becomes a text box with Save and Cancel,
 Enter saves; the master is marked after its name), the master's buttons (Make master, Take from / Give to master), the
-help, and the form under the table: a new subscription's with a folder (name, what its folder copies from the master;
-Claude's leads to its setup-token form), the setup token's (name, token), or the sync with the master (sync_form.py).
+help, and the form under the table: a new subscription's with a folder (name, what its folder copies from the master),
+or the sync with the master (sync_form.py).
 A form that opens is scrolled into sight, only when it opens: the view model raises its flags on every refresh.
 """
 
@@ -16,7 +16,7 @@ from collections.abc import Callable
 from gi.repository import Gtk
 
 from agents_tray.design import icons
-from agents_tray.presentation.settings.editors import AddFolderEditor, AddSubscriptionEditor, RenameEditor, SeedChoice
+from agents_tray.presentation.settings.editors import AddFolderEditor, RenameEditor, SeedChoice
 from agents_tray.presentation.settings.rows import SubscriptionRow
 from agents_tray.presentation.settings.view_model import SettingsViewModel
 from agents_tray.presentation.texts import Texts
@@ -81,7 +81,6 @@ class SubscriptionsPage(Gtk.Box):
         self._taps = DoubleTap()
         self._row_binder = binder.child()
         self._renaming: str | None = None
-        self._claude_shown = False
         self._folder_shown = False
         self._sync_shown = False
         self._machine = MachineSelect(
@@ -116,7 +115,6 @@ class SubscriptionsPage(Gtk.Box):
         self._rows.set_name("subscriptions-rows")
         self._empty = empty_note("subscriptions-empty")
         self._help = caption(TABLE_HELP_MARGIN, name="subscriptions-help")
-        self._claude = _ClaudeForm(model.add, binder)
         self._folder = _FolderForm(model.add_folder, binder)
         self._sync = SyncForm(model.sync, binder)
         subscriptions = table(
@@ -135,7 +133,6 @@ class SubscriptionsPage(Gtk.Box):
             self._error,
             self._help,
             self._sync.widget,
-            self._claude.widget,
             self._folder.widget,
         ):
             self.append(child)
@@ -153,7 +150,7 @@ class SubscriptionsPage(Gtk.Box):
             ("has_rows", "has_no_rows", "empty_text", "can_add_row", "add_tip", "can_remove_row", "can_rename_row"),
             self._show_state,
         )
-        binder.watch(model, ("show_add_form", "show_folder_add_form", "show_sync_form"), self._show_forms)
+        binder.watch(model, ("show_folder_add_form", "show_sync_form"), self._show_forms)
         binder.watch(model, ("can_make_master", "can_sync"), self._show_master)
         binder.watch(
             model,
@@ -174,7 +171,6 @@ class SubscriptionsPage(Gtk.Box):
         self._make_master.set_text(t.make_master)
         self._take.set_text(t.take_from_master)
         self._give.set_text(t.give_to_master)
-        self._claude.set_texts(t)
         self._folder.set_texts(t)
         self._sync.set_texts(t)
 
@@ -199,21 +195,15 @@ class SubscriptionsPage(Gtk.Box):
         self._rename.set_sensitive(model.can_rename_row)
 
     def _show_forms(self) -> None:
-        claude = self._model.show_add_form
         folder = self._model.show_folder_add_form
         sync = self._model.show_sync_form
-        self._claude.widget.set_visible(claude)
         self._folder.widget.set_visible(folder)
         self._sync.widget.set_visible(sync)
-        if claude and not self._claude_shown:
-            self._reveal(self._claude.widget)
-            focus_soon(self._claude.name)
         if folder and not self._folder_shown:
             self._reveal(self._folder.widget)
             focus_soon(self._folder.name)
         if sync and not self._sync_shown:
             self._reveal(self._sync.widget)
-        self._claude_shown = claude
         self._folder_shown = folder
         self._sync_shown = sync
 
@@ -296,75 +286,15 @@ class SubscriptionsPage(Gtk.Box):
         return widget
 
 
-class _ClaudeForm:
-    """A new Claude subscription: name and setup token."""
-
-    def __init__(self, editor: AddSubscriptionEditor, binder: Binder) -> None:
-        self._editor = editor
-        self._title = label("", "at-body", "at-strong")
-        self._help = caption(EDITOR_MARGIN)
-        self._name_label = spaced(label("", "at-body"), FIELD_LABEL_MARGIN)
-        self.name = text_box("claude-form-name", _NAME_MAX_LENGTH)
-        self._token_label = label("", "at-body")
-        self._token_label.set_hexpand(True)
-        self._get_token = CardButton(ButtonKind.TEXT, on_click=editor.get_token, name="claude-form-get-token")
-        self._token = Gtk.PasswordEntry()
-        self._token.set_name("claude-form-token")
-        self._token.add_css_class("at-field")
-        self._error = caption(EDITOR_MARGIN, "at-critical", name="claude-form-error")
-        self._confirm = form_button(ButtonKind.ACCENT, editor.confirm, "claude-form-confirm")
-        self._cancel = form_button(ButtonKind.STANDARD, editor.cancel, "claude-form-cancel")
-        buttons = spaced(hbox(FORM_BUTTON_SPACING, self._confirm, self._cancel), FORM_BUTTONS_MARGIN)
-        buttons.set_halign(Gtk.Align.END)
-        self.widget = tree_form(
-            self._title,
-            self._help,
-            self._name_label,
-            self.name,
-            spaced(hbox(0, self._token_label, self._get_token), FIELD_LABEL_MARGIN),
-            self._token,
-            self._error,
-            buttons,
-        )
-        name_field = TextField(self.name, lambda: editor.name, self._put_name)
-        token_field = TextField(self._token, lambda: editor.token, self._put_token)
-        on_activate(self._token, editor.confirm)
-        binder.watch(editor, "name", name_field.refresh)
-        binder.watch(editor, "token", token_field.refresh)
-        binder.watch(editor, ("error", "has_error"), self._show_error)
-        binder.watch(editor, ("busy", "can_confirm"), lambda: self._confirm.set_sensitive(editor.can_confirm))
-
-    def set_texts(self, t: Texts) -> None:
-        self._title.set_label(t.add_title)
-        self._help.set_label(t.add_help)
-        self._name_label.set_label(t.add_name)
-        self._token_label.set_label(t.add_token)
-        self._get_token.set_text(t.add_get_token)
-        self._confirm.set_text(t.add_button)
-        self._cancel.set_text(t.cancel)
-
-    def _put_name(self, text: str) -> None:
-        self._editor.name = text
-
-    def _put_token(self, text: str) -> None:
-        self._editor.token = text
-
-    def _show_error(self) -> None:
-        self._error.set_label(self._editor.error or "")
-        self._error.set_visible(self._editor.has_error)
-
-
 class _FolderForm:
     """A new subscription with a folder: name, the risk (Antigravity), and what its folder starts with, copied from
-    the master; Claude's links to its setup-token form. The texts come from the form, which knows its agent."""
+    the master. The texts come from the form, which knows its agent."""
 
     def __init__(self, editor: AddFolderEditor, binder: Binder) -> None:
         self._editor = editor
         self._seed_binder = binder.child()
         self._title = label("", "at-body", "at-strong")
         self._help = caption(EDITOR_MARGIN)
-        self._use_token = CardButton(ButtonKind.TEXT, on_click=editor.use_token, name="folder-form-use-token")
-        self._use_token.set_halign(Gtk.Align.START)
         self._warning = caption(EDITOR_MARGIN, "at-caution", name="folder-form-warning")
         self._name_label = spaced(label("", "at-body"), FIELD_LABEL_MARGIN)
         self.name = text_box("folder-form-name", _NAME_MAX_LENGTH)
@@ -379,7 +309,6 @@ class _FolderForm:
         self.widget = tree_form(
             self._title,
             self._help,
-            self._use_token,
             self._warning,
             self._name_label,
             self.name,
@@ -395,7 +324,6 @@ class _FolderForm:
             editor, ("title", "help", "warning", "has_warning", "copy_field", "nothing_text"), self._show_texts
         )
         binder.watch(editor, "name", name_field.refresh)
-        binder.watch(editor, ("agent", "can_use_token"), lambda: self._use_token.set_visible(editor.can_use_token))
         binder.watch(editor, "choices", self._rebuild_choices)
         binder.watch(editor, ("has_choices", "has_no_choices"), self._show_choices)
         binder.watch(editor, ("error", "has_error"), self._show_error)
@@ -403,7 +331,6 @@ class _FolderForm:
 
     def set_texts(self, t: Texts) -> None:
         self._name_label.set_label(t.add_name)
-        self._use_token.set_text(t.use_setup_token)
         self._confirm.set_text(t.codex_add_button)
         self._cancel.set_text(t.cancel)
 

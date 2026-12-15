@@ -97,7 +97,7 @@ public class TextsTests
             Assert.False(string.IsNullOrWhiteSpace(texts.ErrorText(error)));
 
         Assert.Equal("Основная", texts.AccountName(Account.Main(DateTimeOffset.UnixEpoch)));
-        Assert.Equal("Work", texts.AccountName(new Account("work", "Work", false, "c", DateTimeOffset.UnixEpoch)));
+        Assert.Equal("Work", texts.AccountName(new Account("work", "Work", false, DateTimeOffset.UnixEpoch)));
     }
 
     [Fact]

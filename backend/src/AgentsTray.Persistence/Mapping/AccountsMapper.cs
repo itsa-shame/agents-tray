@@ -63,10 +63,8 @@ public static class AccountsMapper
 
         return account.Agent switch
         {
-            // A token, or (no token) a folder of its own.
-            AgentKind.Claude => !account.IsMain && (account.ProtectedToken is null ||
-                                                    !string.IsNullOrWhiteSpace(account.ProtectedToken)) &&
-                                !AccountsState.ReservedIds.Contains(account.Id),
+            // Claude's main one is read first; the others each have a folder of their own.
+            AgentKind.Claude => !account.IsMain && !AccountsState.ReservedIds.Contains(account.Id),
             var agent when AgentKinds.HasFolders(agent) => account.IsMain
                 ? account.Id == AccountsState.MainIdOf(agent)
                 : !AccountsState.ReservedIds.Contains(account.Id),
@@ -75,13 +73,12 @@ public static class AccountsMapper
     }
 
     /// <summary>
-    ///     One master per agent: the first marked one that can be (a store before schema 8 marks none, and a Claude token
-    ///     never counts), else the agent's main one.
+    ///     One master per agent: the first marked one (a store before schema 8 marks none), else the agent's main one.
     /// </summary>
     private static List<Account> OneMasterEach(IReadOnlyList<Account> accounts)
     {
         var masters = AgentKinds.All
-            .Select(agent => accounts.FirstOrDefault(a => a.Agent == agent && a.IsMaster && a.CanBeMaster)
+            .Select(agent => accounts.FirstOrDefault(a => a.Agent == agent && a.IsMaster)
                              ?? accounts.FirstOrDefault(a => a.Agent == agent && a.IsMain))
             .OfType<Account>()
             .Select(account => account.Id)

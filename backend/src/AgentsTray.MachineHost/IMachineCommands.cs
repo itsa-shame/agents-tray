@@ -11,9 +11,6 @@ namespace AgentsTray.MachineHost;
 /// </summary>
 public interface IMachineCommands
 {
-    /// <summary><c>claude setup-token</c>, by the machine's chosen claude.</summary>
-    Task<LaunchCommand> SetupTokenAsync();
-
     /// <summary>The CLI's <c>run --sign-in</c> of a Codex or Antigravity subscription.</summary>
     Task<LaunchCommand> SignInAsync(AgentKind agent, string accountId);
 

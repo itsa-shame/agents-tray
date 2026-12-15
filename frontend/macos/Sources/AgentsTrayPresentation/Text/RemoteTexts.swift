@@ -287,7 +287,6 @@ let remoteEnglishTexts: [String: String] = [
     "WaitingForInstall": "Waiting for {0} to appear {1}…",
     "InstallMethodsFailed": "Could not read how {0} can be installed.",
     "InstallNoMethod": "{0} has no install method {1}: install it by hand, then go back and choose the machine again.",
-    "TokenOnServerNote": "The subscription is kept {0}, in the server's own list; Get a token… runs claude setup-token there.",
     "SignInIntro": "{0} is not signed in {1} yet: this adds its main subscription. Sign in runs the sign-in {1} in a terminal; finish it in the browser.",
     "WaitingForSignIn": "Waiting for the sign-in in the terminal…",
     "SignedInDone": "{0} is signed in {1}.",

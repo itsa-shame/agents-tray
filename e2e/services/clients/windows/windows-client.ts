@@ -26,7 +26,6 @@ export const windowsClient: ClientTarget = {
     'Launch', 'Method', 'Folders', 'Terminal',
     'History', 'Shortcuts',
   ],
-  tokenProtection: 'dpapi',
   osInstallMethod: { value: 'WinGet', text: 'WinGet', tool: 'winget' },
   knownIssues: {},
   shellTools: { names: ['wt.exe'], absolute: {} },

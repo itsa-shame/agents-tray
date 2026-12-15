@@ -38,14 +38,8 @@ extension Account {
 
     public var isLocal: Bool { MachineIds.isLocal(machineId) }
 
-    /// A Claude setup-token subscription (the backend leaves the token itself out: `isToken`).
-    public var hasToken: Bool { protectedToken != nil || isToken }
-
-    /// A folder of its own in the app's data folder: a subscription besides the main one, but for a Claude token.
-    public var hasFolder: Bool { !isMain && (agent != .claude || !hasToken) }
-
-    /// The main one or a folder: what can be the master and be synced with it (not a Claude token).
-    public var canBeMaster: Bool { isMain || hasFolder }
+    /// A folder of its own in the app's data folder: every subscription besides the main one.
+    public var hasFolder: Bool { !isMain }
 }
 
 extension AccountsState {
@@ -53,7 +47,7 @@ extension AccountsState {
     /// one (a server of an earlier version marks none); nil when the machine lists none.
     public func master(on machineId: String?, agent: AgentKind) -> Account? {
         let listed = accounts.filter { $0.agent == agent && SubscriptionKeys.sameMachine($0.machineId, machineId) }
-        return listed.first { $0.isMaster && $0.canBeMaster } ?? listed.first { $0.isMain }
+        return listed.first { $0.isMaster } ?? listed.first { $0.isMain }
     }
 
     /// The subscription with the id on `machineId` (nil = this computer).

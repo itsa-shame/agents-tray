@@ -158,14 +158,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         RemoveRowCommand = new RelayCommand(RemoveRow);
         RenameRowCommand = new RelayCommand(RenameRow);
         _renameEditor = new RenameEditor(SaveRename, CancelRename);
-        Add = new AddSubscriptionEditor(ConfirmAddAsync, CancelAdd,
-            () => _actions.OpenSetupToken(ShownSubscriptionsMachine));
         AddFolder = new AddFolderEditor(ConfirmAddFolderAsync, CancelAddFolder);
         Sync = new SyncEditor(texts, ConfirmSyncAsync, CancelSync);
         MakeMasterCommand = new RelayCommand(() => _ = MakeMasterAsync());
         TakeFromMasterCommand = new RelayCommand(() => StartSync(SyncDirection.FromMaster));
         GiveToMasterCommand = new RelayCommand(() => StartSync(SyncDirection.ToMaster));
-        UseTokenCommand = new RelayCommand(UseToken);
         _record = new RelayCommand<HotkeyAction>(action => _ = RecordAsync(action));
         _toggleShortcutGroup = new RelayCommand<ShortcutGroup>(ToggleShortcutGroup);
         _selectShortcut = new RelayCommand<HotkeyAction>(SelectShortcut);

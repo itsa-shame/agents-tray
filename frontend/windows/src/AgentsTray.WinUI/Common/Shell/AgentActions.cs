@@ -232,11 +232,6 @@ public sealed partial class AgentActions(
         }
     }
 
-    public void OpenSetupToken(string? machineId)
-    {
-        _ = TellAsync(backend.Launch.SetupTokenAsync(machineId ?? MachineIds.Local), T.LaunchError);
-    }
-
     /// <summary>Renames a machine's subscription; the error text, or null when it was renamed and saved.</summary>
     public async Task<string?> RenameAccountAsync(string? machineId, string id, string name)
     {
@@ -367,24 +362,6 @@ public sealed partial class AgentActions(
         Launch(new LaunchRequest(State.Config.DefaultFolder, result.Value!.Accounts[^1].Id, null, agent, true)
             { MachineId = MachineIds.IsLocal(machineId) ? null : machineId });
         return null;
-    }
-
-    public async Task<string?> AddAccountAsync(string? machineId, string name, string token)
-    {
-        AccountsChange result;
-        try
-        {
-            result = await backend.Subscriptions.AddWithTokenAsync(machineId ?? MachineIds.Local, name, token);
-        }
-        catch (BackendException error)
-        {
-            _logger.LogError(error, error.Code == BackendErrorCode.TokenProtection
-                ? "accounts: could not protect the token"
-                : "accounts: could not save");
-            return $"{T.ActionError}: {error.Message}";
-        }
-
-        return result.IsOk ? null : T.ErrorText(result.Error!.Value);
     }
 
     /// <summary>A tile's menu: hides the tile or sets its background (tile_looks).</summary>
@@ -619,9 +596,6 @@ public sealed partial class AgentActions(
             case LaunchOutcome.AgentNotFound notFound:
                 await InfoAsync(string.Format(T.AgentNotFound, AgentKinds.DisplayName(notFound.Agent)),
                     notFound.Command);
-                break;
-            case LaunchOutcome.ClaudeNotFound:
-                await InfoAsync(T.ClaudeNotFound);
                 break;
             case LaunchOutcome.FolderMissing missing:
                 await InfoAsync(errorTitle, missing.Folder);

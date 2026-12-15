@@ -45,12 +45,6 @@ internal sealed class RemoteSubscriptionsApi(RemoteBackend backend) : ISubscript
             RpcArgs.Of("machineId", machineId, "agent", agent, "name", name, "items", items));
     }
 
-    public Task<AccountsChange> AddWithTokenAsync(string? machineId, string name, string token)
-    {
-        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsAddWithToken,
-            RpcArgs.Of("machineId", machineId, "name", name, "token", token));
-    }
-
     public Task<AccountsChange> SetMasterAsync(string? machineId, string id)
     {
         return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsSetMaster,

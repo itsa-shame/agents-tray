@@ -32,7 +32,6 @@ test.describe('Subscriptions: a Claude subscription in a folder of its own', () 
         await wizard.next.click();
         await wizard.waitForStep('Subscription');
         await wizard.folderName.waitFor({ state: 'visible' });
-        await wizard.useToken.waitFor({ state: 'visible' });
         // The master's items come after the form shows.
         await wizard.seed('claude-rules').waitFor({ state: 'visible' });
         for (const item of ['claude-rules', 'claude-skills']) {
@@ -47,7 +46,6 @@ test.describe('Subscriptions: a Claude subscription in a folder of its own', () 
 
       await test.step('the folder gets the ticked items and the status line, never a synced skill', async () => {
         await expect.poll(() => account(sandbox, 'team')?.agent, { timeout: 15_000 }).toBe('claude');
-        expect(account(sandbox, 'team')?.protected_token ?? null).toBeNull();
         await expect.poll(() => fs.existsSync(path.join(folder, 'rules', 'sql.md'))).toBe(true);
         expect(fs.existsSync(path.join(folder, 'skills', 'mine', 'SKILL.md'))).toBe(true);
         expect(fs.existsSync(path.join(folder, 'skills', 'synced'))).toBe(false);

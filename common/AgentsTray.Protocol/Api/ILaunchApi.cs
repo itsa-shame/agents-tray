@@ -23,9 +23,6 @@ public interface ILaunchApi
 
     Task<LaunchOutcome> LaunchAsync(LaunchRequest request);
 
-    /// <summary>A terminal running <c>claude setup-token</c>, for a new Claude subscription.</summary>
-    Task<LaunchOutcome> SetupTokenAsync(string? machineId);
-
     Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method);
 
     Task<LaunchOutcome> SwitchAsync(AgentInstall install, string version);

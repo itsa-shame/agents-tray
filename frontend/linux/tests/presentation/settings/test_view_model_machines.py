@@ -141,15 +141,14 @@ def test_a_server_s_subscriptions_are_listed_and_changed_on_that_server() -> Non
         view_model.rows[0].editor.save()
         await settle()
         view_model.add_row()
-        view_model.add.name = "Team"
-        view_model.add.token = "sk-ant-token"
-        view_model.add.get_token()
-        view_model.add.confirm()
+        await settle()
+        view_model.add_folder.name = "Team"
+        view_model.add_folder.confirm()
         await settle()
 
         assert opened.actions.named("rename_account") == [(SERVER, "main", "Server")]
-        assert opened.actions.named("open_setup_token") == [(SERVER,)]
-        assert opened.actions.named("add_account") == [(SERVER, "Team", "sk-ant-token")]
+        assert opened.actions.named("seed_choices") == [(SERVER, AgentKind.CLAUDE)]
+        assert opened.actions.named("add_folder_account") == [(SERVER, AgentKind.CLAUDE, "Team", ())]
 
     run(scenario)
 

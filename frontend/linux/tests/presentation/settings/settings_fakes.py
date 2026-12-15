@@ -126,7 +126,6 @@ def tile(
         machine_name=machine_name,
         has_folder=has_folder,
         is_master=is_master,
-        can_be_master=has_folder or not can_remove,
     )
 
 
@@ -202,11 +201,6 @@ class FakeSettingsActions:
         self.calls.append(("remove_account", (row,)))
         await asyncio.sleep(0)
 
-    async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
-        self.calls.append(("add_account", (machine_id, name, token)))
-        await asyncio.sleep(0)
-        return self.add_error
-
     async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
         self.calls.append(("seed_choices", (machine_id, agent)))
         await asyncio.sleep(0)
@@ -240,9 +234,6 @@ class FakeSettingsActions:
         self.calls.append(("sync", (machine_id, account_id, direction, tuple(items))))
         await asyncio.sleep(0)
         return SyncAnswer(self.sync_report, self.sync_error)
-
-    def open_setup_token(self, machine_id: str | None) -> None:
-        self.calls.append(("open_setup_token", (machine_id,)))
 
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
         self.calls.append(("sign_in", (machine_id, agent)))

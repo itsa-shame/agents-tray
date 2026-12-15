@@ -9,7 +9,10 @@ namespace AgentsTray.Core.Services.Launch.Commands;
 /// <summary>The claude process the CLI launcher starts inside the terminal.</summary>
 public static class ClaudeCommand
 {
-    /// <summary>Claude Code's variable for a long-lived token from <c>claude setup-token</c>.</summary>
+    /// <summary>
+    ///     Claude Code's token variable, cleared: a token inherited from the environment would take the place of the
+    ///     subscription's own sign-in.
+    /// </summary>
     public const string TokenVariable = AgentLaunchNames.ClaudeTokenVariable;
 
     /// <summary>Tells the status-line helper which subscription the session runs on.</summary>
@@ -25,27 +28,22 @@ public static class ClaudeCommand
     /// <summary>Claude Code's variable for its configuration folder (settings, sessions, the login).</summary>
     public const string ConfigDirVariable = AgentLaunchNames.ClaudeConfigDirVariable;
 
-    /// <param name="token">A token subscription's token; null for the main one and for one in a folder.</param>
     /// <param name="configDir">
     ///     A subscription in a folder of its own: its CLAUDE_CONFIG_DIR, with its own login. Null: the main folder (an
     ///     inherited CLAUDE_CONFIG_DIR stays, as it names Claude Code's own folder).
     /// </param>
     /// <param name="signIn">Sign in instead: <c>claude auth login</c> into the folder.</param>
-    public static ProcessStartSpec For(string claudePath, string folder, string accountId, string? token,
-        string? resumeSessionId, string? configDir = null, bool signIn = false)
+    public static ProcessStartSpec For(string claudePath, string folder, string accountId, string? resumeSessionId,
+        string? configDir = null, bool signIn = false)
     {
-        var isMain = accountId == AccountsState.MainId;
-        if (!isMain && string.IsNullOrEmpty(token) && configDir is null)
-            throw new ArgumentException($"The subscription '{accountId}' needs a token or a folder.", nameof(token));
-
-        if (signIn && token is not null)
-            throw new ArgumentException("A token subscription has nothing to sign in to.", nameof(signIn));
+        if (accountId != AccountsState.MainId && configDir is null)
+            throw new ArgumentException($"The subscription '{accountId}' needs its folder.", nameof(configDir));
 
         var environment = new Dictionary<string, string?>
         {
             // The main subscription is Claude Code's own login and a folder has its own, so an inherited token must not
             // override either.
-            [TokenVariable] = isMain || configDir is not null ? null : token,
+            [TokenVariable] = null,
             [AccountVariable] = accountId
         };
         if (configDir is not null) environment[ConfigDirVariable] = configDir;

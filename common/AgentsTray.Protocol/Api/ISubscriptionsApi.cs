@@ -25,9 +25,6 @@ public interface ISubscriptionsApi
     Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
         IReadOnlyCollection<SeedItem> items);
 
-    /// <summary>A Claude subscription with its setup token (kept protected).</summary>
-    Task<AccountsChange> AddWithTokenAsync(string? machineId, string name, string token);
-
     /// <summary>Makes the subscription its agent's master on its machine (a Claude token cannot be).</summary>
     Task<AccountsChange> SetMasterAsync(string? machineId, string id);
 

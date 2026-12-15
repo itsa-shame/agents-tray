@@ -72,7 +72,7 @@ public static class CardRows
         Texts texts, DateTimeOffset now,
         bool showAgent = false)
     {
-        var plan = planLabel ?? (account.IsMain || account.Agent != AgentKind.Claude ? "" : texts.TokenBadge);
+        var plan = planLabel ?? "";
         var limits = Limits(usage, texts, now);
         return new AccountRow(
             account.Id,

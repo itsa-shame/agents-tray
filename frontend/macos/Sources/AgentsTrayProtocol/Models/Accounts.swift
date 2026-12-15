@@ -8,23 +8,18 @@ public struct Account: WireModel {
     public let id: String
     public let name: String
     public let isMain: Bool
-    public let protectedToken: String?
     public let createdAt: Date
     public let agent: AgentKind
-    /// A Claude setup-token subscription (its token left out by the backend): runs on the main folder, never a master.
-    public let isToken: Bool
     /// The agent's master on its machine (none marked: the main one is).
     public let isMaster: Bool
     public let machineId: String?
 
-    public init(id: String, name: String, isMain: Bool, protectedToken: String? = nil, createdAt: Date, agent: AgentKind, isToken: Bool = false, isMaster: Bool = false, machineId: String? = nil) {
+    public init(id: String, name: String, isMain: Bool, createdAt: Date, agent: AgentKind, isMaster: Bool = false, machineId: String? = nil) {
         self.id = id
         self.name = name
         self.isMain = isMain
-        self.protectedToken = protectedToken
         self.createdAt = createdAt
         self.agent = agent
-        self.isToken = isToken
         self.isMaster = isMaster
         self.machineId = machineId
     }
@@ -33,10 +28,8 @@ public struct Account: WireModel {
         case id
         case name
         case isMain
-        case protectedToken
         case createdAt
         case agent
-        case isToken
         case isMaster
         case machineId
     }
@@ -46,10 +39,8 @@ public struct Account: WireModel {
         id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
         isMain = try container.decode(Bool.self, forKey: .isMain)
-        protectedToken = try container.decodeIfPresent(String.self, forKey: .protectedToken)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         agent = try container.decode(AgentKind.self, forKey: .agent)
-        isToken = try container.decodeIfPresent(Bool.self, forKey: .isToken) ?? false
         isMaster = try container.decodeIfPresent(Bool.self, forKey: .isMaster) ?? false
         machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
@@ -59,10 +50,8 @@ public struct Account: WireModel {
         try container.encode(id, forKey: .id)
         try container.encode(name, forKey: .name)
         try container.encode(isMain, forKey: .isMain)
-        try container.encodeIfPresent(protectedToken, forKey: .protectedToken)
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(agent, forKey: .agent)
-        try container.encode(isToken, forKey: .isToken)
         try container.encode(isMaster, forKey: .isMaster)
         try container.encodeIfPresent(machineId, forKey: .machineId)
     }
@@ -73,10 +62,8 @@ public enum AccountError: String, WireEnum {
     case nameRequired
     case nameTooLong
     case nameTaken
-    case tokenInvalid
     case notFound
     case mainImmutable
-    case masterNeedsFolder
 }
 
 /// AgentsTray.Domain.Accounts.AccountsChange

@@ -44,12 +44,11 @@ internal sealed class RecordingLaunches : ILaunchService
     }
 
     public LaunchOutcome Launch(LaunchRequest request) => throw NotAsked();
-    public LaunchOutcome SetupToken() => throw NotAsked();
     public LaunchOutcome Install(AgentKind agent, InstallMethod method) => throw NotAsked();
     public LaunchOutcome Switch(AgentInstall install, string version) => throw NotAsked();
     public LaunchOutcome Uninstall(AgentInstall install) => throw NotAsked();
 
-    public LaunchOutcome OpenCommand(string what, AgentKind agent, ProcessStartSpec command, bool keepWindow,
+    public LaunchOutcome OpenCommand(string what, AgentKind agent, ProcessStartSpec command,
         string? subscriptionKey = null) => throw NotAsked();
 
     public LaunchOutcome OpenFolder(string folder) => throw NotAsked();

@@ -1,4 +1,3 @@
-import { setupToken } from '../../data/claude';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { PLAYED_BACKEND } from '../../services/remote/fake-server';
@@ -17,7 +16,7 @@ test.use({ remote: true });
 const NAME = 'build box';
 
 test.describe('Remote agents: the Add subscription window', () => {
-  test('REM-26 · a stored server is offered with its agents; Claude\'s form there says where the subscription lives',
+  test('REM-26 · a stored server is offered with its agents; Claude\'s folder form there adds the server\'s subscription',
     cases('REM-26'), async ({ addSubscription: wizard, api, card, server }) => {
       test.setTimeout(240_000);
       const machine = await addMachine(api, server, ['claude'], NAME);
@@ -36,7 +35,7 @@ test.describe('Remote agents: the Add subscription window', () => {
         await wizard.waitClosed();
       });
 
-      await test.step('Claude on the server: its folder form first, then the token form, naming where the subscription is kept', async () => {
+      await test.step('Claude on the server: its folder form, with what the server\'s master has to copy', async () => {
         await card.open();
         await card.addSubscriptionFor('claude');
         await wizard.waitOpen();
@@ -45,14 +44,12 @@ test.describe('Remote agents: the Add subscription window', () => {
         await wizard.chooseMachine(machine.id);
         await wizard.waitForStep('Subscription');
         await wizard.folderName.waitFor({ state: 'visible', timeoutMs: 90_000 });
-        await wizard.showTokenForm();
-        await wizard.tokenNote.waitFor({ state: 'visible', contains: `kept on ${NAME}, in the server's own list` });
       });
 
       // On Windows the server's backend is played and adds no subscription there (docs/testing/harness/remote.md).
       if (PLAYED_BACKEND) return;
-      await test.step('the token added there: the server\'s tile', async () => {
-        await wizard.addToken('Team', setupToken());
+      await test.step('the subscription added there: the server\'s tile', async () => {
+        await wizard.addFolder('Team');
         await wizard.waitClosed();
         await card.open();
         await card.tile(`${machine.id}/team`).waitFor({ state: 'visible', timeoutMs: 60_000 });

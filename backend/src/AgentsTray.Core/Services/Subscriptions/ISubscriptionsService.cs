@@ -4,11 +4,10 @@ using AgentsTray.Domain.Agents;
 namespace AgentsTray.Core.Services.Subscriptions;
 
 /// <summary>
-///     The subscriptions of every agent: adding (a Claude setup token, a Codex or Antigravity folder), renaming,
-///     removing, the default per agent, and where each runs. Every change is checked by the domain's rules
+///     The subscriptions of every agent: adding one in a folder of its own, renaming, removing, the default and the master
+///     per agent, the sync with the master, and where each runs. Every change is checked by the domain's rules
 ///     (<see cref="AccountsState" />'s changes) and saved before it is published; a rule's refusal comes back in the result, a disk
-///     or key store failure is thrown (<see cref="IOException" />, <see cref="UnauthorizedAccessException" />,
-///     <see cref="TokenProtectionException" />).
+///     failure is thrown (<see cref="IOException" />, <see cref="UnauthorizedAccessException" />).
 /// </summary>
 public interface ISubscriptionsService
 {
@@ -46,25 +45,23 @@ public interface ISubscriptionsService
     ///     What a sync of the subscription with its agent's master would change (<see cref="SyncDirection" />): the chosen
     ///     items mirrored, off the calling thread.
     /// </summary>
-    /// <exception cref="ArgumentException">No such subscription, a Claude token, or the master itself.</exception>
+    /// <exception cref="ArgumentException">No such subscription, or the master itself.</exception>
     Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items);
 
     /// <summary>
     ///     Mirrors the chosen items between the subscription and its agent's master, what is replaced or removed backed
     ///     up first (<see cref="SyncReport.BackupFolder" />); the app's status line and the update freeze are put back.
     /// </summary>
-    /// <exception cref="ArgumentException">No such subscription, a Claude token, or the master itself.</exception>
+    /// <exception cref="ArgumentException">No such subscription, or the master itself.</exception>
     Task<SyncReport> SyncAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items);
 
     /// <summary>
-    ///     Adds a Claude subscription on a setup token, protected off the calling thread (the key store may ask to be
-    ///     unlocked).
+    ///     Makes the folder of every subscription of this machine that has none (a Claude subscription that was a setup
+    ///     token before schema 8, or a folder deleted by hand): empty but for the status line, with the update freeze, so
+    ///     the agent asks for its sign-in there. A folder that cannot be made is logged and left for the next start.
     /// </summary>
-    Task<AccountsChange> AddWithTokenAsync(string name, string token);
+    void PrepareMissingFolders();
 
-    /// <summary>
-    ///     Every folder the agent's subscriptions run on, the main one (the agent's own) first; a Claude token runs on the
-    ///     main one and adds none.
-    /// </summary>
+    /// <summary>Every folder the agent's subscriptions run on, the main one (the agent's own) first.</summary>
     IReadOnlyList<SubscriptionFolder> FoldersOf(AgentKind agent);
 }

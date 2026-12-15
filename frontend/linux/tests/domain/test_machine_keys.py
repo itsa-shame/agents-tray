@@ -104,12 +104,12 @@ def test_a_default_may_be_a_server_s_while_it_is_listed_else_this_computer_s_mai
 
 
 def test_a_change_touches_this_computer_s_subscriptions_only() -> None:
-    work = Account(id="work", name="Work", is_main=False, protected_token="c", created_at=NOW, agent=AgentKind.CLAUDE)
+    work = Account(id="work", name="Work", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE)
     state = dataclasses.replace(merged(), accounts=(*merged().accounts, dataclasses.replace(work, machine_id=SERVER)))
 
     assert accounts.rename(state, "work", "Office").error is AccountError.NOT_FOUND
     assert accounts.remove(state, "work").error is AccountError.NOT_FOUND
-    added = accounts.add_with_token(state, "Work", "sk-ant-" + "x" * 40, lambda token: token, NOW).value
+    added = accounts.add_with_folder(state, AgentKind.CLAUDE, "Work", NOW).value
     assert added is not None
     assert added.accounts[-1].id == "work"
     assert added.accounts[-1].is_local

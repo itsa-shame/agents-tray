@@ -70,13 +70,13 @@ def test_a_variable_trims_its_name_and_reports_edits() -> None:
 
 
 def test_the_folder_form_takes_the_agent_s_texts_and_offers_what_to_copy() -> None:
-    form = AddFolderEditor(confirm, nothing, nothing)
+    form = AddFolderEditor(confirm, nothing)
     heard: list[str] = []
     form.watch_all(heard.append)
 
     form.reset(AgentKind.ANTIGRAVITY, T, (SeedChoice(MCP, T.seed_name(MCP)),), "Main")
 
-    assert form.agent == AgentKind.ANTIGRAVITY and not form.can_use_token
+    assert form.agent == AgentKind.ANTIGRAVITY
     assert form.has_warning and form.title == T.agy_add_title
     assert form.copy_field == T.format_with(T.agy_copy_field, "Main")
     assert form.nothing_text == T.agy_seed_nothing and form.help == T.agy_add_help

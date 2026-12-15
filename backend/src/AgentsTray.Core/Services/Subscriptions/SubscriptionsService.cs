@@ -11,10 +11,9 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Core.Services.Subscriptions;
 
 /// <summary>
-///     The subscriptions over the app's state: the slow parts (filling a folder, a sync, protecting a token) run on the
-///     thread pool, the save and its <see cref="AppState.Changed" /> on the calling thread, which the app's UI listens on.
+///     The subscriptions over the app's state: the slow parts (filling a folder, a sync) run on the thread pool, the save
+///     and its <see cref="AppState.Changed" /> on the calling thread, which the app's UI listens on.
 /// </summary>
-/// <param name="protector">Made when first needed: on macOS and Linux it opens the key store.</param>
 /// <param name="cli">The CLI a new folder's status line runs.</param>
 /// <param name="afterCopy">
 ///     Called with the agent and the folder after items were copied into it: puts the agents' update freeze back
@@ -23,7 +22,6 @@ namespace AgentsTray.Core.Services.Subscriptions;
 public sealed class SubscriptionsService(
     IAgentsService agents,
     AppState state,
-    Func<ITokenProtector> protector,
     TrayCli cli,
     ILogger<SubscriptionsService> logger,
     Action<AgentKind, string>? afterCopy = null) : ISubscriptionsService
@@ -81,12 +79,28 @@ public sealed class SubscriptionsService(
             $"added a subscription ({AgentKinds.Code(agent)}, {items.Count} items to copy)");
     }
 
-    public async Task<AccountsChange> AddWithTokenAsync(string name, string token)
+    public void PrepareMissingFolders()
     {
-        var accounts = state.Accounts;
-        var result = await Task.Run(() =>
-            accounts.AddWithToken(name, token, protector(), DateTimeOffset.UtcNow));
-        return Save(result, "added a subscription");
+        foreach (var account in state.Accounts.Accounts.Where(account => account is { IsLocal: true, HasFolder: true }))
+        {
+            var folder = state.Paths.FolderFor(account.Agent, account.Id);
+            if (Directory.Exists(folder)) continue;
+
+            try
+            {
+                Directory.CreateDirectory(folder);
+                var subscriptions = agents.Find(account.Agent).Subscriptions;
+                subscriptions.Seed(subscriptions.MainFolder, folder, [], cli);
+                afterCopy?.Invoke(account.Agent, folder);
+                logger.LogInformation("accounts: made the missing {Agent} folder of a subscription, to sign in there",
+                    AgentKinds.Code(account.Agent));
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                logger.LogError(error, "accounts: could not make the {Agent} folder {Folder}",
+                    AgentKinds.Code(account.Agent), folder);
+            }
+        }
     }
 
     public Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
@@ -119,18 +133,15 @@ public sealed class SubscriptionsService(
     }
 
     /// <summary>The folder a subscription runs on: the agent's own for the main one, else its own in the data folder.</summary>
-    /// <exception cref="ArgumentException">A Claude token subscription: it has no folder.</exception>
     private string FolderOf(Account account)
     {
-        if (account.IsMain) return agents.Find(account.Agent).Subscriptions.MainFolder;
-
-        return account.HasFolder
-            ? state.Paths.FolderFor(account.Agent, account.Id)
-            : throw new ArgumentException($"The subscription '{account.Name}' has no folder of its own.");
+        return account.IsMain
+            ? agents.Find(account.Agent).Subscriptions.MainFolder
+            : state.Paths.FolderFor(account.Agent, account.Id);
     }
 
     /// <summary>The agent's copies and the two folders: from the master into the subscription, or the other way.</summary>
-    /// <exception cref="ArgumentException">No such subscription, a token, or the master itself.</exception>
+    /// <exception cref="ArgumentException">No such subscription, or the master itself.</exception>
     private (IAgentSubscriptions Subscriptions, string Source, string Target, Account TargetAccount) SyncPair(
         string id, SyncDirection direction)
     {

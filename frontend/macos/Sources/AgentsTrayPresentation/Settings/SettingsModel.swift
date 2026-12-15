@@ -60,10 +60,6 @@ public final class SettingsModel {
     public internal(set) var renamingId: String?
     public var renameText = ""
     public internal(set) var renameError: String?
-    public internal(set) var addingClaude = false
-    public var claudeName = ""
-    public var claudeToken = ""
-    public internal(set) var claudeError: String?
     public internal(set) var addBusy = false
     public internal(set) var folderForm: AgentKind?
     public var folderName = ""

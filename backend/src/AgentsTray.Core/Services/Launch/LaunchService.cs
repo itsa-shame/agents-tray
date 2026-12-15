@@ -96,18 +96,6 @@ public sealed class LaunchService(
         return new LaunchOutcome.Started(server.LaunchId);
     }
 
-    public LaunchOutcome SetupToken()
-    {
-        var claude = LaunchChoice.Executable(agents.Claude, settings.Config.Versions.For(AgentKind.Claude))
-                     ?? (cli.Os == HostOs.MacOS ? MacTerminalCommands.BareClaude : null);
-        if (claude is null) return new LaunchOutcome.ClaudeNotFound();
-
-        // Elsewhere the CLI keeps the window until Enter (ITerminalCommands.ForSetupToken); macOS' Terminal keeps it itself.
-        if (cli.Os != HostOs.MacOS && MissingCli("setup-token") is { } missing) return missing;
-
-        return Start("setup-token", "claude", () => Terminals().ForSetupToken(claude, cli.Path, Host.HomeDirectory()));
-    }
-
     public LaunchOutcome Install(AgentKind agent, InstallMethod method)
     {
         if (MissingCli("install") is { } missing) return missing;
@@ -146,7 +134,7 @@ public sealed class LaunchService(
         return outcome;
     }
 
-    public LaunchOutcome OpenCommand(string what, AgentKind agent, ProcessStartSpec command, bool keepWindow,
+    public LaunchOutcome OpenCommand(string what, AgentKind agent, ProcessStartSpec command,
         string? subscriptionKey = null)
     {
         var code = AgentKinds.Code(agent);
@@ -158,10 +146,10 @@ public sealed class LaunchService(
         var folder = Host.HomeDirectory();
         var outcome = app is { App.IsIde: false }
             ? Start(what, code, () => cli.Os == HostOs.Linux
-                ? new LinuxTerminalCommands(app.App.Path).ForCommand(command.FileName, command.Arguments, folder, keepWindow)
+                ? new LinuxTerminalCommands(app.App.Path).ForCommand(command.FileName, command.Arguments, folder)
                 : AppTerminals.ForCommand(cli.Os, app.App, command.FileName, command.Arguments, folder, LoginShell()))
             : Start(what, code,
-                () => Terminals().ForCommand(command.FileName, command.Arguments, folder, keepWindow));
+                () => Terminals().ForCommand(command.FileName, command.Arguments, folder));
         if (outcome is LaunchOutcome.Started)
             logger.LogInformation("{What}: {Agent} in {Terminal}", what, code, app?.App.Id ?? "the system's terminal");
 

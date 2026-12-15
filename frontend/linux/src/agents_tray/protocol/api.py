@@ -102,7 +102,6 @@ SUBSCRIPTIONS_REMOVE = "subscriptions.remove"
 SUBSCRIPTIONS_DELETE_FOLDER = "subscriptions.deleteFolder"
 SUBSCRIPTIONS_SEED_CHOICES = "subscriptions.seedChoices"
 SUBSCRIPTIONS_ADD_WITH_FOLDER = "subscriptions.addWithFolder"
-SUBSCRIPTIONS_ADD_WITH_TOKEN = "subscriptions.addWithToken"
 SUBSCRIPTIONS_SET_MASTER = "subscriptions.setMaster"
 SUBSCRIPTIONS_SYNC_PREVIEW = "subscriptions.syncPreview"
 SUBSCRIPTIONS_SYNC = "subscriptions.sync"
@@ -132,7 +131,6 @@ INSTALLATIONS_PLAN_UNINSTALL = "installations.planUninstall"
 INSTALLATIONS_SET_FREEZE = "installations.setFreeze"
 LAUNCH_LAUNCH = "launch.launch"
 LAUNCH_CANCEL = "launch.cancel"
-LAUNCH_SETUP_TOKEN = "launch.setupToken"
 LAUNCH_INSTALL = "launch.install"
 LAUNCH_SWITCH = "launch.switch"
 LAUNCH_UNINSTALL = "launch.uninstall"
@@ -204,12 +202,6 @@ _SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS: Params = (
     ("items", list_of(obj(SeedItem))),
 )
 _SUBSCRIPTIONS_ADD_WITH_FOLDER_RESULT: Codec[AccountsChange] = obj(AccountsChange)
-_SUBSCRIPTIONS_ADD_WITH_TOKEN_PARAMS: Params = (
-    ("machineId", opt(STR)),
-    ("name", STR),
-    ("token", STR),
-)
-_SUBSCRIPTIONS_ADD_WITH_TOKEN_RESULT: Codec[AccountsChange] = obj(AccountsChange)
 _SUBSCRIPTIONS_SET_MASTER_PARAMS: Params = (
     ("machineId", opt(STR)),
     ("id", STR),
@@ -303,8 +295,6 @@ _LAUNCH_LAUNCH_PARAMS: Params = (("request", obj(LaunchRequest)),)
 _LAUNCH_LAUNCH_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _LAUNCH_CANCEL_PARAMS: Params = (("id", STR),)
 _LAUNCH_CANCEL_RESULT: Codec[bool] = BOOL
-_LAUNCH_SETUP_TOKEN_PARAMS: Params = (("machineId", opt(STR)),)
-_LAUNCH_SETUP_TOKEN_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _LAUNCH_INSTALL_PARAMS: Params = (
     ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
@@ -610,13 +600,6 @@ class SubscriptionsApi:
             _SUBSCRIPTIONS_ADD_WITH_FOLDER_RESULT,
         )
 
-    async def add_with_token(self, machine_id: str | None, name: str, token: str) -> AccountsChange:
-        return await self._call(
-            SUBSCRIPTIONS_ADD_WITH_TOKEN,
-            encode_params(_SUBSCRIPTIONS_ADD_WITH_TOKEN_PARAMS, machine_id, name, token),
-            _SUBSCRIPTIONS_ADD_WITH_TOKEN_RESULT,
-        )
-
     async def set_master(self, machine_id: str | None, id: str) -> AccountsChange:
         return await self._call(
             SUBSCRIPTIONS_SET_MASTER,
@@ -801,11 +784,6 @@ class LaunchApi:
         """Gives a launch up: a waiting call by its request's call_id, or a launch whose agent has not opened by its id."""
         return await self._call(
             LAUNCH_CANCEL, encode_params(_LAUNCH_CANCEL_PARAMS, launch_or_call), _LAUNCH_CANCEL_RESULT
-        )
-
-    async def setup_token(self, machine_id: str | None) -> LaunchOutcome:
-        return await self._call(
-            LAUNCH_SETUP_TOKEN, encode_params(_LAUNCH_SETUP_TOKEN_PARAMS, machine_id), _LAUNCH_SETUP_TOKEN_RESULT
         )
 
     async def install(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> LaunchOutcome:

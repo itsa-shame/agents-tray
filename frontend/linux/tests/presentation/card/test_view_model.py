@@ -36,11 +36,9 @@ EN = texts_for(Language.EN)
 
 
 def claude_accounts(count: int, default: str = accounts.MAIN_ID) -> AccountsState:
-    """Claude's main subscription and `count - 1` token ones (w1, w2…)."""
+    """Claude's main subscription and `count - 1` folder ones (w1, w2…)."""
     extra = tuple(
-        Account(
-            id=f"w{n}", name=f"Work {n}", is_main=False, protected_token="c", created_at=NOW, agent=AgentKind.CLAUDE
-        )
+        Account(id=f"w{n}", name=f"Work {n}", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE)
         for n in range(1, count)
     )
     return dataclasses.replace(

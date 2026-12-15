@@ -89,8 +89,7 @@ The seam is `Machine` in Core (`Platform\Machine.cs`): `Host.HomeDirectory`, `Ap
 `InstallEnvironment`, `UserEnvironments`, `SystemProcessLister`, `HttpText`, the install plans, `ProcessLauncher` and
 `ProcessCommandRunner` read `Machine.Current`. It is this machine in every build; only a test build reads the sandbox
 file (`SandboxFile`). The terminal needs no seam on Windows and Linux (`wt.exe` and `$TERMINAL` come from `PATH`); on
-macOS `/usr/bin/osascript` is mapped. The token key store (Keychain / Secret Service through `security` /
-`secret-tool`) is mapped the same way when the macOS and Linux runs need it.
+macOS `/usr/bin/osascript` is mapped.
 
 ### 3. Stand-ins — `e2e/sandbox/AgentsTray.Sandbox`
 
@@ -106,7 +105,7 @@ own profile and registry). npm is the real one, with the hub as its registry. Ea
   `KnownFlags` is the app's own table); installs itself and other versions as its installer does (`claude install
   <version>`, `agy install`), and updates itself where the real agent does (Claude's background updater, with its
   switches);
-- signs in the way the app expects (`claude setup-token`, Codex's `auth.json`, agy's folder) without a browser;
+- signs in the way the app expects (`claude auth login`, Codex's `auth.json`, agy's folder) without a browser;
 - in a session, writes what the real agent writes and the app reads: Claude's `sessions/<pid>.json` with its own pid
   and start time (the app probes that the pid lives and started then) and its transcript
   `projects/<folder>/<session>.jsonl`; Codex's rollouts with rate limits (Codex is found by its process name, working

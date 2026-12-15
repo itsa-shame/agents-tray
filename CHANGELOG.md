@@ -7,22 +7,21 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 
 ### Claude subscriptions in folders of their own
 
-- A Claude subscription can have a Claude Code folder of its own (`CLAUDE_CONFIG_DIR` in the app's data folder) with a
-  full sign-in: **Add and sign in** runs `claude auth login` there. Unlike a setup token, it works with Remote Control,
-  Claude in Chrome and cloud sessions. Its sessions, history and plan are read from its folder, and Resume runs there.
-  The **Add subscription** window offers it first; **Use a setup token instead** leads to the token form.
+- A Claude subscription besides the main one has a Claude Code folder of its own (`CLAUDE_CONFIG_DIR` in the app's
+  data folder) with a full sign-in: **Add and sign in** runs `claude auth login` there. Unlike a setup token, it works
+  with Remote Control, Claude in Chrome and cloud sessions. Its sessions, history and plan are read from its folder,
+  and Resume runs there.
+- Setup-token subscriptions are gone, with **Get a token…**, the token's encryption and its key in the Keychain or the
+  Secret Service; `secret-tool` is no longer needed on Linux. One added earlier keeps its name, default, tile colour
+  and launch method and becomes a folder subscription: its tile reads **Not signed in** until **New agent** on it signs
+  in. The token itself is dropped, with its encrypted copy: the settings database is compacted after the upgrade, and
+  `accounts.json.imported` (left by 0.8.0 and earlier) loses it. The token stays valid at Anthropic until it expires.
 - Each agent has a **master** subscription, the main one at first. A new subscription's folder copies the ticked items
   from it: Claude's settings, CLAUDE.md, rules, skills, subagents, commands, output styles and MCP servers; Codex's
   config, AGENTS.md, skills, prompts and rules. Skills and rules are ticked at first.
 - Settings › Subscriptions: **Make master**, **Take from master** and **Give to master**. A sync lists what the ticked
   items change, then makes the target a copy of the source for them; what it replaces or removes is copied to
   `sync-backups` in the data folder first. Skills synced from claude.ai are left alone.
-
-### Adding a subscription
-
-- Windows and Linux: **Get a token…** for Claude keeps its terminal open after `claude setup-token` ends, until Enter,
-  so the token it prints once can be copied. Before, the window closed with the token as soon as setup-token was done.
-  The same for a token on a server, from Linux.
 
 ## 0.11.1 — 2026-12-13
 

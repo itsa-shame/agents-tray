@@ -10,9 +10,8 @@ namespace AgentsTray.WinUI.Components.Subscriptions.ViewModels;
 
 /// <summary>
 ///     The subscription on the chosen machine: a subscription with a folder of its own, what it copies from the agent's
-///     master ticked (skills and rules at first), then its sign-in in a terminal (Claude's <c>claude auth login</c>);
-///     for Claude also, by a link, a setup token instead (Get a token… runs <c>claude setup-token</c> there). Codex or
-///     Antigravity not signed in there gets the main subscription's sign-in in a terminal first (with the name it gets in
+///     master ticked (skills and rules at first), then its sign-in in a terminal (Claude's <c>claude auth login</c>).
+///     Codex or Antigravity not signed in there gets the main subscription's sign-in in a terminal first (with the name it gets in
 ///     the tray, when one is typed: it is "Main" otherwise), then a wait until the scan sees it. A server that is still
 ///     connecting (right after its setup) is waited for first. A subscription added closes the window; the card shows
 ///     its tile.
@@ -26,8 +25,6 @@ public sealed partial class AddSubscriptionViewModel
         {
             if (!Set(ref _form, value)) return;
 
-            Raise(nameof(ShowTokenForm));
-            Raise(nameof(CanUseFolder));
             Raise(nameof(ShowFolderForm));
             Raise(nameof(ShowSignIn));
             Raise(nameof(ShowAddButton));
@@ -35,23 +32,14 @@ public sealed partial class AddSubscriptionViewModel
         }
     }
 
-    /// <summary>Claude's form: name and setup token.</summary>
-    public AddSubscriptionEditor Token { get; }
-
-    /// <summary>Another Codex or Antigravity subscription's form: name and what its folder starts with.</summary>
+    /// <summary>Another subscription's form: name and what its folder starts with.</summary>
     public AddFolderEditor Folder { get; }
 
-    public bool ShowTokenForm => Form == SubscriptionForm.Token;
     public bool ShowFolderForm => Form == SubscriptionForm.Folder;
     public bool ShowSignIn => Form == SubscriptionForm.SignIn;
 
-    /// <summary>The step's Add: Claude's form, or another folder's.</summary>
-    public bool ShowAddButton => Form is SubscriptionForm.Token or SubscriptionForm.Folder;
-
-    /// <summary>Under Claude's form on a server: the token's terminal runs there, the subscription is the server's.</summary>
-    public string TokenNote => _target is null ? "" : Texts.Fill(T.TokenOnServerNote, Place(_target));
-
-    public bool HasTokenNote => TokenNote.Length > 0;
+    /// <summary>The step's Add: the folder's form.</summary>
+    public bool ShowAddButton => Form == SubscriptionForm.Folder;
 
     /// <summary>"Codex is not signed in on build box yet: …"</summary>
     public string SignInIntro => Texts.Fill(T.SignInIntro, AgentName, Place(_target));
@@ -96,29 +84,15 @@ public sealed partial class AddSubscriptionViewModel
 
     public string DoneText => SignedIn ? Texts.Fill(T.SignedInDone, AgentName, Place(_target)) : "";
 
-    /// <summary>The step's action: Add (Claude), Add and sign in (another folder).</summary>
-    public string AddText => Form == SubscriptionForm.Folder ? T.CodexAddButton : T.AddButton;
+    /// <summary>The step's action: Add and sign in.</summary>
+    public string AddText => T.CodexAddButton;
 
-    public bool CanAdd => Form switch
-    {
-        SubscriptionForm.Token => !Token.Busy,
-        SubscriptionForm.Folder => !Folder.Busy && _seedsRead,
-        _ => false
-    };
+    public bool CanAdd => Form == SubscriptionForm.Folder && !Folder.Busy && _seedsRead;
 
     public bool CanSignIn => ShowSignIn && !SignedIn;
 
-    /// <summary>Claude's token form: the way back to a folder with its own sign-in.</summary>
-    public bool CanUseFolder => ShowTokenForm;
-
     public ICommand AddCommand { get; }
     public ICommand SignInCommand { get; }
-
-    /// <summary>Claude: a setup-token subscription instead of a folder.</summary>
-    public ICommand UseTokenCommand { get; }
-
-    /// <summary>Claude: a folder with its own sign-in instead of a setup token.</summary>
-    public ICommand UseFolderCommand { get; }
 
     private SubscriptionForm _form = SubscriptionForm.Waiting;
     private bool _seedsRead;
@@ -129,7 +103,6 @@ public sealed partial class AddSubscriptionViewModel
 
     private void EnterSubscription()
     {
-        Token.Reset();
         _seedsRead = false;
         _signInStarted = false;
         SignedIn = false;
@@ -137,8 +110,6 @@ public sealed partial class AddSubscriptionViewModel
         SignInError = null;
         Form = SubscriptionForm.Waiting;
         GoTo(AddSubscriptionStep.Subscription);
-        Raise(nameof(TokenNote));
-        Raise(nameof(HasTokenNote));
         Raise(nameof(SignInIntro));
         FollowForm();
         Refresh();
@@ -188,53 +159,9 @@ public sealed partial class AddSubscriptionViewModel
         RaiseButtons();
     }
 
-    /// <summary>Claude's form for a setup token in place of the folder's.</summary>
-    private void UseToken()
-    {
-        if (Form != SubscriptionForm.Folder || Agent != AgentKind.Claude) return;
-
-        Token.Reset();
-        Form = SubscriptionForm.Token;
-        Raise(nameof(CanUseFolder));
-        RaiseButtons();
-    }
-
-    /// <summary>Back from Claude's token form to the folder's.</summary>
-    private void UseFolder()
-    {
-        if (Form != SubscriptionForm.Token) return;
-
-        StartFolderForm();
-        Raise(nameof(CanUseFolder));
-        RaiseButtons();
-    }
-
     private void Add()
     {
-        if (!CanAdd) return;
-
-        if (Form == SubscriptionForm.Token)
-            Token.ConfirmCommand.Execute(null);
-        else
-            Folder.ConfirmCommand.Execute(null);
-    }
-
-    private async Task ConfirmTokenAsync()
-    {
-        Token.Busy = true;
-        try
-        {
-            Token.Error = await _actions.AddAccountAsync(_target, Token.Name, Token.Token);
-        }
-        finally
-        {
-            Token.Busy = false;
-        }
-
-        if (Token.Error is not null) return;
-
-        Token.Reset();
-        RequestClose();
+        if (CanAdd) Folder.ConfirmCommand.Execute(null);
     }
 
     private async Task ConfirmFolderAsync()

@@ -9,7 +9,7 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     Stage R4 on a real machine (docs/remote-agents/PLAN.md), named by <see cref="RealServer" />'s variables (without
 ///     them the test does nothing): set up with the three agents by their vendors' installers, then through the local
 ///     backend's API the server's data merged, its installs and its own version lists, a real switch of Claude Code and a
-///     freeze, and the terminals of setup-token and the sign-ins run up to where a person would act (what they show is
+///     freeze, and the terminals of the sign-ins run up to where a person would act (what they show is
 ///     logged; nothing signs in). Cleaned fully at the end; the machine is left as it was (only lines that are none of
 ///     the tray's may differ).
 /// </summary>

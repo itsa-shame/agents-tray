@@ -46,7 +46,7 @@ public sealed class SubscriptionKeysTests
     public void Two_machines_with_a_main_subscription_are_told_apart_and_the_local_one_is_the_main()
     {
         var state = AccountsState.Initial(Now)
-            .WithServer("build", [Account.Main(Now), new Account("work", "Work", false, null, Now)])
+            .WithServer("build", [Account.Main(Now), new Account("work", "Work", false, Now)])
             .WithServer("lab", [Account.Main(Now)]);
 
         Assert.Equal(["main", "codex", "antigravity", "build/main", "build/work", "lab/main"],
@@ -63,7 +63,7 @@ public sealed class SubscriptionKeysTests
     public void A_server_s_subscription_is_a_default_while_it_is_listed_else_this_computer_s_main_is()
     {
         var local = AccountsState.Initial(Now);
-        var labWork = new Account("work", "Work", false, null, Now) { MachineId = "lab" };
+        var labWork = new Account("work", "Work", false, Now) { MachineId = "lab" };
 
         var chosen = local.SetDefaultTo(labWork).Value!;
 
@@ -79,7 +79,7 @@ public sealed class SubscriptionKeysTests
     {
         var merged = AccountsState.Initial(Now)
             .AddWithFolder(AgentKind.Codex, "Team", Now).Value!
-            .WithServer("build", [new Account("team", "Team", false, null, Now) { Agent = AgentKind.Codex }]);
+            .WithServer("build", [new Account("team", "Team", false, Now) { Agent = AgentKind.Codex }]);
 
         var renamed = merged.Rename("team", "Crew").Value!;
         var removed = merged.Remove("team").Value!;

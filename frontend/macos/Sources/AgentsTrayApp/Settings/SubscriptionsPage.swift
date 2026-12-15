@@ -3,7 +3,7 @@ import AgentsTrayProtocol
 import SwiftUI
 
 /// The Subscriptions page: the agent type, the table with its toolbar (the master's buttons too), the folder
-/// subscription's form (Claude's leads to its setup-token form), the sync with the master.
+/// subscription's form, the sync with the master.
 struct SubscriptionsPage: View {
     @Bindable var model: SettingsModel
 
@@ -44,7 +44,6 @@ struct SubscriptionsPage: View {
             if let error = model.subscriptionsError { HelpText(id: "subscriptions-error", text: error, color: .red) }
             HelpText(id: "subscriptions-help", text: texts.subscriptionsHelp)
             if model.showSyncForm { syncForm }
-            if model.showClaudeForm { claudeForm }
             if model.showFolderForm { folderForm }
         }
     }
@@ -69,29 +68,6 @@ struct SubscriptionsPage: View {
         .control("subscriptions-rows")
     }
 
-    private var claudeForm: some View {
-        let texts = model.texts
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(texts.addTitle).font(.headline)
-            Text(texts.addHelp).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            FillField(id: "claude-form-name", placeholder: texts.addName, text: $model.claudeName)
-            FillField(id: "claude-form-token", placeholder: texts.addToken, text: $model.claudeToken, secure: true)
-            Button(texts.addGetToken) { model.getToken() }.buttonStyle(.link)
-                .control("claude-form-get-token", text: texts.addGetToken, actions: ControlActions(click: { model.getToken() }))
-            if let error = model.claudeError { HelpText(id: "claude-form-error", text: error, color: .red) }
-            HStack {
-                Spacer()
-                Button(texts.cancel) { model.cancelAddClaude() }
-                    .control("claude-form-cancel", text: texts.cancel, actions: ControlActions(click: { model.cancelAddClaude() }))
-                Button(texts.addButton) { model.confirmAddClaude() }.disabled(model.addBusy)
-                    .control("claude-form-confirm", text: texts.addButton, enabled: !model.addBusy,
-                             actions: ControlActions(click: { model.confirmAddClaude() }))
-            }
-        }
-        .padding(10)
-        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
-    }
-
     private var folderForm: some View {
         let texts = model.texts
         let agent = model.folderForm ?? .codex
@@ -104,11 +80,6 @@ struct SubscriptionsPage: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.headline)
             Text(help).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if model.canUseToken {
-                Button(texts.useSetupToken) { model.useToken() }.buttonStyle(.link)
-                    .control("folder-form-use-token", text: texts.useSetupToken,
-                             actions: ControlActions(click: { model.useToken() }))
-            }
             if isAgy { HelpText(id: "folder-form-warning", text: texts.agyAddWarning, color: .orange) }
             FillField(id: "folder-form-name", placeholder: texts.addName, text: $model.folderName)
             Text(model.folderCopyField)

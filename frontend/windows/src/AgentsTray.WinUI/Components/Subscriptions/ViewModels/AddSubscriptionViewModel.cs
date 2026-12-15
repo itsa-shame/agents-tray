@@ -17,7 +17,7 @@ namespace AgentsTray.WinUI.Components.Subscriptions.ViewModels;
 ///     The Add subscription window (docs/remote-agents/ui.md, Add subscription), opened for one agent from the card's "+"
 ///     or the tray menu: the machine (this computer, a stored server, a new server), then the agent's install where it is
 ///     missing, or Add machine's steps for a new server (its own view model, embedded), then the subscription there —
-///     Claude's setup token, another Codex or Antigravity folder, or the main subscription's sign-in. The shell pushes
+///     another folder (Claude's, Codex's or Antigravity's), or the main subscription's sign-in. The shell pushes
 ///     the machines and the scan (<see cref="Show" />); the waits (an install, a sign-in, a server connecting) end when
 ///     they show what was waited for.
 /// </summary>
@@ -91,7 +91,7 @@ public sealed partial class AddSubscriptionViewModel : ObservableObject
     public bool HasErrorDetail => ErrorDetail.Length > 0;
 
     /// <summary>Back: from the install or the subscription to the machine (Add machine's steps have their own Back).</summary>
-    public bool CanGoBack => (IsAgentStep || IsSubscriptionStep) && !Token.Busy && !Folder.Busy;
+    public bool CanGoBack => (IsAgentStep || IsSubscriptionStep) && !Folder.Busy;
 
     /// <summary>The last button: Close once the sign-in was seen, else Cancel.</summary>
     public string CloseText => SignedIn ? T.Close : T.Cancel;
@@ -130,14 +130,9 @@ public sealed partial class AddSubscriptionViewModel : ObservableObject
         NextCommand = new RelayCommand(Next);
         _chooseMethod = new RelayCommand<InstallMethod>(ChooseMethod);
         InstallCommand = new RelayCommand(Install);
-        Token = new AddSubscriptionEditor(ConfirmTokenAsync, RequestClose,
-            () => _actions.OpenSetupToken(_target));
         Folder = new AddFolderEditor(ConfirmFolderAsync, RequestClose);
         AddCommand = new RelayCommand(Add);
         SignInCommand = new RelayCommand(() => _ = SignInAsync());
-        UseTokenCommand = new RelayCommand(UseToken);
-        UseFolderCommand = new RelayCommand(UseFolder);
-        Token.PropertyChanged += (_, _) => RaiseButtons();
         Folder.PropertyChanged += (_, _) => RaiseButtons();
         ShowMachines();
         Refresh();
@@ -163,18 +158,16 @@ public sealed partial class AddSubscriptionViewModel : ObservableObject
         Raise(nameof(Title));
         Raise(nameof(MachineStepHelp));
         Raise(nameof(InstallIntro));
-        Raise(nameof(TokenNote));
         Raise(nameof(SignInIntro));
         Raise(nameof(DoneText));
         Raise(nameof(AddText));
         Refresh();
     }
 
-    /// <summary>The window closed: a new server's session ends (its password forgotten), the token is dropped.</summary>
+    /// <summary>The window closed: a new server's session ends (its password forgotten).</summary>
     public void Closed()
     {
         Server?.Closed();
-        Token.Reset();
     }
 
     private void RequestClose()

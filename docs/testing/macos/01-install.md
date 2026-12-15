@@ -240,8 +240,8 @@ Note the pinned folder, the tile id and the subscription names.
   only if there was one), the originals are gone, `agents-tray.db` is there. `app-*.log` has
   `settings: imported config.json into the database` and `settings: imported accounts.json into the database`.
 - Step 3: the rows hold the values noted before (`language` `ru`, `subscription_view` `icons`, `pinned_folder`, the
-  tile's `hidden` and `color`, the subscriptions with their names and a `protected_token` starting `v1:`, the pinned
-  session).
+  tile's `hidden` and `color`, the subscriptions with their names (a Claude setup-token entry is a folder subscription
+  now, its token not kept: `accounts.json.imported` has no `protectedToken` either), the pinned session).
 - Step 4: the card and the settings show the same state as under 0.8.0, no alert.
 - Step 5: the new `config.json` is not imported while the database has settings: it stays where it is, unrenamed, and
   the language stays as in the database.

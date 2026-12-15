@@ -3,13 +3,12 @@ import Foundation
 
 /// The Subscriptions page's master (SettingsViewModel.Master.cs): each agent's master on the machine shown is marked in
 /// the table; the toolbar makes the selected subscription the master, or syncs it with the master either way (Take from
-/// / Give to) in the form under the table, which lists what the ticked items change before anything is written. A
-/// Claude token has no folder: it is never the master nor synced.
+/// / Give to) in the form under the table, which lists what the ticked items change before anything is written.
 extension SettingsModel {
     /// The selected subscription can be the master and is not: it can become one or be synced with it.
     public var canMakeMaster: Bool {
         guard let tile = selectedSubscription else { return false }
-        return tile.canBeMaster && !tile.isMaster && syncKey == nil
+        return !tile.isMaster && syncKey == nil
     }
 
     public var canSync: Bool { canMakeMaster }
@@ -85,7 +84,6 @@ extension SettingsModel {
     private func startSync(_ direction: SyncDirection) {
         guard canSync, let tile = selectedSubscription else { return }
         cancelRename()
-        cancelAddClaude()
         cancelAddFolder()
         cancelSync()
         subscriptionsError = nil

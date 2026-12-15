@@ -52,11 +52,11 @@ public class AccountsMapperTests
     {
         using var db = new TestDatabase();
         SqliteProbe.Execute(db.File,
-            "insert into accounts (account_id, position, agent, name, is_main, protected_token, created_at) values " +
-            "('blank-token', 0, 'claude', 'Blank token', 0, '  ', '2026-11-01 00:00:00+00:00'), " +
-            "('main', 1, 'claude', 'Personal', 1, null, '2026-11-01 00:00:00+00:00'), " +
-            "('codex', 2, 'claude', 'Reserved', 0, 'cipher', '2026-11-01 00:00:00+00:00'), " +
-            "('ok', 3, 'claude', 'Ok', 0, 'cipher', '2026-11-01 00:00:00+00:00')");
+            "insert into accounts (account_id, position, agent, name, is_main, created_at, is_master) values " +
+            "('bad id', 0, 'claude', 'Bad id', 0, '2026-11-01 00:00:00+00:00', 0), " +
+            "('main', 1, 'claude', 'Personal', 1, '2026-11-01 00:00:00+00:00', 0), " +
+            "('codex', 2, 'claude', 'Reserved', 0, '2026-11-01 00:00:00+00:00', 0), " +
+            "('ok', 3, 'claude', 'Ok', 0, '2026-11-01 00:00:00+00:00', 0)");
 
         var read = db.Read(work => AccountsMapper.Read(work, Now))!;
 
@@ -65,17 +65,15 @@ public class AccountsMapperTests
         Assert.Equal(AgentKind.Codex, read.Find("codex")!.Agent);
     }
 
-    /// <summary>Schema 8: a Claude subscription without a token is a folder of its own.</summary>
+    /// <summary>Schema 8: every Claude subscription besides the main one is a folder of its own.</summary>
     [Fact]
-    public void A_claude_subscription_without_a_token_is_a_folder()
+    public void A_claude_subscription_reads_back_as_a_folder()
     {
         var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Work", Now).Value!;
-        state = state.AddWithToken("Token", "sk-ant-oat01-" + new string('a', 40), new SameProtector(), Now).Value!;
 
         var loaded = StoredSettings.RoundTrip(state, Now);
 
         Assert.True(loaded.Find("work")!.HasFolder);
-        Assert.False(loaded.Find("token")!.HasFolder);
         Assert.Equal(AgentKind.Claude, loaded.Find("work")!.Agent);
     }
 
@@ -102,7 +100,7 @@ public class AccountsMapperTests
             unmarked.Accounts.Where(account => account.IsMaster).Select(account => account.Id));
     }
 
-    /// <summary>The main ones, a Claude token subscription (default) and a second Codex folder (default).</summary>
+    /// <summary>The main ones and a second Codex folder (default).</summary>
     [Fact]
     public void Codex_subscriptions_and_their_default_read_back_as_saved()
     {
@@ -138,22 +136,8 @@ public class AccountsMapperTests
         var state = initial.AddWithFolder(AgentKind.Codex, "Second", Now).Value!;
         state = state with
         {
-            Accounts = [.. state.Accounts, new Account("work", "Work", false, "cipher", Now)]
+            Accounts = [.. state.Accounts, new Account("work", "Work", false, Now)]
         };
         return state.SetDefault("work").Value!.SetDefault("second").Value!;
-    }
-
-    /// <summary>Keeps the token as it is: the store only ever sees what a protector made.</summary>
-    private sealed class SameProtector : ITokenProtector
-    {
-        public string Protect(string token)
-        {
-            return token;
-        }
-
-        public string Unprotect(string protectedToken)
-        {
-            return protectedToken;
-        }
     }
 }

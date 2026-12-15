@@ -34,12 +34,6 @@ internal sealed class RemoteMachineSubscriptions(RpcConnection machine) : IMachi
             RpcArgs.Of("agent", agent, "name", name, "items", items));
     }
 
-    public Task<AccountsChange> AddWithTokenAsync(string name, string token)
-    {
-        return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsAddWithToken,
-            RpcArgs.Of("name", name, "token", token));
-    }
-
     public Task<AccountsChange> SetMasterAsync(string id)
     {
         return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsSetMaster, RpcArgs.Of("id", id));

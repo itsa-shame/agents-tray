@@ -38,9 +38,8 @@ Subscriptions: `selected_subscriptions_machine` (a machine id), `subscriptions_m
 `selected_agent_type`, `rows` (SubscriptionRow, id = the subscription key, `machine/id` on a server:
 choose_default(id), select_row(id), start_rename(id); the row being renamed has `editor`, a RenameEditor: `name`,
 `error`, `has_error`, save(), cancel()), `has_rows`, `has_no_rows`, `empty_text`, `can_add_row`, `add_tip`,
-`can_remove_row`, `can_rename_row`, `show_add_form`, `show_folder_add_form`; choose_agent_type(agent), add_row(),
-remove_row(), rename_row(). `add` (AddSubscriptionEditor: `name`, `token`, `error`, `has_error`, `busy`,
-`can_confirm`; confirm(), cancel(), get_token()); `add_folder` (AddFolderEditor: `title`, `help`, `warning`,
+`can_remove_row`, `can_rename_row`, `show_folder_add_form`; choose_agent_type(agent), add_row(), remove_row(),
+rename_row(). `add_folder` (AddFolderEditor: `title`, `help`, `warning`,
 `has_warning`, `copy_field`, `nothing_text`, `name`, `choices` (SeedChoice: `text`, `is_checked`, toggle()),
 `has_choices`, `has_no_choices`, `error`, `has_error`, `busy`, `can_confirm`; confirm(), cancel()).
 

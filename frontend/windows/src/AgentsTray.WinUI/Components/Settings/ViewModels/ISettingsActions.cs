@@ -30,9 +30,6 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions
     /// <summary>Removes a subscription after asking (one with a folder of its own: keep or delete the folder).</summary>
     Task RemoveAccountAsync(AccountRow row);
 
-    /// <summary>Adds a Claude subscription on a setup token; returns the error text, or null when it was added.</summary>
-    Task<string?> AddAccountAsync(string? machineId, string name, string token);
-
     /// <summary>What the agent's master has to copy into a new subscription's folder.</summary>
     Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
 
@@ -56,9 +53,6 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions
     /// </summary>
     Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
         IReadOnlyCollection<SeedItem> items);
-
-    /// <summary>Opens a terminal running <c>claude setup-token</c> on the machine (a server's through ssh).</summary>
-    void OpenSetupToken(string? machineId);
 
     /// <summary>Signs Codex or Antigravity in on the machine, in a terminal.</summary>
     void SignIn(string? machineId, AgentKind agent);

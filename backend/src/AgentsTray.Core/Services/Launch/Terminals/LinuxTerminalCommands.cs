@@ -31,19 +31,6 @@ public sealed class LinuxTerminalCommands(string terminal) : ITerminalCommands
             TerminalCommands.WithoutNvim, folder);
     }
 
-    /// <summary>A terminal emulator closes with its command, so the CLI runs setup-token and waits for Enter.</summary>
-    public ProcessStartSpec ForSetupToken(string claudePath, string cliPath, string folder)
-    {
-        TerminalCommands.RequireFullPath(HostOs.Linux, cliPath, nameof(cliPath));
-        TerminalCommands.RequireFullPath(HostOs.Linux, folder, nameof(folder));
-        return new ProcessStartSpec(Terminal,
-            [
-                .. LinuxTerminals.CommandPrefix(Terminal), cliPath,
-                .. TerminalCommands.SetupTokenArguments(HostOs.Linux, claudePath)
-            ],
-            ProcessStartSpec.NoEnvironment, folder);
-    }
-
     public ProcessStartSpec ForSwitch(SwitchRequest request, string cliPath)
     {
         TerminalCommands.RequireFullPath(HostOs.Linux, cliPath, nameof(cliPath));
@@ -66,7 +53,7 @@ public sealed class LinuxTerminalCommands(string terminal) : ITerminalCommands
             ProcessStartSpec.NoEnvironment, request.Folder);
     }
 
-    public ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder, bool keepWindow)
+    public ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder)
     {
         TerminalCommands.RequireFullPath(HostOs.Linux, program, nameof(program));
         TerminalCommands.RequireFullPath(HostOs.Linux, folder, nameof(folder));

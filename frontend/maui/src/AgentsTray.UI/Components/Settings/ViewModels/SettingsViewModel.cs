@@ -150,7 +150,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         RemoveRowCommand = new Command(RemoveRow);
         RenameRowCommand = new Command(RenameRow);
         _renameEditor = new RenameEditor(SaveRename, CancelRename);
-        Add = new AddSubscriptionEditor(ConfirmAddAsync, CancelAdd, _actions.OpenSetupToken);
+        Add = new AddSubscriptionEditor(ConfirmAddAsync, CancelAdd);
         AddFolder = new AddFolderEditor(ConfirmAddFolderAsync, CancelAddFolder);
         _record = new Command<HotkeyAction>(action => _ = RecordAsync(action));
         _toggleShortcutGroup = new Command<ShortcutGroup>(ToggleShortcutGroup);

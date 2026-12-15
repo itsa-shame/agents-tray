@@ -13,8 +13,7 @@ using AgentsTray.Domain.Processes;
 namespace AgentsTray.Core.Services.Launch.Commands;
 
 /// <summary>
-///     What this machine's terminals run for a sign-in, <c>claude setup-token</c> and a CLI's install, switch or
-///     uninstall, as a <see cref="LaunchCommand" /> instead of a terminal (docs/remote-agents/PLAN.md, Launching): a
+///     What this machine's terminals run for a sign-in and a CLI's install, switch or uninstall, as a <see cref="LaunchCommand" /> instead of a terminal (docs/remote-agents/PLAN.md, Launching): a
 ///     server's backend answers the local one with it, and the local backend runs it in a local terminal through
 ///     <c>ssh -t</c>. Absolute paths only (the CLI, the agent's chosen install), never the login shell's PATH; the
 ///     variables the command needs (<paramref name="environment" />: a server's PATH with the tray's <c>~/.local/bin</c>
@@ -31,14 +30,6 @@ public sealed class MachineCommands(
     IUserEnvironment userEnvironment,
     IReadOnlyDictionary<string, string?> environment)
 {
-    public LaunchCommand SetupToken()
-    {
-        var claude = LaunchChoice.Executable(agents.Claude, versions().For(AgentKind.Claude));
-        return claude is null
-            ? LaunchCommand.Refused(new LaunchOutcome.ClaudeNotFound())
-            : Command(AgentKind.Claude, () => [claude, "setup-token"]);
-    }
-
     /// <summary><c>run --sign-in</c> of a Codex or Antigravity subscription; Codex's through its remote flow.</summary>
     public LaunchCommand SignIn(AgentKind agent, string accountId)
     {

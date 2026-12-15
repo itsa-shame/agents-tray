@@ -5,7 +5,6 @@ namespace AgentsTray.Domain.Tests.Accounts;
 
 public class CodexAccountsTests
 {
-    private const string Token = "sk-ant-oat01-abcdefghijklmnopqrstuvwxyz0123456789";
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
 
     [Fact]
@@ -31,14 +30,14 @@ public class CodexAccountsTests
         Assert.Equal("Work", added.Name);
         Assert.Equal(AgentKind.Codex, added.Agent);
         Assert.False(added.IsMain);
-        Assert.Null(added.ProtectedToken);
+        Assert.True(added.HasFolder);
         Assert.Equal(["codex", "work"], result.Value.Of(AgentKind.Codex).Select(a => a.Id));
     }
 
     [Fact]
     public void Names_are_unique_per_agent_and_ids_across_all()
     {
-        var state = AccountsState.Initial(Now).AddWithToken("Work", Token, new PlainProtector(), Now).Value!;
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Work", Now).Value!;
 
         var codex = state.AddWithFolder(AgentKind.Codex, "Work", Now);
 
@@ -63,7 +62,7 @@ public class CodexAccountsTests
             ]
         };
 
-        var added = state.AddWithToken(name, Token, new PlainProtector(), Now).Value!;
+        var added = state.AddWithFolder(AgentKind.Claude, name, Now).Value!;
 
         Assert.Equal(expectedId, added.Accounts[^1].Id);
     }
@@ -71,7 +70,7 @@ public class CodexAccountsTests
     [Fact]
     public void The_default_is_kept_per_agent()
     {
-        var state = AccountsState.Initial(Now).AddWithToken("Office", Token, new PlainProtector(), Now).Value!;
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Office", Now).Value!;
         state = state.AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
 
         state = state.SetDefault("work").Value!;
@@ -111,18 +110,5 @@ public class CodexAccountsTests
         Assert.Equal("Office", renamed.Find("work")!.Name);
         Assert.Equal(AccountError.NameTaken, renamed.Rename("work", "main").Error);
         Assert.True(renamed.Rename("codex", "Personal").IsOk);
-    }
-
-    private sealed class PlainProtector : ITokenProtector
-    {
-        public string Protect(string token)
-        {
-            return token;
-        }
-
-        public string Unprotect(string protectedToken)
-        {
-            return protectedToken;
-        }
     }
 }

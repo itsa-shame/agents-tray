@@ -11,7 +11,7 @@ namespace AgentsTray.Remote.IntegrationTests;
 /// <summary>
 ///     R4's stages of <see cref="RealRemoteAgentsTests" /> on a real machine: the server's data through the local backend,
 ///     CLI Control with the vendors' real CLIs (installs, the server's own version lists, a real switch, a freeze), and the
-///     terminals of a setup-token and the sign-ins up to where a person has to act: what they show is logged, then they
+///     terminals of the sign-ins up to where a person has to act: what they show is logged, then they
 ///     are ended. Nothing signs in anywhere.
 /// </summary>
 internal sealed partial class RealRun
@@ -63,12 +63,14 @@ internal sealed partial class RealRun
             $"cat {Home}/.config/environment.d/agents-tray.conf; echo")).Trim());
     }
 
-    /// <summary>setup-token and the sign-ins of Codex and the Antigravity CLI in their terminals, ended where a person would act.</summary>
+    /// <summary>The sign-ins of Claude Code, Codex and the Antigravity CLI in their terminals, ended where a person would act.</summary>
     public async Task TerminalsUpToAPersonAsync(ServerMachine machine)
     {
-        var token = await TerminalAsync(() => _backend.Client.Launch.SetupTokenAsync(machine.Id), UpToAPerson);
-        _log.Line("setup-token showed: " + Tail(token));
-        Assert.Contains("https://", token, StringComparison.Ordinal);
+        var claude = await TerminalAsync(() => _backend.Client.Launch.LaunchAsync(
+            new LaunchRequest(Home, AccountsState.MainId, null, AgentKind.Claude, true) { MachineId = machine.Id }),
+            UpToAPerson);
+        _log.Line("claude's sign-in showed: " + Tail(claude));
+        Assert.Contains("https://", claude, StringComparison.Ordinal);
 
         var codex = await TerminalAsync(() => _backend.Client.Launch.LaunchAsync(
             new LaunchRequest(Home, AccountsState.CodexMainId, null, AgentKind.Codex, true) { MachineId = machine.Id }),

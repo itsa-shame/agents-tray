@@ -36,9 +36,6 @@ public sealed record AccountRow(
     /// <summary>Its agent's master on its machine (<see cref="Domain.Accounts.Account.IsMaster" />).</summary>
     public bool IsMaster { get; init; }
 
-    /// <summary>The main one or a folder: what can be the master and be synced with it (not a Claude token).</summary>
-    public bool CanBeMaster { get; init; }
-
     /// <summary>The machine of the subscription; null = this computer. Calls about it name it.</summary>
     public string? MachineId { get; init; }
 

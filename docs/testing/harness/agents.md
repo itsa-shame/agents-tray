@@ -53,7 +53,7 @@ Linux runs (phase 6).
 | Operational logs | `POST http-intake.logs.us5.datadoghq.com/api/v2/logs` | same switches | ✅ one log line per event |
 | Error reports | `browser-intake-us5-datadoghq.com/api/v2/logs` (some plans, gated) | `DISABLE_ERROR_REPORTING` | ❌ |
 | Feature flags, fast-mode check, WebFetch preflight | `api.anthropic.com` | various | ❌ |
-| Sign-in | `claude.ai` / `claude.com` authorize, `platform.claude.com` token | at login | `setup-token` only: prints the authorize URL, exchanges a code pasted on its input at `POST platform.claude.com/v1/oauth/token` and prints the long-lived `sk-ant-oat01-…` token; closed input cancels it. `/login` ❌ |
+| Sign-in | `claude.ai` / `claude.com` authorize, `platform.claude.com` token | at login | `auth login` and `auth status` only: login prints the authorize URL and exchanges a code pasted on its input at `POST platform.claude.com/v1/oauth/token`; closed input cancels it. `/login` ❌ |
 | Updates, plugins, release notes | `downloads.claude.ai`, `github.com`, `raw.githubusercontent.com`, `storage.googleapis.com` | on; nonessential-traffic switch | ❌ |
 
 ## Codex CLI

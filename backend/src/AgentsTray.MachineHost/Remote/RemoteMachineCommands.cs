@@ -8,11 +8,6 @@ namespace AgentsTray.MachineHost.Remote;
 
 internal sealed class RemoteMachineCommands(RpcConnection machine) : IMachineCommands
 {
-    public Task<LaunchCommand> SetupTokenAsync()
-    {
-        return machine.CallAsync<LaunchCommand>(MachineProtocol.CommandsSetupToken, RpcArgs.Empty);
-    }
-
     public Task<LaunchCommand> SignInAsync(AgentKind agent, string accountId)
     {
         return machine.CallAsync<LaunchCommand>(MachineProtocol.CommandsSignIn,

@@ -135,7 +135,6 @@ final class NoActions: CardActions, MachinesActions, FoldersActions {
     func openFolder(_ path: String) {}
     func openDataFolder() {}
     func signIn(_ agent: AgentKind, machineId: String?) {}
-    func openSetupToken(machineId: String?) {}
     func setSubscriptionView(_ view: TileMode) {}
     func pinFolder(_ folder: String?) {}
     func choosePinnedFolder() {}
@@ -146,7 +145,6 @@ final class NoActions: CardActions, MachinesActions, FoldersActions {
     func setTileLaunch(machineId: String?, agent: AgentKind, accountId: String, appId: String?) {}
     func setLanguage(_ language: Language) {}
     func setHistoryFolders(_ folders: HistoryFolders) {}
-    func addClaude(name: String, token: String, machineId: String?) async -> String? { nil }
     func alert(_ title: String, _ message: String) async {}
     func confirm(_ title: String, _ message: String, accept: String, cancel: String) async -> Bool { false }
     func choose(_ title: String, _ message: String, buttons: [String], cancel: String) async -> String? { nil }

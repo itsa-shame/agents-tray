@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Machines;
@@ -22,6 +23,9 @@ public class SchemaUpgradeTests
     private const string Schema4 = "20261210171554_AddMachines";
 
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
+
+    /// <summary>An encrypted setup token as the column protected_token kept it, until schema 8.</summary>
+    private const string Cipher = "v1:cipher-of-a-setup-token";
 
     /// <summary>A pin's folder, a full path on any OS.</summary>
     private static readonly string Site = Path.Combine(Path.GetTempPath(), "site");
@@ -48,10 +52,14 @@ public class SchemaUpgradeTests
         Assert.Equal("kitty", config.LaunchMethods.DefaultId);
         Assert.Equal("vscode", config.LaunchMethods.ForSubscription(AgentKind.Claude, "work"));
         Assert.True(config.Machines.IsEmpty);
-        var work = AppStorage.ReadAccounts(store, Now).Find("work");
+        var accounts = AppStorage.ReadAccounts(store, Now);
+        var work = accounts.Find("work");
         Assert.NotNull(work);
+        // Schema 8: the setup token is gone; the subscription stays, a folder one now, with its launch method.
         Assert.Equal("Work", work.Name);
-        Assert.Equal("v1:cipher", work.ProtectedToken);
+        Assert.True(work.HasFolder);
+        Assert.DoesNotContain("protected_token",
+            SqliteProbe.Strings(file, "select name from pragma_table_info('accounts')"));
     }
 
     [Fact]
@@ -101,7 +109,10 @@ public class SchemaUpgradeTests
         var pin = Assert.Single(config.PinnedSessions.Items);
         Assert.Null(pin.MachineId);
         Assert.Equal("11111111-2222-4333-8444-555555555555", pin.Id);
-        Assert.Equal("work", AppStorage.ReadAccounts(store, Now).Default.Id);
+        // The setup-token subscription it had is a folder one since schema 8, still the default with its look.
+        var accounts = AppStorage.ReadAccounts(store, Now);
+        Assert.Equal("work", accounts.Default.Id);
+        Assert.True(accounts.Find("work")!.HasFolder);
     }
 
     [Fact]
@@ -124,7 +135,7 @@ public class SchemaUpgradeTests
             PinnedSessions = stored.PinnedSessions.Pin(pin)
         };
         var accounts = AppStorage.ReadAccounts(store, Now);
-        var server = new Domain.Accounts.Account("work", "Work", false, null, Now) { MachineId = "build-server" };
+        var server = new Domain.Accounts.Account("work", "Work", false, Now) { MachineId = "build-server" };
         using (var unit = store.Begin())
         {
             AppConfigMapper.Write(unit, config);
@@ -161,6 +172,23 @@ public class SchemaUpgradeTests
             line.Text);
     }
 
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void A_migrated_file_keeps_no_trace_of_the_setup_tokens(int schema)
+    {
+        using var dir = new TempDir();
+        var file = dir.Combine("agents-tray.db");
+        WriteSchema(file, schema);
+        Assert.True(Holds(file, Cipher));
+
+        new AppDatabase(file).Migrate();
+
+        // Neither in the pages the dropped column left nor in the WAL.
+        Assert.False(Holds(file, Cipher));
+        Assert.False(Holds(file + "-wal", Cipher));
+    }
+
     [Fact]
     public void An_up_to_date_database_logs_no_migration()
     {
@@ -174,6 +202,11 @@ public class SchemaUpgradeTests
         database.Migrate(logger);
 
         Assert.Empty(logger.Lines);
+    }
+
+    private static bool Holds(string file, string text)
+    {
+        return File.Exists(file) && File.ReadAllBytes(file).AsSpan().IndexOf(Encoding.ASCII.GetBytes(text)) >= 0;
     }
 
     private static void WriteSchema(string file, int schema)
@@ -205,7 +238,7 @@ public class SchemaUpgradeTests
             "values (1, 'en', 'newWindow', 'claude', 'closeTab')");
         SqliteProbe.Execute(file,
             "insert into accounts (account_id, position, agent, name, is_main, protected_token, created_at) " +
-            "values ('work', 0, 'claude', 'Work', 0, 'v1:cipher', '2026-11-17 12:03:20+00:00')");
+            $"values ('work', 0, 'claude', 'Work', 0, '{Cipher}', '2026-11-17 12:03:20+00:00')");
         SqliteProbe.Execute(file, "insert into default_accounts (agent, account_id) values ('claude', 'work')");
         SqliteProbe.Execute(file, "insert into tile_looks (account_id, hidden, color) values ('work', 0, 'teal')");
         SqliteProbe.Execute(file, "insert into launch_methods (agent, account_id, app_id) values ('claude', 'work', 'vscode')");
@@ -228,7 +261,7 @@ public class SchemaUpgradeTests
             "values (1, 'ru', 'newTab', 'codex', 'closeWindow', 'kitty')");
         SqliteProbe.Execute(file,
             "insert into accounts (account_id, position, agent, name, is_main, protected_token, created_at) " +
-            "values ('work', 0, 'claude', 'Work', 0, 'v1:cipher', '2026-11-17 12:03:20+00:00')");
+            $"values ('work', 0, 'claude', 'Work', 0, '{Cipher}', '2026-11-17 12:03:20+00:00')");
         SqliteProbe.Execute(file, "insert into launch_methods (agent, account_id, app_id) values ('claude', 'work', 'vscode')");
     }
 }

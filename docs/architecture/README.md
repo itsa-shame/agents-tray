@@ -22,7 +22,7 @@ which parts talk and what moves between them, not every type. The details are in
 | Client ↔ backend | [JSON-RPC](../protocol/README.md) over a named pipe (Windows) or a Unix socket (macOS, Linux). The client asks; the backend also notifies |
 | Backend ↔ runner | The [runner](../protocol/runner.md) attaches on the same channel once its agent runs. The backend asks it to bring the tab forward or to stop the agent with everything it started |
 | Backend ↔ IDE plugins | The plugins [attach](../protocol/ide-helpers.md) on the same channel. The backend asks one to open, focus or close an agent's terminal tab. For a plain terminal the backend opens the tab itself |
-| Runner → agent | Starts it: the executable chosen in Installations, the subscription's folder or token, the launch configuration's flags and variables |
+| Runner → agent | Starts it: the executable chosen in Installations, the subscription's folder, the launch configuration's flags and variables |
 | Agent → agent files, backend → agent files | The agent writes; the backend scans those files and the running processes. That is where sessions, their state and the limits come from |
 | Agent → providers | The only traffic to the model providers. The tray asks them nothing; its own network use is the public version lists of the Installations page |
 
@@ -38,7 +38,7 @@ side.
 
 | Channel | What moves |
 |---|---|
-| `ssh -t` | The session's screen and input. The local runner wraps this `ssh` (into the server CLI's `attach`), so the tab is focused and closed as a local one is. The agent runs inside the tray's own tmux on the server and outlives the connection: with no terminal here the card marks the session detached, and a click opens a terminal that attaches again. A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on the server take the same way: a terminal here running the command the server's backend names |
+| `ssh -t` | The session's screen and input. The local runner wraps this `ssh` (into the server CLI's `attach`), so the tab is focused and closed as a local one is. The agent runs inside the tray's own tmux on the server and outlives the connection: with no terminal here the card marks the session detached, and a click opens a terminal that attaches again. A sign-in and a CLI's install, switch or uninstall on the server take the same way: a terminal here running the command the server's backend names |
 | JSON-RPC over `ssh` | State and commands, in the machine protocol. The server runs its own part (`agents-tray-server`: the same machine code the backend runs for its own computer, no desktop parts); the local backend reaches it through `agents-tray-cli relay`, one connection per server kept up while the tray runs, and adds the server's sessions, subscriptions, usage and installs to its own answers without ever waiting for them; a call about the server's data goes to the server. The clients still talk to the local backend only |
 | Mutagen, git | Files both ways between the folder and its copy (`ssh` again: Mutagen's daemon runs beside the local backend and starts its agent on the server through the tray's SSH configuration). What git ignores stays on each side, and so does `.git`: branches, tags and `HEAD` travel by git's own transport (`git push` / `git fetch`), a ref changed on one side moving the other, one changed on both reported and never merged. A launch in a folder waits for its first pass, and an agent's turn ending there brings its edits here at once ([folders](../protocol/methods.md#folders)) |
 

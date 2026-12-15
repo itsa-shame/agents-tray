@@ -41,15 +41,13 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
     public var hasFolder = false
     /// Its agent's master on its machine.
     public var isMaster = false
-    /// The main one or a folder: what can be the master and be synced with it (not a Claude token).
-    public var canBeMaster = false
     /// The machine of the subscription; nil = this computer. Calls about it name it.
     public var machineId: String?
     /// The subscription across machines (its id on this computer): what the card keys the tile, its look, its selection
     /// and its launch method by.
     public var key: String { SubscriptionKeys.of(machineId, id) }
     public var isLocal: Bool { MachineIds.isLocal(machineId) }
-    /// The plan alone ("Max 5x", "token", "Plus").
+    /// The plan alone ("Max 5x", "Not signed in", "Plus").
     public var planName = ""
     /// The launch configuration a launch on this subscription uses ("" = none).
     public var configName = ""

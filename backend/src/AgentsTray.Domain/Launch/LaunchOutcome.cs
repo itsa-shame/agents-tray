@@ -7,7 +7,7 @@ public abstract record LaunchOutcome
 {
     /// <summary>
     ///     The terminal or the IDE took the launch; <paramref name="LaunchId" /> names it in <c>launch.settled</c>, which
-    ///     tells when its agent opened (null for the terminals that are not an agent's: a sign-in token, an install).
+    ///     tells when its agent opened (null for the terminals that are not an agent's: a sign-in, an install).
     /// </summary>
     public sealed record Started(string? LaunchId = null) : LaunchOutcome;
 
@@ -19,9 +19,6 @@ public abstract record LaunchOutcome
 
     /// <summary>The agent's executable is nowhere (Windows, Linux; on macOS the CLI looks again with a full PATH).</summary>
     public sealed record AgentNotFound(AgentKind Agent, string Command) : LaunchOutcome;
-
-    /// <summary>No claude to run <c>setup-token</c> with.</summary>
-    public sealed record ClaudeNotFound : LaunchOutcome;
 
     /// <summary>The launch method (a terminal or an IDE) is not on this machine any more.</summary>
     public sealed record AppMissing(string AppId) : LaunchOutcome;

@@ -180,10 +180,6 @@ final class AppActions: CardActions {
                              signIn: true, machineId: MachineIds.isLocal(machineId) ? nil : machineId))
     }
 
-    func openSetupToken(machineId: String?) {
-        run(texts.launchError) { [backend] in try await backend.api.launch.setupToken(machineId: machineId) }
-    }
-
     // MARK: Settings changed from the card
 
     func setSubscriptionView(_ view: TileMode) {
@@ -238,16 +234,6 @@ final class AppActions: CardActions {
 
     func setHistoryFolders(_ folders: HistoryFolders) {
         change { [backend] in try await backend.api.settings.setHistoryFolders(folders: folders) }
-    }
-
-    func addClaude(name: String, token: String, machineId: String?) async -> String? {
-        do {
-            let change = try await backend.api.subscriptions.addWithToken(machineId: machineId, name: name, token: token)
-            return change.error.map(texts.errorText)
-        } catch {
-            ClientLog.shared.error("subscriptions: add failed: \(error.localizedDescription)")
-            return error.localizedDescription
-        }
     }
 
     // MARK: Questions
@@ -441,7 +427,6 @@ final class AppActions: CardActions {
         let (title, detail): (String, String) = switch outcome {
         case .started: ("", "")
         case .agentNotFound(let missing): (Texts.format(texts.agentNotFound, missing.agent.displayName), missing.command)
-        case .claudeNotFound: (texts.claudeNotFound, "")
         case .folderMissing(let missing): (errorTitle, missing.folder)
         case .cliMissing(let missing): (errorTitle, missing.path)
         case .failed(let failed): (errorTitle, failed.error)

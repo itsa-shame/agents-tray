@@ -4,7 +4,7 @@ import Testing
 
 @testable import AgentsTrayPresentation
 
-/// The Add subscription window: the machine step and its path, Claude's token, a sign-in waited for, another folder, an
+/// The Add subscription window: the machine step and its path, Claude's folder, a sign-in waited for, another folder, an
 /// agent installed first, a new server set up inside (the Windows client's AddSubscriptionViewModelTests).
 @MainActor
 struct AddSubscriptionModelTests {
@@ -73,75 +73,15 @@ struct AddSubscriptionModelTests {
         #expect(wizard.machineOptions.last?.isChecked == true)
     }
 
-    @Test func claudeStartsWithAFolderFormThatCopiesFromTheMasterAndOffersTheTokenInstead() async {
+    @Test func claudeStartsWithAFolderFormThatCopiesFromTheMaster() async {
         let wizard = wizard(.claude, Self.facts())
         wizard.chooseMachine(MachineIds.local)
         wizard.next()
 
         #expect(wizard.showFolderForm)
-        #expect(wizard.canUseToken)
+        #expect(wizard.showAddButton)
+        #expect(wizard.addText == wizard.texts.codexAddButton)
         #expect(wizard.copyField.contains("the master Claude subscription"))
-        wizard.useToken()
-        #expect(wizard.showTokenForm)
-        #expect(wizard.canUseFolder)
-        wizard.useFolder()
-        #expect(wizard.showFolderForm)
-    }
-
-    @Test func claudeHereAddsItsTokenSubscriptionOnThisComputerAndCloses() async {
-        let wizard = wizard(.claude, Self.facts())
-        var closed = false
-        wizard.onClose = { closed = true }
-        wizard.chooseMachine(MachineIds.local)
-        wizard.next()
-        wizard.useToken()
-
-        #expect(wizard.step == .subscription)
-        #expect(wizard.showTokenForm)
-        #expect(wizard.tokenNote.isEmpty)
-        wizard.getToken()
-        wizard.tokenName = "Work"
-        wizard.token = "sk-ant-oat01-test"
-        wizard.add()
-        await settle { closed }
-
-        #expect(actions.tokens == ["local|Work|sk-ant-oat01-test"])
-        #expect(actions.setupTokens == ["local"])
-        #expect(wizard.token.isEmpty)
-    }
-
-    @Test func aRefusedTokenStaysInTheFormWithItsError() async {
-        actions.addError = "Name taken"
-        let wizard = wizard(.claude, Self.facts())
-        var closed = false
-        wizard.onClose = { closed = true }
-        wizard.chooseMachine(MachineIds.local)
-        wizard.next()
-        wizard.useToken()
-        wizard.tokenName = "Work"
-        wizard.token = "sk-ant-oat01-test"
-        wizard.add()
-        await settle { wizard.tokenError != nil }
-
-        #expect(!closed)
-        #expect(wizard.tokenError == "Name taken")
-        #expect(wizard.token == "sk-ant-oat01-test")
-    }
-
-    @Test func claudeOnAServerAddsThereAndSaysWhereTheSubscriptionIsKept() async {
-        let wizard = wizard(.claude, Self.facts())
-        wizard.chooseMachine("build-box")
-        wizard.next()
-        wizard.useToken()
-        wizard.getToken()
-        wizard.tokenName = "Team"
-        wizard.token = "sk-ant-oat01-test"
-        wizard.add()
-        await settle { !actions.tokens.isEmpty }
-
-        #expect(wizard.tokenNote.contains("on build box"))
-        #expect(actions.setupTokens == ["build-box"])
-        #expect(actions.tokens == ["build-box|Team|sk-ant-oat01-test"])
     }
 
     @Test func codexNotSignedInThereSignsItsMainSubscriptionInAndWaitsForTheScanToSeeIt() {

@@ -346,24 +346,11 @@ freeze.
 
 Result: [AccountsChange](types.md#accountschange).
 
-### `subscriptions.addWithToken`
-
-A Claude subscription with its setup token (kept protected; a server's backend protects it with its own key file).
-
-| Parameter | Type |
-|---|---|
-| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
-| `name` | string |
-| `token` | string |
-
-Result: [AccountsChange](types.md#accountschange).
-
 ### `subscriptions.setMaster`
 
 Makes the subscription its agent's master on its machine: the subscription a new one copies its folder's items from
 (`subscriptions.seedChoices`, `subscriptions.addWithFolder`) and the sync compares with. One per agent and machine;
-the agent's main one until another is made the master, and again when the master is removed. A Claude token has no
-folder of its own: `masterNeedsFolder`.
+the agent's main one until another is made the master, and again when the master is removed.
 
 | Parameter | Type |
 |---|---|
@@ -380,12 +367,12 @@ the target. Nothing is written.
 | Parameter | Type |
 |---|---|
 | `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
-| `id` | string: the subscription, not the master; a Claude token cannot be synced |
+| `id` | string: the subscription, not the master |
 | `direction` | [SyncDirection](types.md#syncdirection) |
 | `items` | [SeedItem](types.md#seeditem)[] (optional): the items to compare, by `key`; absent or null = all the agent's items (the result's `items` lists them) |
 
-Result: [SyncReport](types.md#syncreport) without a `backupFolder`. Errors: `invalidArgument` for the master itself, a
-Claude token or an unknown id; `storage` when an item cannot be read (a settings file that is not JSON) or holds more
+Result: [SyncReport](types.md#syncreport) without a `backupFolder`. Errors: `invalidArgument` for the master itself or
+an unknown id; `storage` when an item cannot be read (a settings file that is not JSON) or holds more
 than 5000 files or 200 MB.
 
 ### `subscriptions.sync`
@@ -676,18 +663,6 @@ and nothing opens here.
 Result: [LaunchOutcome](types.md#launchoutcome): `appMissing` when the method's app is gone, `helperMissing` when the
 IDE lacks the tray's helper.
 
-### `launch.setupToken`
-
-A terminal running `claude setup-token`, for a new Claude subscription; on a server, the server's claude through
-`ssh -t` (the window stays: the token is read from it, then added with `subscriptions.addWithToken` and that
-`machineId`).
-
-| Parameter | Type |
-|---|---|
-| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
-
-Result: [LaunchOutcome](types.md#launchoutcome).
-
 ### `launch.install`
 
 On a server, the server's CLI through `ssh -t`, as `launch.switch` and `launch.uninstall` (the install's `machineId`).
@@ -785,7 +760,7 @@ Result: boolean: false when neither is known (the call answered, or the launch s
 
 ### Terminals on a server
 
-A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on a server run in a terminal on this computer
+A sign-in and a CLI's install, switch or uninstall on a server run in a terminal on this computer
 (`docs/remote-agents/PLAN.md`, Launching): the local backend asks the server what it would run (the machine
 protocol's `machine.commands.*`, [relay.md](relay.md#what-a-machines-terminals-would-run), which clients do not
 speak), then opens a terminal (a sign-in: the subscription's launch method, by its
@@ -794,10 +769,10 @@ key; the others: the default method; an IDE or a method that is not here: the sy
 service user's home, `env` with the command's variables, then the program by its absolute path (never the login shell's
 PATH). The command's PATH puts the tray's `~/.local/bin` first, the Antigravity CLI's commands carry its freeze, and
 Codex signs in through its remote flow (`run --sign-in --device-auth`). On Windows the terminal runs that ssh through
-the CLI, `agents-tray-cli ssh [--keep] -- <ssh's arguments>`, which ends with the server's exit code read from ssh's
-log (Windows' own ssh crashes as it exits): the tab closes after a command that worked, stays until Enter after one
-that failed, and with `--keep` (setup-token, whose token is read from it) always. The server's next scan shows the
-result. A refusal of the server (no claude, no CLI, the agent not found, a bad request) is the launch's outcome; a server that is
+the CLI, `agents-tray-cli ssh -- <ssh's arguments>`, which ends with the server's exit code read from ssh's log
+(Windows' own ssh crashes as it exits): the tab closes after a command that worked and stays until Enter after one that
+failed. The server's next scan shows the result. A refusal of the server (no CLI, the agent not found, a bad request) is
+the launch's outcome; a server that is
 not connected or does not answer is `machineUnavailable`.
 
 Closing such a terminal (or losing its connection) ends the command on the server too: sshd closes the command's pseudo

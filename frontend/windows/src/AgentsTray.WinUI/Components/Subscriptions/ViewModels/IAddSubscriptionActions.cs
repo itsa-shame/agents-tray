@@ -11,12 +11,6 @@ namespace AgentsTray.WinUI.Components.Subscriptions.ViewModels;
 /// </summary>
 public interface IAddSubscriptionActions
 {
-    /// <summary>A Claude subscription from a setup token; the error text, or null when it was added.</summary>
-    Task<string?> AddAccountAsync(string? machineId, string name, string token);
-
-    /// <summary>A terminal running <c>claude setup-token</c> there (a server's through ssh).</summary>
-    void OpenSetupToken(string? machineId);
-
     /// <summary>
     ///     The agent's main subscription there under another name in the tray (before its sign-in); the error text, or
     ///     null when it was renamed.

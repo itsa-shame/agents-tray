@@ -30,7 +30,6 @@ from agents_tray.protocol.models import (
     LaunchOutcome,
     LaunchOutcomeAgentNotFound,
     LaunchOutcomeAppMissing,
-    LaunchOutcomeClaudeNotFound,
     LaunchOutcomeCliMissing,
     LaunchOutcomeFailed,
     LaunchOutcomeFolderMissing,
@@ -144,8 +143,6 @@ class AgentActionsCore:
                 return True
             case LaunchOutcomeAgentNotFound(agent=agent, command=command):
                 await self.info(texts.format_with(texts.agent_not_found, agents.display_name(agent)), command)
-            case LaunchOutcomeClaudeNotFound():
-                await self.info(texts.claude_not_found)
             case LaunchOutcomeFolderMissing(folder=folder):
                 await self.info(error_title, folder)
             case LaunchOutcomeCliMissing(path=path):

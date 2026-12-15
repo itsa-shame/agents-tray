@@ -37,7 +37,7 @@ PROJECTS = "/home/user/projects"
 
 
 def work_account() -> Account:
-    return Account(id="work", name="Work", is_main=False, protected_token="c", created_at=NOW, agent=AgentKind.CLAUDE)
+    return Account(id="work", name="Work", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE)
 
 
 def two_accounts() -> AccountsState:
@@ -144,7 +144,7 @@ def test_a_subscription_names_its_agent_and_its_tooltip_reads_both_rings() -> No
     assert row.tooltip == "Main · Max 5x\n5-hour 23% · Weekly 61%"
     assert empty.five_hour_ring is None
     assert empty.long_ring is None
-    assert empty.tooltip == "Work · token"
+    assert empty.tooltip == "Work"
 
 
 def test_new_agent_starts_the_selected_tiles_agent_on_its_subscription() -> None:
@@ -161,10 +161,10 @@ def test_new_agent_starts_the_selected_tiles_agent_on_its_subscription() -> None
     assert agy.launch_name == "Antigravity · Main"
 
 
-def test_token_accounts_without_data_explain_where_limits_come_from() -> None:
+def test_a_subscription_without_data_explains_where_limits_come_from() -> None:
     row = card_rows.account(work_account(), None, None, False, RU, NOW)
 
-    assert row.plan == "токен"
+    assert row.plan == ""
     assert row.can_remove
     assert row.five_hour is None
     assert row.no_data_text == RU.no_usage_yet
@@ -330,7 +330,8 @@ def test_claude_rows_name_the_agent_only_when_others_are_listed() -> None:
     main = accounts.main_account(NOW)
 
     assert card_rows.account(main, "Max 5x", None, True, EN, NOW, True).plan == "Claude · Max 5x"
-    assert card_rows.account(work_account(), None, None, False, EN, NOW, True).plan == "Claude · token"
+    work = card_rows.account(work_account(), EN.not_signed_in, None, False, EN, NOW, True)
+    assert work.plan == "Claude · Not signed in"
     assert card_rows.account(main, "Max 5x", None, True, EN, NOW).plan == "Max 5x"
 
 
@@ -481,17 +482,10 @@ def test_rows_keep_their_machine_and_send_it_back() -> None:
     assert recent.to_session().machine_id == "build-server"
 
 
-def test_a_claude_folder_shows_its_plan_and_can_be_the_master_while_a_token_says_token() -> None:
+def test_a_claude_folder_shows_its_plan_and_is_not_the_master_until_made_one() -> None:
     folder = Account(id="team", name="Team", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE)
-    token = Account(id="work", name="Work", is_main=False, created_at=NOW, agent=AgentKind.CLAUDE, is_token=True)
 
     signed_in = card_rows.account(folder, "Max", None, False, RU, NOW)
-    assert (signed_in.plan, signed_in.has_folder, signed_in.can_be_master, signed_in.is_master) == (
-        "Max",
-        True,
-        True,
-        False,
-    )
+    assert (signed_in.plan, signed_in.has_folder, signed_in.is_master) == ("Max", True, False)
     assert card_rows.account(folder, None, None, False, RU, NOW).plan == ""
-    tokened = card_rows.account(token, None, None, False, RU, NOW)
-    assert (tokened.plan, tokened.has_folder, tokened.can_be_master) == ("токен", False, False)
+    assert card_rows.account(dataclasses.replace(folder, is_master=True), None, None, False, RU, NOW).is_master

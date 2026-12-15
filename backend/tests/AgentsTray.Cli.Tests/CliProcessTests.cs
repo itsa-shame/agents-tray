@@ -37,7 +37,7 @@ public sealed class CliProcessTests : IDisposable
     private static readonly LaunchConfig Plan = new("plan", "Plan", [new LaunchArgument("--model", "gpt-5")], []);
 
     private static readonly Account Work =
-        new("work", "Work", false, null, DateTimeOffset.UnixEpoch) { Agent = AgentKind.Codex };
+        new("work", "Work", false, DateTimeOffset.UnixEpoch) { Agent = AgentKind.Codex };
 
     private readonly TempDir _home = new();
     private readonly AppPaths _paths;

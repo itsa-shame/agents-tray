@@ -4,7 +4,11 @@
 from __future__ import annotations
 
 CLAUDE_TOKEN_VARIABLE = "CLAUDE_CODE_OAUTH_TOKEN"
-"""A Claude subscription's token, for a subscription besides the main one."""
+"""Claude Code's token variable: cleared for every launch, since a token inherited from the environment would take the
+place of the subscription's own sign-in."""
+
+CLAUDE_CONFIG_DIR_VARIABLE = "CLAUDE_CONFIG_DIR"
+"""The configuration folder of a Claude subscription besides the main one."""
 
 TRAY_ACCOUNT_VARIABLE = "AGENTS_TRAY_ACCOUNT"
 """The subscription a Claude session runs under, read back by the status line."""

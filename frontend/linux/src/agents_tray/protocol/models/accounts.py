@@ -23,11 +23,8 @@ class Account:
     id: str
     name: str
     is_main: bool
-    protected_token: str | None = None
     created_at: datetime
     agent: AgentKind
-    is_token: bool = False
-    """A Claude setup-token subscription (the backend leaves its token out): runs on the main folder, never a master."""
     is_master: bool = False
     """The agent's master on its machine (none marked: the main one is)."""
     machine_id: str | None = None
@@ -43,20 +40,9 @@ class Account:
         return is_local_machine(self.machine_id)
 
     @property
-    def has_token(self) -> bool:
-        """Not on the wire: a Claude setup-token subscription (its token here, or left out: `is_token`)."""
-        return self.protected_token is not None or self.is_token
-
-    @property
     def has_folder(self) -> bool:
-        """Not on the wire: a folder of its own in the app's data folder; every subscription besides the main one has
-        one, but a Claude token."""
-        return not self.is_main and (self.agent != AgentKind.CLAUDE or not self.has_token)
-
-    @property
-    def can_be_master(self) -> bool:
-        """Not on the wire: the main one or a folder (not a Claude token)."""
-        return self.is_main or self.has_folder
+        """Not on the wire: a folder of its own in the app's data folder: every subscription besides the main one."""
+        return not self.is_main
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -119,10 +105,8 @@ register(
         Field("id", "id", STR),
         Field("name", "name", STR),
         Field("is_main", "isMain", BOOL),
-        Field("protected_token", "protectedToken", opt(STR)),
         Field("created_at", "createdAt", DATETIME),
         Field("agent", "agent", enum_of(AgentKind)),
-        Field("is_token", "isToken", BOOL),
         Field("is_master", "isMaster", BOOL),
         Field("machine_id", "machineId", opt(STR)),
     ),

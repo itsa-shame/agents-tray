@@ -183,7 +183,6 @@ public enum LaunchOutcome: WireModel {
     case folderMissing(FolderMissing)
     case cliMissing(CliMissing)
     case agentNotFound(AgentNotFound)
-    case claudeNotFound(ClaudeNotFound)
     case appMissing(AppMissing)
     case helperMissing(HelperMissing)
     case failed(Failed)
@@ -201,7 +200,6 @@ public enum LaunchOutcome: WireModel {
         case "folderMissing": self = .folderMissing(try FolderMissing(from: decoder))
         case "cliMissing": self = .cliMissing(try CliMissing(from: decoder))
         case "agentNotFound": self = .agentNotFound(try AgentNotFound(from: decoder))
-        case "claudeNotFound": self = .claudeNotFound(try ClaudeNotFound(from: decoder))
         case "appMissing": self = .appMissing(try AppMissing(from: decoder))
         case "helperMissing": self = .helperMissing(try HelperMissing(from: decoder))
         case "failed": self = .failed(try Failed(from: decoder))
@@ -226,9 +224,6 @@ public enum LaunchOutcome: WireModel {
             try value.encode(to: encoder)
         case .agentNotFound(let value):
             try container.encode("agentNotFound", forKey: .kind)
-            try value.encode(to: encoder)
-        case .claudeNotFound(let value):
-            try container.encode("claudeNotFound", forKey: .kind)
             try value.encode(to: encoder)
         case .appMissing(let value):
             try container.encode("appMissing", forKey: .kind)
@@ -339,17 +334,6 @@ extension LaunchOutcome {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(agent, forKey: .agent)
             try container.encode(command, forKey: .command)
-        }
-    }
-
-    public struct ClaudeNotFound: WireModel {
-        public init() {
-        }
-
-        public init(from decoder: any Decoder) throws {}
-
-        public func encode(to encoder: any Encoder) throws {
-            _ = encoder.container(keyedBy: AnyCodingKey.self)
         }
     }
 

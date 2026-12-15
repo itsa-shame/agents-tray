@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AgentsTray.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261215131933_AddMasterSubscriptions")]
-    partial class AddMasterSubscriptions
+    [Migration("20261215161559_SubscriptionFolders")]
+    partial class SubscriptionFolders
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -51,10 +51,6 @@ namespace AgentsTray.Persistence.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("INTEGER")
                         .HasColumnName("position");
-
-                    b.Property<string>("ProtectedToken")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("protected_token");
 
                     b.HasKey("AccountId")
                         .HasName("pk_accounts");

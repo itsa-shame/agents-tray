@@ -5,10 +5,7 @@ namespace AgentsTray.Domain.Tests.Accounts;
 
 public class AccountsStateTests
 {
-    private const string Token = "sk-ant-oat01-abcdefghijklmnopqrstuvwxyz0123456789";
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
-
-    private static readonly ITokenProtector Protector = new ReversingProtector();
 
     [Fact]
     public void Starts_with_the_main_account_as_default()
@@ -22,43 +19,40 @@ public class AccountsStateTests
     }
 
     [Fact]
-    public void Adds_an_account_with_a_protected_token_without_touching_the_old_state()
+    public void Adds_a_claude_subscription_with_a_folder_of_its_own_without_touching_the_old_state()
     {
         var initial = AccountsState.Initial(Now);
 
-        var result = initial.AddWithToken("  Work  ", " " + Token + " ", Protector, Now);
+        var result = initial.AddWithFolder(AgentKind.Claude, "  Work  ", Now);
 
         Assert.True(result.IsOk);
         var added = result.Value!.Accounts[^1];
         Assert.Equal("work", added.Id);
         Assert.Equal("Work", added.Name);
         Assert.False(added.IsMain);
-        Assert.Equal(Token, Protector.Unprotect(added.ProtectedToken!));
+        Assert.True(added.HasFolder);
+        Assert.False(added.IsMaster);
         Assert.Single(initial.Of(AgentKind.Claude));
     }
 
     [Fact]
     public void Ids_stay_unique_and_safe()
     {
-        var state = AccountsState.Initial(Now).AddWithToken("Work", Token, Protector, Now).Value!;
-        state = state.AddWithToken("work!", Token, Protector, Now).Value!;
-        state = state.AddWithToken("Личный", Token, Protector, Now).Value!;
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Work", Now).Value!;
+        state = state.AddWithFolder(AgentKind.Claude, "work!", Now).Value!;
+        state = state.AddWithFolder(AgentKind.Claude, "Личный", Now).Value!;
 
         Assert.Equal(["main", "work", "work-2", "account"], state.Of(AgentKind.Claude).Select(a => a.Id));
     }
 
     [Theory]
-    [InlineData("", Token, AccountError.NameRequired)]
-    [InlineData("   ", Token, AccountError.NameRequired)]
-    [InlineData("Main", Token, AccountError.NameTaken)]
-    [InlineData("A name that is far too long for a row in the card", Token, AccountError.NameTooLong)]
-    [InlineData("Work", "", AccountError.TokenInvalid)]
-    [InlineData("Work", "sk-ant-oat01-has space inside-xxxxxxxxxxxxxxxx", AccountError.TokenInvalid)]
-    [InlineData("Work", "not-a-claude-token-xxxxxxxxxxxxxxxxxx", AccountError.TokenInvalid)]
-    [InlineData("Work", "sk-ant-short", AccountError.TokenInvalid)]
-    public void Validates_names_and_tokens(string name, string token, AccountError expected)
+    [InlineData("", AccountError.NameRequired)]
+    [InlineData("   ", AccountError.NameRequired)]
+    [InlineData("Main", AccountError.NameTaken)]
+    [InlineData("A name that is far too long for a row in the card", AccountError.NameTooLong)]
+    public void Validates_names(string name, AccountError expected)
     {
-        var result = AccountsState.Initial(Now).AddWithToken(name, token, Protector, Now);
+        var result = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, name, Now);
 
         Assert.False(result.IsOk);
         Assert.Equal(expected, result.Error);
@@ -67,7 +61,7 @@ public class AccountsStateTests
     [Fact]
     public void Sets_and_resets_the_default()
     {
-        var state = AccountsState.Initial(Now).AddWithToken("Work", Token, Protector, Now).Value!;
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Work", Now).Value!;
 
         var withDefault = state.SetDefault("work").Value!;
         Assert.Equal("work", withDefault.Default.Id);
@@ -90,7 +84,7 @@ public class AccountsStateTests
     [Fact]
     public void Renames_keep_the_id()
     {
-        var state = AccountsState.Initial(Now).AddWithToken("Work", Token, Protector, Now).Value!;
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Work", Now).Value!;
 
         var renamed = state.Rename("work", "Office").Value!;
 
@@ -99,24 +93,14 @@ public class AccountsStateTests
     }
 
     [Fact]
-    public void A_claude_subscription_can_be_a_folder_besides_a_token()
+    public void Every_subscription_but_the_main_one_has_a_folder_of_its_own()
     {
         var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Team", Now).Value!;
-        state = state.AddWithToken("Work", Token, Protector, Now).Value!;
+        state = state.AddWithFolder(AgentKind.Codex, "Team", Now).Value!;
 
         Assert.True(state.Find("team")!.HasFolder);
-        Assert.Null(state.Find("team")!.ProtectedToken);
-        Assert.False(state.Find("work")!.HasFolder);
-        Assert.False(state.Find("main")!.HasFolder);
+        Assert.All(state.Accounts.Where(account => account.IsMain), account => Assert.False(account.HasFolder));
         Assert.Equal(AccountError.NameTaken, state.AddWithFolder(AgentKind.Claude, "team", Now).Error);
-
-        // What clients get has no token, and still tells a token from a folder.
-        var published = state.Accounts.Select(account => account.WithoutToken()).ToList();
-        Assert.All(published, account => Assert.Null(account.ProtectedToken));
-        Assert.True(published.Single(account => account.Id == "work").IsToken);
-        Assert.False(published.Single(account => account.Id == "work").HasFolder);
-        Assert.True(published.Single(account => account.Id == "team").HasFolder);
-        Assert.False(published.Single(account => account.Id == "work").CanBeMaster);
     }
 
     [Fact]
@@ -129,18 +113,20 @@ public class AccountsStateTests
     }
 
     [Fact]
-    public void A_master_is_one_per_agent_and_never_a_token()
+    public void A_master_is_one_per_agent()
     {
         var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Team", Now).Value!;
-        state = state.AddWithToken("Work", Token, Protector, Now).Value!;
-        state = state.AddWithFolder(AgentKind.Codex, "Team", Now).Value!;
+        state = state.AddWithFolder(AgentKind.Claude, "Work", Now).Value!;
+        state = state.AddWithFolder(AgentKind.Codex, "Office", Now).Value!;
 
         var claude = state.SetMaster("team").Value!;
 
         Assert.Equal("team", claude.MasterOf(AgentKind.Claude).Id);
         Assert.False(claude.Find("main")!.IsMaster);
         Assert.Equal("codex", claude.MasterOf(AgentKind.Codex).Id);
-        Assert.Equal(AccountError.MasterNeedsFolder, claude.SetMaster("work").Error);
+        var work = claude.SetMaster("work").Value!;
+        Assert.Equal("work", work.MasterOf(AgentKind.Claude).Id);
+        Assert.False(work.Find("team")!.IsMaster);
         Assert.Equal(AccountError.NotFound, claude.SetMaster("nobody").Error);
         Assert.True(state.Find("main")!.IsMaster);
     }
@@ -169,18 +155,5 @@ public class AccountsStateTests
 
         Assert.Equal("main", merged.MasterOf(AgentKind.Claude).Id);
         Assert.True(merged.Find("box", "team")!.IsMaster);
-    }
-
-    private sealed class ReversingProtector : ITokenProtector
-    {
-        public string Protect(string token)
-        {
-            return new string(token.Reverse().ToArray());
-        }
-
-        public string Unprotect(string protectedToken)
-        {
-            return new string(protectedToken.Reverse().ToArray());
-        }
     }
 }

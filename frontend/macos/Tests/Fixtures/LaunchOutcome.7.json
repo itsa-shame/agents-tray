@@ -1,5 +1,4 @@
 {
-  "kind": "helperMissing",
-  "appId": "rider",
-  "name": "Rider 2026.3"
+  "kind": "failed",
+  "error": "wt.exe not found"
 }

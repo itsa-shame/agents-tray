@@ -4,7 +4,7 @@ namespace AgentsTray.Domain.Launch.Configurations;
 
 /// <summary>
 ///     The variables the tray sets in an agent's process itself, which a configuration may not set: the subscription's
-///     token or folder and its id (Claude), its Codex folder, and for the Antigravity CLI the SSH marker that keeps a
+///     folder and its id (Claude), its Codex folder, and for the Antigravity CLI the SSH marker that keeps a
 ///     subscription's sign-in in a file of its folder and the update freeze. They exist only in that session's process: nothing saves them, and they
 ///     are gone when the session ends.
 /// </summary>
@@ -26,7 +26,6 @@ public static class TrayVariables
             ],
             _ =>
             [
-                new TrayVariable(AgentLaunchNames.ClaudeTokenVariable, "••••••••", TrayVariableWhen.OtherSubscription, true),
                 new TrayVariable(AgentLaunchNames.ClaudeConfigDirVariable, "<subscription folder>",
                     TrayVariableWhen.OtherSubscription),
                 new TrayVariable(AgentLaunchNames.TrayAccountVariable, "<subscription>", TrayVariableWhen.Always)
