@@ -406,7 +406,6 @@ public sealed partial class CardViewModel : ObservableObject
         SearchInCard = searchInCard;
         SettingsInCard = settingsInCard;
         _rows = new RowCommands(
-            new RelayCommand<AccountRow>(row => _ = actions.RemoveAccountAsync(row)),
             new RelayCommand<SessionRow>(row => _ = FocusAsync(actions, row)),
             new RelayCommand<string>(actions.OpenFolder),
             new RelayCommand<SessionRow>(row => _ = actions.StopAsync(row)),

@@ -386,11 +386,10 @@ def test_buttons_raise_their_requests_and_rows_their_actions() -> None:
         session.commands.focus(session.row)
         session.commands.stop(session.row)
         session.commands.open_folder(session.row.cwd)
-        tile.commands.remove_account(tile.row)
         await asyncio.sleep(0)
 
         assert requested == ["add", "view", "folders", "main", "config:main"]
-        assert sorted(actions.names()) == ["focus", "open_folder", "remove_account", "stop"]
+        assert sorted(actions.names()) == ["focus", "open_folder", "stop"]
 
     asyncio.run(run())
 

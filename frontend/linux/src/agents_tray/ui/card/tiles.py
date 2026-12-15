@@ -116,15 +116,6 @@ def details_view(theme: Theme, item: AccountItem) -> Gtk.Widget:
     actions.append(config)
     if row.is_default:
         actions.append(label(item.t.default_badge, "at-caption", "at-accent-text"))
-    if row.can_remove:
-        actions.append(
-            CardButton(
-                ButtonKind.ICON,
-                icon=icons.DELETE,
-                on_click=lambda: item.commands.remove_account(row),
-                tooltip=item.t.remove_account,
-            )
-        )
     head.append(actions)
     page.append(head)
     if row.has_one_pool:

@@ -2,7 +2,7 @@
 RowCommands.cs, SessionItem.cs, TileRowItem.cs).
 
 C#'s ICommand + CommandParameter is a callable here and the view passes the parameter the XAML bound:
-`commands.select_account(item.row.key)`, `commands.remove_account(item.row)`, `dot.go(dot.index)`. Items compare by
+`commands.select_account(item.row.key)`, `dot.go(dot.index)`. Items compare by
 their data (the callables and the shared RowCommands aside), so a refresh that changes nothing raises nothing.
 """
 
@@ -33,7 +33,6 @@ class RowCommands:
     resolve: a server's session's Resolve: the settings open on its folder's conflicts (its row).
     """
 
-    remove_account: Callable[[AccountRow], None]
     focus: Callable[[SessionRow], None]
     open_folder: Callable[[str | None], None]
     stop: Callable[[SessionRow], None]

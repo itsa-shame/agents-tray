@@ -17,6 +17,10 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   connects to the session of the account its extension is signed in to, so a Claude subscription with a profile starts
   Claude Code with the browser tools on (`CLAUDE_CODE_ENABLE_CFC=1`); for Codex and Antigravity the profile is only
   opened.
+- The card's subscription details no longer have a remove button: a subscription is removed in Settings ›
+  Subscriptions.
+- Windows: a question with a choice (remove a subscription, stop a session, unmap a folder, …) shows its choices one
+  under another across the dialog, their text wrapped; over the narrow card the buttons in one row cut their labels.
 - Setup-token subscriptions are gone, with **Get a token…**, the token's encryption and its key in the Keychain or the
   Secret Service; `secret-tool` is no longer needed on Linux. One added earlier keeps its name, default, tile colour
   and launch method and becomes a folder subscription: its tile reads **Not signed in** until **New agent** on it signs

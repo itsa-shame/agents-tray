@@ -234,8 +234,8 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 - First line: the name in strong text, the plan beside it (for "Work": its plan, or "Not signed in"), then the configuration button
   ("No configuration" or the configuration's name, tooltip `Configuration: <that text>`). A configuration name too
   long for the button ends in "…" there (the tooltip has it whole); the name keeps room beside it.
-- "Main" shows **Default** in the accent and no remove button; "Work" shows a remove button (tooltip **Remove**)
-  and no **Default**.
+- "Main" shows **Default** in the accent; "Work" no **Default**. Neither has a remove button: a subscription is
+  removed in Settings › Subscriptions (SUB-37).
 - Then the limit windows (SUB-09) or the no-data text (SUB-11).
 
 ### SUB-16 · The selection survives refreshes; the default is selected at start
@@ -733,12 +733,13 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
    **Remove and delete its folder (sign-in, history)**.
 
 **Expect:**
-- The question is the one of SUB-38: delete the folder, keep the folder, Cancel. After **Cancel** nothing changed.
+- The question is the one of SUB-38: delete the folder, keep the folder, Cancel. The two removes stand one under
+  another across the dialog, their text whole (wrapped, never cut); **Cancel** is the dialog's own button below them.
+  After **Cancel** nothing changed.
 - After either remove the row, the tile and the `accounts` row are gone; `default_accounts` for `claude` is back to
   `main` (or has no row). Keep leaves `<data>\claude\work` as it was; delete removes it.
 - The alert appears over the settings window, not elsewhere.
-- Removing from the card (select the tile, the remove button in its details) asks the same over the card; afterwards
-  the default tile is selected.
+- The card's details offer no remove: removing is the settings' (the card selects the default tile afterwards).
 
 ### SUB-38 · Remove a subscription with a folder of its own: keep or delete its folder
 `P2` · `config`
