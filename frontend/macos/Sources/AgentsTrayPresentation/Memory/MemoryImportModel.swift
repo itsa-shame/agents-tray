@@ -32,6 +32,8 @@ public final class MemoryImportModel {
     public private(set) var error: String?
 
     var busy = false
+    /// The notes are being written, not only looked for.
+    var importing = false
     /// The folders were read at least once since the store started.
     var found = false
     var groups: [MemoryImportGroup] = []
@@ -77,6 +79,12 @@ public final class MemoryImportModel {
     public var showsNone: Bool { found && !hasRows }
 
     public var canFind: Bool { !busy }
+
+    /// What is on its way, in words (the folders being read, the notes being written); nil at rest.
+    public var working: String? {
+        guard busy else { return nil }
+        return importing ? texts.memoryImportWorking : texts.memoryImportScanning
+    }
 
     /// Something is ticked and nothing is on its way.
     public var canImport: Bool { !busy && rows.contains { $0.isChecked } }
@@ -139,6 +147,7 @@ public final class MemoryImportModel {
         guard canImport else { return }
         let chosen = rows.filter(\.isChecked).map { MemoryImportChoice(agent: $0.group.agent, project: $0.group.project, type: $0.group.type) }
         busy = true
+        importing = true
         error = nil
         done = nil
         result = nil
@@ -147,6 +156,7 @@ public final class MemoryImportModel {
             // still told.
             showResult()
             busy = false
+            importing = false
         }
         do {
             result = try await actions.importMemory(chosen)

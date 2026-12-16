@@ -51,6 +51,8 @@ public sealed partial class Texts
     public string MemoryImportClear => Get();
     public string MemoryImportTicked => Get();
     public string MemoryImportNoMatch => Get();
+    public string MemoryImportScanning => Get();
+    public string MemoryImportWorking => Get();
     public string MemoryImportNone => Get();
     public string MemoryImportRun => Get();
     public string MemoryImportDone => Get();

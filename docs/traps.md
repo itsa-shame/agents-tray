@@ -53,6 +53,10 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
 - **.NET's console on macOS and Linux** writes the terminal's keypad_xmit before its first output: printing commands
   write to the raw descriptors (`PlainConsole`).
 
+- **A child's standard input is in the console's code page on Windows** unless `StandardInputEncoding` says UTF-8:
+  text written there loses every character outside that code page, and the program may refuse the bytes as no
+  UTF-8. `ProcessCommandRunner` sets it; a test with a fake runner or with ASCII text does not see the difference.
+
 ## SSH and servers
 
 - **Windows OpenSSH (9.5) crashes now and then at exit** (0xC0000005, 0xC0000374) after the output arrived, and the

@@ -41,6 +41,7 @@ internal sealed class MemoryImports(
         logger.LogInformation(
             "memory: imported the agents' own notes: {Written} written, {Unchanged} unchanged, {Failed} failed",
             result.Written, result.Unchanged, result.Failed);
+        if (result.Error is { } error) logger.LogWarning("memory: the store did not take a note: {Error}", error);
         return result;
     }
 

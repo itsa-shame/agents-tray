@@ -31,6 +31,8 @@ public static class Program
         logger.LogDebug("{Role} started (pid {Pid}): {Path}", role.Name, Environment.ProcessId, path);
         try
         {
+            // What a tool is given on its input is UTF-8, as the real tools read it, whatever the console's code page.
+            Console.InputEncoding = new System.Text.UTF8Encoding(false);
             var exitCode = await role.Create(new EmulatorContext(args, Console.In, logs, hub, cloud)).RunAsync();
             logger.LogDebug("{Role} (pid {Pid}) exits with {ExitCode}", role.Name, Environment.ProcessId, exitCode);
             return exitCode;

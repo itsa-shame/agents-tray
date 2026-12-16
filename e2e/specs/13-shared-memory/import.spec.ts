@@ -17,7 +17,11 @@ test.describe('Shared memory: the agents\' own notes', () => {
     async ({ sandbox, settings }) => {
       const site = path.join(sandbox.home, 'Projects', 'site');
       const notes = writeClaudeNotes(path.join(sandbox.home, '.claude'), site, [
-        { file: 'sql-style', type: 'feedback', description: 'Write SQL in lowercase', body: 'Use acronyms as aliases.' },
+        {
+          file: 'sql-style', type: 'feedback', description: 'Write SQL in lowercase',
+          // Outside ASCII: the text goes to the store's program as UTF-8, whatever the system's code page.
+          body: 'Use acronyms as aliases. Пиши sql строчными — всегда.',
+        },
         { file: 'release-plan', type: 'project', description: 'What ships next', body: 'The API first.' },
       ]);
       const noteText = fs.readFileSync(path.join(notes, 'sql-style.md'), 'utf8');
@@ -54,7 +58,7 @@ test.describe('Shared memory: the agents\' own notes', () => {
         expect(text).toContain('title: sql-style');
         expect(text).toContain('kind: rule');
         expect(text).toContain('tags: [claude-memory, feedback]');
-        expect(text).toContain('Write SQL in lowercase\n\nUse acronyms as aliases.');
+        expect(text).toContain('Write SQL in lowercase\n\nUse acronyms as aliases. Пиши sql строчными — всегда.');
         expect(text).toMatch(/_Imported from Claude Code's memory \(feedback\), written \d{4}-\d{2}-\d{2}\._/);
         expect(fs.existsSync(memoryPageFile(sandbox.dataDir, 'site', 'imported/claude/release-plan.md'))).toBe(false);
         expect(fs.readFileSync(path.join(notes, 'sql-style.md'), 'utf8')).toBe(noteText);

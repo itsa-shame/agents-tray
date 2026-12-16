@@ -124,6 +124,14 @@
             <TextBlock Text="{x:Bind ViewModel.Import.Ticked, Mode=OneWay}"
                        Visibility="{x:Bind ViewModel.Import.HasRows, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                        AutomationProperties.AutomationId="memory-import-ticked" Margin="{StaticResource SettingsEditorMargin}" />
+            <!-- At work: the folders are read in a moment, an import writes a note at a time and may take minutes. -->
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="{StaticResource SettingsEditorMargin}"
+                        Visibility="{x:Bind ViewModel.Import.IsWorking, Mode=OneWay}"
+                        AutomationProperties.AutomationId="memory-import-working">
+                <ProgressRing IsActive="{x:Bind ViewModel.Import.IsWorking, Mode=OneWay}" Width="{StaticResource RunMarkSize}"
+                              Height="{StaticResource RunMarkSize}" />
+                <TextBlock Text="{x:Bind ViewModel.Import.Working, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+            </StackPanel>
             <TextBlock Text="{x:Bind ViewModel.T.MemoryImportNone, Mode=OneWay}"
                        Visibility="{x:Bind ViewModel.Import.ShowNone, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                        AutomationProperties.AutomationId="memory-import-none" Margin="{StaticResource SettingsEditorMargin}" />

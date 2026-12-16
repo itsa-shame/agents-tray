@@ -99,6 +99,11 @@ public sealed class MemoryImportViewModel : ObservableObject
 
     public bool HasError => Error is not null;
 
+    /// <summary>What is on its way, in words (the folders being read, the notes being written); null at rest.</summary>
+    public string? Working => !_busy ? null : _importing ? T.MemoryImportWorking : T.MemoryImportScanning;
+
+    public bool IsWorking => _busy;
+
     public ICommand FindCommand { get; }
 
     public ICommand ImportCommand { get; }
@@ -114,6 +119,7 @@ public sealed class MemoryImportViewModel : ObservableObject
     private string _filter = "";
     private bool _found;
     private IReadOnlyList<MemoryImportGroup> _groups = [];
+    private bool _importing;
     private MemoryImportResult? _result;
     private IReadOnlyList<MemoryImportRow> _rows = [];
     private Texts _texts;
@@ -185,7 +191,7 @@ public sealed class MemoryImportViewModel : ObservableObject
         var chosen = Rows.Where(row => row.IsChecked)
             .Select(row => new MemoryImportChoice(row.Group.Agent, row.Group.Project, row.Group.Type))
             .ToList();
-        SetBusy(true);
+        SetBusy(true, true);
         Error = null;
         Done = null;
         _result = null;
@@ -223,9 +229,13 @@ public sealed class MemoryImportViewModel : ObservableObject
             group.Type, group.Notes, group.New), RaiseButtons);
     }
 
-    private void SetBusy(bool busy)
+    /// <param name="importing">The notes are being written, not only looked for.</param>
+    private void SetBusy(bool busy, bool importing = false)
     {
         _busy = busy;
+        _importing = busy && importing;
+        Raise(nameof(Working));
+        Raise(nameof(IsWorking));
         RaiseButtons();
     }
 

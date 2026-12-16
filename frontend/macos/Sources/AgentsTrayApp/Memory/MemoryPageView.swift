@@ -101,6 +101,13 @@ struct MemoryImportView: View {
                 .control("memory-import-rows")
                 HelpText(id: "memory-import-ticked", text: model.ticked)
             }
+            if let working = model.working {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(working).font(.caption).foregroundStyle(.secondary)
+                }
+                .control("memory-import-working", text: working)
+            }
             if model.showsNone { HelpText(id: "memory-import-none", text: texts.memoryImportNone) }
             if let error = model.error { HelpText(id: "memory-import-error", text: error, color: .orange) }
             if let done = model.done { HelpText(id: "memory-import-done", text: done, color: .green) }

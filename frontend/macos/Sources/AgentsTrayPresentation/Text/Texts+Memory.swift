@@ -80,6 +80,8 @@ extension Texts {
     public var memoryImportClear: String { text("MemoryImportClear") }
     public var memoryImportTicked: String { text("MemoryImportTicked") }
     public var memoryImportNoMatch: String { text("MemoryImportNoMatch") }
+    public var memoryImportScanning: String { text("MemoryImportScanning") }
+    public var memoryImportWorking: String { text("MemoryImportWorking") }
     public var memoryImportNone: String { text("MemoryImportNone") }
     public var memoryImportRun: String { text("MemoryImportRun") }
     public var memoryImportDone: String { text("MemoryImportDone") }

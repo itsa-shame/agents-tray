@@ -311,6 +311,12 @@ targets, and so do the e2e cases MEM-07 and MEM-08.
   built-in memories**. The rows are in a box of a fixed height that scrolls on its own, under a filter (words a row
   must hold, in any order and letter case) and **Select all**, which ticks the rows shown and then reads **Clear
   selection**; `Ticked: <n> of <m>` counts the ticked rows the filter hides too, and Import takes them all.
+- Found by the first import of real notes on Windows: the text went to the store's program in the console's code
+  page, so every note with a character outside it was refused or written without those characters (of 327 notes,
+  12 pure ASCII ones were right). `ProcessCommandRunner` now writes a command's input as UTF-8; its test and
+  MEM-07 carry Cyrillic text. A ledger written by a build before the fix must be removed
+  (`<data>/memory/imports.json`), or the damaged pages count as imported. The section also says when it is at
+  work (`Scanning…`, `Importing…`): an import of hundreds of notes takes minutes, and nothing showed it.
 - Sources of the formats: Codex's layout from its documentation (the two folders, `[features] memories`) and its
   source (`codex-rs/memories/write/src/storage.rs` writes a summary's first lines); the knowledge items' layout
   from descriptions of Antigravity's app and IDE, since its documentation does not give it.

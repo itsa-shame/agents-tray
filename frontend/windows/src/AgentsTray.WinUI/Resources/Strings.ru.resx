@@ -2757,6 +2757,12 @@
   <data name="MemoryImportNoMatch" xml:space="preserve">
     <value>Под фильтр не подходит ни одна строка.</value>
   </data>
+  <data name="MemoryImportScanning" xml:space="preserve">
+    <value>Ищу память агентов…</value>
+  </data>
+  <data name="MemoryImportWorking" xml:space="preserve">
+    <value>Импортирую отмеченные заметки… Это может занять несколько минут.</value>
+  </data>
   <data name="MemoryImportNone" xml:space="preserve">
     <value>Встроенной памяти агентов на этом компьютере не найдено.</value>
   </data>

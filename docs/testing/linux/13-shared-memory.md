@@ -152,7 +152,10 @@ computer; a folder kept in step with the server (REM-15).
   `Claude · <project> · <type> · notes: <n>, new: <n>` with both numbers equal the first time; **Import** is greyed out until
   a box is ticked. The project is the name the store uses for that working folder (the folder's name, or the
   repository's `owner-name` when it has a remote), not Claude Code's folder name with dashes.
-- Step 2: a line reads `Imported: written <n>, unchanged 0.`; the group's row now shows `new: 0` and is unticked.
+- Step 2: while the notes are written a line with a spinner reads `Importing the ticked notes…` (an import
+  writes a note at a time: hundreds take minutes); then a line reads `Imported: written <n>, unchanged 0.`, the
+  group's row shows `new: 0` and is unticked. A note with text outside ASCII (Cyrillic, a dash) has it on its
+  page as it was.
 - Step 3: one page per note under the project's `imported/claude/`, named after the note file; it holds the note's
   description and text and ends with `Imported from Claude Code's memory (<type>), written <date>.` The note files
   and `MEMORY.md` under `<home>/.claude/projects` are as they were.

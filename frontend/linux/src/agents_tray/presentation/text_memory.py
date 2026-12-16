@@ -91,6 +91,8 @@ class MemoryTexts(TextsBase):
     memory_import_clear = Text("MemoryImportClear")
     memory_import_ticked = Text("MemoryImportTicked")
     memory_import_no_match = Text("MemoryImportNoMatch")
+    memory_import_scanning = Text("MemoryImportScanning")
+    memory_import_working = Text("MemoryImportWorking")
     memory_import_none = Text("MemoryImportNone")
     memory_import_run = Text("MemoryImportRun")
     memory_import_done = Text("MemoryImportDone")

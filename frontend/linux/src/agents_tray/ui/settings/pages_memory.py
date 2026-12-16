@@ -188,6 +188,11 @@ class _ImportSection:
         scroll.set_child(vbox(0, self._rows, self._no_match))
         self._list = spaced(scroll, EDITOR_MARGIN)
         self._ticked = caption(EDITOR_MARGIN, name="memory-import-ticked")
+        # At work: the folders are read in a moment, an import writes a note at a time and may take minutes.
+        self._spinner = Gtk.Spinner()
+        self._working_text = caption()
+        self._working = spaced(hbox(_TOOLS_SPACING, self._spinner, self._working_text), EDITOR_MARGIN)
+        self._working.set_name("memory-import-working")
         self._none = caption(EDITOR_MARGIN, name="memory-import-none")
         self._error = caption(EDITOR_MARGIN, "at-caution", name="memory-import-error")
         self._done = caption(EDITOR_MARGIN, "at-accent-text", name="memory-import-done")
@@ -201,6 +206,7 @@ class _ImportSection:
             self._tools,
             self._list,
             self._ticked,
+            self._working,
             self._none,
             self._error,
             self._done,
@@ -209,6 +215,7 @@ class _ImportSection:
         self.widget.set_name("memory-import")
         binder.watch(model, "visible_rows", self._rebuild)
         binder.watch(model, "filter", self._filter.refresh)
+        binder.watch(model, "working", self._show_working)
         binder.watch(
             model,
             (
@@ -250,6 +257,12 @@ class _ImportSection:
         self._select_all.set_text(model.select_all_text)
         self._ticked.set_visible(model.has_rows)
         self._ticked.set_label(model.ticked)
+
+    def _show_working(self) -> None:
+        working = self._model.working
+        self._working_text.set_label(working or "")
+        self._spinner.set_spinning(working is not None)
+        self._working.set_visible(working is not None)
 
     def _show_lines(self) -> None:
         model = self._model

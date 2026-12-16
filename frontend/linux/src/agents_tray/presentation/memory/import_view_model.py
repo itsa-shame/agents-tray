@@ -66,6 +66,7 @@ class MemoryImportViewModel(NotifyingModel):
         self._actions = actions
         self._t = texts
         self._busy = False
+        self._importing = False
         self._found = False
         self._groups: tuple[MemoryImportGroup, ...] = ()
         self._result: MemoryImportResult | None = None
@@ -133,6 +134,13 @@ class MemoryImportViewModel(NotifyingModel):
     @property
     def can_find(self) -> bool:
         return not self._busy
+
+    @property
+    def working(self) -> str | None:
+        """What is on its way, in words (the folders being read, the notes being written); None at rest."""
+        if not self._busy:
+            return None
+        return self._t.memory_import_working if self._importing else self._t.memory_import_scanning
 
     @property
     def can_import(self) -> bool:
@@ -219,7 +227,7 @@ class MemoryImportViewModel(NotifyingModel):
             for row in self._rows
             if row.is_checked
         )
-        self._set_busy(True)
+        self._set_busy(True, True)
         self._set_error(None)
         self._set_done(None)
         self._result = None
@@ -259,8 +267,10 @@ class MemoryImportViewModel(NotifyingModel):
         self.changed("rows", "visible_rows", "has_rows", "show_none", "show_no_match")
         self._raise_buttons()
 
-    def _set_busy(self, busy: bool) -> None:
+    def _set_busy(self, busy: bool, importing: bool = False) -> None:
         self._busy = busy
+        self._importing = busy and importing
+        self.changed("working")
         self._raise_buttons()
 
     def _set_done(self, done: str | None) -> None:
