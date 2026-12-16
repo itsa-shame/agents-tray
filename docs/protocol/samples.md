@@ -1674,6 +1674,43 @@ a change to a sample changes them by hand, in the same change.
 ]
 ```
 
+## `memory`: [MemoryInfo](types.md#memoryinfo): the download under way; running, as `memory.info` measured it; failed
+
+```json
+[
+  {
+    "version": "3.7.5",
+    "enabled": true,
+    "state": "downloading",
+    "installed": false,
+    "executable": "C:\\Users\\user\\AppData\\Local\\AgentsTray\\memory\\3.7.5\\ai-memory.exe",
+    "dataFolder": "C:\\Users\\user\\AppData\\Local\\AgentsTray\\memory\\data",
+    "downloadedBytes": 12582912,
+    "downloadBytes": 30041099
+  },
+  {
+    "version": "3.7.5",
+    "enabled": true,
+    "state": "running",
+    "installed": true,
+    "executable": "/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
+    "dataFolder": "/home/user/.local/share/AgentsTray/memory/data",
+    "url": "http://127.0.0.1:49374",
+    "dataBytes": 1048576
+  },
+  {
+    "version": "3.7.5",
+    "enabled": true,
+    "state": "failed",
+    "installed": false,
+    "executable": "/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
+    "dataFolder": "/home/user/.local/share/AgentsTray/memory/data",
+    "problem": "hashMismatch",
+    "error": "ai-memory-linux-x86_64.tar.gz.part has SHA-256 00ff, not the pinned e957"
+  }
+]
+```
+
 ## `mutagen`: [MutagenInfo](types.md#mutageninfo): in place with its daemon; a session in step, one receiving on the server, one no mapping owns
 
 ```json

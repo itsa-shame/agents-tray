@@ -9,6 +9,7 @@ using AgentsTray.Core.Services.Installations.Feeds;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.Memory;
 using AgentsTray.Core.Services.ServerSessions;
 using AgentsTray.Core.Services.Sessions;
 using AgentsTray.Core.Services.Sessions.Models;
@@ -55,7 +56,12 @@ public static class LocalMachineServices
             sp.GetRequiredService<IAgentsService>(), sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<TrayCli>(),
             sp.GetRequiredService<ILogger<SubscriptionsService>>(),
-            (agent, folder) => sp.GetRequiredService<IInstallationService>().FollowFreeze(agent, folder)));
+            (agent, folder) =>
+            {
+                sp.GetRequiredService<IInstallationService>().FollowFreeze(agent, folder);
+                // A copy may have brought another folder's entries of the shared memory, or dropped this one's.
+                sp.GetService<IMemoryConnections>()?.Reconcile();
+            }));
         services.TryAddSingleton<IHttpText, HttpText>();
         services.TryAddSingleton<IInstallationService>(sp =>
         {

@@ -22,6 +22,8 @@ internal sealed partial class TrayController
             Dispatcher.TryEnqueue(() => _viewModel.LaunchSettled(id, DateTimeOffset.UtcNow));
         _backend.Folders.Changed += (_, change) => Dispatcher.TryEnqueue(() => _viewModel.Folders = change.Folders);
         _ = LoadFoldersAsync();
+        // The shared memory's store: a download's progress, a start, a failure, as the backend tells them.
+        _backend.Memory.Changed += (_, info) => Dispatcher.TryEnqueue(() => _viewModel.Settings.Memory.Show(info));
         _backend.Launch.LaunchSettled += (_, settled) =>
             Dispatcher.TryEnqueue(() => _viewModel.LaunchSettled(settled.Launch, DateTimeOffset.UtcNow));
         _actions.OpenMethodSettings = () => ShowSettingsPage(SettingsPageId.Method);

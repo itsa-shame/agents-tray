@@ -1,4 +1,5 @@
 using AgentsTray.Core.Services.Installations.Abstractions;
+using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Sessions.Abstractions;
 using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.StatusLine.Abstractions;
@@ -27,6 +28,9 @@ public interface IAgent
 
     /// <summary>What a new subscription's folder can start with, and filling one (none for Claude).</summary>
     IAgentSubscriptions Subscriptions { get; }
+
+    /// <summary>What ties one of its folders to the shared memory's store (docs/shared-memory/PLAN.md).</summary>
+    IMemoryConnection Memory { get; }
 
     /// <summary>
     ///     Its executable: the installer's own place first, then other well-known places, then PATH; null when it is

@@ -39,6 +39,12 @@ internal sealed class RemoteMachineSubscriptions(RpcConnection machine) : IMachi
         return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsSetMaster, RpcArgs.Of("id", id));
     }
 
+    public Task<AccountsChange> SetSharedMemoryAsync(string id, bool connected)
+    {
+        return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsSetSharedMemory,
+            RpcArgs.Of("id", id, "connected", connected));
+    }
+
     public Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
     {
         return machine.CallAsync<SyncReport>(MachineProtocol.SubscriptionsSyncPreview,

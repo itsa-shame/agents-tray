@@ -28,6 +28,13 @@ public interface ISubscriptionsApi
     /// <summary>Makes the subscription its agent's master on its machine (a Claude token cannot be).</summary>
     Task<AccountsChange> SetMasterAsync(string? machineId, string id);
 
+    /// <summary>
+    ///     Connects the subscription to the shared memory or takes it off (<c>Account.SharedMemory</c>;
+    ///     docs/shared-memory/PLAN.md, decision 4). While shared memory is enabled on its machine, the tray writes or
+    ///     removes the store's entries in the subscription's folder.
+    /// </summary>
+    Task<AccountsChange> SetSharedMemoryAsync(string? machineId, string id, bool connected);
+
     /// <summary>What a sync of the subscription with its agent's master would change; nothing is written.</summary>
     Task<SyncReport> SyncPreviewAsync(string? machineId, string id, SyncDirection direction,
         IReadOnlyCollection<SeedItem>? items);

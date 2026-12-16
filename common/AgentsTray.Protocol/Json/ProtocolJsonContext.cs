@@ -11,6 +11,7 @@ using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Machines;
+using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol.Models;
 
@@ -66,6 +67,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(FolderState))]
 [JsonSerializable(typeof(MutagenInfo))]
 [JsonSerializable(typeof(MutagenSessionInfo))]
+[JsonSerializable(typeof(MemoryInfo))]
 [JsonSerializable(typeof(FolderMapOutcome))]
 [JsonSerializable(typeof(CopyRefs))]
 [JsonSerializable(typeof(RefMovesOutcome))]

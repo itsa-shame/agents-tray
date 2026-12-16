@@ -26,6 +26,12 @@ public interface ISubscriptionsService
     /// <summary>Makes the subscription its agent's master (<see cref="AccountsState.SetMaster" />).</summary>
     AccountsChange SetMaster(string id);
 
+    /// <summary>
+    ///     Connects the subscription to the shared memory or takes it off (<see cref="AccountsState.SetSharedMemory" />);
+    ///     its folder follows where the machine keeps the shared memory's entries.
+    /// </summary>
+    AccountsChange SetSharedMemory(string id, bool connected);
+
     /// <summary>Removes the subscription; its folder stays until <see cref="DeleteFolderAsync" />.</summary>
     AccountsChange Remove(string id);
 

@@ -51,6 +51,12 @@ public sealed class SubscriptionsService(
         return Save(state.Accounts.SetMaster(id), "changed a master subscription");
     }
 
+    public AccountsChange SetSharedMemory(string id, bool connected)
+    {
+        return Save(state.Accounts.SetSharedMemory(id, connected),
+            connected ? "connected a subscription to the shared memory" : "took a subscription off the shared memory");
+    }
+
     public AccountsChange Remove(string id)
     {
         return Save(state.Accounts.Remove(id), "removed a subscription");

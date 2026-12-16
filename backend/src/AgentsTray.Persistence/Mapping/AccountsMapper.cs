@@ -27,7 +27,8 @@ public static class AccountsMapper
         {
             Account.Main(storedMain?.CreatedAt ?? now) with
             {
-                Name = storedMain?.Name ?? Account.DefaultMainName, IsMaster = storedMain?.IsMaster ?? false
+                Name = storedMain?.Name ?? Account.DefaultMainName, IsMaster = storedMain?.IsMaster ?? false,
+                SharedMemory = storedMain?.SharedMemory ?? true
             }
         };
         foreach (var account in stored.Where(account => Belongs(account, accounts))) accounts.Add(account);

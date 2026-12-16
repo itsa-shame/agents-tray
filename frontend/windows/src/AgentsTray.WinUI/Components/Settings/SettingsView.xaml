@@ -17,6 +17,7 @@
              xmlns:editors="using:AgentsTray.WinUI.Components.Settings.ViewModels.Editors"
              xmlns:folders="using:AgentsTray.WinUI.Components.Folders"
              xmlns:machines="using:AgentsTray.WinUI.Components.Machines"
+             xmlns:memory="using:AgentsTray.WinUI.Components.Memory"
              xmlns:rows="using:AgentsTray.WinUI.Components.Settings.ViewModels.Rows"
              xmlns:settings="using:AgentsTray.WinUI.Components.Settings">
     <Grid Background="{StaticResource SurfaceFillBrush}">
@@ -542,6 +543,19 @@
                                            Margin="{StaticResource SettingsEditorMargin}" />
                                 <TextBlock Text="{x:Bind ViewModel.BrowserHelp, Mode=OneWay}"
                                            AutomationProperties.AutomationId="subscriptions-browser-help"
+                                           Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
+                            </StackPanel>
+
+                            <!-- The selected subscription's shared memory switch (this computer's only): saved at once. -->
+                            <StackPanel Visibility="{x:Bind ViewModel.ShowMemoryConnection, Mode=OneWay}"
+                                        AutomationProperties.AutomationId="subscriptions-memory"
+                                        Margin="{StaticResource SettingsFormMargin}">
+                                <controls:RadioRow IsCheckBox="True" AutomationProperties.AutomationId="subscriptions-memory-connect"
+                                                   Text="{x:Bind ViewModel.T.MemoryConnect, Mode=OneWay}"
+                                                   IsChecked="{x:Bind ViewModel.IsMemoryConnected, Mode=OneWay}"
+                                                   Run="{x:Bind ViewModel.ToggleMemoryConnectionCommand}" />
+                                <TextBlock Text="{x:Bind ViewModel.MemoryConnectionHelp, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="subscriptions-memory-help"
                                            Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
                             </StackPanel>
 
@@ -1472,6 +1486,9 @@
 
                         <!-- Machines › Mutagen: the tool that keeps the folders' files in step (MutagenPage). -->
                         <folders:MutagenPage x:Name="Mutagen" Visibility="{x:Bind ViewModel.IsMutagenPage, Mode=OneWay}" />
+
+                        <!-- Agents › Memory: the shared memory's switch and its store (MemoryPage). -->
+                        <memory:MemoryPage x:Name="Memory" Visibility="{x:Bind ViewModel.IsMemoryPage, Mode=OneWay}" />
 
                         <!-- Folders: the default one. -->
                         <StackPanel Visibility="{x:Bind ViewModel.IsFoldersPage, Mode=OneWay}">

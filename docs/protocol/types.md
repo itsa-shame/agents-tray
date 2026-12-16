@@ -295,6 +295,35 @@ How the local backend's link to a server stands ([MachineConnection](#machinecon
 
 `connecting` (`ssh … relay` and the hello, the first time or again after a loss), `connected` (its data is in the answers), `unreachable` (it could not be reached or refused the login: `problem` says why, `retryAt` when it is tried again), `needsUpdate` (its server part is of another build or protocol: `machines.update`, after which it connects again).
 
+### `MemoryProblem`
+
+Why the shared memory's store is not running ([MemoryInfo](#memoryinfo)).
+
+| Value |
+|---|
+| `unsupported` |
+| `download` |
+| `hashMismatch` |
+| `install` |
+| `setup` |
+| `start` |
+
+`unsupported` (the store publishes no build for this system), `download` (the download failed or was cut short; the part kept goes on at the next try), `hashMismatch` (what came is not the pinned archive and was thrown away), `install` (the archive could not be unpacked), `setup` (the store's data folder could not be made or configured), `start` (the store did not start, does not answer, or stopped by itself).
+
+### `MemoryState`
+
+Where the shared memory's store stands ([MemoryInfo](#memoryinfo)).
+
+| Value |
+|---|
+| `off` |
+| `downloading` |
+| `starting` |
+| `running` |
+| `failed` |
+
+`off` (shared memory is not enabled), `downloading` (the pinned build is on its way: `downloadedBytes` of `downloadBytes`), `starting` (the data folder is prepared and the store is starting), `running` (it answers at `url`), `failed` (enabled, but not running: `problem` and `error` say why).
+
 ### `RootAccess`
 
 How the setup login reaches root on the server, as the probe found it.
@@ -563,6 +592,7 @@ A subscription of Claude, Codex or Antigravity. The main one of each agent is it
 | `createdAt` | date-time |  |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
 | `isMaster` | boolean |  | The agent's master on its machine: a new subscription copies its folder's items from it, the sync compares with it (`subscriptions.setMaster`). One per agent and machine; a client that finds none of an agent marked (a server of an earlier version) treats the main one as the master. |
+| `sharedMemory` | boolean |  | Connected to the shared memory (`subscriptions.setSharedMemory`): while shared memory is enabled on its machine, the store's entries are kept in its folder. True until it is switched off, and when left out. |
 | `machineId` | string | yes | The machine the subscription belongs to; left out for this computer. Ids are unique within a machine. |
 
 ### AccountUsage
@@ -700,6 +730,7 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `launchConfigs` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; |  |  |
 | `launchMethods` | [LaunchMethods](#launchmethods) |  | Where agents start: the default launch method and each subscription's own. |
 | `stopAction` | [StopAction](#stopaction) |  | What Stop closes besides the agent; `closeTab` by default. |
+| `sharedMemory` | boolean |  | Shared memory is wanted on this computer: the backend runs the store while it is set. Changed by [`memory.setEnabled`](methods.md#memorysetenabled), not by `settings.apply`; false when left out. |
 | `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] |  | Each subscription's browser profile, by its key. A Claude subscription of this computer with one starts with Claude in Chrome on. |
 
 ### BackendHello
@@ -1234,6 +1265,27 @@ A machine agents run on: this computer (`id` `local`, always there, never stored
 | `endpoint` | [SshEndpoint](#sshendpoint) | yes | How the tray reaches the server; left out for this computer. |
 | `knownBuild` | string | yes | The build of the server part last found there (`<Version>+<commit>`); left out while none is known, and for this computer. |
 | `connection` | [MachineConnection](#machineconnection) | yes | How the local backend's link to the server stands now; left out for this computer, before the backend's first client, and never stored. |
+
+### MemoryInfo
+
+The shared memory's store as this computer has it (`memory.info`, `memory.setEnabled`, `memory.changed`): one store
+for every connected subscription, downloaded when shared memory is first enabled and run by the backend in the tray's
+own data folder.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `version` | string |  | The store's version the tray uses. |
+| `enabled` | boolean |  | The setting: shared memory is wanted on this computer. |
+| `state` | [MemoryState](#memorystate) |  |  |
+| `installed` | boolean |  | Whether that version is downloaded and unpacked here. |
+| `executable` | string |  | Where its program is (or will be); empty where the store has no build for this system. |
+| `dataFolder` | string |  | Its data folder: the pages, the index, the token. |
+| `url` | string | yes | The store's address on this computer while it runs (loopback only). |
+| `downloadedBytes` | integer | yes | The download's bytes so far, while `downloading`. |
+| `downloadBytes` | integer | yes | The download's size, while `downloading`. |
+| `dataBytes` | integer | yes | The data folder's size; only `memory.info` measures it. |
+| `problem` | [MemoryProblem](#memoryproblem) | yes | Why it is `failed`. |
+| `error` | string | yes | The store's or the system's own words for the failure. |
 
 ### MutagenInfo
 

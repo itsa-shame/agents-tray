@@ -38,6 +38,11 @@ public sealed class LocalMachineSubscriptions(ISubscriptionsService subscription
         return BackendErrors.Now(() => subscriptions.SetMaster(id));
     }
 
+    public Task<AccountsChange> SetSharedMemoryAsync(string id, bool connected)
+    {
+        return BackendErrors.Now(() => subscriptions.SetSharedMemory(id, connected));
+    }
+
     public Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
     {
         return BackendErrors.RunAsync(() => subscriptions.SyncPreviewAsync(id, direction, items));

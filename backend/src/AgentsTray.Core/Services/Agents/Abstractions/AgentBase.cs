@@ -4,6 +4,7 @@ using AgentsTray.Core.Services.Installations.Abstractions;
 using AgentsTray.Core.Services.Sessions.Abstractions;
 using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.StatusLine.Abstractions;
+using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Subscriptions.Abstractions;
 using AgentsTray.Domain.Agents;
 
@@ -25,6 +26,8 @@ public abstract class AgentBase(AgentMachine machine) : IAgent
     public abstract IAgentStatusLine? StatusLine { get; }
 
     public abstract IAgentSubscriptions Subscriptions { get; }
+
+    public abstract IMemoryConnection Memory { get; }
 
     protected AgentMachine Machine => machine;
 

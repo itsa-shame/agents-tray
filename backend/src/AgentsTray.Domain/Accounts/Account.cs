@@ -18,6 +18,13 @@ public sealed record Account(string Id, string Name, bool IsMain, DateTimeOffset
     /// </summary>
     public bool IsMaster { get; init; }
 
+    /// <summary>
+    ///     Connected to the shared memory (docs/shared-memory/PLAN.md, decision 4): while shared memory is enabled on its
+    ///     machine, the tray keeps the store's MCP entry and hooks in its folder. On for every subscription until it is
+    ///     switched off.
+    /// </summary>
+    public bool SharedMemory { get; init; } = true;
+
     /// <summary>A folder of its own in the app's data folder: every subscription besides the main one.</summary>
     public bool HasFolder => !IsMain;
 

@@ -35,6 +35,9 @@ internal sealed class GeneralSettingsEntity
     /// <summary>What Stop closes: <c>closeTab</c> (also for null), <c>closeWindow</c>.</summary>
     public string? StopAction { get; set; }
 
+    /// <summary>Shared memory is enabled on this computer.</summary>
+    public bool SharedMemory { get; set; }
+
     public const int SingleId = 1;
 
     /// <summary>The settings; each value that is not valid reads as its <see cref="GeneralSettings.Default" />.</summary>
@@ -50,7 +53,8 @@ internal sealed class GeneralSettingsEntity
             ValueChecks.FullPath(LastFolder),
             SubscriptionViews.Parse(SubscriptionView),
             LaunchAppIds.IsId(LaunchApp) ? LaunchApp : null,
-            StopActions.Parse(StopAction) ?? defaults.StopAction);
+            StopActions.Parse(StopAction) ?? defaults.StopAction,
+            SharedMemory);
     }
 
     public static GeneralSettingsEntity From(GeneralSettings settings)
@@ -65,7 +69,8 @@ internal sealed class GeneralSettingsEntity
             LastFolder = settings.LastFolder,
             SubscriptionView = settings.SubscriptionView is { } view ? SubscriptionViews.Code(view) : null,
             LaunchApp = settings.LaunchApp,
-            StopAction = StopActions.Code(settings.StopAction)
+            StopAction = StopActions.Code(settings.StopAction),
+            SharedMemory = settings.SharedMemory
         };
     }
 }

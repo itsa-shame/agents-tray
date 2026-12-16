@@ -8,6 +8,7 @@ using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
+using AgentsTray.WinUI.Components.Memory.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
@@ -17,7 +18,7 @@ namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 ///     asynchronous: the backend answers it. A subscription's or an install's call names its machine (null = this
 ///     computer); the Machines page's calls are the machines' and folders' own.
 /// </summary>
-public interface ISettingsActions : IMachinesActions, IFoldersActions
+public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryActions
 {
     /// <summary>OK / Apply: saves the drafted changes (language, default subscription, folder, terminal, shortcuts) at once.</summary>
     void ApplySettings(SettingsDraft draft);
@@ -39,6 +40,12 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions
 
     /// <summary>Makes the subscription its agent's master; returns the error text, or null when it is.</summary>
     Task<string?> SetMasterAsync(string? machineId, string id);
+
+    /// <summary>
+    ///     Connects the subscription to the shared memory or takes it off; returns the error text, or null when its
+    ///     switch is as asked.
+    /// </summary>
+    Task<string?> SetSharedMemoryAsync(string? machineId, string id, bool connected);
 
     /// <summary>Chrome and Edge on this computer with their profiles; none when the backend cannot tell.</summary>
     Task<BrowserInventory> ListBrowsersAsync();

@@ -124,6 +124,9 @@ export class SubscriptionsPage {
   readonly syncForm: SyncForm;
   /** The selected subscription's browser profile (this computer's): the select, Open browser, New profile, the help. */
   readonly browser: BrowserSection;
+  /** The selected subscription's shared memory switch (`isChecked`) and the line under it. */
+  readonly memoryConnect: Locator;
+  readonly memoryHelp: Locator;
 
   constructor(app: TrayClient) {
     this.settings = new SettingsWindow(app);
@@ -142,6 +145,8 @@ export class SubscriptionsPage {
     this.folderForm = new FolderForm(window);
     this.syncForm = new SyncForm(window);
     this.browser = new BrowserSection(window);
+    this.memoryConnect = window.byId('subscriptions-memory-connect');
+    this.memoryHelp = window.byId('subscriptions-memory-help');
   }
 
   get ok(): Locator { return this.settings.ok; }

@@ -201,6 +201,7 @@ server's id on what it merges and takes it off what it sends.
 | `machine.subscriptions.seedChoices` | `agent` | `SeedItem[]` |
 | `machine.subscriptions.addWithFolder` | `agent`, `name`, `items` | `AccountsChange` |
 | `machine.subscriptions.setMaster` | `id` | `AccountsChange` |
+| `machine.subscriptions.setSharedMemory` | `id`, `connected` | `AccountsChange`; the switch is the machine's own (a server writes no entries yet: `docs/shared-memory/PLAN.md`, stage M3) |
 | `machine.subscriptions.syncPreview` | `id`, `direction`, `items` | `SyncReport` |
 | `machine.subscriptions.sync` | `id`, `direction`, `items` | `SyncReport`; the backup folder is the server's |
 | `machine.installations.snapshot` | | `VersionsSnapshot` |

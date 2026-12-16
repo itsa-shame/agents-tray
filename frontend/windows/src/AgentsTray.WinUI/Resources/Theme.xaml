@@ -215,6 +215,8 @@
     <Thickness x:Key="TreeTitlePadding">0,5,8,5</Thickness>
     <Thickness x:Key="SettingsPagePadding">0,0,16,0</Thickness>
     <Thickness x:Key="SettingsEditorMargin">0,8,0,0</Thickness>
+    <!-- A progress bar under the line it belongs to (the Memory page's download). -->
+    <Thickness x:Key="MeterMargin">0,4,0,4</Thickness>
     <Thickness x:Key="SettingsFieldLabelMargin">0,12,0,4</Thickness>
     <Thickness x:Key="SettingsFormButtonsMargin">0,16,0,0</Thickness>
     <x:Double x:Key="FormButtonWidth">96</x:Double>

@@ -1,0 +1,23 @@
+using AgentsTray.Domain.Memory;
+
+namespace AgentsTray.Protocol.Api;
+
+/// <summary>
+///     The shared memory (docs/shared-memory/PLAN.md): one store on this computer for every connected subscription,
+///     downloaded when it is first enabled and run by the backend while it is enabled. Which subscriptions are connected
+///     is the subscriptions' own setting.
+/// </summary>
+public interface IMemoryApi
+{
+    /// <summary>The store's state changed (<c>memory.changed</c>): a download's progress, a start, a stop, a failure.</summary>
+    event EventHandler<MemoryInfo>? Changed;
+
+    /// <summary>The store as it stands, with its data folder's size; nothing is started or changed.</summary>
+    Task<MemoryInfo> InfoAsync(CancellationToken cancel = default);
+
+    /// <summary>
+    ///     Enables shared memory (the store is downloaded when it is not here yet, then started; the answer does not wait
+    ///     for that, <see cref="Changed" /> follows it) or disables it (the store is stopped; its data stays).
+    /// </summary>
+    Task<MemoryInfo> SetEnabledAsync(bool enabled, CancellationToken cancel = default);
+}

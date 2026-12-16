@@ -48,6 +48,12 @@ internal sealed class ServerMachineSubscriptions(ServerMachineHost server) : IMa
             .ConfigureAwait(false));
     }
 
+    public async Task<AccountsChange> SetSharedMemoryAsync(string id, bool connected)
+    {
+        return Stamped(await server.AskAsync((machine, _) => machine.Subscriptions.SetSharedMemoryAsync(id, connected))
+            .ConfigureAwait(false));
+    }
+
     public Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
     {
         return server.AskAsync((machine, _) => machine.Subscriptions.SyncPreviewAsync(id, direction, items));

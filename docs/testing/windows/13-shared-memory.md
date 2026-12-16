@@ -1,0 +1,97 @@
+# Shared memory
+
+Settings › Agents › Memory: one memory for every subscription and agent (`docs/shared-memory/PLAN.md`). The tray
+downloads the store (ai-memory) when shared memory is first turned on and runs it on this computer in
+`<data>\memory`: the build in `<data>\memory\<version>\`, the store's data in `<data>\memory\data\`. The switch saves
+at once; it is no part of the settings' draft ([06-settings.md](06-settings.md)).
+
+The cases need the internet the first time (about 30 MB from github.com). To repeat the first download, turn shared
+memory off and delete `<data>\memory`.
+
+## The page
+
+### MEM-01 · Off at first
+`P1` · `safe`
+
+**Needs:** a data folder in which shared memory was never turned on (no `<data>\memory`).
+
+1. Open the settings, **Agents › Memory**.
+
+**Expect:**
+- The page is the last under **Agents**, after **Configurations**.
+- **Shared memory on this computer** is unticked.
+- **State:** `off`; **Version:** the store's version followed by `(downloaded when shared memory is turned on)`;
+  **Program:** and **Data folder:** are paths inside `<data>\memory`. No **Address:** line.
+- `<data>\memory` does not exist, and no `ai-memory.exe` runs.
+
+### MEM-02 · Turning it on downloads and starts the store; turning it off stops it
+`P1` · `config` `net`
+
+1. On **Agents › Memory**, tick **Shared memory on this computer**.
+2. Wait for **State:** `running`. Run `Get-Process ai-memory` and
+   `Get-Content <data>\memory\data\config.toml | Select-String '^(bind|embedding_provider|backfill_on_start)'`.
+3. Untick the switch. Run `Get-Process ai-memory` again.
+
+**Expect:**
+- After step 1 the tick shows at once; **State:** reads `downloading, <done> of <size>` with a bar under it, then
+  `starting`, then `running`. The settings' **Apply** stays greyed out.
+- After step 2: **Version:** is the version alone; **Size:** shows a size; **Address:** is `http://127.0.0.1:<port>`.
+  One `ai-memory.exe` runs, its path in `<data>\memory\<version>\`. The configuration has
+  `bind = "127.0.0.1:<port>"` with the same port, `embedding_provider = "none"` and `backfill_on_start = false`.
+- `<data>\memory\home` exists and is empty; the agents' own settings are as they were (the store wired none).
+- After step 3: **State:** `off`, no **Address:**, no `ai-memory.exe` runs; `<data>\memory` and the store's data stay.
+- Ticked again, the store runs within seconds, without a download.
+
+### MEM-03 · A download that fails is told and tried again
+`P2` · `config` `net`
+
+**Needs:** MEM-01's state, and github.com unreachable (the network off, or blocked for the backend).
+
+1. Tick **Shared memory on this computer** and wait.
+2. Bring the network back and press **Try again**.
+
+**Expect:**
+- After step 1: **State:** `not running`, in the critical colour; a line under the switch starts with
+  `The download failed; what came is kept, and the next try goes on from there.` and ends with the system's own words;
+  **Try again** shows. The switch stays ticked.
+- After step 2 the line and **Try again** go away, and the store downloads and runs as in MEM-02.
+
+## The subscriptions
+
+### MEM-05 · A connected subscription gets the store's entries, an unticked one loses them
+`P1` · `config`
+
+**Needs:** Claude Code and Codex installed (their folders `<home>\.claude` and `<home>\.codex` exist), shared memory
+off.
+
+1. Open **Agents › Subscriptions**, choose **Codex** and select its main subscription.
+2. Open **Agents › Memory**, tick **Shared memory on this computer** and wait for `running`.
+3. Run `Select-String ai-memory <home>\.claude.json, <home>\.claude\settings.json, <home>\.codex\config.toml, <home>\.codex\hooks.json -List`.
+4. On **Agents › Subscriptions**, with Codex's main subscription selected, untick **Connect to common memory**.
+   Run step 3's command again.
+5. On **Agents › Memory**, untick the switch. Run step 3's command again.
+
+**Expect:**
+- After step 1 **Connect to common memory** is ticked, and the line under it ends with
+  `Shared memory is off on this computer (Agents › Memory): nothing is written until it is turned on.`
+- After step 3 all four files are listed: `.claude.json` has the MCP server `ai-memory` (a `stdio` server whose
+  command is `<data>\memory\<version>\ai-memory.exe` with `mcp-bridge --data-dir <data>\memory\data`),
+  `settings.json` a hook of that program for twelve events, `config.toml` the table `[mcp_servers.ai-memory]`,
+  `hooks.json` a hook for eight events. No address and no token is in any of them.
+- Whatever these files held before is still there (other MCP servers, other hooks, the status line).
+- After step 4 the tick is gone, the line under it no longer mentions Codex's `/hooks`, and only the two Claude
+  files are listed.
+- After step 5 none is listed.
+- An agent that is not installed (no folder of its own) gets no folder and no file.
+
+### MEM-04 · The store comes back with the tray
+`P2` · `config`
+
+**Needs:** MEM-02 done, shared memory on.
+
+1. Quit the tray (the icon's **Quit**). Run `Get-Process ai-memory`.
+2. Start the tray, open **Agents › Memory**.
+
+**Expect:**
+- After step 1 no `ai-memory.exe` runs.
+- After step 2 the switch is ticked and **State:** reaches `running` on the same address as before.

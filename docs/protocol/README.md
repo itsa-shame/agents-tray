@@ -67,7 +67,11 @@ notification `folders.changed` ([methods.md](methods.md#folders)), the [LaunchOu
 `copyRefs`, `moveCopyRefs`, `setAsideInCopy`, `removeCopy`. Added to 4 without a version change (the clients' screens,
 stage R7): [`machines.rename`](methods.md#machinesrename). Added to 4 without a version change (the folders' pages):
 [FolderState](types.md#folderstate) `syncedAt`, `syncedFrom`, `historyMovedAt`, `historyMovedFrom`, and
-[`folders.mutagen`](methods.md#foldersmutagen). Taken out of 4 without a version change: the calls only a
+[`folders.mutagen`](methods.md#foldersmutagen). Added to 4 without a version change (the shared memory,
+`docs/shared-memory/PLAN.md`): [`memory.info`](methods.md#memoryinfo), [`memory.setEnabled`](methods.md#memorysetenabled),
+the notification `memory.changed`, [AppConfig](types.md#appconfig)'s `sharedMemory`,
+[`subscriptions.setSharedMemory`](methods.md#subscriptionssetsharedmemory) and [Account](types.md#account)'s
+`sharedMemory` (a client that does not know them calls none and reads the settings and the subscriptions as before). Taken out of 4 without a version change: the calls only a
 server answered (`launch.*Command`, `launch.prepareFolder`, the copies' `folders.prepareCopy`, `copyRefs`,
 `moveCopyRefs`, `setAsideInCopy`, `removeCopy`) and the backend's server mode. No client ever called them; a server
 runs a part of its own now and answers the machine protocol ([relay.md](relay.md#the-machine-protocol)).

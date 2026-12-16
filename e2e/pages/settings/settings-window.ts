@@ -3,10 +3,11 @@ import type { WindowInfo } from '../../services/engine/protocol';
 import type { AppWindow, ElementProps, Locator } from '../../services/engine/locator';
 import { eventually } from '../../helpers/wait';
 import { FoldersPage, HistoryFoldersPage, LanguagePage, ShortcutsPage, TilesPage } from './general-pages';
+import { MemoryPage } from './memory-page';
 
 /** A page of the settings tree (SettingsPageId). */
 export type SettingsPageId = 'Appearance' | 'Language' | 'Tiles' | 'System' | 'Agents' | 'Subscriptions' | 'Versions' |
-  'Configurations' | 'Machines' | 'Launch' | 'Method' | 'Folders' | 'Terminal' | 'TerminalApp' | 'History' | 'Shortcuts';
+  'Configurations' | 'Memory' | 'Machines' | 'Launch' | 'Method' | 'Folders' | 'Terminal' | 'TerminalApp' | 'History' | 'Shortcuts';
 
 /** A row of the settings tree as shown (`settings-nav:<page>`). */
 export interface NavRow {
@@ -36,6 +37,7 @@ export class SettingsWindow {
   readonly folders: FoldersPage;
   readonly historyFolders: HistoryFoldersPage;
   readonly shortcuts: ShortcutsPage;
+  readonly memory: MemoryPage;
 
   constructor(private readonly app: TrayClient) {
     this.window = app.window('settings');
@@ -50,6 +52,7 @@ export class SettingsWindow {
     this.folders = new FoldersPage(this.window);
     this.historyFolders = new HistoryFoldersPage(this.window);
     this.shortcuts = new ShortcutsPage(this.window);
+    this.memory = new MemoryPage(this.window);
   }
 
   /** Settings… in the tray menu, then the page in the tree (none: the page the window opens on). */

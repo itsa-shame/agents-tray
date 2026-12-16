@@ -28,4 +28,6 @@ public interface IBackend
     IFoldersApi Folders { get; }
 
     IBrowsersApi Browsers { get; }
+
+    IMemoryApi Memory { get; }
 }

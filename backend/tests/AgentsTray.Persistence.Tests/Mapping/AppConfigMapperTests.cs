@@ -184,7 +184,8 @@ public class AppConfigMapperTests
             LaunchMethods = LaunchMethods.None.WithDefault("wezterm")
                 .WithSubscription(AgentKind.Claude, "work", "vscode")
                 .WithSubscription(AgentKind.Codex, "codex", "rider"),
-            StopAction = StopAction.CloseWindow
+            StopAction = StopAction.CloseWindow,
+            SharedMemory = true
         };
     }
 }

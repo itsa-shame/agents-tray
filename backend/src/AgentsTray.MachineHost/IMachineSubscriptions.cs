@@ -18,6 +18,9 @@ public interface IMachineSubscriptions
 
     Task<AccountsChange> SetMasterAsync(string id);
 
+    /// <summary>Connects the subscription to the shared memory, or takes it off (its own switch on its machine).</summary>
+    Task<AccountsChange> SetSharedMemoryAsync(string id, bool connected);
+
     Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items);
 
     Task<SyncReport> SyncAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items);

@@ -8,6 +8,7 @@ using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Machines;
+using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol.Json;
 using AgentsTray.Protocol.Models;
@@ -424,6 +425,41 @@ public class ProtocolJsonTests
         Assert.StartsWith("{\"kind\":\"folderNotMapped\"",
             JsonSerializer.Serialize<LaunchOutcome>(new LaunchOutcome.FolderNotMapped(FolderSamples.Review),
                 ProtocolJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_shared_memory_s_facts_come_back_equal_with_their_states_in_camel_case()
+    {
+        foreach (var info in new[] { MemorySamples.Downloading, MemorySamples.Running, MemorySamples.Failed })
+            Assert.Equal(info, RoundTrip(info));
+        var off = JsonSerializer.Serialize(new MemoryInfo("3.7.5"), ProtocolJson.Options);
+        var failed = JsonSerializer.Serialize(MemorySamples.Failed, ProtocolJson.Options);
+
+        Assert.Contains("\"state\":\"off\"", off, StringComparison.Ordinal);
+        Assert.Contains("\"enabled\":false", off, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"url\"", off, StringComparison.Ordinal);
+        Assert.Contains("\"state\":\"failed\"", failed, StringComparison.Ordinal);
+        Assert.Contains("\"problem\":\"hashMismatch\"", failed, StringComparison.Ordinal);
+        Assert.Contains("\"downloadedBytes\":12582912",
+            JsonSerializer.Serialize(MemorySamples.Downloading, ProtocolJson.Options), StringComparison.Ordinal);
+        Assert.Contains("\"sharedMemory\":true",
+            JsonSerializer.Serialize(AppConfig.Defaults("/home/user") with { SharedMemory = true }, ProtocolJson.Options),
+            StringComparison.Ordinal);
+        Assert.Equal("memory.info", BackendProtocol.MemoryInfo);
+        Assert.Equal("memory.setEnabled", BackendProtocol.MemorySetEnabled);
+        Assert.Equal("memory.changed", BackendProtocol.MemoryChanged);
+    }
+
+    /// <summary>The settings a client of before the shared memory sends back (no <c>sharedMemory</c>) read as off.</summary>
+    [Fact]
+    public void Settings_without_the_shared_memory_field_read_as_off()
+    {
+        var json = JsonSerializer.Serialize(AppConfig.Defaults("/home/user"), ProtocolJson.Options)
+            .Replace("\"sharedMemory\":false,", "", StringComparison.Ordinal)
+            .Replace(",\"sharedMemory\":false", "", StringComparison.Ordinal);
+
+        Assert.DoesNotContain("sharedMemory", json, StringComparison.Ordinal);
+        Assert.False(JsonSerializer.Deserialize<AppConfig>(json, ProtocolJson.Options)!.SharedMemory);
     }
 
     [Fact]

@@ -2529,4 +2529,88 @@
     <data name="UnmapConfirm" xml:space="preserve">
         <value>Stop</value>
     </data>
+  <data name="SettingsMemory" xml:space="preserve">
+    <value>Memory</value>
+  </data>
+  <data name="SearchWordsMemory" xml:space="preserve">
+    <value>memory shared common store ai-memory remember context</value>
+  </data>
+  <data name="MemoryHelp" xml:space="preserve">
+    <value>One memory for every subscription and agent: what an agent learns in one session, another can find in the next. The tray downloads the store (ai-memory) when this is first turned on and runs it on this computer with a data folder of its own. Which subscriptions use it is set for each of them on the Subscriptions page.</value>
+  </data>
+  <data name="MemoryEnable" xml:space="preserve">
+    <value>Shared memory on this computer</value>
+  </data>
+  <data name="MemoryStateField" xml:space="preserve">
+    <value>State:</value>
+  </data>
+  <data name="MemoryStateOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="MemoryStateDownloading" xml:space="preserve">
+    <value>downloading</value>
+  </data>
+  <data name="MemoryStateDownloadingOf" xml:space="preserve">
+    <value>downloading, {0} of {1}</value>
+  </data>
+  <data name="MemoryStateStarting" xml:space="preserve">
+    <value>starting</value>
+  </data>
+  <data name="MemoryStateRunning" xml:space="preserve">
+    <value>running</value>
+  </data>
+  <data name="MemoryStateFailed" xml:space="preserve">
+    <value>not running</value>
+  </data>
+  <data name="MemoryVersionField" xml:space="preserve">
+    <value>Version:</value>
+  </data>
+  <data name="MemoryNotDownloaded" xml:space="preserve">
+    <value>{0} (downloaded when shared memory is turned on)</value>
+  </data>
+  <data name="MemoryProgramField" xml:space="preserve">
+    <value>Program:</value>
+  </data>
+  <data name="MemoryDataField" xml:space="preserve">
+    <value>Data folder:</value>
+  </data>
+  <data name="MemorySizeField" xml:space="preserve">
+    <value>Size:</value>
+  </data>
+  <data name="MemoryAddressField" xml:space="preserve">
+    <value>Address:</value>
+  </data>
+  <data name="MemoryRetry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="MemoryProblemUnsupported" xml:space="preserve">
+    <value>The store has no build for this computer.</value>
+  </data>
+  <data name="MemoryProblemDownload" xml:space="preserve">
+    <value>The download failed; what came is kept, and the next try goes on from there.</value>
+  </data>
+  <data name="MemoryProblemHashMismatch" xml:space="preserve">
+    <value>The download is not the expected file and was thrown away.</value>
+  </data>
+  <data name="MemoryProblemInstall" xml:space="preserve">
+    <value>The store could not be unpacked.</value>
+  </data>
+  <data name="MemoryProblemSetup" xml:space="preserve">
+    <value>The store's data folder could not be prepared.</value>
+  </data>
+  <data name="MemoryProblemStart" xml:space="preserve">
+    <value>The store did not start or stopped by itself.</value>
+  </data>
+  <data name="MemoryConnect" xml:space="preserve">
+    <value>Connect to common memory</value>
+  </data>
+  <data name="MemoryConnectHelp" xml:space="preserve">
+    <value>While shared memory is on, the tray keeps the store's MCP server and hooks in this subscription's folder, and takes them out when this is unticked.</value>
+  </data>
+  <data name="MemoryConnectOff" xml:space="preserve">
+    <value>Shared memory is off on this computer (Agents › Memory): nothing is written until it is turned on.</value>
+  </data>
+  <data name="MemoryConnectCodex" xml:space="preserve">
+    <value>Codex asks to review new hooks once: run /hooks in a Codex session of this subscription and trust them.</value>
+  </data>
 </root>

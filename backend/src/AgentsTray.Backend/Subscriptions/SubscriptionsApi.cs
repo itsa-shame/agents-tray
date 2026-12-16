@@ -61,6 +61,11 @@ internal sealed class SubscriptionsApi(MachineHosts hosts, ISubscriptionsService
         return hosts.Subscriptions(machineId).SetMasterAsync(id);
     }
 
+    public Task<AccountsChange> SetSharedMemoryAsync(string? machineId, string id, bool connected)
+    {
+        return hosts.Subscriptions(machineId).SetSharedMemoryAsync(id, connected);
+    }
+
     public Task<SyncReport> SyncPreviewAsync(string? machineId, string id, SyncDirection direction,
         IReadOnlyCollection<SeedItem>? items)
     {

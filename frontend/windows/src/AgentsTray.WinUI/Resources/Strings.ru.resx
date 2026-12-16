@@ -2529,4 +2529,88 @@
     <data name="UnmapConfirm" xml:space="preserve">
         <value>Прекратить</value>
     </data>
+  <data name="SettingsMemory" xml:space="preserve">
+    <value>Память</value>
+  </data>
+  <data name="SearchWordsMemory" xml:space="preserve">
+    <value>память общая хранилище ai-memory запоминать контекст</value>
+  </data>
+  <data name="MemoryHelp" xml:space="preserve">
+    <value>Одна память на все подписки и агентов: что агент узнал в одной сессии, другой найдёт в следующей. Трей скачивает хранилище (ai-memory) при первом включении и запускает его на этом компьютере с отдельной папкой данных. Какие подписки ей пользуются, задаётся у каждой на странице «Подписки».</value>
+  </data>
+  <data name="MemoryEnable" xml:space="preserve">
+    <value>Общая память на этом компьютере</value>
+  </data>
+  <data name="MemoryStateField" xml:space="preserve">
+    <value>Состояние:</value>
+  </data>
+  <data name="MemoryStateOff" xml:space="preserve">
+    <value>выключена</value>
+  </data>
+  <data name="MemoryStateDownloading" xml:space="preserve">
+    <value>скачивается</value>
+  </data>
+  <data name="MemoryStateDownloadingOf" xml:space="preserve">
+    <value>скачивается, {0} из {1}</value>
+  </data>
+  <data name="MemoryStateStarting" xml:space="preserve">
+    <value>запускается</value>
+  </data>
+  <data name="MemoryStateRunning" xml:space="preserve">
+    <value>работает</value>
+  </data>
+  <data name="MemoryStateFailed" xml:space="preserve">
+    <value>не работает</value>
+  </data>
+  <data name="MemoryVersionField" xml:space="preserve">
+    <value>Версия:</value>
+  </data>
+  <data name="MemoryNotDownloaded" xml:space="preserve">
+    <value>{0} (скачается при включении общей памяти)</value>
+  </data>
+  <data name="MemoryProgramField" xml:space="preserve">
+    <value>Программа:</value>
+  </data>
+  <data name="MemoryDataField" xml:space="preserve">
+    <value>Папка данных:</value>
+  </data>
+  <data name="MemorySizeField" xml:space="preserve">
+    <value>Размер:</value>
+  </data>
+  <data name="MemoryAddressField" xml:space="preserve">
+    <value>Адрес:</value>
+  </data>
+  <data name="MemoryRetry" xml:space="preserve">
+    <value>Повторить</value>
+  </data>
+  <data name="MemoryProblemUnsupported" xml:space="preserve">
+    <value>Для этого компьютера нет сборки хранилища.</value>
+  </data>
+  <data name="MemoryProblemDownload" xml:space="preserve">
+    <value>Скачать не удалось; скачанная часть сохранена, следующая попытка продолжит с неё.</value>
+  </data>
+  <data name="MemoryProblemHashMismatch" xml:space="preserve">
+    <value>Скачан не тот файл, он удалён.</value>
+  </data>
+  <data name="MemoryProblemInstall" xml:space="preserve">
+    <value>Не удалось распаковать хранилище.</value>
+  </data>
+  <data name="MemoryProblemSetup" xml:space="preserve">
+    <value>Не удалось подготовить папку данных хранилища.</value>
+  </data>
+  <data name="MemoryProblemStart" xml:space="preserve">
+    <value>Хранилище не запустилось или остановилось само.</value>
+  </data>
+  <data name="MemoryConnect" xml:space="preserve">
+    <value>Подключить к общей памяти</value>
+  </data>
+  <data name="MemoryConnectHelp" xml:space="preserve">
+    <value>Пока общая память включена, трей держит в папке этой подписки MCP-сервер хранилища и его хуки и убирает их, когда флажок снят.</value>
+  </data>
+  <data name="MemoryConnectOff" xml:space="preserve">
+    <value>Общая память на этом компьютере выключена (Агенты › Память): пока её не включат, в папку ничего не пишется.</value>
+  </data>
+  <data name="MemoryConnectCodex" xml:space="preserve">
+    <value>Codex один раз просит проверить новые хуки: выполните /hooks в сессии Codex этой подписки и подтвердите их.</value>
+  </data>
 </root>

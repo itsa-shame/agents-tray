@@ -25,6 +25,9 @@ internal sealed class AccountEntity : IPositionedEntity
     /// <summary>The master of its agent (schema 8); a store where none of an agent is marked has its main one.</summary>
     public bool IsMaster { get; set; }
 
+    /// <summary>Connected to the shared memory (schema 11); true for the rows of before.</summary>
+    public bool SharedMemory { get; set; } = true;
+
     /// <summary>
     ///     The subscription; null for a bad id, an unknown agent or a name that is empty or too long. The rules between
     ///     subscriptions (main ones, reserved ids) are the reader's (<see cref="Mapping.AccountsMapper" />).
@@ -33,7 +36,8 @@ internal sealed class AccountEntity : IPositionedEntity
     {
         return Ids.IsAccountId(AccountId) && AgentKinds.Parse(Agent) is { } agent &&
                ValueChecks.Trimmed(Name, Account.MaxNameLength) is { } name
-            ? new Account(AccountId, name, IsMain, CreatedAt) { Agent = agent, IsMaster = IsMaster }
+            ? new Account(AccountId, name, IsMain, CreatedAt)
+                { Agent = agent, IsMaster = IsMaster, SharedMemory = SharedMemory }
             : null;
     }
 
@@ -46,7 +50,8 @@ internal sealed class AccountEntity : IPositionedEntity
             Name = account.Name,
             IsMain = account.IsMain,
             CreatedAt = account.CreatedAt,
-            IsMaster = account.IsMaster
+            IsMaster = account.IsMaster,
+            SharedMemory = account.SharedMemory
         };
     }
 }

@@ -1,11 +1,14 @@
 using AgentsTray.Backend.Folders;
 using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
+using AgentsTray.Backend.Memory;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Ide;
+using AgentsTray.Core.Services.Memory;
+using AgentsTray.Core.Services.Memory.Store;
 using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.Remote.Ssh;
 using AgentsTray.Core.Services.ServerSetup;
@@ -15,6 +18,7 @@ using AgentsTray.Core.Services.ServerSetup.Keys;
 using AgentsTray.Core.Services.ServerSetup.Records;
 using AgentsTray.Core.Services.ServerSetup.Sessions;
 using AgentsTray.Core.Services.ServerSetup.Steps;
+using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +37,9 @@ internal static class ServerLinkServices
     /// <summary>How long ssh-keygen may take to make a pair.</summary>
     private static readonly TimeSpan KeyMakeTimeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long a shared memory store that ended by itself is left before it is started again.</summary>
+    private static readonly TimeSpan MemoryRestartDelay = TimeSpan.FromSeconds(5);
+
     public static void AddServerLinks(this IServiceCollection services, BackendOptions options)
     {
         services.AddSingleton<IServerConnector, ServerConnector>();
@@ -47,6 +54,8 @@ internal static class ServerLinkServices
                 () => [ServerMachine.Local(Environment.MachineName), .. state.Config.Machines.Items]);
         });
         services.AddSingleton(sp => Folders(sp, options));
+        services.AddSingleton<IMemoryConnections>(sp => Connections(sp, options));
+        services.AddSingleton(sp => Memory(sp, options));
         services.AddSingleton(sp => new ServerLaunches(sp.GetRequiredService<MachineRouter>(),
             sp.GetRequiredService<MachineLinks>(), sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<ILaunchService>(), sp.GetRequiredService<IdeLaunchPasses>(),
@@ -73,6 +82,30 @@ internal static class ServerLinkServices
             kind => agents.Find(kind).Installation.Installer, new SetupSessions(TimeProvider.System), logger);
         return new ServerSetupService(context, keys,
             new KeyMaker(keys, new ProcessCommandRunner(KeyMakeTimeout), () => SshExecutable.Find("ssh-keygen")));
+    }
+
+    /// <summary>
+    ///     The shared memory (docs/shared-memory/PLAN.md): the store in the data folder, run while the setting is on.
+    /// </summary>
+    private static MemoryHost Memory(IServiceProvider services, BackendOptions options)
+    {
+        var state = services.GetRequiredService<AppState>();
+        var loggers = services.GetRequiredService<ILoggerFactory>();
+        var store = new MemoryStore(state.Paths.MemoryDir, MemoryRelease.ForThisComputer(), options.Os,
+            options.MemoryArchives, loggers);
+        return new MemoryHost(store, services.GetRequiredService<ISettingsService>(), MemoryRestartDelay,
+            loggers.CreateLogger<MemoryHost>(), services.GetRequiredService<IMemoryConnections>());
+    }
+
+    /// <summary>The store's entries in the folders of this computer's subscriptions (decision 5).</summary>
+    private static MemoryConnections Connections(IServiceProvider services, BackendOptions options)
+    {
+        var state = services.GetRequiredService<AppState>();
+        var files = MemoryRelease.ForThisComputer() is { } archive
+            ? new MemoryFiles(state.Paths.MemoryDir, archive)
+            : null;
+        return new MemoryConnections(state, services.GetRequiredService<IAgentsService>(), files, options.Os,
+            services.GetRequiredService<ILogger<MemoryConnections>>());
     }
 
     /// <summary>

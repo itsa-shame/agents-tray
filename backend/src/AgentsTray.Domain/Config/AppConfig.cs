@@ -76,6 +76,12 @@ public sealed record AppConfig(
     /// <summary>What Stop closes besides ending the agent (general_settings.stop_action).</summary>
     public StopAction StopAction { get; init; } = StopAction.CloseTab;
 
+    /// <summary>
+    ///     Shared memory is wanted on this computer (general_settings.shared_memory; docs/shared-memory/PLAN.md, decision
+    ///     4): the backend runs the store while this is set.
+    /// </summary>
+    public bool SharedMemory { get; init; }
+
     /// <summary>Each subscription's browser profile, opened by the tray (<see cref="BrowserProfiles" />; browser_profiles).</summary>
     public BrowserProfiles Browsers { get; init; } = BrowserProfiles.None;
 

@@ -12,6 +12,7 @@ using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Configurations;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Machines;
+using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
 
 namespace AgentsTray.Protocol.Json;
@@ -65,7 +66,7 @@ public static class ProtocolJson
             Camel<FolderRefusal>(), Camel<FolderSource>(), Camel<LineEndingChoice>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(),
             Camel<HotkeyModifiers>(), Camel<HotkeyProblem>(), Camel<InstallMethod>(), Camel<Language>(),
             Camel<LaunchAppKind>(), Camel<LaunchHelperState>(), Camel<LaunchProblemKind>(), Camel<LaunchSettlement>(),
-            Camel<LimitWindow>(), Camel<MachineConnectionState>(), Camel<RootAccess>(), Camel<ServerArchitecture>(), Camel<ServerProblem>(), Camel<SessionStatus>(),
+            Camel<LimitWindow>(), Camel<MachineConnectionState>(), Camel<MemoryProblem>(), Camel<MemoryState>(), Camel<RootAccess>(), Camel<ServerArchitecture>(), Camel<ServerProblem>(), Camel<SessionStatus>(),
             Camel<SetupAuth>(), Camel<SetupFailureReason>(), Camel<SetupStep>(), Camel<StepState>(),
             Camel<StopAction>(), Camel<SwitchBlock>(), Camel<SyncChangeKind>(), Camel<SyncDirection>(),
             Camel<TerminalTarget>(),

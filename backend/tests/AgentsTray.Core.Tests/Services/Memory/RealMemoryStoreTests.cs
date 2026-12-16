@@ -1,0 +1,67 @@
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Memory;
+using AgentsTray.Core.Services.Memory.Store;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit.Abstractions;
+
+namespace AgentsTray.Core.Tests.Services.Memory;
+
+/// <summary>
+///     The store's real build, when <c>AGENTS_TRAY_TEST_MEMORY_ARCHIVES</c> names a folder that holds this system's
+///     pinned archive under its release name: unpacked into a scratch folder, initialised, started, asked, stopped.
+///     Nothing outside the scratch folder is written, and no agent is wired. Without the variable it does nothing.
+/// </summary>
+[Trait("Needs", "MemoryArchive")]
+public sealed class RealMemoryStoreTests(ITestOutputHelper output)
+{
+    public const string ArchivesVariable = "AGENTS_TRAY_TEST_MEMORY_ARCHIVES";
+
+    [Fact]
+    public async Task The_pinned_build_installs_starts_answers_and_stops_inside_its_own_folder()
+    {
+        if (Environment.GetEnvironmentVariable(ArchivesVariable) is not { Length: > 0 } archives)
+        {
+            output.WriteLine($"{ArchivesVariable} names no folder: nothing to do.");
+            return;
+        }
+
+        using var temp = new TempDir();
+        var archive = MemoryRelease.ForThisComputer()!;
+        var files = new MemoryFiles(temp.Combine("memory"), archive);
+        using var store = new MemoryStore(files.Root, archive, Host.Current, archives, NullLoggerFactory.Instance);
+
+        await store.InstallAsync((_, _) => { }, CancellationToken.None);
+        await store.StartAsync(CancellationToken.None);
+
+        Assert.True(store.Installed);
+        Assert.True(store.Running);
+        var port = Assert.NotNull(store.Port);
+        Assert.True(await MemoryHealth.AnswersAsync(port, CancellationToken.None));
+        var config = await File.ReadAllTextAsync(files.ConfigFile);
+        Assert.Equal(port, MemoryConfigFile.Port(config));
+        Assert.Contains("embedding_provider = \"none\"", config);
+        Assert.True(File.Exists(Path.Combine(files.DataDir, "auth-tokens", "default")));
+        Assert.Empty(Directory.GetFileSystemEntries(files.HomeDir));
+        Assert.False(Directory.Exists(Path.Combine(files.DataDir, "models")) &&
+                     Directory.GetFiles(Path.Combine(files.DataDir, "models"), "*", SearchOption.AllDirectories).Length > 0);
+        Assert.True(store.DataBytes() > 0);
+
+        store.Stop();
+
+        Assert.False(store.Running);
+        Assert.Null(store.Port);
+        Assert.False(await MemoryHealth.AnswersAsync(port, CancellationToken.None));
+
+        await store.StartAsync(CancellationToken.None);
+        Assert.Equal(port, store.Port);
+        store.Stop();
+        MakeDeletable(files.DataDir);
+    }
+
+    /// <summary>The wiki is a git repository, whose objects are read-only files: made writable so the scratch folder can go.</summary>
+    private static void MakeDeletable(string folder)
+    {
+        foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+            File.SetAttributes(file, FileAttributes.Normal);
+    }
+}

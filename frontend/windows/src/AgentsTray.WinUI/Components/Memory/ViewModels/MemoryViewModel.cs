@@ -1,0 +1,188 @@
+using System.Windows.Input;
+using AgentsTray.Domain.Memory;
+using AgentsTray.Protocol;
+using AgentsTray.WinUI.Common;
+using AgentsTray.WinUI.Common.Mvvm;
+using AgentsTray.WinUI.Common.Text;
+using AgentsTray.WinUI.Resources;
+
+namespace AgentsTray.WinUI.Components.Memory.ViewModels;
+
+/// <summary>
+///     Settings › Agents › Memory (docs/shared-memory/PLAN.md, decision 4): the switch of the shared memory and what its
+///     store is on this computer, as <c>memory.info</c> and <c>memory.changed</c> tell it. Its state (off, downloading
+///     with how far, starting, running, failed with the reason), its version, program, data folder with its size, and
+///     its address while it runs. The switch saves at once: it is no part of the settings' draft.
+/// </summary>
+public sealed class MemoryViewModel : ObservableObject
+{
+    public Texts T
+    {
+        get => _texts;
+        private set => Set(ref _texts, value);
+    }
+
+    /// <summary>The facts were read at least once: the page shows them (before that, nothing but the help).</summary>
+    public bool HasInfo => _info is not null;
+
+    public bool IsEnabled => _info?.Enabled == true;
+
+    /// <summary>The switch answers: the facts are here and no change of it is on its way.</summary>
+    public bool CanToggle => HasInfo && !_busy;
+
+    public string StateText => _info switch
+    {
+        null => "",
+        { State: MemoryState.Downloading, DownloadedBytes: { } done, DownloadBytes: { } total and > 0 } =>
+            Texts.Fill(T.MemoryStateDownloadingOf, Formatting.Size(done, T.Language), Formatting.Size(total, T.Language)),
+        { State: MemoryState.Downloading } => T.MemoryStateDownloading,
+        { State: MemoryState.Starting } => T.MemoryStateStarting,
+        { State: MemoryState.Running } => T.MemoryStateRunning,
+        { State: MemoryState.Failed } => T.MemoryStateFailed,
+        _ => T.MemoryStateOff
+    };
+
+    public StateLevel StateLevel => _info?.State switch
+    {
+        MemoryState.Downloading or MemoryState.Starting => StateLevel.Busy,
+        MemoryState.Failed => StateLevel.Critical,
+        _ => StateLevel.Normal
+    };
+
+    public bool IsDownloading => _info?.State == MemoryState.Downloading;
+
+    /// <summary>The download so far, 0 to 100.</summary>
+    public double Percent => _info is { DownloadedBytes: { } done, DownloadBytes: { } total and > 0 }
+        ? Math.Clamp(done * 100.0 / total, 0, 100)
+        : 0;
+
+    public string VersionText => _info is not { } info ? ""
+        : info.Installed ? info.Version
+        : Texts.Fill(T.MemoryNotDownloaded, info.Version);
+
+    public string ProgramText => _info?.Executable ?? "";
+
+    public string DataFolderText => _info?.DataFolder ?? "";
+
+    /// <summary>The data folder's size as last measured (a change carries none).</summary>
+    public string SizeText => _dataBytes is { } bytes ? Formatting.Size(bytes, T.Language) : "";
+
+    public string AddressText => _info?.Url ?? "";
+
+    public bool HasAddress => AddressText.Length > 0;
+
+    /// <summary>Why the store is not running, or why the last call failed; null otherwise.</summary>
+    public string? Error
+    {
+        get => _error;
+        private set
+        {
+            if (Set(ref _error, value)) Raise(nameof(HasError));
+        }
+    }
+
+    public bool HasError => Error is not null;
+
+    /// <summary>The store failed and nothing is on its way: Try again starts it once more.</summary>
+    public bool CanRetry => _info?.State == MemoryState.Failed && !_busy;
+
+    public ICommand ToggleCommand { get; }
+
+    public ICommand RetryCommand { get; }
+
+    private readonly IMemoryActions _actions;
+    private bool _busy;
+    private long? _dataBytes;
+    private string? _error;
+    private MemoryInfo? _info;
+    private int _reads;
+    private Texts _texts;
+
+    public MemoryViewModel(IMemoryActions actions, Texts texts)
+    {
+        _actions = actions;
+        _texts = texts;
+        ToggleCommand = new RelayCommand(() => _ = SetEnabledAsync(!IsEnabled));
+        RetryCommand = new RelayCommand(() => _ = SetEnabledAsync(true));
+    }
+
+    public void ShowTexts(Texts texts)
+    {
+        T = texts;
+        if (_info is { } info) Show(info);
+    }
+
+    /// <summary>The page shows: the facts are read again, with the data folder's size.</summary>
+    public void Refresh()
+    {
+        _ = ReadAsync();
+    }
+
+    /// <summary>The facts as <c>memory.info</c> or <c>memory.changed</c> gave them.</summary>
+    public void Show(MemoryInfo info)
+    {
+        _info = info;
+        if (info.DataBytes is { } bytes) _dataBytes = bytes;
+        Error = info.State == MemoryState.Failed
+            ? string.Join(' ', new[] { T.MemoryProblemText(info.Problem), info.Error?.Trim() }
+                .Where(part => part is { Length: > 0 }))
+            : null;
+        RaiseFacts();
+    }
+
+    /// <summary>Reads the facts; of two reads under way the later one's answer shows.</summary>
+    public async Task ReadAsync()
+    {
+        var read = ++_reads;
+        try
+        {
+            var info = await _actions.MemoryInfoAsync();
+            if (read == _reads) Show(info);
+        }
+        catch (BackendException error)
+        {
+            if (read == _reads) Error = $"{T.ActionError}: {error.Message}";
+        }
+    }
+
+    /// <summary>The switch, or Try again: the backend saves the setting and answers with the store's new state.</summary>
+    public async Task SetEnabledAsync(bool enabled)
+    {
+        if (_busy) return;
+
+        _busy = true;
+        Error = null;
+        RaiseFacts();
+        try
+        {
+            _reads++;
+            var info = await _actions.SetMemoryEnabledAsync(enabled);
+            _busy = false;
+            Show(info);
+        }
+        catch (BackendException error)
+        {
+            _busy = false;
+            Error = $"{T.ActionError}: {error.Message}";
+            RaiseFacts();
+        }
+    }
+
+    private void RaiseFacts()
+    {
+        Raise(nameof(HasInfo));
+        Raise(nameof(IsEnabled));
+        Raise(nameof(CanToggle));
+        Raise(nameof(StateText));
+        Raise(nameof(StateLevel));
+        Raise(nameof(IsDownloading));
+        Raise(nameof(Percent));
+        Raise(nameof(VersionText));
+        Raise(nameof(ProgramText));
+        Raise(nameof(DataFolderText));
+        Raise(nameof(SizeText));
+        Raise(nameof(AddressText));
+        Raise(nameof(HasAddress));
+        Raise(nameof(CanRetry));
+    }
+}

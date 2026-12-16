@@ -1,0 +1,41 @@
+using AgentsTray.Domain.Memory;
+
+namespace AgentsTray.Protocol.Tests.Json;
+
+/// <summary>The shared memory's samples (docs/protocol/samples.md, the memory part): neutral data only.</summary>
+public static class MemorySamples
+{
+    /// <summary>Enabled a moment ago: the store's build is on its way.</summary>
+    public static MemoryInfo Downloading { get; } = new("3.7.5")
+    {
+        Enabled = true,
+        State = MemoryState.Downloading,
+        Executable = @"C:\Users\user\AppData\Local\AgentsTray\memory\3.7.5\ai-memory.exe",
+        DataFolder = @"C:\Users\user\AppData\Local\AgentsTray\memory\data",
+        DownloadedBytes = 12_582_912,
+        DownloadBytes = 30_041_099
+    };
+
+    /// <summary>The store runs; <c>memory.info</c> measured its data folder.</summary>
+    public static MemoryInfo Running { get; } = new("3.7.5")
+    {
+        Enabled = true,
+        State = MemoryState.Running,
+        Installed = true,
+        Executable = "/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
+        DataFolder = "/home/user/.local/share/AgentsTray/memory/data",
+        Url = "http://127.0.0.1:49374",
+        DataBytes = 1_048_576
+    };
+
+    /// <summary>Enabled, but the download was not the pinned archive.</summary>
+    public static MemoryInfo Failed { get; } = new("3.7.5")
+    {
+        Enabled = true,
+        State = MemoryState.Failed,
+        Executable = "/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
+        DataFolder = "/home/user/.local/share/AgentsTray/memory/data",
+        Problem = MemoryProblem.HashMismatch,
+        Error = "ai-memory-linux-x86_64.tar.gz.part has SHA-256 00ff, not the pinned e957"
+    };
+}

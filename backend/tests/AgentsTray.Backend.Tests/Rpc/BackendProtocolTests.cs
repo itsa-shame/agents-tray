@@ -221,7 +221,7 @@ public sealed class BackendProtocolTests : IAsyncLifetime
         {
             BackendProtocol.StateChanged, BackendProtocol.ScriptFailed, BackendProtocol.HelperSilent,
             BackendProtocol.LaunchSettled, BackendProtocol.MachinesProgress, BackendProtocol.MachinesChanged,
-            BackendProtocol.FoldersChanged
+            BackendProtocol.FoldersChanged, BackendProtocol.MemoryChanged
         };
         var methods = typeof(BackendProtocol).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field is { IsLiteral: true } && field.FieldType == typeof(string))

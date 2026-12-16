@@ -118,6 +118,11 @@ public sealed class MachineProtocolTests : IAsyncLifetime
 
         Assert.True(master.IsOk);
         Assert.True(master.Value!.Accounts.Single(account => account.Id == AccountsState.MainId).IsMaster);
+
+        var off = await _remote.Subscriptions.SetSharedMemoryAsync(AccountsState.MainId, false);
+        var nobody = await _remote.Subscriptions.SetSharedMemoryAsync("nobody", false);
+        Assert.False(off.Value!.Accounts.Single(account => account.Id == AccountsState.MainId).SharedMemory);
+        Assert.Equal(AccountError.NotFound, nobody.Error);
         Assert.Equal(BackendErrorCode.InvalidArgument, refused.Code);
     }
 

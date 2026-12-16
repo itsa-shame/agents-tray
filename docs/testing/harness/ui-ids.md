@@ -63,6 +63,7 @@ needs carries one.
 | settings | `subscriptions-add`, `subscriptions-remove`, `subscriptions-rename` | the table's "+ − ✎" |
 | settings | `subscriptions-rows` | the table's rows; each row `subscription:<id>` (`model`: `Name`, `Plan`, `IsDefault`, `IsSelected`, `IsEditing`) with its cells `default` (the radio), `name` (a tap selects, two rename), `plan` |
 | settings | `subscriptions-empty`, `subscriptions-help` | "Not signed in" / nothing to show; the help under the table |
+| settings | `subscriptions-memory`, `subscriptions-memory-connect`, `subscriptions-memory-help` | The selected subscription's shared memory switch under the table (Windows; this computer's only) and the line under it |
 | settings | `subscriptions-browser`, `subscriptions-browser-profile`, `subscriptions-open-browser`, `subscriptions-new-browser-profile`, `subscriptions-no-browsers`, `subscriptions-browser-help` | The selected subscription's browser profile under the table (this computer's only; options `browser/folder`, none `""`) |
 | settings | `folder-form-name`, `folder-form-warning`, `seed:<key>` (`codex-config`, `codex-instructions`, `codex-skills`, `agy-settings`, `agy-mcp`…), `folder-form-confirm`, `folder-form-cancel` | the Claude / Codex / Antigravity form: the name, Antigravity's risk note, what the folder starts with, Add and sign in |
 | settings | `configurations-agent`, `configurations-new`, `configurations-remove`, `configurations-copy` | Configurations › Agent: select; New configuration… (options: `empty` and the presets' ids), −, copy |
@@ -95,6 +96,7 @@ needs carries one.
 | settings | `folders-add`, `folders-unmap`, `folders-rows`, `folders-empty` | the server's folders table (on Folder sync where the client has the page, else under the server's details on Machines); rows `folder:<local folder>` (`model`: `LocalFolder`, `ServerFolder`, `State`, `Level`, `IsSelected`, on Windows and macOS `Synced`; Windows has its cell `synced`) |
 | settings | `folder-details`, `folder-state`, `folder-facts`, `folder-exchange`, `folder-open` | the selected mapping; on Windows and macOS `folder-facts` holds `folder-copy`, `folder-files`, `folder-history`, `folder-line-endings` |
 | settings | `mutagen-facts`, `mutagen-version`, `mutagen-daemon`, `mutagen-program`, `mutagen-data`, `mutagen-error` | Mutagen (Windows and macOS): the tool's facts and why they could not be read |
+| settings | `memory-enable`, `memory-error`, `memory-retry`, `memory-facts`, `memory-state`, `memory-progress`, `memory-version`, `memory-program`, `memory-data`, `memory-size`, `memory-address` | Memory (Windows): the shared memory's switch, what keeps its store from running with Try again, and the store's facts |
 | settings | `mutagen-refresh`, `mutagen-sessions`, `mutagen-session:<name>` with `detail`, `mutagen-empty` | its sessions table (`model`: `Folder`, `Server`, `Status`, `Level`, `Cycles`, `Detail`) |
 | settings | `folder-conflicts`, `conflict:<path>`, `diverged:<ref>` with `keep-local`, `keep-server` | its conflicts and diverged refs |
 | settings | `folder-problems`, `folder-problem:<FolderProblemKind>` | its problems |

@@ -100,6 +100,22 @@ public class AccountsMapperTests
             unmarked.Accounts.Where(account => account.IsMaster).Select(account => account.Id));
     }
 
+    [Fact]
+    public void The_shared_memory_switch_reads_back_as_saved_for_main_and_folder_subscriptions()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
+        state = state.SetSharedMemory("work", false).Value!.SetSharedMemory("main", false).Value!;
+        using var db = new TestDatabase();
+
+        db.Commit(work => AccountsMapper.Write(work, state));
+        var loaded = db.Read(work => AccountsMapper.Read(work, Now))!;
+
+        Assert.False(loaded.Find("work")!.SharedMemory);
+        Assert.False(loaded.Find("main")!.SharedMemory);
+        Assert.True(loaded.Find("codex")!.SharedMemory);
+        Assert.True(loaded.Find("antigravity")!.SharedMemory);
+    }
+
     /// <summary>The main ones and a second Codex folder (default).</summary>
     [Fact]
     public void Codex_subscriptions_and_their_default_read_back_as_saved()

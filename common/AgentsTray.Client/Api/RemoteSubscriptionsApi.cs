@@ -51,6 +51,12 @@ internal sealed class RemoteSubscriptionsApi(RemoteBackend backend) : ISubscript
             RpcArgs.Of("machineId", machineId, "id", id));
     }
 
+    public Task<AccountsChange> SetSharedMemoryAsync(string? machineId, string id, bool connected)
+    {
+        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsSetSharedMemory,
+            RpcArgs.Of("machineId", machineId, "id", id, "connected", connected));
+    }
+
     public Task<SyncReport> SyncPreviewAsync(string? machineId, string id, SyncDirection direction,
         IReadOnlyCollection<SeedItem>? items)
     {

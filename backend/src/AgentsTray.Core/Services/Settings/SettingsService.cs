@@ -72,6 +72,11 @@ public sealed class SettingsService(AppState state, ILogger<SettingsService> log
         Update(config => config with { DefaultAgent = agent }, $"default agent = {AgentKinds.Code(agent)}");
     }
 
+    public void SetSharedMemory(bool enabled)
+    {
+        Update(config => config with { SharedMemory = enabled }, $"shared memory = {(enabled ? "on" : "off")}");
+    }
+
     public void SetHistoryFolders(HistoryFolders folders)
     {
         Update(config => config with { History = folders }, "history folders changed");

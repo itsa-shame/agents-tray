@@ -45,6 +45,11 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
   hex digits.
 - **A named pipe lingers after its server in the same process**: a test that starts a second backend on the same
   folder gives it another channel.
+- **A `Process` raises `Exited` under a lock of its own**, and `WaitForExit` and `Dispose` take that lock too. A handler
+  that takes the lock the stopping code holds while it waits never returns: the stop of the shared memory's store hung
+  until `MemoryServer` took the process out under its lock and ended it outside.
+- **ai-memory's wiki is a git repository**: its objects are read-only files, so a folder holding a store's data is not
+  deleted before their attributes are cleared (Windows).
 - **.NET's console on macOS and Linux** writes the terminal's keypad_xmit before its first output: printing commands
   write to the raw descriptors (`PlainConsole`).
 

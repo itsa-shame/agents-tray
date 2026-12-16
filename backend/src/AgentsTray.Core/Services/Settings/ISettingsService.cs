@@ -67,6 +67,9 @@ public interface ISettingsService
     /// </summary>
     void SetSubscriptionLaunch(AgentKind agent, string key, string? appId);
 
+    /// <summary>Shared memory wanted on this computer or not (the backend's memory host starts or stops the store).</summary>
+    void SetSharedMemory(bool enabled);
+
     /// <summary>The agent's choices on the versions page: the install the tray runs and the version it is frozen at.</summary>
     void SetVersionPref(AgentKind agent, AgentVersionPref pref);
 }

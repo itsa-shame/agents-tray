@@ -21,6 +21,7 @@ public sealed partial class SettingsView : UserControl
         Machines.ViewModel = viewModel.Machines;
         FolderSync.ViewModel = viewModel.FolderSync;
         Mutagen.ViewModel = viewModel.Mutagen;
+        Memory.ViewModel = viewModel.Memory;
         viewModel.PropertyChanged += OnViewModelChanged;
         Unloaded += (_, _) => viewModel.PropertyChanged -= OnViewModelChanged;
     }

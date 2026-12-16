@@ -1,0 +1,154 @@
+# Shared memory for every subscription and agent, and skills and rules across agent kinds
+
+Two changes that meet in Settings › Subscriptions.
+
+**Shared memory.** Each agent keeps its own memory in its subscription's folder: Claude Code's auto memory is
+"machine-local" by its documentation, Codex's memories are off by default and generated per `CODEX_HOME`, the
+Antigravity CLI has rules and a manual `/learn` but no memory across conversations. This plan gives all of them one
+store on the local computer, [ai-memory](https://github.com/akitaonrails/ai-memory) (MIT): Markdown pages in a
+git-versioned wiki, a SQLite index with FTS5, an MCP server and lifecycle hooks for the three agents. An agent on a
+server reaches the same store through the tray's SSH link and only while that link is up.
+
+**Skills and rules across agent kinds.** The sync with a master copies items between subscriptions of one agent.
+This plan adds a copy between agents of different kinds (Claude Code, Codex, Antigravity), with the conversions
+their formats need.
+
+Nothing here is implemented. The checks in [Measured](#measured) were run from a temporary folder and left nothing
+installed.
+
+## Decisions
+
+### Shared memory
+
+| # | Decision | Why |
+|---|----------|-----|
+| 1 | The store is an ai-memory server on the local computer, in `<data>/memory/` (`bin/`, `data/`), started by the backend as its child and stopped with it, bound to a loopback port the tray picks, protected by the bearer token its `init` makes. | A ready-made store that needs no model key by default; one writer per data folder is its own rule. Mutagen's daemon already lives the same way. |
+| 2 | ai-memory is downloaded when shared memory is first enabled: a pinned version from its GitHub release, checked against the release's SHA-256. It is never in the tray's packages. A server's build (Linux x64 or arm64) is downloaded here too and uploaded over ssh. | The Windows archive is 30 MB (an 81 MB executable); packages stay as they are, and a server needs no access to GitHub. The same path as Mutagen. |
+| 3 | The tray never runs `ai-memory setup`. It runs `init`, `serve`, and the installers with an explicit `--config-file`, always with `--data-dir` and `AI_MEMORY_HOME` pointing into `<data>/memory/`. | `setup` adds a PATH entry, a logon entry under `HKCU\…\Run` and wires every agent it detects in the home folder. The tray owns the lifecycle and writes only into subscription folders. |
+| 4 | Settings › Agents › Memory has one switch, off at first: enabling it downloads and starts the store. Every subscription has **Connect to common memory**, on by default (`accounts.shared_memory`, a schema change). | One place to turn the feature on; a subscription whose sessions must stay out of the store is unticked on its own. |
+| 5 | Connected means the tray keeps its own entries in the subscription's folder, as it keeps the status line: an MCP entry that runs `ai-memory mcp-bridge` over stdio, the lifecycle hooks, and for Antigravity the permission `mcp(ai-memory/*)`. Unticking removes them. A sync with the master puts them back or leaves them out by the target's own flag. | The stdio bridge stays alive while the store is away and answers again on the same process when it returns (measured), so an agent's MCP never goes to "failed". Antigravity's print mode denies an MCP tool without the permission (measured). |
+| 6 | Codex's hooks are not trusted on the user's behalf: Codex asks once per folder (`/hooks`), and the tray says so where the option is ticked. The runner never passes `--dangerously-bypass-hook-trust`. | That flag lifts the review from every hook of the folder, the user's own included. |
+| 7 | A server reaches the store through a reverse forward on the relay's ssh: `-R 127.0.0.1:<server port>:127.0.0.1:<store port>`, on the relay's command line only. No forward, no memory: the bridge answers an error within seconds, hooks queue their events on the server and deliver them when the link is back. | The relay is the one connection the tray keeps per server; the terminals' ssh must not try the same forward. A loopback port needs no change on the server; a Unix socket left by a lost connection blocks the next forward (measured). |
+| 8 | A server gets a key of its own (`aim_…`, one ai-memory user per machine), kept in the service user's memory folder with mode 0600 as the `auth-token` and `auth-header` files the hooks read, and revoked when the machine is removed or cleaned. The root token stays on the local computer. | Hooks do not read the token from the environment (measured: 401, events stay queued). A key per server can be revoked alone. |
+| 9 | A folder and its copy on a server are one project: for each copy the tray writes a route in the service user's home marker (`.ai-memory.toml`). The repository gets no file. | The copy has no git remote, so ai-memory would name it by its folder, `<slug>-<8 hex digits>` (measured: a second project appeared). |
+| 10 | Full-text search only at first: embeddings and every model-backed feature of ai-memory (consolidation, bootstrap) are off in the tray's configuration. | The default configuration turned a local embedding model on by itself in the trial; a second download and its memory are a later, separate option. No feature may need a key. |
+| 11 | The agents' own memories stay as they are: not disabled, not copied between folders. An import of Claude Code's memory files is a manual action with a preview on Settings › Memory, per project and per type; the files stay where they are. | Old notes are point-in-time; importing all of them would feed stale facts to every agent. |
+| 12 | The server's build of ai-memory is the local one's version, updated with it. | One pinned version per tray release; hooks and MCP entries are written by that version's installers. |
+
+### Skills and rules across agent kinds
+
+| # | Decision | Why |
+|---|----------|-----|
+| T1 | Settings › Subscriptions gets **Copy to another agent…** for the selected subscription: the target is a subscription of another kind on the same machine. Items: skills, rules, instructions (unticked). | The master sync stays what it is, a mirror inside one kind. |
+| T2 | The copy adds what the target lacks and replaces what has the same name, after a preview; nothing of the target's own is removed. Replaced entries go to `<data>/sync-backups/` first. | Each agent has skills and rules of its own that the other kind never had. |
+| T3 | A skill is copied as its folder, unchanged. The preview notes what the target will not honour: Claude Code's own frontmatter keys (`allowed-tools`, `context`, `hooks`, `paths`…), its `` !`command` `` injection and `$ARGUMENTS`, Codex's `agents/openai.yaml`. Skills synced from claude.ai, `.trash` and `.system` stay out, as in the master sync. | All three read the Agent Skills format (`SKILL.md` with `name` and `description`); rewriting a skill's body would guess at its meaning. |
+| T4 | Rules are converted: Claude Code `rules/*.md` and Antigravity `config/rules/*.md` map file to file (no `paths` ↔ `trigger: always_on`, `paths` ↔ `trigger: glob`); into Codex they become one block between markers in `AGENTS.md`, a section per rule, a scoped rule with its globs written out. Codex's `rules/` folder is its command approval policy and is not part of this. | Codex has no rule files, only `AGENTS.md`. |
+| T5 | The preview warns about limits before anything is written: 24,000 bytes per Antigravity rule file, the size Codex reads of `AGENTS.md`. | A rule cut off silently is worse than one not copied. |
+| T7 | The Add subscription window asks what the new folder starts with: skills, rules and MCP servers, from any number of existing subscriptions of the machine, of any kind, ticked one by one. The sources are applied in the order listed; where two carry an entry of the same name the first one's is kept, and the preview says so. MCP servers are a portable item too (Claude Code's `mcpServers`, Codex's `[mcp_servers]`, Antigravity's `mcp_config.json`): a stdio server as command, arguments and variables, a remote one as its address and headers. The tray's own entries are never copied. | A new subscription rarely starts empty, and what it needs may live under another agent. This replaces the window's copy from the master alone. |
+| T6 | Core gets `Services/Subscriptions/Transfer/`: each agent hands out its portable items (skills and rules read into, and written from, neutral models), so no service branches on the agent's kind. API: `subscriptions.transferPreview`, `subscriptions.transfer`, and their `machine.*` calls for a server's subscriptions. | The layering of AGENTS.md; a server's subscriptions are copied on the server. |
+
+## Measured
+
+On a Windows 11 host (OpenSSH for Windows 9.5p2) with ai-memory 3.7.5, Claude Code 2.1.348, Codex 0.172.0 and the
+Antigravity CLI 1.5.18; the server side was an Ubuntu 26.04 container and an Ubuntu 26.04 VM (OpenSSH 10.2).
+Every agent ran one prompt from a temporary project with one-off settings; no agent's own configuration was changed.
+
+| Check | Result |
+|---|---|
+| Native Windows build | runs; `--data-dir` and `AI_MEMORY_HOME` keep everything in one folder; `init` writes the token there |
+| Server | `serve --transport http --bind 127.0.0.1:<port>`; `/healthz` open, `/mcp` answers 401 without the token |
+| Storage | a page is Markdown with frontmatter (`kind`, `tags`, `tier`) under `wiki/<workspace>/<project>/`; the index is `db/memory.sqlite` |
+| Bridge while the store is down | the process stays; a call fails in 2 s; after the store returns the same process answers in 6 ms |
+| Hooks while the store is down | exit 0 (0.04 s; session start 4 s); events queue locally and arrive once the store is back |
+| Claude Code, Codex, Antigravity on Windows | each called `memory_query` and its hooks were captured; Antigravity needed `permissions.allow: ["mcp(ai-memory/*)"]` |
+| `ssh -R` to a loopback port | client commands, the bridge and hooks on the server reached the store |
+| `ssh -R` to a Unix socket | works once; the next forward fails while the old socket file is there (`StreamLocalBindUnlink no`) |
+| Token on the server | client commands take `AI_MEMORY_AUTH_TOKEN`; hooks need the `auth-token` / `auth-header` files in their data folder |
+| Project of a server copy | a folder `demo-0a1b2c3d` became its own project beside `demo` |
+| Codex on the Ubuntu VM through the forward | hooks ran, `memory_query` returned the page, nothing left queued |
+| Windows ssh at exit | crashed after the session ended (0xC0000374, 0xC0000005) with complete output, as `docs/traps.md` describes |
+
+Not measured: Claude Code and Antigravity on a server with a real sign-in (the VM's Claude sign-in had expired);
+macOS; a key per server; routes in the home marker.
+
+## Stages
+
+| Stage | What | Done when |
+|---|---|---|
+| M1 | The store on the local computer: download and checksum, `init`, the backend starts and stops it, a port and a configuration without models, Settings › Memory (enable, state, size), the state in the snapshot; a stand-in for ai-memory in the e2e sandbox. Windows client. | Enabling starts the store and a restart of the tray brings it back; disabling stops it; unit and e2e tests. |
+| M2 | **Connect to common memory** per subscription: the flag and its migration, the three agents' entries written by the tray's own editors, put back after a sync, removed when unticked, the Codex review hint, in the Add subscription window too. | A session of each agent in a connected subscription reads and writes the store; an unticked one has no entry left. |
+| T | Skills and rules across agent kinds (T1–T6): Core with tests, API and the machine contract, the Windows client's dialog with the preview. | A skill and a rule go Claude Code → Codex → Antigravity and back on test folders; replaced entries are in the backup. |
+| M3 | Servers: upload of the build, a key per machine, the forward on the relay, the routes for copies, delivery of queued events after a reconnect, the state on Settings › Machines, clean and remove. | The Docker remote tests and one run on a real server: an agent there queries the store, the link is cut and restored, queued events arrive. |
+| M4 | Import of Claude Code's memory files: preview by project and type, pages written with their kind and the files' dates. | An imported project's notes are found by another agent's query; a second import changes nothing. |
+| M5 | macOS and Linux clients for M1, M2, T and M4, each built and tested on its target. | The shared e2e specs pass on the three OSes. |
+| M6 | README, AGENTS.md, `docs/protocol`, `docs/architecture` (the sentence "no port is opened on either side" becomes loopback only), the three manual test plans, CHANGELOG. | — |
+
+## State of the stages
+
+**M1: done on Windows but for its end-to-end run.**
+
+- Core `Services/Memory`: `MemoryRelease` (3.7.5 with the five archives' sizes and digests), `MemoryInstaller` (zip and
+  tar.gz, whole, inside the version's folder), `MemoryConfigFile` and `MemorySetup` (the store's own `init`, then
+  `bind`, `embedding_provider = "none"`, `backfill_on_start = false` as top-level keys), `MemoryServer`,
+  `MemoryStore`. The download is `IO/PartFileDownload`, which Mutagen's uses too.
+- The setting is `AppConfig.SharedMemory` (`general_settings.shared_memory`, schema 10).
+- Backend `Memory/`: `MemoryHost` (runs the store while the setting is on, from the first client; three restarts five
+  seconds apart), `MemoryApi`, `memory.info`, `memory.setEnabled`, `memory.changed`. The protocol stays 4: additions.
+- The page is Settings › **Agents** › Memory on Windows (`Components/Memory`), fed by `memory.changed`.
+- Tests: Core, Persistence, Backend, Protocol, the Windows client and the sandbox; `RealMemoryStoreTests` runs the real
+  build when `AGENTS_TRAY_TEST_MEMORY_ARCHIVES` names a folder with the pinned archive (passed on Windows).
+- The e2e stand-in is the sandbox emulator as `ai-memory` (`test.use({ memoryStore: true })`); the cases are
+  `docs/testing/windows/13-shared-memory.md` (MEM-01 to MEM-04), the specs `e2e/specs/13-shared-memory`.
+- The end-to-end run passed on Windows (MEM-01, MEM-02, MEM-03, SET-10), and the page was looked at in a screenshot
+  run. On macOS 26 (arm64) Core's memory tests pass too, `RealMemoryStoreTests` with the pinned macOS build: the
+  unsigned program installs, starts, answers and stops there.
+- Open: the macOS and Linux clients (M5) know neither the page nor `sharedMemory` yet.
+- Found on the way: the store keeps a lock file with its holder's process id (`data/.serve.lock.holder`), which a
+  later stage can use to end a store left by a backend that was killed on macOS or Linux (on Windows a job ends it).
+
+**M2: done on Windows.** The end-to-end run passed (MEM-05 with the stand-in store and the agents' stand-ins), and so
+did a live check with the real store and the three real agents on Windows, each on a scratch folder the tray's code
+had connected: Claude Code 2.1.348, Codex 0.172.0 (stdio bridge; `SessionStart`, `UserPromptSubmit`, `PreToolUse`,
+`PostToolUse` and `Stop` ran through PowerShell) and the Antigravity CLI 1.5.18 (`--gemini_dir`; the permission let
+the tool call through) each called `memory_query` and had their hooks captured.
+
+- `Account.SharedMemory` (`accounts.shared_memory`, schema 11, true for the rows of before);
+  `subscriptions.setSharedMemory` and `machine.subscriptions.setSharedMemory` (a server keeps its switch; its entries
+  come with M3).
+- The entries are written by the tray itself, not by the store's installers (decision 5 as first written named them):
+  the installers take no folder to remove from, keep a backup beside every file they change, and their
+  `uninstall` works on the agents they find in the home folder. Core `Services/Memory/Connection`: one editor per
+  file (`ClaudeMemoryEntries`, `CodexMemoryEntries` and `CodexMemoryConfig`, `AgyMemoryEntries`), with the events and
+  time limits ai-memory 3.7.5 writes. An entry is the tray's when its program is under `<data>/memory`, so another
+  version's are replaced and a user's own ai-memory is never touched (`Foreign`, logged).
+- No address and no token is in an agent's file: the bridge and the hooks get `--data-dir` and read both there. Codex
+  gets the stdio bridge too, not the HTTP entry the store's installer writes.
+- `MemoryConnections` reconciles every folder of this computer's subscriptions: at the backend's first client, once
+  the build is in place, after a copy between folders, and whenever the switch, a subscription's own switch or the
+  list of subscriptions changes. A folder that is not there (an agent never used) is left alone.
+- Windows: the switch is under the Subscriptions table (**Connect to common memory**), with a line that says when
+  nothing is written yet and, for Codex, that its hooks wait for `/hooks`.
+- Not done: the switch in the Add subscription window (it comes with T7's rework of that window); a mark for a
+  folder that is `Foreign`; the Antigravity hook line for a data folder with a space (`call "…"`, not tried live).
+
+## To settle inside the stages
+
+- The route table's syntax in the home marker, and the name the tray gives a local folder (ai-memory names a
+  repository by its `upstream` or `origin` remote, else by the folder): M3 starts with this.
+- Whether hooks accept an `aim_` key from the credential files, and what the first session's history import does with
+  a key that may not call `/admin` (the trial showed that call in the backfill log): M3.
+- Codex with the stdio bridge instead of the direct HTTP entry ai-memory writes for it by default, and its start
+  while the store is away (Codex waits 10 s for an MCP server): M2.
+- The Antigravity hook commands ai-memory writes on Windows carry unquoted paths; `<data>` has a space when the
+  profile folder has one: M2 checks, and the tray writes that file itself if it must.
+- Whether a global Antigravity rule file needs the `trigger` frontmatter, and the size Codex reads of `AGENTS.md`: T.
+- Whether a page's date can be set at import: M4.
+- A forward refused because the server's port is taken (two local computers on one server): the port is chosen per
+  link and stored with the server's memory configuration, not written into the agents' entries: M3.
+
+## Limits, by decision
+
+- A server has no memory while its link is down; a session there goes on without it.
+- What one subscription's session writes is read by the others, so it reaches another provider's model. The
+  per-subscription switch is the control.
+- The store is on one computer. A second computer of the same person has a store of its own.

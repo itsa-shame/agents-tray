@@ -66,6 +66,7 @@ public sealed class BackendServer : IAsyncDisposable
         backend.Machines.Progress += (_, progress) => Broadcast(BackendProtocol.MachinesProgress, progress);
         backend.Machines.Changed += (_, change) => Broadcast(BackendProtocol.MachinesChanged, change);
         backend.Folders.Changed += (_, change) => Broadcast(BackendProtocol.FoldersChanged, change);
+        backend.Memory.Changed += (_, info) => Broadcast(BackendProtocol.MemoryChanged, info);
     }
 
     /// <param name=connected>Whether a client is connected.</param>

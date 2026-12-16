@@ -359,6 +359,25 @@ the agent's main one until another is made the master, and again when the master
 
 Result: [AccountsChange](types.md#accountschange).
 
+### `subscriptions.setSharedMemory`
+
+Connects the subscription to the shared memory or takes it off ([Account](types.md#account)'s `sharedMemory`;
+`docs/shared-memory/PLAN.md`). While shared memory is enabled on this computer and the store's build is in place
+([Memory](#memory)), the backend keeps the store's entries in the folder of every connected subscription of this
+computer: its MCP server (a stdio bridge that reads the store's address and token from the store's data folder, so
+neither is written into an agent's file) and its lifecycle hooks; for Antigravity also the permission for the
+server's tools. A change of the switch writes or removes them at once; so do enabling and disabling shared memory, a
+new subscription, and a sync with the master. Entries that are not the tray's stay: a folder with an MCP server
+`ai-memory` of the user's own is left as it is. A server's subscription keeps its switch on the server.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string |
+| `connected` | boolean |
+
+Result: [AccountsChange](types.md#accountschange); `notFound` for an id the machine has not.
+
 ### `subscriptions.syncPreview`
 
 What a sync of the subscription with its agent's master would change: the chosen items of the source mirrored into
@@ -804,6 +823,34 @@ A new profile for a subscription: the browser started on a new folder `AgentsTra
 for Claude with the extension's store page open. The client then drafts it as the subscription's profile. Parameters:
 `browser` ([BrowserKind](types.md#browserkind)), `agent` ([AgentKind](types.md#agentkind)), `accountId` (string).
 Result: [NewBrowserProfile](types.md#newbrowserprofile).
+
+## Memory
+
+The shared memory (`docs/shared-memory/PLAN.md`) is one store on this computer for every connected subscription and
+agent: ai-memory in `<data>/memory`, downloaded when shared memory is first enabled (a pinned version, its SHA-256
+checked) and run by the backend on a loopback port while the setting is on, from the backend's first client until the
+backend ends. Its state comes as `memory.changed` ([MemoryInfo](types.md#memoryinfo), without `dataBytes`): a
+download's progress (four times a second at most), a start, a stop, a failure. A store that ends by itself is started
+again up to three times, five seconds apart, then left `failed` until it is enabled again.
+
+### `memory.info`
+
+The store as it stands, for a settings page, with its data folder's size (`dataBytes`: a walk of the folder). Nothing
+is started, downloaded or changed. No parameters. Result: [MemoryInfo](types.md#memoryinfo). A screenshot run answers
+the version alone.
+
+### `memory.setEnabled`
+
+Saves the setting ([AppConfig](types.md#appconfig)'s `sharedMemory`), then starts or stops the store. Enabling answers
+at once, with the state the store is in then (`downloading` or `starting`); the rest follows as `memory.changed`.
+Enabling a store that failed tries again; enabling one that runs changes nothing. Disabling stops the store and keeps
+its build and its data. A screenshot run refuses as `unsupported`; a setting that cannot be saved is `storage`.
+
+| Parameter | Type |
+|---|---|
+| `enabled` | boolean |
+
+Result: [MemoryInfo](types.md#memoryinfo).
 
 ## Folders
 

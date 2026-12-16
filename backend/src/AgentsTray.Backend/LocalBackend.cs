@@ -48,6 +48,8 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
 
     public IBrowsersApi Browsers { get; }
 
+    public IMemoryApi Memory { get; }
+
     /// <summary>This computer as a machine (<see cref="IMachineHost" />): what its side of the machine contract answers.</summary>
     internal IMachineHost LocalMachine { get; }
 
@@ -78,6 +80,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     private readonly IInstallationService _installations;
     private readonly MachineLinks? _links;
     private readonly ILogger<LocalBackend> _logger;
+    private readonly Memory.MemoryHost? _memory;
     private readonly ServiceProvider _services;
     private readonly ISessionSource _sessions;
     private readonly ServerSetupService? _setup;
@@ -97,6 +100,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         Launch = services.GetRequiredService<ILaunchApi>();
         Folders = services.GetRequiredService<IFoldersApi>();
         Browsers = services.GetRequiredService<IBrowsersApi>();
+        Memory = services.GetRequiredService<IMemoryApi>();
         LocalMachine = services.GetRequiredService<IMachineHost>();
         Runners = services.GetRequiredService<RunnerRegistry>();
         RunnerActions = services.GetRequiredService<RunnerActions>();
@@ -113,6 +117,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _setup = services.GetService<ServerSetupService>();
         _links = services.GetService<MachineLinks>();
         _folderSync = services.GetService<Folders.FolderSync>();
+        _memory = services.GetService<Memory.MemoryHost>();
     }
 
     /// <summary>
@@ -125,13 +130,14 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     }
 
     /// <summary>
-    ///     A client said hello: the stored servers are connected from now on, and the folder mappings synchronized (the
-    ///     first time).
+    ///     A client said hello: the stored servers are connected from now on, the folder mappings synchronized (the
+    ///     first time), and the shared memory's store started when it is enabled.
     /// </summary>
     public void ClientAttached()
     {
         _links?.Start();
         _folderSync?.Start();
+        _memory?.Start();
     }
 
     /// <summary>

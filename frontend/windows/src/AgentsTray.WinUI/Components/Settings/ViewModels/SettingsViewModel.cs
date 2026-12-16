@@ -9,6 +9,7 @@ using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
+using AgentsTray.WinUI.Components.Memory.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
@@ -149,6 +150,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Machines = new MachinesViewModel(actions, texts, ShowPage);
         FolderSync = new FolderSyncViewModel(actions, texts, () => SelectPage(SettingsPageId.Machines));
         Mutagen = new MutagenViewModel(actions, texts);
+        Memory = new MemoryViewModel(actions, texts);
         _choose = new RelayCommand<string>(Choose);
         _rename = new RelayCommand<string>(StartRename);
         _selectRow = new RelayCommand<string>(SelectRow);
@@ -164,6 +166,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         AddFolder = new AddFolderEditor(ConfirmAddFolderAsync, CancelAddFolder);
         Sync = new SyncEditor(texts, ConfirmSyncAsync, CancelSync);
         MakeMasterCommand = new RelayCommand(() => _ = MakeMasterAsync());
+        ToggleMemoryConnectionCommand = new RelayCommand(() => _ = ToggleMemoryConnectionAsync());
         TakeFromMasterCommand = new RelayCommand(() => StartSync(SyncDirection.FromMaster));
         GiveToMasterCommand = new RelayCommand(() => StartSync(SyncDirection.ToMaster));
         _record = new RelayCommand<HotkeyAction>(action => _ = RecordAsync(action));
@@ -219,6 +222,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Machines.ShowTexts(state.Texts);
             FolderSync.ShowTexts(state.Texts);
             Mutagen.ShowTexts(state.Texts);
+            Memory.ShowTexts(state.Texts);
         }
 
         T = state.Texts;
