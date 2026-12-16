@@ -23,6 +23,7 @@ public static class MachineEndpoints
             .AddSingleton(machine.Settings)
             .AddSingleton(machine.Commands)
             .AddSingleton(machine.Copies)
+            .AddSingleton(machine.Memory)
             .AddRpcEndpoints(typeof(MachineEndpoints).Assembly);
         // The parts are the caller's own objects: the provider that made the endpoints owns nothing to keep.
         using var provider = services.BuildServiceProvider();

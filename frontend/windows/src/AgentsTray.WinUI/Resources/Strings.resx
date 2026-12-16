@@ -2712,4 +2712,19 @@
   <data name="TransferNoteProtected" xml:space="preserve">
     <value>a skill of this name is kept in step with claude.ai there; it stays as it is</value>
   </data>
+  <data name="MachineMemoryField" xml:space="preserve">
+    <value>Shared memory</value>
+  </data>
+  <data name="MachineMemoryConnected" xml:space="preserve">
+    <value>connected (store {0})</value>
+  </data>
+  <data name="MachineMemoryUnreachable" xml:space="preserve">
+    <value>linked, but the store does not answer through the connection</value>
+  </data>
+  <data name="MachineMemoryOff" xml:space="preserve">
+    <value>not connected</value>
+  </data>
+  <data name="MachineMemoryNone" xml:space="preserve">
+    <value>not set up</value>
+  </data>
 </root>

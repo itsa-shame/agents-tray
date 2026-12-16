@@ -2712,4 +2712,19 @@
   <data name="TransferNoteProtected" xml:space="preserve">
     <value>skill с таким именем там синхронизируется с claude.ai; он остаётся как есть</value>
   </data>
+  <data name="MachineMemoryField" xml:space="preserve">
+    <value>Общая память</value>
+  </data>
+  <data name="MachineMemoryConnected" xml:space="preserve">
+    <value>подключена (хранилище {0})</value>
+  </data>
+  <data name="MachineMemoryUnreachable" xml:space="preserve">
+    <value>связь настроена, но хранилище через соединение не отвечает</value>
+  </data>
+  <data name="MachineMemoryOff" xml:space="preserve">
+    <value>не подключена</value>
+  </data>
+  <data name="MachineMemoryNone" xml:space="preserve">
+    <value>не настроена</value>
+  </data>
 </root>

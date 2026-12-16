@@ -57,11 +57,12 @@ public sealed class RemoteService(
         return new SshTarget(ConfigFile, SshConfigText.HostOf(server.Id));
     }
 
-    public SshProcess StartRelay(ServerMachine server)
+    public SshProcess StartRelay(ServerMachine server, RelayForward? forward = null)
     {
         var target = TargetOf(server);
         WriteConfig(servers().With(server));
-        var spec = SshCommandLine.Batch(Ssh(), target, RemoteCommand.Exec(ServerLayout.Cli, ServerLayout.RelayCommand));
+        var spec = SshCommandLine.Batch(Ssh(), target, RemoteCommand.Exec(ServerLayout.Cli, ServerLayout.RelayCommand),
+            forward);
         return SshProcess.Start(spec, KillAfter, server.Id, _logger);
     }
 

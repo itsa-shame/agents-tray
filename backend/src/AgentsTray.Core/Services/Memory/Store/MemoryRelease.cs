@@ -40,6 +40,12 @@ public static class MemoryRelease
         return Archives.FirstOrDefault(archive => archive.Os == os && archive.Architecture == architecture);
     }
 
+    /// <summary>The archive of that file name (a server names the one of its own system); null for any other name.</summary>
+    public static MemoryArchive? Named(string? fileName)
+    {
+        return Archives.FirstOrDefault(archive => archive.FileName == fileName);
+    }
+
     /// <summary>The archive for this computer; null on another architecture than x64 and arm64.</summary>
     public static MemoryArchive? ForThisComputer()
     {

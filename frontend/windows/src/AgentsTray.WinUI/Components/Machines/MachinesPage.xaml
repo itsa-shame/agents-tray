@@ -130,6 +130,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock Text="{x:Bind ViewModel.T.MachineConnectionField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
                 <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.ConnectionText, Mode=OneWay}" Style="{StaticResource TypeBody}"
@@ -146,6 +147,9 @@
                 <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.T.MachineBuildField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
                 <TextBlock Grid.Row="4" Grid.Column="1" Text="{x:Bind ViewModel.BuildText, Mode=OneWay}" Style="{StaticResource TypeBody}"
                            AutomationProperties.AutomationId="machine-build" />
+                <TextBlock Grid.Row="5" Text="{x:Bind ViewModel.T.MachineMemoryField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+                <TextBlock Grid.Row="5" Grid.Column="1" Text="{x:Bind ViewModel.MemoryText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                           AutomationProperties.AutomationId="machine-memory" />
             </Grid>
             <TextBlock Text="{x:Bind ViewModel.UpdateHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                        Foreground="{StaticResource CautionBrush}" Visibility="{x:Bind ViewModel.HasUpdateHelp, Mode=OneWay}"

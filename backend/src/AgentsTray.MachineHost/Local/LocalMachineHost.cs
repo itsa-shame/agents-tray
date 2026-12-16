@@ -13,4 +13,5 @@ public sealed record LocalMachineHost(
     IMachineInstallations Installations,
     IMachineSettings Settings,
     IMachineCommands Commands,
-    IMachineCopies Copies) : IMachineHost;
+    IMachineCopies Copies,
+    IMachineMemory Memory) : IMachineHost;

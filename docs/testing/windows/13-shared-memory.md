@@ -95,3 +95,38 @@ off.
 **Expect:**
 - After step 1 no `ai-memory.exe` runs.
 - After step 2 the switch is ticked and **State:** reaches `running` on the same address as before.
+
+### MEM-06 · A server's agents use this computer's store
+`P2` · `config` `agent`
+
+**Needs:** a server set up and connected (REM-07), with Codex signed in there (REM-12); MEM-02 done on this
+computer; a folder kept in step with the server (REM-15).
+
+1. With shared memory off, open **Machines** and select the server. Read **Shared memory**.
+2. On **Agents › Memory** tick **Shared memory on this computer**, wait for `running`, go back to **Machines**.
+3. On the server, as the service user: `ls -l ~/.local/share/AgentsTray/memory/data`, `cat ~/.ai-memory.toml`,
+   `grep -c ai-memory ~/.codex/config.toml ~/.codex/hooks.json`.
+4. Start an agent on the server's Codex subscription in the mapped folder and ask it to call `memory_query` for
+   something a session on this computer wrote down. Ask it to write a page.
+5. Unplug the network for a minute, then plug it in again. Ask the agent to query again.
+6. On **Agents › Memory** untick the switch. Repeat step 3.
+7. Tick it again, then remove the machine (**−**, keep the server's data). On this computer run
+   `<data>\memory\<version>\ai-memory.exe --data-dir <data>\memory\data api-key list`.
+
+**Expect:**
+- Step 1: "not set up" (or "not connected" on a server that had it before).
+- Step 2: within a minute or two **Shared memory** reads "connected (store <version>)": the Linux build was sent
+  there, and the server got its own key. `<data>\memory\servers.json` names the server with a port and a
+  credential id, and no key.
+- Step 3: `auth-token` and `auth-header` with mode `-rw-------`, `config.toml` with
+  `server_url = "http://127.0.0.1:<port>"`; `~/.ai-memory.toml` has a `[routes.path."<the copy>"]` table whose
+  `route_project` is the name this computer's store has for the mapped folder; both Codex files name `ai-memory`.
+  The key there starts with `aim_` and is not the token in `<data>\memory\data\auth-token` here.
+- Step 4: the query answers with the page from this computer; the page the server's agent wrote shows up under the
+  same project here (`<data>\memory\data\wiki\…`), not under a project named after the copy.
+- Step 5: while the network is away the agent's tool call answers an error within seconds and the session goes on;
+  afterwards **Shared memory** is "connected" again without a click and the query answers.
+- Step 6: "not connected"; the three files of step 3 are gone from `…/memory/data`, the routes file is gone, and
+  neither Codex file names `ai-memory`. The build in `…/memory/<version>/` stays.
+- Step 7: the server's key is not listed any more.
+- A server's subscription with **Connect to common memory** unticked there has no entry in its folder at any point.

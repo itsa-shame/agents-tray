@@ -9,7 +9,10 @@ using AgentsTray.Core.Services.Installations.Feeds;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Core.Services.Launch.Models;
+using System.Runtime.InteropServices;
 using AgentsTray.Core.Services.Memory;
+using AgentsTray.Core.Services.Memory.Client;
+using AgentsTray.Core.Services.Memory.Store;
 using AgentsTray.Core.Services.ServerSessions;
 using AgentsTray.Core.Services.Sessions;
 using AgentsTray.Core.Services.Sessions.Models;
@@ -92,6 +95,12 @@ public static class LocalMachineServices
         services.TryAddSingleton<IMachineSettings, LocalMachineSettings>();
         services.TryAddSingleton<IMachineCommands, LocalMachineCommands>();
         services.TryAddSingleton<IMachineCopies, LocalMachineCopies>();
+        // A server's folders follow its link to another computer's store; the computer that runs the store registers
+        // its own connections before this.
+        if (options.MemoryClient) services.TryAddSingleton(sp => ClientConnections(sp, options.Os));
+        services.TryAddSingleton<IMachineMemory>(sp => new LocalMachineMemory(options,
+            sp.GetRequiredService<AppState>(), options.MemoryClient ? sp.GetService<IMemoryConnections>() : null,
+            Host.HomeDirectory(), sp.GetRequiredService<ILogger<LocalMachineMemory>>()));
         services.TryAddSingleton<IMachineHost, LocalMachineHost>();
         return services;
     }
@@ -111,6 +120,23 @@ public static class LocalMachineServices
             services.GetRequiredService<ILogger<SessionsService>>());
         return new LiveSessionSource(sessions,
             new HistoryService(sessions, services.GetRequiredService<ILogger<HistoryService>>()));
+    }
+
+    /// <summary>
+    ///     The shared memory's entries in a server's subscription folders: there while the server holds the link to the
+    ///     store (<see cref="MemoryClientLink" />), whatever its own settings say, and following its subscriptions.
+    /// </summary>
+    private static IMemoryConnections ClientConnections(IServiceProvider services, HostOs os)
+    {
+        var state = services.GetRequiredService<AppState>();
+        var files = MemoryRelease.For(os, RuntimeInformation.OSArchitecture) is { } archive
+            ? new MemoryFiles(state.Paths.MemoryDir, archive)
+            : null;
+        var connections = new MemoryConnections(state, services.GetRequiredService<IAgentsService>(), files, os,
+            services.GetRequiredService<ILogger<MemoryConnections>>(),
+            () => files is not null && MemoryClientLink.Port(files) is not null);
+        connections.Watch();
+        return connections;
     }
 
     /// <summary>What this machine's terminals would run, with the variables the options name.</summary>

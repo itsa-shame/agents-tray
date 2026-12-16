@@ -21,12 +21,13 @@ internal sealed class SshRelayConnector(IRemoteService remote, ServerMachine ser
     /// <summary>The ssh login, a server part started there (its database made on the first start) and the hello.</summary>
     public static readonly TimeSpan HelloTimeout = TimeSpan.FromSeconds(30);
 
-    public async Task<RemoteMachineHost> ConnectAsync(CancellationToken cancel = default)
+    /// <param name="forward">A loopback port of the server forwarded to this computer while the relay lives.</param>
+    public async Task<RemoteMachineHost> ConnectAsync(RelayForward? forward = null, CancellationToken cancel = default)
     {
         SshProcess ssh;
         try
         {
-            ssh = remote.StartRelay(server);
+            ssh = remote.StartRelay(server, forward);
         }
         catch (SshException error)
         {

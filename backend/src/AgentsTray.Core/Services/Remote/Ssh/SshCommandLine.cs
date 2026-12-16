@@ -16,10 +16,15 @@ public static class SshCommandLine
     ///     To a stored server, never asking anything (<c>BatchMode</c>): no password, no host key question; a key that is
     ///     not trusted, or a login the key does not open, fails at once.
     /// </summary>
-    public static ProcessStartSpec Batch(string ssh, SshTarget target, RemoteCommand command)
+    /// <param name="forward">
+    ///     A port of the server forwarded to this computer while the ssh lives; a forward the server refuses (its port
+    ///     is taken) is only warned about, and the command runs all the same.
+    /// </param>
+    public static ProcessStartSpec Batch(string ssh, SshTarget target, RemoteCommand command, RelayForward? forward = null)
     {
+        string[] forwarding = forward is null ? [] : ["-o", "ExitOnForwardFailure=no", "-R", forward.Spec];
         return new ProcessStartSpec(ssh,
-            ["-F", target.ConfigFile, "-T", "-o", "BatchMode=yes", target.Host, "--", command.Text],
+            ["-F", target.ConfigFile, "-T", "-o", "BatchMode=yes", .. forwarding, target.Host, "--", command.Text],
             ProcessStartSpec.NoEnvironment, null);
     }
 

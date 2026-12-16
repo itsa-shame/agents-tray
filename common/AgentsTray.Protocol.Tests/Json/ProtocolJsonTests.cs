@@ -429,6 +429,28 @@ public class ProtocolJsonTests
     }
 
     [Fact]
+    public void A_server_s_part_of_the_shared_memory_comes_back_equal()
+    {
+        var linked = new MachineMemory("3.7.5", true, false)
+        {
+            Archive = "ai-memory-linux-x86_64.tar.gz", Error = "The store does not answer."
+        };
+        var server = Machine.Server("build-box", "build box", new SshEndpoint("203.0.113.10", 22, "agents-tray", null))
+            with { Memory = linked };
+        IReadOnlyList<MemoryRoute> routes = [new("/home/agents-tray/projects/site-0a1b2c3d", "acme-site")];
+
+        Assert.Equal(linked, RoundTrip(linked));
+        Assert.Equal(MachineMemory.None, RoundTrip(MachineMemory.None));
+        Assert.Equal(linked, RoundTrip(server).Memory);
+        Assert.Equal("{\"connected\":false,\"reachable\":false}",
+            JsonSerializer.Serialize(MachineMemory.None, ProtocolJson.Options));
+        Assert.Equal("[{\"folder\":\"/home/agents-tray/projects/site-0a1b2c3d\",\"project\":\"acme-site\"}]",
+            JsonSerializer.Serialize(routes, ProtocolJson.Options));
+        Assert.Equal(routes, RoundTrip(routes));
+        Assert.Equal("machine.memory.connect", MachineProtocol.MemoryConnect);
+    }
+
+    [Fact]
     public void A_transfer_report_comes_back_equal_with_its_kinds_in_camel_case()
     {
         var back = RoundTrip(TransferSamples.Report);

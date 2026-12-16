@@ -2,6 +2,7 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Machines;
+using AgentsTray.Domain.Memory;
 using AgentsTray.WinUI.Components.Machines.Helpers;
 using AgentsTray.WinUI.Components.Machines.Models;
 using AgentsTray.WinUI.Resources;
@@ -29,6 +30,28 @@ public class MachineHelpersTests
         Assert.True(MachineStates.IsAvailable(null));
         Assert.Equal("—", MachineStates.StateText(local, En));
         Assert.Null(MachineStates.ProblemText(local, En, TimeZoneInfo.Utc));
+    }
+
+    [Fact]
+    public void A_server_s_shared_memory_is_told_in_a_line()
+    {
+        var server = Server(new MachineConnection(MachineConnectionState.Connected, Now));
+
+        Assert.Equal("—", MachineStates.MemoryText(Machine.Local("workstation"), En));
+        Assert.Equal("—", MachineStates.MemoryText(server, En));
+        Assert.Equal("not set up", MachineStates.MemoryText(server with { Memory = MachineMemory.None }, En));
+        Assert.Equal("not connected",
+            MachineStates.MemoryText(server with { Memory = new MachineMemory("3.7.5", false, false) }, En));
+        Assert.Equal("linked, but the store does not answer through the connection",
+            MachineStates.MemoryText(server with { Memory = new MachineMemory("3.7.5", true, false) }, En));
+        Assert.Equal("connected (store 3.7.5)",
+            MachineStates.MemoryText(server with { Memory = new MachineMemory("3.7.5", true, true) }, En));
+        Assert.Equal("подключена (хранилище 3.7.5)",
+            MachineStates.MemoryText(server with { Memory = new MachineMemory("3.7.5", true, true) }, Ru));
+        Assert.Equal("not set up. The store's build did not reach the server (exit 255)",
+            MachineStates.MemoryText(
+                server with { Memory = MachineMemory.None with { Error = "The store's build did not reach the server (exit 255)" } },
+                En));
     }
 
     [Fact]

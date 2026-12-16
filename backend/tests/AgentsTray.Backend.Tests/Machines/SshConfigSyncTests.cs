@@ -97,7 +97,7 @@ public sealed class SshConfigSyncTests
             throw new NotSupportedException();
         }
 
-        public SshProcess StartRelay(ServerMachine server)
+        public SshProcess StartRelay(ServerMachine server, RelayForward? forward = null)
         {
             throw new NotSupportedException();
         }

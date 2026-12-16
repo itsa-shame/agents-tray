@@ -1292,6 +1292,33 @@ A machine agents run on: this computer (`id` `local`, always there, never stored
 | `endpoint` | [SshEndpoint](#sshendpoint) | yes | How the tray reaches the server; left out for this computer. |
 | `knownBuild` | string | yes | The build of the server part last found there (`<Version>+<commit>`); left out while none is known, and for this computer. |
 | `connection` | [MachineConnection](#machineconnection) | yes | How the local backend's link to the server stands now; left out for this computer, before the backend's first client, and never stored. |
+| `memory` | [MachineMemory](#machinememory) | yes | The server's part of the shared memory as it last answered; left out for this computer, before a server's first answer and while it is not connected, and never stored. |
+
+### MachineMemory
+
+What a server has of the shared memory ([relay.md](relay.md#the-shared-memory-on-a-server)): its agents are clients
+of the store on the local computer.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `version` | string | yes | The store's build unpacked on the server; left out for none. |
+| `connected` | boolean |  | The server holds the store's address and its own key. |
+| `reachable` | boolean |  | The store answered through the link's port when the server was last asked. |
+| `archive` | string | yes | The release archive of the server's system, by its file name (`ai-memory-linux-x86_64.tar.gz`); left out where the store publishes none for it. |
+| `error` | string | yes | Why the last step for this server failed (an upload, a key, the link), as raw text; left out when none did. |
+
+A client words it in a line: connected with the build, linked while the store does not answer there, not connected
+(the build is there, the link is not), or nothing of it there.
+
+### MemoryRoute
+
+A folder on a server whose sessions belong to a project of the shared memory (`machine.memory.connect`,
+`machine.memory.setRoutes`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string |  | The folder copy on the server, absolute. |
+| `project` | string |  | The project's name in the store, as the local folder has it. |
 
 ### MemoryInfo
 

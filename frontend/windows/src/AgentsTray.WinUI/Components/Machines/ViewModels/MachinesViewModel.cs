@@ -55,6 +55,9 @@ public sealed partial class MachinesViewModel : ObservableObject
 
     public string BuildText => Selected.KnownBuild ?? Selected.Connection?.Build ?? T.MachineBuildUnknown;
 
+    /// <summary>The server's part of the shared memory, in a line.</summary>
+    public string MemoryText => MachineStates.MemoryText(Selected, T);
+
     /// <summary>The server part is of another build: what Update does about it; empty otherwise.</summary>
     public string UpdateHelp => MachineStates.NeedsUpdate(Selected)
         ? Texts.Fill(T.UpdateHelp, Selected.Connection?.Build ?? Selected.KnownBuild ?? "?", _actions.ThisBuild)
@@ -199,6 +202,7 @@ public sealed partial class MachinesViewModel : ObservableObject
         Raise(nameof(AddressText));
         Raise(nameof(KeyText));
         Raise(nameof(BuildText));
+        Raise(nameof(MemoryText));
         Raise(nameof(UpdateHelp));
         Raise(nameof(HasUpdateHelp));
         Raise(nameof(SubscriptionsLink));

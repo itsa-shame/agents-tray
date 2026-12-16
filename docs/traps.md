@@ -177,6 +177,15 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
   as null (coalesce it in `init`), and removing a property from the type info unbinds the constructor: `WireOmissions`
   switches it off instead.
 - **C# raw interpolated strings**: n `$` allow at most n-1 consecutive literal braces.
+- **A backend opened in a test's own process uses the real agents' folders** (`~/.claude`, `~/.codex`, `~/.gemini`):
+  a scratch data folder redirects only the tray's own files. A test that makes the backend write into an agent's
+  folder (the shared memory's entries, a status line) gives `BackendOptions.Agents` scratch folders and checks that
+  the entries landed there. The e2e sandbox is another matter: its backend is a process of its own with another home.
+- **A failed assertion hidden by the cleanup**: a `using` whose `Dispose` throws (a scratch folder that holds a
+  store's read-only files) replaces the test's own failure. Make the folder deletable in a `finally` first.
+- **ai-memory scopes an MCP call by the session's project**: a tool call made before any session of that folder
+  exists goes to the fallback project (`scratch`), and the same call after a session start is about the folder's
+  project. A check that writes and queries through the bridge sends a session-start hook first, as an agent does.
 - **Tests with Windows paths in their data** fail on Linux and macOS: they carry `[Trait("Paths", "Windows")]`.
 - **Git Bash**: GNU tar reads `C:/…` as `host:path` (give it `/c/…`); an argument that starts with `/` is converted for
   a Windows program (`MSYS_NO_PATHCONV=1`); file modes follow the name (every `.dll` executable, an ELF file not), so

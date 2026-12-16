@@ -57,4 +57,10 @@ public static class MachineProtocol
     public const string CopiesMoveRefs = "machine.copies.moveRefs";
     public const string CopiesSetAside = "machine.copies.setAside";
     public const string CopiesRemove = "machine.copies.remove";
+
+    public const string MemoryState = "machine.memory.state";
+    public const string MemoryInstall = "machine.memory.install";
+    public const string MemoryConnect = "machine.memory.connect";
+    public const string MemorySetRoutes = "machine.memory.setRoutes";
+    public const string MemoryDisconnect = "machine.memory.disconnect";
 }

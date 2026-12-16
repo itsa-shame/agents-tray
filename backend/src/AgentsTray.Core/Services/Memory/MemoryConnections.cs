@@ -15,12 +15,17 @@ namespace AgentsTray.Core.Services.Memory;
 ///     alone, and so is everything while shared memory was never enabled on this computer.
 /// </summary>
 /// <param name="files">The store's files for this computer; null where the store has no build.</param>
+/// <param name="linked">
+///     A server's part: whether it holds the link to the store of another computer (its folders follow that, not the
+///     server's own setting). Null on the computer that runs the store: the setting decides.
+/// </param>
 public sealed class MemoryConnections(
     AppState state,
     IAgentsService agents,
     MemoryFiles? files,
     HostOs os,
-    ILogger<MemoryConnections> logger) : IMemoryConnections
+    ILogger<MemoryConnections> logger,
+    Func<bool>? linked = null) : IMemoryConnections
 {
     private readonly Lock _gate = new();
     private string? _reconciled;
@@ -33,7 +38,7 @@ public sealed class MemoryConnections(
         lock (_gate)
         {
             _reconciled = Signature();
-            var enabled = state.Config.SharedMemory;
+            var enabled = Enabled();
             // Never enabled here: no entry of the tray's can be in any folder.
             if (!enabled && !Directory.Exists(files.Root)) return [];
 
@@ -93,10 +98,15 @@ public sealed class MemoryConnections(
         }
     }
 
+    private bool Enabled()
+    {
+        return linked?.Invoke() ?? state.Config.SharedMemory;
+    }
+
     /// <summary>What the folders depend on: the switch, and this computer's subscriptions with their own switches.</summary>
     private string Signature()
     {
-        return (state.Config.SharedMemory ? "on" : "off") + "|" + string.Join(',', state.Accounts.Accounts
+        return (Enabled() ? "on" : "off") + "|" + string.Join(',', state.Accounts.Accounts
             .Where(account => account.IsLocal)
             .Select(account => $"{account.Agent}:{account.Id}:{(account.SharedMemory ? 1 : 0)}"));
     }

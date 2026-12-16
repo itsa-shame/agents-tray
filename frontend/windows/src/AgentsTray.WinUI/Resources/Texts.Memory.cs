@@ -36,6 +36,11 @@ public sealed partial class Texts
     public string MemoryConnectHelp => Get();
     public string MemoryConnectOff => Get();
     public string MemoryConnectCodex => Get();
+    public string MachineMemoryField => Get();
+    public string MachineMemoryConnected => Get();
+    public string MachineMemoryUnreachable => Get();
+    public string MachineMemoryOff => Get();
+    public string MachineMemoryNone => Get();
 
     /// <summary>What keeps the store from running, in a sentence; empty for a failure without a kind.</summary>
     public string MemoryProblemText(MemoryProblem? problem)

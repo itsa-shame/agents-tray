@@ -36,7 +36,9 @@ internal sealed class ServerPart(
         services.AddLocalMachine(new LocalMachineOptions(os, cliPath)
         {
             // What this server's terminals would run carries its PATH: the tray's ~/.local/bin first, as the host set it.
-            TerminalEnvironment = new Dictionary<string, string?> { ["PATH"] = Environment.GetEnvironmentVariable("PATH") }
+            TerminalEnvironment = new Dictionary<string, string?> { ["PATH"] = Environment.GetEnvironmentVariable("PATH") },
+            // The shared memory's store runs on the computer that reaches this server: here it is a client's link.
+            MemoryClient = true
         });
         services.AddSingleton<ServerPart>();
         return services.BuildServiceProvider();

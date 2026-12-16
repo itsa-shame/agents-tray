@@ -52,6 +52,13 @@ public sealed record BackendOptions(HostOs Os, string CliPath, bool Demo = false
             : null;
 
     /// <summary>
+    ///     The agents with their own folders; null: the user's (<c>~/.claude</c>, <c>~/.codex</c>, <c>~/.gemini</c>). A
+    ///     test that runs a backend in its own process gives scratch folders here: the backend writes into the agents'
+    ///     folders (the status line, the shared memory's entries), and a test must never reach the real ones.
+    /// </summary>
+    public Core.Services.Agents.IAgentsService? Agents { get; init; }
+
+    /// <summary>
     ///     Variables set for every ssh a setup runs, and so for the askpass CLI it starts (tests: a scratch home, so that CLI
     ///     logs there); empty in the product.
     /// </summary>

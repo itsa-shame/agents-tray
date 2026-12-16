@@ -27,4 +27,6 @@ public interface IMachineHost
     IMachineCommands Commands { get; }
 
     IMachineCopies Copies { get; }
+
+    IMachineMemory Memory { get; }
 }

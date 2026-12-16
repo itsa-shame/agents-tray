@@ -81,6 +81,8 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     private readonly MachineLinks? _links;
     private readonly ILogger<LocalBackend> _logger;
     private readonly Memory.MemoryHost? _memory;
+    private readonly Memory.MemoryServers? _memoryServers;
+    private int _memoryServersStarted;
     private readonly ServiceProvider _services;
     private readonly ISessionSource _sessions;
     private readonly ServerSetupService? _setup;
@@ -118,6 +120,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _links = services.GetService<MachineLinks>();
         _folderSync = services.GetService<Folders.FolderSync>();
         _memory = services.GetService<Memory.MemoryHost>();
+        _memoryServers = services.GetService<Memory.MemoryServers>();
     }
 
     /// <summary>
@@ -138,6 +141,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _links?.Start();
         _folderSync?.Start();
         _memory?.Start();
+        if (Interlocked.Exchange(ref _memoryServersStarted, 1) == 0) _memoryServers?.Start();
     }
 
     /// <summary>

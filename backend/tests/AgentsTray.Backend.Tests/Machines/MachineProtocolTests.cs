@@ -4,6 +4,7 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Domain.Transfer;
 using AgentsTray.MachineHost;
@@ -125,6 +126,23 @@ public sealed class MachineProtocolTests : IAsyncLifetime
         Assert.False(off.Value!.Accounts.Single(account => account.Id == AccountsState.MainId).SharedMemory);
         Assert.Equal(AccountError.NotFound, nobody.Error);
         Assert.Equal(BackendErrorCode.InvalidArgument, refused.Code);
+    }
+
+    /// <summary>The made-up machine runs the store itself: it has no client's part, and says so through the channel.</summary>
+    [Fact]
+    public async Task The_memory_part_goes_through_the_channel()
+    {
+        var state = await _remote.Memory.StateAsync(CancellationToken.None);
+        var refused = await Assert.ThrowsAsync<BackendException>(() => _remote.Memory.ConnectAsync(24680,
+            "aim_0000000000000000", [new MemoryRoute("/home/agents-tray/projects/site-0a1b2c3d", "site")],
+            CancellationToken.None));
+        var routes = await Assert.ThrowsAsync<BackendException>(() =>
+            _remote.Memory.SetRoutesAsync([], CancellationToken.None));
+
+        Assert.Equal(MachineMemory.None, state);
+        Assert.Equal(BackendErrorCode.Unsupported, refused.Code);
+        Assert.DoesNotContain("aim_", refused.Message);
+        Assert.Equal(BackendErrorCode.Unsupported, routes.Code);
     }
 
     /// <summary>The sources are checked before a folder is read, so the refusals show that every argument arrived.</summary>

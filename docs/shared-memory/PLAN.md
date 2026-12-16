@@ -68,8 +68,13 @@ Every agent ran one prompt from a temporary project with one-off settings; no ag
 | Codex on the Ubuntu VM through the forward | hooks ran, `memory_query` returned the page, nothing left queued |
 | Windows ssh at exit | crashed after the session ended (0xC0000374, 0xC0000005) with complete output, as `docs/traps.md` describes |
 
+| A key per machine | `user add-human --username <name> --json`, then `api-key add --username <name> --label <label> --json` answers `credential.id` and the `token` (`aim_…`, shown once); `api-key revoke <id> --yes`. `init` makes the pepper the keys need |
+| A data folder that holds only `server_url` and the machine's key (`auth-token`, `auth-header`) | hooks are delivered (none refused), the bridge answers `memory_query` and `memory_write_page`. After the key is revoked the bridge answers an error and a hook's event stays queued. `status` and `write-page` are root-only (403): a server does not need them |
+| Routes in the home marker (Linux build, in a container) | `$HOME/.ai-memory.toml` with `[routes.path."~/projects/<copy>"]`, `route_workspace`, `route_project` is found for the folder and below, with `~/` and with an absolute path; a folder without a route keeps its own name |
+| The name of a local folder without a marker | no `upstream` or `origin` remote (none, another name, a local path): the folder's name as it is. Else the remote's identity `host/path` in lower case without scheme, user, port and `.git`, and the project is the path with `-` for `/` (`github.com/acme/api` → `acme-api`, `gitlab.example.com/group/sub/repo` → `group-sub-repo`); `upstream` before `origin`. `hook --check-capture` prints that identity without contacting the store |
+
 Not measured: Claude Code and Antigravity on a server with a real sign-in (the VM's Claude sign-in had expired);
-macOS; a key per server; routes in the home marker.
+macOS.
 
 ## Stages
 
@@ -165,17 +170,60 @@ Claude Code and compare what comes back.
   follow the agents' documentation and the files the live check of M2 left.
 - Open: the macOS and Linux clients (M5).
 
+**M3: done on Windows against a container; the run on a real server is open.** `RemoteMemoryTests` passes
+(`AgentsTray.Remote.IntegrationTests`, Docker and the store's real builds through
+`AGENTS_TRAY_TEST_MEMORY_ARCHIVES`): a Debian 12 container set up by the setup flow, the store running on the test's
+computer; seven to ten seconds after shared memory is enabled the server has the Linux build, its own key
+(`aim_…`, mode 600, not the root token) and the forwarded address, and the store answers there. The store's program
+on the server, run as the entries run it, starts a session through the hook, writes a page through the bridge (it
+is in the wiki folder here) and finds it; after the relay's process is killed on the server a new link comes by
+itself, the queue of the hooks drains and the query answers again; disabling removes the link's files and leaves
+the build. What follows is how it was built.
+
+- Not done: a real agent on a real server (the container ran the store's program, not an agent's CLI); the routes
+  with a real folder mapping (their file is covered by unit tests and by the store's Linux build in a container);
+  a forward refused because the port is taken (the other port is picked by code that no test has driven).
+- Found on the way: the store files a tool call under the project of the folder's session, so a call made before
+  any session there goes to its fallback project; agents start a session first, and so does the test.
+- Found on the way: a backend opened inside a test's process used the real agents' folders. `BackendOptions.Agents`
+  now gives a test scratch ones (`docs/traps.md`).
+- After a disconnect the tray's editors leave the containers they made when they were empty before (`{}` in a
+  hooks file, an empty `permissions.allow`): harmless, and not told apart from a person's own empty file.
+
+The parts, in the order they were built:
+
+1. This computer keeps, per server, the port its forward listens on there and the id of its key
+   (`<data>/memory/servers.json`); the key itself is kept only on the server.
+2. The relay's ssh gets `-R 127.0.0.1:<server port>:127.0.0.1:<store port>` while shared memory is enabled here. A
+   forward the server refuses does not end the relay: the server part reports that the store does not answer, and
+   the next link takes another port.
+3. The Linux build reaches a server as the server part's archive does: an ssh command of the service user that reads
+   the archive from stdin and checks its SHA-256, into a staging file; the server part then installs it with the
+   same `MemoryInstaller` and pinned digests as here.
+4. The machine contract gets its memory part: the state (the build there, whether it is connected, whether the store
+   answers through the forward), install from the staged archive, connect (the port, the key, the routes), the
+   routes alone, disconnect.
+5. On a server "connected" is a data folder that holds `server_url` and the key's two files, plus the routes in the
+   service user's `~/.ai-memory.toml`; the entries in its subscriptions' folders are the same ones as here
+   (`MemoryConnections`), enabled by that link instead of the server's own setting.
+6. The backend follows each server's link: build, key (`user add-human`, `api-key add`; older keys of that machine
+   revoked), connect, routes when the folder mappings change, disconnect and revoke when shared memory is disabled or
+   the machine is removed or cleaned.
+7. Settings › Machines shows the server's memory in a line: off, installing, connected, the store not reachable.
+
 ## To settle inside the stages
 
-- The route table's syntax in the home marker, and the name the tray gives a local folder (ai-memory names a
-  repository by its `upstream` or `origin` remote, else by the folder): M3 starts with this.
-- Whether hooks accept an `aim_` key from the credential files, and what the first session's history import does with
-  a key that may not call `/admin` (the trial showed that call in the backfill log): M3.
+- Settled for M3 (see Measured): the home marker's routes are `[routes.path."<copy>"]` tables; the route's project is
+  the name the store gives the local folder, which the tray learns from the store's own `hook --check-capture` run in
+  that folder (a marker's project, else the remote's identity without its host, else the folder's name); hooks and
+  the bridge take a machine's `aim_` key from the credential files, and nothing a server runs needs `/admin`.
 - Codex with the stdio bridge instead of the direct HTTP entry ai-memory writes for it by default, and its start
   while the store is away (Codex waits 10 s for an MCP server): M2.
 - The Antigravity hook commands ai-memory writes on Windows carry unquoted paths; `<data>` has a space when the
   profile folder has one: M2 checks, and the tray writes that file itself if it must.
-- Whether a page's date can be set at import: M4.
+- Settled for M4: the store's `write-page` takes a path, a body, a title, a kind (`fact`, `rule`, `decision`,
+  `gotcha`), tags, a tier, a workspace and a project, and no date. An imported note says when it was written in its
+  text and its tags; a second import is kept from writing again by the tray's own record of what it imported.
 - A forward refused because the server's port is taken (two local computers on one server): the port is chosen per
   link and stored with the server's memory configuration, not written into the agents' entries: M3.
 
