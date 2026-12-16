@@ -86,6 +86,7 @@ extension SettingsModel {
         cancelRename()
         cancelAddFolder()
         cancelSync()
+        cancelTransfer()
         subscriptionsError = nil
         let key = tile.key
         syncKey = key

@@ -74,6 +74,7 @@ struct SettingsView: View {
             case .machines: MachinesPageView(model: model.machinesPage)
             case .folderSync: FolderSyncPageView(model: model.folderSync)
             case .mutagen: MutagenPageView(model: model.mutagen)
+            case .memory: MemoryPageView(model: model.memory)
             case .method: MethodPage(model: model)
             case .folders: FoldersPage(model: model)
             case .history: HistoryFoldersPage(model: model)

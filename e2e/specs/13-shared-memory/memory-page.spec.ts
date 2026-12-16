@@ -83,8 +83,9 @@ test.describe('Shared memory: the Memory page', () => {
       .toContain('The download failed; what came is kept, and the next try goes on from there.');
     expect((await page.retry.query())?.visible).toBe(true);
 
+    // Try again is away while the try is on its way; it comes back with the failure.
     await page.retry.click();
+    await page.retry.waitFor({ state: 'visible', ...SLOW });
     await page.state.waitFor({ text: 'not running', ...SLOW });
-    expect((await page.retry.query())?.visible).toBe(true);
   });
 });

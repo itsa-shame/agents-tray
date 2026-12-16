@@ -24,6 +24,7 @@ from agents_tray.ui.settings.controls import (
     text_box,
 )
 from agents_tray.ui.settings.layout import EDITOR_MARGIN, FIELD_LABEL_MARGIN, spaced
+from agents_tray.ui.settings.transfer_form import FolderExtras
 from agents_tray.ui.widgets import fill, label, vbox
 
 _NAME_MAX_LENGTH = 32
@@ -167,6 +168,7 @@ class SubscriptionPage(Gtk.Box):
         self._choices = vbox(0)
         self._nothing = wrapped("at-caption", expand=True)
         self._folder_error = wrapped("at-body", "at-critical", name="add-subscription-folder-error", expand=True)
+        self._folder_extras = FolderExtras(editor, binder, "add-subscription")
         name_field = TextField(self._folder_name, lambda: editor.name, self._put_folder_name)
         on_activate(self._folder_name, self._model.add)
         binder.watch(editor, ("help", "warning", "has_warning", "copy_field", "nothing_text"), self._show_folder_texts)
@@ -183,6 +185,7 @@ class SubscriptionPage(Gtk.Box):
             self._copy_label,
             self._choices,
             spaced(self._nothing, FIELD_LABEL_MARGIN),
+            self._folder_extras.widget,
             spaced(self._folder_error, EDITOR_MARGIN),
         )
 
@@ -202,6 +205,7 @@ class SubscriptionPage(Gtk.Box):
 
     def _show_texts(self) -> None:
         self._folder_name_label.set_label(self._model.t.add_name)
+        self._folder_extras.set_texts(self._model.t)
 
     def _show_done(self) -> None:
         self._signed_in.set_label(self._model.done_text)

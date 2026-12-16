@@ -9,7 +9,7 @@ them) and calls the methods. C#'s commands are the methods; a command's CanExecu
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Sequence
 from typing import Any
 
 from agents_tray.presentation.settings.vm_support import NotifyingModel, start
@@ -101,22 +101,105 @@ class SeedChoice(NotifyingModel):
             self._toggled()
 
 
+class SourceChoice(NotifyingModel):
+    """One check box of a new subscription's sources (docs/shared-memory/PLAN.md, T7): a subscription of the machine
+    whose skills, rules and MCP servers the new folder can take. None is ticked at first. `toggled`: called after a
+    tick changes (the form asks what the ticked ones would copy)."""
+
+    def __init__(self, id: str, text: str, toggled: Callable[[], None]) -> None:
+        super().__init__()
+        self._id = id
+        self._text = text
+        self._is_checked = False
+        self._toggled = toggled
+
+    @property
+    def id(self) -> str:
+        """The subscription's id on its machine."""
+        return self._id
+
+    @property
+    def text(self) -> str:
+        """ "Work (Codex)"."""
+        return self._text
+
+    @property
+    def is_checked(self) -> bool:
+        return self._is_checked
+
+    def toggle(self) -> None:
+        self._set("is_checked", not self._is_checked)
+        self._toggled()
+
+
+type SourcesPreview = Callable[[AgentKind, tuple[str, ...]], Coroutine[Any, Any, tuple[str, ...] | None]]
+"""What the ticked sources would copy into a new folder of the agent, in lines; None when the backend refused."""
+
+
 class AddFolderEditor(NotifyingModel):
     """A new subscription's form with a folder, under the agent's table: its name, what its folder starts with
-    (copied from the agent's master; only the items it has are offered), and the agent's texts: title, help and, for
-    Antigravity, the risk to the account."""
+    (copied from the agent's master; only the items it has are offered), the machine's subscriptions as sources of
+    skills, rules and MCP servers with what the ticked ones would copy, Connect to common memory (this computer's
+    only), and the agent's texts: title, help and, for Antigravity, the risk to the account."""
 
-    def __init__(self, confirm: Confirm, cancel: Callable[[], None]) -> None:
+    def __init__(self, confirm: Confirm, cancel: Callable[[], None], preview: SourcesPreview | None = None) -> None:
         super().__init__()
         self._confirm = confirm
         self._cancel = cancel
+        self._preview = preview
+        self._preview_asked = 0
         self._agent = AgentKind.CODEX
         self._master = ""
         self._texts = _NO_FOLDER_TEXTS
         self._name = ""
         self._choices: tuple[SeedChoice, ...] = ()
+        self._sources: tuple[SourceChoice, ...] = ()
+        self._source_lines: tuple[str, ...] | None = None
+        self._show_memory = False
+        self._connect_memory = True
         self._error: str | None = None
         self._busy = False
+
+    @property
+    def sources(self) -> tuple[SourceChoice, ...]:
+        """The machine's subscriptions the new one can take skills, rules and MCP servers from."""
+        return self._sources
+
+    @property
+    def has_sources(self) -> bool:
+        return len(self._sources) > 0
+
+    @property
+    def chosen_sources(self) -> tuple[str, ...]:
+        """The ticked sources' ids, in the order listed: of two entries of one name the first one's is taken."""
+        return tuple(source.id for source in self._sources if source.is_checked)
+
+    @property
+    def sources_preview(self) -> str:
+        """What the ticked sources would copy, one change to a line."""
+        return "\n".join(self._source_lines or ())
+
+    @property
+    def has_sources_preview(self) -> bool:
+        return bool(self._source_lines)
+
+    @property
+    def show_sources_nothing(self) -> bool:
+        """The preview came, and the ticked sources have nothing to copy."""
+        return self._source_lines is not None and len(self._source_lines) == 0
+
+    @property
+    def show_memory(self) -> bool:
+        """The new subscription is this computer's: it has the switch."""
+        return self._show_memory
+
+    @property
+    def connect_memory(self) -> bool:
+        """Connect to common memory, ticked at first."""
+        return self._connect_memory
+
+    def toggle_memory(self) -> None:
+        self._set("connect_memory", not self._connect_memory)
 
     @property
     def agent(self) -> AgentKind:
@@ -212,14 +295,50 @@ class AddFolderEditor(NotifyingModel):
         form = texts.folder_form(self._agent)
         self._texts = form._replace(copy_field=texts.format_with(form.copy_field, self._master))
         self.changed("title", "help", "warning", "has_warning", "copy_field", "nothing_text")
+        if self.chosen_sources:
+            self._preview_sources()
 
-    def reset(self, agent: AgentKind, texts: Texts, choices: tuple[SeedChoice, ...], master: str = "") -> None:
-        """An empty form for `agent` offering `choices`, copied from the master `master` (its name)."""
+    def reset(
+        self,
+        agent: AgentKind,
+        texts: Texts,
+        choices: tuple[SeedChoice, ...],
+        master: str = "",
+        sources: Sequence[tuple[str, str]] = (),
+        show_memory: bool = False,
+    ) -> None:
+        """An empty form for `agent` offering `choices`, copied from the master `master` (its name). `sources`: the
+        machine's subscriptions (id, text) the new one can take from; `show_memory`: it has Connect to common memory."""
         self._agent = agent
         self._master = master
         self.name = ""
         self.error = None
         if self._set("choices", choices):
             self.changed("has_choices", "has_no_choices")
+        if self._set("sources", tuple(SourceChoice(id, text, self._preview_sources) for id, text in sources)):
+            self.changed("has_sources")
+        self._set("show_memory", show_memory)
+        self._set("connect_memory", True)
+        self._preview_asked += 1
+        self._show_source_lines(None)
         self.changed("agent")
         self.show_texts(texts)
+
+    def _preview_sources(self) -> None:
+        start(self._preview_sources_async(), _log, "previewing a new subscription's sources")
+
+    async def _preview_sources_async(self) -> None:
+        """Asks what the ticked sources would copy; of two answers under way the later one shows."""
+        self._preview_asked += 1
+        asked = self._preview_asked
+        chosen = self.chosen_sources
+        if not chosen or self._preview is None:
+            self._show_source_lines(None)
+            return
+        lines = await self._preview(self._agent, chosen)
+        if asked == self._preview_asked:
+            self._show_source_lines(lines)
+
+    def _show_source_lines(self, lines: tuple[str, ...] | None) -> None:
+        self._source_lines = lines
+        self.changed("sources_preview", "has_sources_preview", "show_sources_nothing")

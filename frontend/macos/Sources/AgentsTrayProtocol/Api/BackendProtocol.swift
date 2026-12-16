@@ -92,6 +92,14 @@ public enum BackendMethod {
     public static let foldersResolve = "folders.resolve"
     public static let foldersExchange = "folders.exchange"
     public static let foldersMutagen = "folders.mutagen"
+    public static let subscriptionsSetSharedMemory = "subscriptions.setSharedMemory"
+    public static let subscriptionsTransferPreview = "subscriptions.transferPreview"
+    public static let subscriptionsTransfer = "subscriptions.transfer"
+    public static let memoryChanged = "memory.changed"
+    public static let memoryInfo = "memory.info"
+    public static let memorySetEnabled = "memory.setEnabled"
+    public static let memoryImportPreview = "memory.importPreview"
+    public static let memoryImport = "memory.import"
     // What the local backend asks of a server (what its terminals would run, its copies of folders) is the machine
     // protocol's (docs/protocol/relay.md), which no client speaks.
 }

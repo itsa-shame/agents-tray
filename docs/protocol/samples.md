@@ -308,6 +308,7 @@ a change to a sample changes them by hand, in the same change.
     ]
   },
   "stopAction": "closeWindow",
+  "sharedMemory": false,
   "browsers": [
     {
       "accountId": "work",
@@ -369,7 +370,8 @@ a change to a sample changes them by hand, in the same change.
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
-      "isMaster": true
+      "isMaster": true,
+      "sharedMemory": true
     },
     {
       "id": "work",
@@ -377,7 +379,8 @@ a change to a sample changes them by hand, in the same change.
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
-      "isMaster": false
+      "isMaster": false,
+      "sharedMemory": true
     },
     {
       "id": "codex",
@@ -385,7 +388,8 @@ a change to a sample changes them by hand, in the same change.
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "codex",
-      "isMaster": true
+      "isMaster": true,
+      "sharedMemory": true
     },
     {
       "id": "codex-team",
@@ -393,7 +397,8 @@ a change to a sample changes them by hand, in the same change.
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
-      "isMaster": false
+      "isMaster": false,
+      "sharedMemory": true
     },
     {
       "id": "main",
@@ -402,6 +407,7 @@ a change to a sample changes them by hand, in the same change.
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
       "isMaster": true,
+      "sharedMemory": true,
       "machineId": "build-server"
     },
     {
@@ -411,6 +417,7 @@ a change to a sample changes them by hand, in the same change.
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "codex",
       "isMaster": true,
+      "sharedMemory": true,
       "machineId": "build-server"
     }
   ],
@@ -1461,6 +1468,7 @@ have, the instructions added.
       ]
     },
     "stopAction": "closeWindow",
+    "sharedMemory": false,
     "browsers": [
       {
         "accountId": "work",
@@ -1479,7 +1487,8 @@ have, the instructions added.
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": true
+        "isMaster": true,
+        "sharedMemory": true
       },
       {
         "id": "work",
@@ -1487,7 +1496,8 @@ have, the instructions added.
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": false
+        "isMaster": false,
+        "sharedMemory": true
       },
       {
         "id": "codex",
@@ -1495,7 +1505,8 @@ have, the instructions added.
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
-        "isMaster": true
+        "isMaster": true,
+        "sharedMemory": true
       },
       {
         "id": "codex-team",
@@ -1503,7 +1514,8 @@ have, the instructions added.
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": false
+        "isMaster": false,
+        "sharedMemory": true
       },
       {
         "id": "main",
@@ -1512,6 +1524,7 @@ have, the instructions added.
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
         "isMaster": true,
+        "sharedMemory": true,
         "machineId": "build-server"
       },
       {
@@ -1521,6 +1534,7 @@ have, the instructions added.
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
         "isMaster": true,
+        "sharedMemory": true,
         "machineId": "build-server"
       }
     ],
@@ -1781,6 +1795,17 @@ have, the instructions added.
     "error": "ai-memory-linux-x86_64.tar.gz.part has SHA-256 00ff, not the pinned e957"
   }
 ]
+```
+
+## `machineMemory`: [MachineMemory](types.md#machinememory): a server with the build and the link, the store answering there
+
+```json
+{
+  "version": "3.7.5",
+  "connected": true,
+  "reachable": true,
+  "archive": "ai-memory-linux-x86_64.tar.gz"
+}
 ```
 
 ## `memoryImport`: [MemoryImportGroup](types.md#memoryimportgroup)[] as `memory.importPreview` answers; [MemoryImportResult](types.md#memoryimportresult) of an import the store took all but one note of

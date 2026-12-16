@@ -20,6 +20,7 @@ from agents_tray.protocol.models import (
     Machine,
     MachineConnection,
     MachineConnectionState,
+    MachineMemory,
     MachineProbe,
     RootAccess,
     ServerProblem,
@@ -55,6 +56,24 @@ def test_this_computer_is_always_available_and_has_no_state_or_problem() -> None
     assert machine_states.is_available(None)
     assert machine_states.state_text(local, EN) == "—"
     assert machine_states.problem_text(local, EN, UTC) is None
+
+
+def test_a_server_s_memory_reads_as_its_link_stands() -> None:
+    def server(memory: MachineMemory | None) -> Machine:
+        endpoint = SshEndpoint(address="203.0.113.10", port=22, user="agents-tray")
+        return Machine(id="build-server", name="build box", endpoint=endpoint, memory=memory)
+
+    text = machine_states.memory_text
+    assert text(Machine(id=LOCAL_MACHINE_ID, name="workstation"), EN) == "—"
+    assert text(server(None), EN) == "—"
+    assert text(server(MachineMemory()), EN) == "not set up"
+    assert text(server(MachineMemory(version="3.7.5")), EN) == "not connected"
+    assert (
+        text(server(MachineMemory(version="3.7.5", connected=True)), EN)
+        == "linked, but the store does not answer through the connection"
+    )
+    assert text(server(MachineMemory(version="3.7.5", connected=True, reachable=True)), EN) == "connected (store 3.7.5)"
+    assert text(server(MachineMemory(error="the upload was cut short")), EN) == "not set up. the upload was cut short"
 
 
 def test_a_server_is_available_only_while_connected() -> None:

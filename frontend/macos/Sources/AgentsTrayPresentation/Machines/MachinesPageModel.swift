@@ -73,6 +73,8 @@ public final class MachinesPageModel {
     public var addressText: String { MachineStates.address(selected.endpoint) }
     public var keyText: String { selected.endpoint?.identityFile ?? texts.machineKeyAgent }
     public var buildText: String { selected.knownBuild ?? selected.connection?.build ?? texts.machineBuildUnknown }
+    /// The server's part of the shared memory, in a line.
+    public var memoryText: String { MachineStates.memoryText(selected, texts) }
 
     /// The server part is of another build: what Update does about it; "" otherwise.
     public var updateHelp: String {

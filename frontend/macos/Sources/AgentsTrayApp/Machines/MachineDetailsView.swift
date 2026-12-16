@@ -21,6 +21,7 @@ struct MachineDetailsView: View {
             fact(texts.machineAddressField, model.addressText, id: "machine-address")
             fact(texts.machineKeyField, model.keyText, id: "machine-key")
             fact(texts.machineBuildField, model.buildText, id: "machine-build")
+            fact(texts.machineMemoryField, model.memoryText, id: "machine-memory")
             if !model.updateHelp.isEmpty { HelpText(id: "machine-update-help", text: model.updateHelp, color: .orange) }
             buttons
             HelpText(id: "machine-clean-help", text: texts.cleanHelp)

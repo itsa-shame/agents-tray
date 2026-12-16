@@ -65,6 +65,12 @@ public final class SettingsModel {
     public var folderName = ""
     public internal(set) var folderError: String?
     public internal(set) var seeds: [(item: SeedItem, text: String, chosen: Bool)] = []
+    /// What a new subscription's form has besides the master's items: sources and Connect to common memory.
+    public let folderExtras = NewFolderExtras()
+    /// The copy to another agent under the table: the source subscription's key while it is open, then the target's.
+    public internal(set) var transferKey: String?
+    var transferTarget: String?
+    public let transfer = TransferFormModel()
     /// The sync with the master under the table: the subscription's key while it is open.
     public internal(set) var syncKey: String?
     var syncDirection = SyncDirection.fromMaster
@@ -131,6 +137,8 @@ public final class SettingsModel {
     public let folderSync: FolderSyncModel
     /// Settings › Machines › Mutagen.
     public let mutagen: MutagenModel
+    /// Settings › Agents › Memory.
+    public let memory: MemoryModel
     /// This computer, then each stored server, as `machines.list` / `machines.changed` gave them.
     public internal(set) var allMachines: [Machine] = []
     /// The server the Subscriptions page shows; nil for this computer.
@@ -148,7 +156,8 @@ public final class SettingsModel {
     let nodes: [SettingsNode]
 
     public init(actions: any CardActions, api: BackendAPI, machines: any MachinesActions, folders: any FoldersActions,
-                shortcuts: Bool = false) {
+                memory: any MemoryActions, shortcuts: Bool = false) {
+        self.memory = MemoryModel(actions: memory, texts: .english)
         self.actions = actions
         self.api = api
         nodes = SettingsTree.nodes(shortcuts: shortcuts)
@@ -158,6 +167,7 @@ public final class SettingsModel {
         mutagen = MutagenModel(actions: folders, texts: .english)
         machinesPage.showPage = { [weak self] page, machineId in self?.showPage(page, machineId: machineId) }
         folderSync.openMachines = { [weak self] in self?.select(.machines) }
+        folderExtras.preview = { [weak self] agent, sources in await self?.previewAddSources(agent, sources) }
         updateSearch()
     }
 
@@ -170,6 +180,9 @@ public final class SettingsModel {
             machinesPage.showTexts(shownTexts)
             folderSync.showTexts(shownTexts)
             mutagen.showTexts(shownTexts)
+            memory.showTexts(shownTexts)
+            // The ticked sources' preview is worded in the new language once it is asked again.
+            folderExtras.refresh()
         }
         texts = shownTexts
         dataFolder = info.dataDir
@@ -231,6 +244,7 @@ public final class SettingsModel {
         if page == .method { refreshLaunchApps(fresh: true) }
         if page == .folderSync { folderSync.refresh() }
         if page == .mutagen { Task { await mutagen.read() } }
+        if page == .memory { Task { await memory.read() } }
     }
 
     func updateNav() {

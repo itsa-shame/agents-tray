@@ -47,6 +47,22 @@ public enum MachineStates {
         return machine.isLocal || machine.connection?.isConnected == true
     }
 
+    /// A server's part of the shared memory in a line (docs/shared-memory/PLAN.md, stage M3): connected with the
+    /// store's build, linked while the store does not answer there, not connected, or nothing of it there; with why
+    /// the last step failed when one did. A dash for this computer and before the server's first answer.
+    public static func memoryText(_ machine: Machine, _ texts: Texts) -> String {
+        guard !machine.isLocal, let memory = machine.memory else { return none }
+        let text: String
+        if memory.connected {
+            text = memory.reachable ? Texts.format(texts.machineMemoryConnected, memory.version ?? "?")
+                : texts.machineMemoryUnreachable
+        } else {
+            text = memory.version == nil ? texts.machineMemoryNone : texts.machineMemoryOff
+        }
+        guard let error = memory.error, !error.isEmpty else { return text }
+        return "\(text). \(error)"
+    }
+
     /// The server part is of another build or protocol: Update is what helps.
     public static func needsUpdate(_ machine: Machine) -> Bool {
         machine.connection?.state == .needsUpdate

@@ -21,6 +21,7 @@ _PAGE_FLAGS: tuple[tuple[str, SettingsPageId], ...] = (
     ("is_subscriptions_page", SettingsPageId.SUBSCRIPTIONS),
     ("is_versions_page", SettingsPageId.VERSIONS),
     ("is_configurations_page", SettingsPageId.CONFIGURATIONS),
+    ("is_memory_page", SettingsPageId.MEMORY),
     ("is_machines_page", SettingsPageId.MACHINES),
     ("is_method_page", SettingsPageId.METHOD),
     ("is_folders_page", SettingsPageId.FOLDERS),
@@ -117,6 +118,10 @@ class NavigationPart(SettingsBase):
         return self._is_page(SettingsPageId.CONFIGURATIONS)
 
     @property
+    def is_memory_page(self) -> bool:
+        return self._is_page(SettingsPageId.MEMORY)
+
+    @property
     def is_machines_page(self) -> bool:
         return self._is_page(SettingsPageId.MACHINES)
 
@@ -196,6 +201,8 @@ class NavigationPart(SettingsBase):
                 self._refresh_launch_apps(True)
             if page == SettingsPageId.SUBSCRIPTIONS:
                 self._refresh_browsers()
+            if page == SettingsPageId.MEMORY:
+                self._read_memory()
 
     def _select_page(self, page: SettingsPageId) -> None:
         above = settings_tree.ancestors(self._nodes, page)

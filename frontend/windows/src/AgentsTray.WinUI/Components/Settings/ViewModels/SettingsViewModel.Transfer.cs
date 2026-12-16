@@ -55,8 +55,9 @@ public sealed partial class SettingsViewModel
         if (_transferKey is not { } sourceKey || Tile(sourceKey) is not { } source || Tile(key) is not { } target) return;
 
         _transferTarget = key;
-        Transfer.Aim(key, Texts.Fill(T.TransferHelp, source.Name, target.Name, AgentKinds.DisplayName(target.Agent)),
-            kind => T.TransferKindName(kind, source.Agent, target.Agent));
+        // Both by name and agent: the main subscriptions of two agents are both "Main".
+        var help = Texts.Fill(T.TransferHelp, SourceText(source), SourceText(target), AgentKinds.DisplayName(target.Agent));
+        Transfer.Aim(key, help, kind => T.TransferKindName(kind, source.Agent, target.Agent));
         _ = PreviewTransferAsync(sourceKey, key);
     }
 

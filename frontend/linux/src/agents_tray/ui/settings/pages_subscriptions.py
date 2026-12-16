@@ -67,6 +67,7 @@ from agents_tray.ui.settings.layout import (
 )
 from agents_tray.ui.settings.machine_select import MachineSelect
 from agents_tray.ui.settings.sync_form import SyncForm
+from agents_tray.ui.settings.transfer_form import FolderExtras, TransferForm
 from agents_tray.ui.widgets import fill, hbox, label, vbox
 
 _NAME_MAX_LENGTH = 32
@@ -110,6 +111,10 @@ class SubscriptionsPage(Gtk.Box):
         self._make_master = CardButton(ButtonKind.TEXT, on_click=model.make_master, name="subscriptions-make-master")
         self._take = CardButton(ButtonKind.TEXT, on_click=model.take_from_master, name="subscriptions-take-from-master")
         self._give = CardButton(ButtonKind.TEXT, on_click=model.give_to_master, name="subscriptions-give-to-master")
+        # Skills, rules, MCP servers and the instructions into a subscription of another agent.
+        self._transfer_button = CardButton(
+            ButtonKind.TEXT, on_click=model.start_transfer, name="subscriptions-transfer"
+        )
         self._error = caption(EDITOR_MARGIN, "at-critical", name="subscriptions-error")
         self._header = Header((DEFAULT_COLUMN, None, PLAN_COLUMN))
         self._header_line = table_line()
@@ -126,10 +131,26 @@ class SubscriptionsPage(Gtk.Box):
             model.new_browser_profile,
             open_name="subscriptions-open-browser",
         )
+        # The selected subscription's shared memory switch (this computer's only): saved at once.
+        self._memory = check_button("subscriptions-memory-connect")
+        self._memory_check = Check(self._memory, lambda: model.is_memory_connected, model.toggle_memory_connection)
+        self._memory_help = caption(TABLE_HELP_MARGIN, name="subscriptions-memory-help")
+        self._memory_box = spaced(vbox(0, self._memory, self._memory_help), EDITOR_MARGIN)
+        self._memory_box.set_name("subscriptions-memory")
         self._folder = _FolderForm(model.add_folder, binder)
         self._sync = SyncForm(model.sync, binder)
+        self._transfer = TransferForm(model.transfer, binder)
+        self._transfer_shown = False
         subscriptions = table(
-            toolbar(self._add, self._remove, self._rename, self._make_master, self._take, self._give),
+            toolbar(
+                self._add,
+                self._remove,
+                self._rename,
+                self._make_master,
+                self._take,
+                self._give,
+                self._transfer_button,
+            ),
             table_line(),
             self._header.widget,
             self._header_line,
@@ -144,7 +165,9 @@ class SubscriptionsPage(Gtk.Box):
             self._error,
             self._help,
             self._browser.widget,
+            self._memory_box,
             self._sync.widget,
+            self._transfer.widget,
             self._folder.widget,
         ):
             self.append(child)
@@ -175,8 +198,11 @@ class SubscriptionsPage(Gtk.Box):
             ),
             self._show_browser,
         )
-        binder.watch(model, ("show_folder_add_form", "show_sync_form"), self._show_forms)
-        binder.watch(model, ("can_make_master", "can_sync"), self._show_master)
+        binder.watch(model, ("show_folder_add_form", "show_sync_form", "show_transfer_form"), self._show_forms)
+        binder.watch(model, ("can_make_master", "can_sync", "can_transfer"), self._show_master)
+        binder.watch(
+            model, ("show_memory_connection", "is_memory_connected", "memory_connection_help"), self._show_memory
+        )
         binder.watch(
             model,
             ("subscriptions_error", "has_subscriptions_error"),
@@ -196,14 +222,25 @@ class SubscriptionsPage(Gtk.Box):
         self._make_master.set_text(t.make_master)
         self._take.set_text(t.take_from_master)
         self._give.set_text(t.give_to_master)
+        self._transfer_button.set_text(t.transfer_button)
+        self._memory.set_label(t.memory_connect)
         self._folder.set_texts(t)
         self._sync.set_texts(t)
+        self._transfer.set_texts(t)
         self._browser.set_texts(t)
+        self._show_memory()
 
     def _show_master(self) -> None:
         self._make_master.set_sensitive(self._model.can_make_master)
         self._take.set_sensitive(self._model.can_sync)
         self._give.set_sensitive(self._model.can_sync)
+        self._transfer_button.set_sensitive(self._model.can_transfer)
+
+    def _show_memory(self) -> None:
+        model = self._model
+        self._memory_box.set_visible(model.show_memory_connection)
+        self._memory_check.refresh()
+        self._memory_help.set_label(model.memory_connection_help)
 
     def _show_browser(self) -> None:
         model = self._model
@@ -234,15 +271,20 @@ class SubscriptionsPage(Gtk.Box):
     def _show_forms(self) -> None:
         folder = self._model.show_folder_add_form
         sync = self._model.show_sync_form
+        transfer = self._model.show_transfer_form
         self._folder.widget.set_visible(folder)
         self._sync.widget.set_visible(sync)
+        self._transfer.widget.set_visible(transfer)
         if folder and not self._folder_shown:
             self._reveal(self._folder.widget)
             focus_soon(self._folder.name)
         if sync and not self._sync_shown:
             self._reveal(self._sync.widget)
+        if transfer and not self._transfer_shown:
+            self._reveal(self._transfer.widget)
         self._folder_shown = folder
         self._sync_shown = sync
+        self._transfer_shown = transfer
 
     def _rebuild(self) -> None:
         self._row_binder.release()
@@ -338,6 +380,7 @@ class _FolderForm:
         self._copy_label = spaced(label("", "at-body"), FIELD_LABEL_MARGIN)
         self._choices = vbox(0)
         self._nothing = caption(FIELD_LABEL_MARGIN)
+        self._extras = FolderExtras(editor, binder, "folder-form")
         self._error = caption(EDITOR_MARGIN, "at-critical")
         self._confirm = form_button(ButtonKind.ACCENT, editor.confirm, "folder-form-confirm")
         self._cancel = form_button(ButtonKind.STANDARD, editor.cancel, "folder-form-cancel")
@@ -352,6 +395,7 @@ class _FolderForm:
             self._copy_label,
             self._choices,
             self._nothing,
+            self._extras.widget,
             self._error,
             buttons,
         )
@@ -368,6 +412,7 @@ class _FolderForm:
 
     def set_texts(self, t: Texts) -> None:
         self._name_label.set_label(t.add_name)
+        self._extras.set_texts(t)
         self._confirm.set_text(t.codex_add_button)
         self._cancel.set_text(t.cancel)
 

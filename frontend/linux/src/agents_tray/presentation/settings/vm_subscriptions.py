@@ -48,7 +48,7 @@ class SubscriptionsPart(SettingsBase):
         self._selected_row_key = None
         self._subs_machine = None
         self._rename_editor = RenameEditor(self._save_rename, self._cancel_rename)
-        self._add_folder = AddFolderEditor(self._confirm_add_folder, self._cancel_add_folder)
+        self._add_folder = AddFolderEditor(self._confirm_add_folder, self._cancel_add_folder, self._preview_add_sources)
 
     @property
     def agent_type_options(self) -> tuple[SelectOption[AgentKind], ...]:
@@ -214,6 +214,7 @@ class SubscriptionsPart(SettingsBase):
             return
         self._cancel_add_folder()
         self._cancel_sync()
+        self._cancel_transfer()
         self._selected_row_key = key
         self._renaming_key = key
         self._rename_editor.name = tile.name
@@ -224,6 +225,7 @@ class SubscriptionsPart(SettingsBase):
         self._cancel_rename()
         self._cancel_add_folder()
         self._cancel_sync()
+        self._cancel_transfer()
 
     def _agent_types(self) -> tuple[AgentKind, ...]:
         """The agent types the select offers: installed on the machine shown, or with a subscription saved there."""
@@ -281,11 +283,14 @@ class SubscriptionsPart(SettingsBase):
         seeds = await self._actions.seed_choices(machine, agent)
         self._cancel_rename()
         self._cancel_sync()
+        self._cancel_transfer()
         self._add_folder.reset(
             agent,
             self._t,
             tuple(SeedChoice(item, self._t.seed_name(item)) for item in seeds),
             self._actions.master_name(machine, agent),
+            self._add_sources(machine),
+            machine is None,
         )
         self._adding_folder = True
         self._update_subscriptions()
@@ -295,7 +300,12 @@ class SubscriptionsPart(SettingsBase):
         try:
             form = self._add_folder
             form.error = await self._actions.add_folder_account(
-                self._shown_subscriptions_machine, form.agent, form.name, form.chosen
+                self._shown_subscriptions_machine,
+                form.agent,
+                form.name,
+                form.chosen,
+                form.chosen_sources,
+                form.connect_memory,
             )
             if form.error is None:
                 self._cancel_add_folder()
@@ -344,6 +354,7 @@ class SubscriptionsPart(SettingsBase):
             "show_folder_add_form",
         )
         self._raise_master()
+        self._raise_transfer()
         self._update_browser()
 
     def _follow_search(self) -> None:

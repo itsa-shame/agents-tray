@@ -53,6 +53,7 @@ from agents_tray.ui.settings.pages_general import (
     TerminalPage,
 )
 from agents_tray.ui.settings.pages_machines import MachinesPage
+from agents_tray.ui.settings.pages_memory import MemoryPage
 from agents_tray.ui.settings.pages_method import MethodPage
 from agents_tray.ui.settings.pages_shortcuts import ShortcutsPage
 from agents_tray.ui.settings.pages_subscriptions import SubscriptionsPage
@@ -69,6 +70,7 @@ _PAGE_FLAGS = (
     "is_subscriptions_page",
     "is_versions_page",
     "is_configurations_page",
+    "is_memory_page",
     "is_machines_page",
     "is_method_page",
     "is_folders_page",
@@ -167,6 +169,7 @@ class SettingsView(Gtk.Box):
             (SubscriptionsPage(model, binder, self._reveal), "is_subscriptions_page"),
             (VersionsPage(model, binder), "is_versions_page"),
             (ConfigurationsPage(model, binder), "is_configurations_page"),
+            (MemoryPage(model.memory, binder), "is_memory_page"),
             (MachinesPage(theme, model.machines, binder), "is_machines_page"),
             (MethodPage(model, binder), "is_method_page"),
             (FoldersPage(model, binder), "is_folders_page"),

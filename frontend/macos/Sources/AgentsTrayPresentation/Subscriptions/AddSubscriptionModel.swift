@@ -55,6 +55,8 @@ public final class AddSubscriptionModel {
     public var folderName = ""
     public internal(set) var seeds: [(item: SeedItem, text: String, chosen: Bool)] = []
     var seedsRead = false
+    /// What the folder's form has besides the master's items: sources and Connect to common memory.
+    public let extras = NewFolderExtras()
     public internal(set) var folderError: String?
     public internal(set) var addBusy = false
     /// The sign-in was seen.
@@ -93,6 +95,7 @@ public final class AddSubscriptionModel {
         self.texts = texts
         self.newServer = newServer
         self.defaultFolder = defaultFolder
+        extras.preview = { [weak self] agent, sources in await self?.previewSources(agent, sources) }
     }
 
     public var agentName: String { agent.displayName }
@@ -150,6 +153,7 @@ public final class AddSubscriptionModel {
         self.texts = texts
         server?.showTexts(texts)
         seeds = seeds.map { ($0.item, texts.seedName($0.item), $0.chosen) }
+        extras.refresh()
     }
 
     /// The window closed: a new server's session ends (its password forgotten).

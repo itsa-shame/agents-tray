@@ -12,15 +12,19 @@ public struct Account: WireModel {
     public let agent: AgentKind
     /// The agent's master on its machine (none marked: the main one is).
     public let isMaster: Bool
+    /// Connect to common memory: the subscription's folder carries the shared memory's entries while shared memory is
+    /// enabled on its machine. On unless it was switched off.
+    public let sharedMemory: Bool
     public let machineId: String?
 
-    public init(id: String, name: String, isMain: Bool, createdAt: Date, agent: AgentKind, isMaster: Bool = false, machineId: String? = nil) {
+    public init(id: String, name: String, isMain: Bool, createdAt: Date, agent: AgentKind, isMaster: Bool = false, machineId: String? = nil, sharedMemory: Bool = true) {
         self.id = id
         self.name = name
         self.isMain = isMain
         self.createdAt = createdAt
         self.agent = agent
         self.isMaster = isMaster
+        self.sharedMemory = sharedMemory
         self.machineId = machineId
     }
 
@@ -31,6 +35,7 @@ public struct Account: WireModel {
         case createdAt
         case agent
         case isMaster
+        case sharedMemory
         case machineId
     }
 
@@ -42,6 +47,7 @@ public struct Account: WireModel {
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         agent = try container.decode(AgentKind.self, forKey: .agent)
         isMaster = try container.decodeIfPresent(Bool.self, forKey: .isMaster) ?? false
+        sharedMemory = try container.decodeIfPresent(Bool.self, forKey: .sharedMemory) ?? true
         machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
@@ -53,6 +59,7 @@ public struct Account: WireModel {
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(agent, forKey: .agent)
         try container.encode(isMaster, forKey: .isMaster)
+        try container.encode(sharedMemory, forKey: .sharedMemory)
         try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }

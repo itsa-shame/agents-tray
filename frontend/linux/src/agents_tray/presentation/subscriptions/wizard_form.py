@@ -12,15 +12,17 @@ from __future__ import annotations
 
 import logging
 
-from agents_tray.domain import accounts
+from agents_tray.domain import accounts, agents
 from agents_tray.presentation.settings.editors import SeedChoice
 from agents_tray.presentation.settings.vm_support import start
 from agents_tray.presentation.subscriptions import wizard_machines
 from agents_tray.presentation.subscriptions.models import AddSubscriptionStep, SubscriptionForm
 from agents_tray.presentation.subscriptions.wizard_browser import BrowserPart
-from agents_tray.protocol.models import AgentKind
+from agents_tray.protocol.models import Account, AgentKind, TransferKind
 
 _log = logging.getLogger(__name__)
+
+_NEW_FOLDER_KINDS: tuple[TransferKind, ...] = (TransferKind.SKILLS, TransferKind.RULES, TransferKind.SERVERS)
 
 
 class FormPart(BrowserPart):
@@ -192,15 +194,40 @@ class FormPart(BrowserPart):
             t,
             tuple(SeedChoice(item, t.seed_name(item)) for item in seeds),
             self._actions.master_name(machine, self.agent),
+            tuple((account.id, self._source_text(account)) for account in self._actions.subscriptions_on(machine)),
+            machine is None,
         )
         self._seeds_read = True
         self._raise_buttons()
+
+    def _source_text(self, account: Account) -> str:
+        """A source of the new subscription's skills, rules and MCP servers: "Work (Codex)"."""
+        t = self._texts
+        return t.format_with(t.add_source_name, t.account_name(account), agents.display_name(account.agent))
+
+    async def _preview_sources(self, agent: AgentKind, sources: tuple[str, ...]) -> tuple[str, ...] | None:
+        """What the ticked sources would copy into the new folder on the chosen machine, in lines; None when the
+        backend refused."""
+        machine = self._target
+        answer = await self._actions.transfer_preview(machine, None, agent, sources, _NEW_FOLDER_KINDS)
+        if answer.report is None:
+            return None
+        t = self._texts
+        names = {account.id: self._source_text(account) for account in self._actions.subscriptions_on(machine)}
+        several = len(sources) > 1
+        return tuple(
+            line
+            for change in answer.report.changes
+            for line in t.transfer_lines(change, agent, lambda id: names.get(id, id), several)
+        )
 
     async def _confirm_folder(self) -> None:
         folder = self.folder
         folder.busy = True
         try:
-            folder.error = await self._actions.add_folder_account(self._target, self.agent, folder.name, folder.chosen)
+            folder.error = await self._actions.add_folder_account(
+                self._target, self.agent, folder.name, folder.chosen, folder.chosen_sources, folder.connect_memory
+            )
         finally:
             folder.busy = False
         if folder.error is None:

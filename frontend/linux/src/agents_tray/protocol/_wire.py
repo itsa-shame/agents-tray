@@ -87,6 +87,12 @@ class _Bool(Codec[bool]):
         return False
 
 
+class _BoolTrue(_Bool):
+    @override
+    def missing(self, path: str) -> bool:
+        return True
+
+
 class _Int(Codec[int]):
     @override
     def encode(self, value: int) -> object:
@@ -395,6 +401,8 @@ class _Union(Codec[Any]):
 
 STR: Codec[str] = _Str()
 BOOL: Codec[bool] = _Bool()
+BOOL_TRUE: Codec[bool] = _BoolTrue()
+"""A boolean whose C# default is true: left out by an older backend, it reads as true."""
 INT: Codec[int] = _Int()
 FLOAT: Codec[float] = _Float()
 DATETIME: Codec[datetime] = _DateTime()

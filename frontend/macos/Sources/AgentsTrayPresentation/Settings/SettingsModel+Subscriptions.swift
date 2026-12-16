@@ -144,6 +144,7 @@ extension SettingsModel {
         guard let tile = tiles.first(where: { $0.key == key }) else { return }
         cancelAddFolder()
         cancelSync()
+        cancelTransfer()
         selectedRowId = key
         renamingId = key
         renameText = tile.name
@@ -180,8 +181,9 @@ extension SettingsModel {
         let machine = shownSubscriptionsMachine
         Task {
             do {
-                let change = try await api.subscriptions.addWithFolder(machineId: machine, agent: agent, name: name,
-                                                                       items: items)
+                let change = try await api.subscriptions.addWithFolder(
+                    machineId: machine, agent: agent, name: name, items: items,
+                    sources: folderExtras.chosenSources, sharedMemory: folderExtras.connectMemory)
                 if let error = change.error {
                     folderError = texts.errorText(error)
                 } else {
@@ -200,17 +202,20 @@ extension SettingsModel {
         folderName = ""
         folderError = nil
         seeds = []
+        folderExtras.reset(agent: shownAgentType)
     }
 
     func cancelEditing() {
         cancelRename()
         cancelAddFolder()
         cancelSync()
+        cancelTransfer()
     }
 
     func updateSubscriptions() {
         if let renaming = renamingId, !tiles.contains(where: { $0.key == renaming }) { renamingId = nil }
         if let syncing = syncKey, !tiles.contains(where: { $0.key == syncing }) { cancelSync() }
+        if let source = transferKey, !tiles.contains(where: { $0.key == source }) { cancelTransfer() }
         if let selected = selectedRowId,
            shownTiles.first(where: { $0.key == selected })?.agent != shownAgentType
         {
@@ -237,7 +242,9 @@ extension SettingsModel {
             let items = (try? await api.subscriptions.seedChoices(machineId: machine, agent: agent)) ?? []
             cancelRename()
             cancelSync()
+            cancelTransfer()
             seeds = items.map { (item: $0, text: texts.seedName($0), chosen: SeedRules.tickedAtFirst($0)) }
+            folderExtras.reset(agent: agent, sources: addSources(machine), showsMemory: MachineIds.isLocal(machine))
             folderName = ""
             folderError = nil
             folderForm = agent

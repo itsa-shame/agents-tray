@@ -20,7 +20,7 @@ export const macosClient: ClientTarget = {
   globalHotkeys: false,
   settingsPages: [
     'Appearance', 'Language', 'Tiles', 'System',
-    'Agents', 'Subscriptions', 'Versions', 'Configurations', 'Machines', 'FolderSync', 'Mutagen',
+    'Agents', 'Subscriptions', 'Versions', 'Configurations', 'Memory', 'Machines', 'FolderSync', 'Mutagen',
     'Launch', 'Method', 'Folders',
     'History',
   ],

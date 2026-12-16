@@ -21,6 +21,7 @@ FREEZE = "freeze"
 CONFIGURATIONS = "configurations"
 METHODS = "methods"
 MACHINES = "machines"
+MEMORY = "memory"
 
 
 def agent(account_id: str) -> str:

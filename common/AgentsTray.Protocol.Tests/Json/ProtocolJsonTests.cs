@@ -503,6 +503,7 @@ public class ProtocolJsonTests
         IReadOnlyCollection<MemoryImportChoice> choices = [new("acme-site", "feedback")];
         var groups = JsonSerializer.Serialize(MemorySamples.ImportGroups, ProtocolJson.Options);
 
+        Assert.Equal(MemorySamples.Linked, RoundTrip(MemorySamples.Linked));
         Assert.Equal(MemorySamples.ImportGroups, RoundTrip(MemorySamples.ImportGroups));
         Assert.Equal(choices, JsonSerializer.Deserialize<List<MemoryImportChoice>>(
             JsonSerializer.Serialize(choices, ProtocolJson.Options), ProtocolJson.Options));

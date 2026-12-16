@@ -59,6 +59,8 @@ from .enums import (
     LaunchSettlement,
     LimitWindow,
     MachineConnectionState,
+    MemoryProblem,
+    MemoryState,
     RootAccess,
     ServerArchitecture,
     ServerProblem,
@@ -74,6 +76,8 @@ from .enums import (
     TerminalTarget,
     TileColor,
     TileMode,
+    TransferKind,
+    TransferNoteKind,
 )
 from .folders import (
     FOLDER_MAP_OUTCOME_CODEC,
@@ -163,6 +167,13 @@ from .machines import (
     SshEndpoint,
     is_local_machine,
 )
+from .memory import (
+    MachineMemory,
+    MemoryImportChoice,
+    MemoryImportGroup,
+    MemoryImportResult,
+    MemoryInfo,
+)
 from .sessions import (
     SESSION_STOP_OUTCOME_CODEC,
     ActiveSession,
@@ -177,6 +188,7 @@ from .sessions import (
     SessionStopOutcomeNotRunning,
     SessionStopOutcomeStopped,
 )
+from .transfer import TransferChange, TransferNote, TransferReport
 
 __all__ = [
     "CLEAN_EVERYTHING",
@@ -273,10 +285,17 @@ __all__ = [
     "Machine",
     "MachineConnection",
     "MachineConnectionState",
+    "MachineMemory",
     "MachineProbe",
     "MachineProgress",
     "MachineRunOutcome",
     "MachinesChange",
+    "MemoryImportChoice",
+    "MemoryImportGroup",
+    "MemoryImportResult",
+    "MemoryInfo",
+    "MemoryProblem",
+    "MemoryState",
     "MutagenInfo",
     "MutagenSessionInfo",
     "NewBrowserProfile",
@@ -327,6 +346,11 @@ __all__ = [
     "TileColor",
     "TileLook",
     "TileMode",
+    "TransferChange",
+    "TransferKind",
+    "TransferNote",
+    "TransferNoteKind",
+    "TransferReport",
     "UsageWindow",
     "VersionChoices",
     "VersionList",

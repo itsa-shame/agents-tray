@@ -43,6 +43,9 @@ class AppConfig:
     """Folders left out of "New agent in"; the default folder never is."""
     telemetry: tuple[str, ...] = ()
     """The telemetry switches left on, by id; every other one is off at launch."""
+    shared_memory: bool = False
+    """Shared memory is wanted on this computer: the backend runs the store while it is set. Changed by
+    memory.setEnabled, not by settings.apply."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -195,6 +198,7 @@ register(
         Field("hidden_folders", "hiddenFolders", list_of(STR)),
         Field("telemetry", "telemetry", list_of(STR)),
         Field("browsers", "browsers", list_of(obj(SubscriptionBrowser))),
+        Field("shared_memory", "sharedMemory", BOOL),
     ),
 )
 

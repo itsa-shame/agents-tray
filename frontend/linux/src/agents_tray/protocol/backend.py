@@ -25,6 +25,7 @@ from agents_tray.protocol.models import (
     LaunchSettled,
     MachineProgress,
     MachinesChange,
+    MemoryInfo,
     PublishedState,
     ScriptFailure,
     ServerSettings,
@@ -92,6 +93,8 @@ class RemoteBackend:
         """The stored servers changed (IMachinesApi.Changed)."""
         self.folders_changed = Event[FoldersChange]()
         """A folder mapping's state changed: every mapping, as folders.list gives them (IFoldersApi.Changed)."""
+        self.memory_changed = Event[MemoryInfo]()
+        """The shared memory's store changed: a download's progress, a start, a stop, a failure (IMemoryApi.Changed)."""
         self.reconnected = Signal()
         """A backend that had gone was connected again: what the old one was doing (its launches) is gone with it."""
         self.machines = api.MachinesApi(self._call)
@@ -102,6 +105,7 @@ class RemoteBackend:
         self.launch = api.LaunchApi(self._call)
         self.folders = api.FoldersApi(self._call)
         self.browsers = api.BrowsersApi(self._call)
+        self.memory = api.MemoryApi(self._call)
 
     @classmethod
     async def connect(cls, options: BackendClientOptions, connector: BackendConnector | None = None) -> RemoteBackend:
@@ -167,5 +171,7 @@ class RemoteBackend:
                 self.machines_changed.emit(from_json(obj(MachinesChange), params))
             elif method == api.FOLDERS_CHANGED:
                 self.folders_changed.emit(from_json(obj(FoldersChange), params))
+            elif method == api.MEMORY_CHANGED:
+                self.memory_changed.emit(from_json(obj(MemoryInfo), params))
         except WireError:
             _log.exception("backend: a %s notification does not read", method)

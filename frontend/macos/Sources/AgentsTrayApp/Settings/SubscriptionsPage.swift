@@ -39,14 +39,30 @@ struct SubscriptionsPage: View {
                 LinkButton(id: "subscriptions-give-to-master", text: texts.giveToMaster, enabled: model.canSync) {
                     model.giveToMaster()
                 }
+                // Skills, rules, MCP servers and the instructions into a subscription of another agent.
+                LinkButton(id: "subscriptions-transfer", text: texts.transferButton, enabled: model.canTransfer) {
+                    model.startTransfer()
+                }
             }
             table
             if let error = model.subscriptionsError { HelpText(id: "subscriptions-error", text: error, color: .red) }
             HelpText(id: "subscriptions-help", text: texts.subscriptionsHelp)
             if model.showBrowser { browserSection }
+            if model.showMemoryConnection { memorySection }
             if model.showSyncForm { syncForm }
+            if model.showTransferForm { TransferFormView(model: model) }
             if model.showFolderForm { folderForm }
         }
+    }
+
+    /// The selected subscription's shared memory switch (this computer's only): saved at once.
+    private var memorySection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            CheckChoice(id: "subscriptions-memory-connect", text: model.texts.memoryConnect,
+                        isChecked: model.isMemoryConnected) { model.toggleMemoryConnection() }
+            HelpText(id: "subscriptions-memory-help", text: model.memoryConnectionHelp)
+        }
+        .control("subscriptions-memory")
     }
 
     private var table: some View {
@@ -101,6 +117,7 @@ struct SubscriptionsPage: View {
                     model.toggleSeed(seed.item.key)
                 }
             }
+            NewFolderExtrasView(prefix: "folder-form", extras: model.folderExtras, texts: texts)
             if let error = model.folderError { HelpText(id: "folder-form-error", text: error, color: .red) }
             HStack {
                 Spacer()

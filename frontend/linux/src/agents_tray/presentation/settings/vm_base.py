@@ -241,6 +241,43 @@ class SettingsBase(NotifyingModel):
         """The language changed: the sync form's texts (master)."""
         raise NotImplementedError
 
+    def _set_subscriptions_error(self, error: str | None) -> None:
+        """What a change of the subscriptions answered: the error under the table, or None (master)."""
+        raise NotImplementedError
+
+    @property
+    def _shown_subscriptions_machine(self) -> str | None:
+        """The machine the Subscriptions page shows; None for this computer (subscriptions)."""
+        raise NotImplementedError
+
+    def _cancel_transfer(self) -> None:
+        """The copy to another agent closes (transfer)."""
+        raise NotImplementedError
+
+    def _raise_transfer(self) -> None:
+        """The copy's button and form and the memory switch follow the selection (transfer)."""
+        raise NotImplementedError
+
+    def _show_transfer_texts(self) -> None:
+        """The language changed: the copy form's texts (transfer)."""
+        raise NotImplementedError
+
+    def _add_sources(self, machine: str | None) -> tuple[tuple[str, str], ...]:
+        """The machine's subscriptions a new one can take skills, rules and MCP servers from: (id, text) (transfer)."""
+        raise NotImplementedError
+
+    async def _preview_add_sources(self, agent: AgentKind, sources: tuple[str, ...]) -> tuple[str, ...] | None:
+        """What the ticked sources would copy into a new folder of the agent, in lines (transfer)."""
+        raise NotImplementedError
+
+    def _show_memory_texts(self, texts: Texts) -> None:
+        """The language changed: the Memory page's texts (memory)."""
+        raise NotImplementedError
+
+    def _read_memory(self) -> None:
+        """The Memory page shows: the store's facts are read (memory)."""
+        raise NotImplementedError
+
     def _update_browser(self) -> None:
         """The browser profile's select and buttons follow the selection and the draft (browsers)."""
         raise NotImplementedError

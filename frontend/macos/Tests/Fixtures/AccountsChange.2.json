@@ -7,7 +7,8 @@
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": true
+        "isMaster": true,
+        "sharedMemory": true
       },
       {
         "id": "work",
@@ -15,7 +16,8 @@
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": false
+        "isMaster": false,
+        "sharedMemory": true
       },
       {
         "id": "codex",
@@ -23,7 +25,8 @@
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
-        "isMaster": true
+        "isMaster": true,
+        "sharedMemory": true
       },
       {
         "id": "codex-team",
@@ -31,7 +34,8 @@
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": false
+        "isMaster": false,
+        "sharedMemory": true
       },
       {
         "id": "main",
@@ -40,7 +44,8 @@
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
         "machineId": "build-server",
-        "isMaster": true
+        "isMaster": true,
+        "sharedMemory": true
       },
       {
         "id": "codex",
@@ -49,7 +54,8 @@
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
         "machineId": "build-server",
-        "isMaster": true
+        "isMaster": true,
+        "sharedMemory": true
       }
     ],
     "defaultAccountId": "work",

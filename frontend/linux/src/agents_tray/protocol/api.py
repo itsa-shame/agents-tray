@@ -37,6 +37,10 @@ from .models import (
     Machine,
     MachineProbe,
     MachineRunOutcome,
+    MemoryImportChoice,
+    MemoryImportGroup,
+    MemoryImportResult,
+    MemoryInfo,
     MutagenInfo,
     NewBrowserProfile,
     PublicKeyFile,
@@ -56,6 +60,8 @@ from .models import (
     TerminalTarget,
     TileLook,
     TileMode,
+    TransferKind,
+    TransferReport,
     VersionsSnapshot,
 )
 
@@ -94,6 +100,15 @@ FOLDERS_SET_IGNORES = "folders.setIgnores"
 FOLDERS_RESOLVE = "folders.resolve"
 FOLDERS_EXCHANGE = "folders.exchange"
 FOLDERS_MUTAGEN = "folders.mutagen"
+# The shared memory and the copy between agents (docs/shared-memory/PLAN.md).
+SUBSCRIPTIONS_SET_SHARED_MEMORY = "subscriptions.setSharedMemory"
+SUBSCRIPTIONS_TRANSFER_PREVIEW = "subscriptions.transferPreview"
+SUBSCRIPTIONS_TRANSFER = "subscriptions.transfer"
+MEMORY_CHANGED = "memory.changed"
+MEMORY_INFO = "memory.info"
+MEMORY_SET_ENABLED = "memory.setEnabled"
+MEMORY_IMPORT_PREVIEW = "memory.importPreview"
+MEMORY_IMPORT = "memory.import"
 # Browsers of this computer and a subscription's profile (docs/chrome-profiles/PLAN.md).
 BROWSERS_LIST = "browsers.list"
 BROWSERS_OPEN = "browsers.open"
@@ -208,8 +223,34 @@ _SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS: Params = (
     ("agent", enum_of(AgentKind)),
     ("name", STR),
     ("items", list_of(obj(SeedItem))),
+    ("sources", opt(list_of(STR))),
+    ("sharedMemory", BOOL),
 )
 _SUBSCRIPTIONS_ADD_WITH_FOLDER_RESULT: Codec[AccountsChange] = obj(AccountsChange)
+_SUBSCRIPTIONS_SET_SHARED_MEMORY_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("id", STR),
+    ("connected", BOOL),
+)
+_SUBSCRIPTIONS_TRANSFER_PREVIEW_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("id", opt(STR)),
+    ("agent", enum_of(AgentKind)),
+    ("sources", list_of(STR)),
+    ("kinds", list_of(enum_of(TransferKind))),
+)
+_SUBSCRIPTIONS_TRANSFER_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("id", STR),
+    ("sources", list_of(STR)),
+    ("kinds", list_of(enum_of(TransferKind))),
+)
+_SUBSCRIPTIONS_TRANSFER_RESULT: Codec[TransferReport] = obj(TransferReport)
+_MEMORY_INFO_RESULT: Codec[MemoryInfo] = obj(MemoryInfo)
+_MEMORY_SET_ENABLED_PARAMS: Params = (("enabled", BOOL),)
+_MEMORY_IMPORT_PREVIEW_RESULT: Codec[tuple[MemoryImportGroup, ...]] = list_of(obj(MemoryImportGroup))
+_MEMORY_IMPORT_PARAMS: Params = (("choices", list_of(obj(MemoryImportChoice))),)
+_MEMORY_IMPORT_RESULT: Codec[MemoryImportResult] = obj(MemoryImportResult)
 _SUBSCRIPTIONS_SET_MASTER_PARAMS: Params = (
     ("machineId", opt(STR)),
     ("id", STR),
@@ -636,12 +677,56 @@ class SubscriptionsApi:
         )
 
     async def add_with_folder(
-        self, machine_id: str | None, agent: AgentKind, name: str, items: tuple[SeedItem, ...]
+        self,
+        machine_id: str | None,
+        agent: AgentKind,
+        name: str,
+        items: tuple[SeedItem, ...],
+        sources: tuple[str, ...] | None = None,
+        shared_memory: bool = True,
     ) -> AccountsChange:
+        """`sources`: subscriptions of the machine whose skills, rules and MCP servers the new folder takes, of any
+        agent, the first listed winning a name; `shared_memory`: Connect to common memory."""
         return await self._call(
             SUBSCRIPTIONS_ADD_WITH_FOLDER,
-            encode_params(_SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS, machine_id, agent, name, items),
+            encode_params(
+                _SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS, machine_id, agent, name, items, sources, shared_memory
+            ),
             _SUBSCRIPTIONS_ADD_WITH_FOLDER_RESULT,
+        )
+
+    async def set_shared_memory(self, machine_id: str | None, id: str, connected: bool) -> AccountsChange:
+        """A subscription's Connect to common memory."""
+        return await self._call(
+            SUBSCRIPTIONS_SET_SHARED_MEMORY,
+            encode_params(_SUBSCRIPTIONS_SET_SHARED_MEMORY_PARAMS, machine_id, id, connected),
+            _SUBSCRIPTIONS_SET_MASTER_RESULT,
+        )
+
+    async def transfer_preview(
+        self,
+        machine_id: str | None,
+        id: str | None,
+        agent: AgentKind,
+        sources: tuple[str, ...],
+        kinds: tuple[TransferKind, ...],
+    ) -> TransferReport:
+        """What a copy from the sources would write into the subscription `id`, or into a new folder of `agent` when
+        `id` is None; nothing is written."""
+        return await self._call(
+            SUBSCRIPTIONS_TRANSFER_PREVIEW,
+            encode_params(_SUBSCRIPTIONS_TRANSFER_PREVIEW_PARAMS, machine_id, id, agent, sources, kinds),
+            _SUBSCRIPTIONS_TRANSFER_RESULT,
+        )
+
+    async def transfer(
+        self, machine_id: str | None, id: str, sources: tuple[str, ...], kinds: tuple[TransferKind, ...]
+    ) -> TransferReport:
+        """The copy made: added and replaced, never removed; what was replaced is backed up first."""
+        return await self._call(
+            SUBSCRIPTIONS_TRANSFER,
+            encode_params(_SUBSCRIPTIONS_TRANSFER_PARAMS, machine_id, id, sources, kinds),
+            _SUBSCRIPTIONS_TRANSFER_RESULT,
         )
 
     async def set_master(self, machine_id: str | None, id: str) -> AccountsChange:
@@ -670,6 +755,32 @@ class SubscriptionsApi:
             encode_params(_SUBSCRIPTIONS_SYNC_PARAMS, machine_id, id, direction, items),
             _SUBSCRIPTIONS_SYNC_RESULT,
         )
+
+
+class MemoryApi:
+    """The shared memory (IMemoryApi): one store on this computer for every connected subscription and agent; its
+    state comes as memory.changed."""
+
+    def __init__(self, call: Caller) -> None:
+        self._call = call
+
+    async def info(self) -> MemoryInfo:
+        """The store as it stands, with its data folder's size. Nothing is started for the answer."""
+        return await self._call(MEMORY_INFO, None, _MEMORY_INFO_RESULT)
+
+    async def set_enabled(self, enabled: bool) -> MemoryInfo:
+        """Saves the setting, then starts or stops the store; the rest follows as memory.changed."""
+        return await self._call(
+            MEMORY_SET_ENABLED, encode_params(_MEMORY_SET_ENABLED_PARAMS, enabled), _MEMORY_INFO_RESULT
+        )
+
+    async def import_preview(self) -> tuple[MemoryImportGroup, ...]:
+        """What Claude Code's own memory here holds, by project and type; needs the running store."""
+        return await self._call(MEMORY_IMPORT_PREVIEW, None, _MEMORY_IMPORT_PREVIEW_RESULT)
+
+    async def import_notes(self, choices: tuple[MemoryImportChoice, ...]) -> MemoryImportResult:
+        """Writes the notes of the chosen groups into the store."""
+        return await self._call(MEMORY_IMPORT, encode_params(_MEMORY_IMPORT_PARAMS, choices), _MEMORY_IMPORT_RESULT)
 
 
 class SettingsApi:

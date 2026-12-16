@@ -108,7 +108,6 @@ macOS.
 - The end-to-end run passed on Windows (MEM-01, MEM-02, MEM-03, SET-10), and the page was looked at in a screenshot
   run. On macOS 26 (arm64) Core's memory tests pass too, `RealMemoryStoreTests` with the pinned macOS build: the
   unsigned program installs, starts, answers and stops there.
-- Open: the macOS and Linux clients (M5) know neither the page nor `sharedMemory` yet.
 - Found on the way: the store keeps a lock file with its holder's process id (`data/.serve.lock.holder`), which a
   later stage can use to end a store left by a backend that was killed on macOS or Linux (on Windows a job ends it).
 
@@ -169,7 +168,6 @@ Claude Code and compare what comes back.
 - Not checked live: Antigravity loading a rule and a skill the tray wrote into `config/rules` and `config/skills`,
   Codex reading the rules block, and each agent starting an MCP server written from another's entry. The formats
   follow the agents' documentation and the files the live check of M2 left.
-- Open: the macOS and Linux clients (M5).
 
 **M3: done on Windows against a container; the run on a real server is open.** `RemoteMemoryTests` passes
 (`AgentsTray.Remote.IntegrationTests`, Docker and the store's real builds through
@@ -234,7 +232,22 @@ file), and the call the tray makes was run against the real store (Measured).
   project and type with the counts (none ticked), Import, a line with what was written.
 - Not imported, by decision: notes on a server (its agents write to this computer's store through the link), and
   Codex's or Antigravity's own memories (no files of that shape).
-- Open: the macOS and Linux clients (M5).
+
+**M5: done.** The macOS client (Swift) and the Linux client (Python, GTK 4) have what the Windows client has: the
+Memory page with the import, **Connect to common memory** under the subscriptions table, **Copy to another agent…**
+with its form, a new subscription's sources and switch in the settings' form and in the Add subscription window, and
+a server's memory line on Settings › Machines. On each target the client's own tests pass and so do the seven shared
+e2e cases (MEM-01, 02, 03, 05, 07, SUB-47, SUB-48), on a Mac and on an Ubuntu 26.04 desktop.
+
+- The protocol's models, calls and the `memory.changed` notification are in both clients; their fixtures carry the
+  new samples. The samples of the settings and the subscriptions lacked `sharedMemory` since M1 and M2 and have it
+  now (`docs/protocol/samples.md` and both clients' copies).
+- The texts are the Windows client's, key by key, in both languages.
+- The copy form's help names both subscriptions with their agents ("Main (Claude)", "Main (Codex)") in the three
+  clients: the main subscriptions of two agents are both "Main".
+- MEM-03 no longer reads **Try again** right after pressing it: the button is away while the try is on its way.
+- The manual plans of macOS and Linux have the area (`13-shared-memory.md`) and SUB-47, SUB-48.
+- Not done on macOS and Linux: MEM-04 and MEM-06 by hand (the tray restarted; a real server), as on Windows.
 
 ## To settle inside the stages
 

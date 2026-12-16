@@ -97,7 +97,11 @@ struct MachineTextsTests {
         #expect(SettingsSearch.match(nodes, index, query: "mutagen").hits == [.mutagen])
         #expect(SettingsSearch.match(nodes, index, query: "конфликты").hits == [.folderSync])
         #expect(SettingsSearch.match(nodes, index, query: "конфликты").pages == [.machines, .folderSync])
-        #expect(nodes.map(\.page).firstIndex(of: .machines) == nodes.map(\.page).firstIndex(of: .configurations).map { $0 + 1 })
+        // Machines comes after the Agents section, whose last page is Memory.
+        #expect(nodes.map(\.page).firstIndex(of: .machines) == nodes.map(\.page).firstIndex(of: .memory).map { $0 + 1 })
+        #expect(SettingsTree.path(nodes, .memory) == [.agents, .memory])
+        #expect(SettingsSearch.match(nodes, index, query: "ai-memory").hits.contains(.memory))
+        #expect(SettingsSearch.match(nodes, index, query: "общая память").hits.contains(.memory))
     }
 
     private static func placeholders(_ text: String) -> Set<String> {

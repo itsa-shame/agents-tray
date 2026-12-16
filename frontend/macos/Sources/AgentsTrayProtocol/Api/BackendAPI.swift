@@ -15,8 +15,11 @@ public struct BackendAPI: Sendable {
     public let browsers: BrowsersAPI
     /// The folder mappings (FoldersAPI.swift).
     public let folders: FoldersAPI
+    /// The shared memory's store on this computer (MemoryAPI.swift).
+    public let memory: MemoryAPI
 
     public init(rpc: any RpcCalling) {
+        memory = MemoryAPI(rpc: rpc)
         connection = ConnectionAPI(rpc: rpc)
         machines = MachinesAPI(rpc: rpc)
         sessions = SessionsAPI(rpc: rpc)
@@ -195,9 +198,26 @@ public struct SubscriptionsAPI: Sendable {
         try await rpc.call(BackendMethod.subscriptionsSeedChoices, params: SubscriptionsSeedChoicesParams(machineId: machineId, agent: agent))
     }
 
-    /// subscriptions.addWithFolder
-    public func addWithFolder(machineId: String? = nil, agent: AgentKind, name: String, items: [SeedItem]) async throws -> AccountsChange {
-        try await rpc.call(BackendMethod.subscriptionsAddWithFolder, params: SubscriptionsAddWithFolderParams(machineId: machineId, agent: agent, name: name, items: items))
+    /// subscriptions.addWithFolder (sources: subscriptions of the machine whose skills, rules and MCP servers the new
+    /// folder takes, of any agent, the first listed winning a name; sharedMemory: Connect to common memory)
+    public func addWithFolder(machineId: String? = nil, agent: AgentKind, name: String, items: [SeedItem], sources: [String]? = nil, sharedMemory: Bool = true) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsAddWithFolder, params: SubscriptionsAddWithFolderParams(machineId: machineId, agent: agent, name: name, items: items, sources: sources, sharedMemory: sharedMemory))
+    }
+
+    /// subscriptions.setSharedMemory: a subscription's Connect to common memory
+    public func setSharedMemory(machineId: String? = nil, id: String, connected: Bool) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsSetSharedMemory, params: SubscriptionsSetSharedMemoryParams(machineId: machineId, id: id, connected: connected))
+    }
+
+    /// subscriptions.transferPreview: what a copy from the sources would write into the subscription `id`, or into a
+    /// new folder of `agent` when `id` is nil; nothing is written
+    public func transferPreview(machineId: String? = nil, id: String?, agent: AgentKind, sources: [String], kinds: [TransferKind]) async throws -> TransferReport {
+        try await rpc.call(BackendMethod.subscriptionsTransferPreview, params: SubscriptionsTransferParams(machineId: machineId, id: id, agent: agent, sources: sources, kinds: kinds))
+    }
+
+    /// subscriptions.transfer: the copy made (added and replaced, never removed; what was replaced is backed up)
+    public func transfer(machineId: String? = nil, id: String, sources: [String], kinds: [TransferKind]) async throws -> TransferReport {
+        try await rpc.call(BackendMethod.subscriptionsTransfer, params: SubscriptionsTransferParams(machineId: machineId, id: id, agent: nil, sources: sources, kinds: kinds))
     }
 
     /// subscriptions.setMaster
@@ -662,12 +682,45 @@ private struct SubscriptionsAddWithFolderParams: Encodable, Sendable {
     let agent: AgentKind
     let name: String
     let items: [SeedItem]
+    let sources: [String]?
+    let sharedMemory: Bool
 
     enum CodingKeys: String, CodingKey {
         case machineId
         case agent
         case name
         case items
+        case sources
+        case sharedMemory
+    }
+}
+
+private struct SubscriptionsSetSharedMemoryParams: Encodable, Sendable {
+    let machineId: String?
+    let id: String
+    let connected: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+        case id
+        case connected
+    }
+}
+
+/// The preview names the target's agent (and no id for a folder that is not there yet); the copy only the id.
+private struct SubscriptionsTransferParams: Encodable, Sendable {
+    let machineId: String?
+    let id: String?
+    let agent: AgentKind?
+    let sources: [String]
+    let kinds: [TransferKind]
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+        case id
+        case agent
+        case sources
+        case kinds
     }
 }
 
@@ -968,6 +1021,7 @@ public enum BackendNotification: Sendable {
     case machinesProgress(MachineProgress)
     case machinesChanged(MachinesChange)
     case foldersChanged(FoldersChange)
+    case memoryChanged(MemoryInfo)
 
     /// The notification a message is, read from its line; nil for a method this client does not know.
     public static func decode(method: String, line: Data, using decoder: JSONDecoder) throws -> Self? {
@@ -986,6 +1040,8 @@ public enum BackendNotification: Sendable {
             return .machinesChanged(try decoder.decode(RpcParamsEnvelope<MachinesChange>.self, from: line).params)
         case BackendMethod.foldersChanged:
             return .foldersChanged(try decoder.decode(RpcParamsEnvelope<FoldersChange>.self, from: line).params)
+        case BackendMethod.memoryChanged:
+            return .memoryChanged(try decoder.decode(RpcParamsEnvelope<MemoryInfo>.self, from: line).params)
         default:
             return nil
         }

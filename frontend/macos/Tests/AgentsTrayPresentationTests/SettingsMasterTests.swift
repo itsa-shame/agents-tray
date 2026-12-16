@@ -36,7 +36,7 @@ struct SettingsMasterTests {
 
     private func settings(_ rpc: RecordingRpc) -> SettingsModel {
         let model = SettingsModel(actions: RecordingActions(), api: BackendAPI(rpc: rpc),
-                                  machines: FakeMachineActions(), folders: FakeFolderActions())
+                                  machines: FakeMachineActions(), folders: FakeFolderActions(), memory: FakeMemoryActions())
         model.apply(state(), info: BackendInfo(dataDir: "/Users/user/data", savesChanges: true),
                     snapshot: SessionsSnapshot(detailed: false, now: now, installed: [.claude], signedIn: [.claude],
                                                plans: ["team": "Max"]))

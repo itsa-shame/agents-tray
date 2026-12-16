@@ -39,6 +39,9 @@ public static class MemorySamples
         Error = "ai-memory-linux-x86_64.tar.gz.part has SHA-256 00ff, not the pinned e957"
     };
 
+    /// <summary>A server that has the Linux build and the link, with the store answering there.</summary>
+    public static MachineMemory Linked { get; } = new("3.7.5", true, true) { Archive = "ai-memory-linux-x86_64.tar.gz" };
+
     /// <summary>What Claude Code's folders hold: one project's notes of two types, one group imported before.</summary>
     public static IReadOnlyList<MemoryImportGroup> ImportGroups { get; } =
     [

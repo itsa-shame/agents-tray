@@ -19,6 +19,7 @@ from .enums import (
     SetupStep,
     StepState,
 )
+from .memory import MachineMemory
 
 LOCAL_MACHINE_ID = "local"
 
@@ -104,6 +105,9 @@ class Machine:
     endpoint: SshEndpoint | None = None
     known_build: str | None = None
     connection: MachineConnection | None = None
+    memory: MachineMemory | None = None
+    """The server's part of the shared memory as it last answered; None for this computer and before a server's first
+    answer."""
 
     @property
     def is_local(self) -> bool:
@@ -274,6 +278,7 @@ register(
         Field("endpoint", "endpoint", opt(obj(SshEndpoint))),
         Field("known_build", "knownBuild", opt(STR)),
         Field("connection", "connection", opt(obj(MachineConnection))),
+        Field("memory", "memory", opt(obj(MachineMemory))),
     ),
 )
 

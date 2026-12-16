@@ -21,7 +21,7 @@ export const linuxClient: ClientTarget = {
   globalHotkeys: false,
   settingsPages: [
     'Appearance', 'Language', 'Tiles', 'System',
-    'Agents', 'Subscriptions', 'Versions', 'Configurations', 'Machines',
+    'Agents', 'Subscriptions', 'Versions', 'Configurations', 'Memory', 'Machines',
     'Launch', 'Method', 'Folders', 'TerminalApp',
     'History',
   ],

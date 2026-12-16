@@ -53,6 +53,7 @@ _DETAILS = (
     "address_text",
     "key_text",
     "build_text",
+    "memory_text",
     "update_help",
     "has_update_help",
     "subscriptions_link",
@@ -147,6 +148,11 @@ class MachinesViewModel(FoldersPart):
             return selected.known_build
         build = selected.connection.build if selected.connection is not None else None
         return build if build is not None else self._texts.machine_build_unknown
+
+    @property
+    def memory_text(self) -> str:
+        """The server's part of the shared memory, in a line."""
+        return machine_states.memory_text(self.selected, self._texts)
 
     @property
     def update_help(self) -> str:

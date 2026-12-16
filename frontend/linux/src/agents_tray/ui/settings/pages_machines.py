@@ -61,7 +61,7 @@ ADDRESS_COLUMN = 190
 STATE_COLUMN = 130
 COPY_COLUMN = 220
 _NAME_MAX_LENGTH = 40
-_DETAIL_ROWS = 5
+_DETAIL_ROWS = 6
 
 
 class MachinesPage(Gtk.Box):
@@ -207,11 +207,12 @@ class _ServerDetails(Gtk.Box):
         unselect_on_blur(self._address)
         self._key = label("", "at-body", name="machine-key", ellipsize=Pango.EllipsizeMode.MIDDLE)
         self._build = label("", "at-body", name="machine-build")
-        values = (self._connection, self._problem, self._address, self._key, self._build)
+        self._memory = label("", "at-body", wrap=True, name="machine-memory")
+        values = (self._connection, self._problem, self._address, self._key, self._build, self._memory)
         for index, value in enumerate(values):
             value.set_hexpand(True)
             self._facts.attach(value, 1, index, 1, 1)
-        for index, caption_label in zip((0, 2, 3, 4), self._labels, strict=True):
+        for index, caption_label in zip((0, 2, 3, 4, 5), self._labels, strict=True):
             self._facts.attach(caption_label, 0, index, 1, 1)
         self._update_help = caption(EDITOR_MARGIN, "at-caution", name="machine-update-help")
         self._update = CardButton(ButtonKind.STANDARD, name="machine-update", on_click=model.update)
@@ -240,7 +241,7 @@ class _ServerDetails(Gtk.Box):
         binder.watch(model, "t", self._texts)
         binder.watch(
             model,
-            ("connection_text", "problem_text", "has_problem", "address_text", "key_text", "build_text"),
+            ("connection_text", "problem_text", "has_problem", "address_text", "key_text", "build_text", "memory_text"),
             self._show_facts,
         )
         binder.watch(model, ("update_help", "has_update_help", "can_update", "can_clean"), self._show_update)
@@ -251,7 +252,13 @@ class _ServerDetails(Gtk.Box):
         t = self._model.t
         for caption_label, text in zip(
             self._labels,
-            (t.machine_connection_field, t.machine_address_field, t.machine_key_field, t.machine_build_field),
+            (
+                t.machine_connection_field,
+                t.machine_address_field,
+                t.machine_key_field,
+                t.machine_build_field,
+                t.machine_memory_field,
+            ),
             strict=True,
         ):
             caption_label.set_label(text)
@@ -268,6 +275,7 @@ class _ServerDetails(Gtk.Box):
         self._key.set_label(model.key_text)
         self._key.set_tooltip_text(model.key_text)
         self._build.set_label(model.build_text)
+        self._memory.set_label(model.memory_text)
 
     def _show_update(self) -> None:
         model = self._model

@@ -41,6 +41,8 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
     public var hasFolder = false
     /// Its agent's master on its machine.
     public var isMaster = false
+    /// Connected to the common memory (Account.sharedMemory).
+    public var sharedMemory = true
     /// The machine of the subscription; nil = this computer. Calls about it name it.
     public var machineId: String?
     /// The subscription across machines (its id on this computer): what the card keys the tile, its look, its selection

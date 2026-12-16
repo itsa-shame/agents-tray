@@ -76,6 +76,8 @@ final class TrayController: NSObject {
             guard let self else { return }
             keep(mappings.changed(change.folders))
         }
+        // The shared memory's store: a download's progress, a start, a stop, a failure (Settings › Memory).
+        backend.onMemoryChanged = { [weak self] info in self?.windows.settings.memory.show(info) }
         scanning = Task { [weak self] in await self?.scanLoop() }
         refreshLaunchApps()
         refreshFolders()

@@ -24,7 +24,7 @@ final class AppWindows {
     init(backend: RemoteBackend, actions: AppActions) {
         self.backend = backend
         history = HistoryModel(actions: actions)
-        settings = SettingsModel(actions: actions, api: backend.api, machines: actions, folders: actions)
+        settings = SettingsModel(actions: actions, api: backend.api, machines: actions, folders: actions, memory: actions)
         machines = MachineWindows(backend: backend, actions: actions)
     }
 
