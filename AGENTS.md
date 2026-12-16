@@ -16,6 +16,7 @@ running session. Agents can also run on a Debian or Ubuntu server reached over S
 | `agents-tray-cli` | The agents' status line; `run`, the session's runner in its terminal tab; install, switch and uninstall of an agent; `relay` and `attach` on a server |
 | `agents-tray-server` | A server's part, started there by `relay` over ssh |
 | IDE plugins | VS Code, JetBrains and LazyVim helpers that open an agent in the IDE's terminal |
+| `ai-memory` | Not ours: the shared memory's store, downloaded when shared memory is turned on and run by the backend on a loopback port; a server runs its Linux build as a client ([docs/shared-memory](docs/shared-memory/PLAN.md)) |
 
 Pictures: [docs/architecture](docs/architecture/README.md); the wire: [docs/protocol](docs/protocol/README.md).
 
@@ -117,8 +118,10 @@ Installs, packages, screenshots and remote agents from a Debug run:
 ## State outside the repository
 
 `<data>` is `%LOCALAPPDATA%\AgentsTray`, `~/Library/Application Support/AgentsTray` or `~/.local/share/AgentsTray`:
-the settings database, logs, subscription folders, status records. The app also writes the agents' settings (status
-line, update freezes) and, on a server it set up, a service user and a root helper. Never commit any of it; never
+the settings database, logs, subscription folders, status records, the shared memory's store. The app also writes the
+agents' settings (status line, update freezes, the shared memory's MCP server and hooks) and, on a server it set up, a
+service user and a root helper. A test must never reach the real agent folders: an in-process backend takes scratch
+ones through `BackendOptions.Agents`. Never commit any of it; never
 reset it without asking. Full list: [data-flow.md](docs/architecture/data-flow.md#files-outside-the-repository).
 
 ## Traps

@@ -249,6 +249,20 @@ e2e cases (MEM-01, 02, 03, 05, 07, SUB-47, SUB-48), on a Mac and on an Ubuntu 26
 - The manual plans of macOS and Linux have the area (`13-shared-memory.md`) and SUB-47, SUB-48.
 - Not done on macOS and Linux: MEM-04 and MEM-06 by hand (the tray restarted; a real server), as on Windows.
 
+**M6: done.** `README.md` (what it does, a server's part), `AGENTS.md` (the store among the processes, the state
+outside the repository), `docs/architecture` (the shared memory's parts; neither side opens a port to the network,
+the server's one listens on loopback), `docs/architecture/data-flow.md` (the files outside the repository),
+`docs/decisions.md` (the reasons in short), `CHANGELOG.md` (Unreleased). The protocol documents and the manual test
+plans were written with their stages. The wiki is not updated: it follows a release.
+
+Open after the stages:
+
+- A run on a real server (M3): an agent there querying the store, the routes with a real folder mapping, a forward
+  refused because its port is taken.
+- A live check of the copy between agents (T): Antigravity loading a rule and a skill the tray wrote, Codex reading
+  the rules block, each agent starting an MCP server written from another's entry.
+- A subscription's own mark for an `ai-memory` entry the tray left alone because it is the user's.
+
 ## To settle inside the stages
 
 - Settled for M3 (see Measured): the home marker's routes are `[routes.path."<copy>"]` tables; the route's project is

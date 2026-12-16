@@ -30,7 +30,15 @@ Linux: start agents, watch every subscription's limits and every running session
   "+" on the card asks for the agent and the machine (this computer, a server, or a new server set up on the way),
   installs the agent there if it is missing, then gives the subscription a folder of its own (with what to copy from
   the agent's master: skills and rules ticked) and runs its sign-in. Settings › Subscriptions marks each agent's master and syncs a subscription with it either way, after
-  showing what changes.
+  showing what changes. **Copy to another agent…** there copies skills, rules, MCP servers and the instructions into a
+  subscription of another agent (Claude Code's rules become a block of Codex's `AGENTS.md`, and so on), after listing
+  what changes and what the other agent will not honour; a new subscription can take the same from any of the
+  machine's subscriptions.
+- **Shared memory** (optional): one memory for every subscription and agent, so what an agent wrote down in one
+  session another finds in the next. Settings › Agents › Memory turns it on: the tray downloads the store
+  ([ai-memory](https://github.com/akitaonrails/ai-memory), about 30 MB, checked against a pinned SHA-256) and runs it
+  on this computer, on a loopback port. Each subscription has **Connect to common memory**, ticked at first; the same
+  page imports Claude Code's own notes by project and type.
 - **Active sessions**: every running session of every agent, also the ones started by hand, with its title, state
   (working, idle, waiting for approval) and context fill. A click brings its terminal tab forward; Stop ends it with
   everything it started.
@@ -108,8 +116,14 @@ and "keep the server's"; the tray never merges. On Windows and macOS that page a
 git history last moved and from which side, and Settings › Machines › Mutagen shows the tool's version, daemon and
 sessions.
 
-**Limits**: the agent on the server cannot reach this computer's MCP servers, browser, clipboard images or the ports of
-a dev server it starts. A `Host` alias of your `~/.ssh/config` is not resolved as the address: type the server's host
+**Shared memory**: with it turned on here, a server's agents use this computer's store too. The Linux build of the
+store goes to the server, the connection the tray keeps to it carries a forward from a loopback port there to the store
+here, and the server gets a key of its own, revoked when shared memory is turned off or the server is removed. A
+folder's copy is filed under the same project as the local folder. The memory answers only while the server is
+connected; Settings › Machines shows how it stands for each server.
+
+**Limits**: the agent on the server cannot reach this computer's other MCP servers, browser, clipboard images or the
+ports of a dev server it starts. A `Host` alias of your `~/.ssh/config` is not resolved as the address: type the server's host
 name or IP address (your configuration's options for it still apply). In Windows Terminal and GNOME's terminals
 Shift+Enter sends the prompt inside the session's tmux; a new line is Ctrl+J (or `\` before Enter).
 

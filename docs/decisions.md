@@ -204,8 +204,8 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
   subscription by its key (`<machineId>/<id>` on a server).** Ids are unique per machine only. An answer about this
   computer never waits for a server.
 - **A server is reached by the system's `ssh` running `agents-tray-cli relay`, with the tray's own SSH
-  configuration**: a Host entry per server, then `Match all` and an `Include` of `~/.ssh/config`. No port is opened,
-  and the relay, terminals and Mutagen share one description; the user's files are never written.
+  configuration**: a Host entry per server, then `Match all` and an `Include` of `~/.ssh/config`. No port is opened to
+  the network, and the relay, terminals and Mutagen share one description; the user's files are never written.
 - **A server runs `agents-tray-server` (the machine protocol over MachineHost), not the backend in a server mode.**
   One mode per program, and the machine code is the same on both sides.
 - **A server's sign-ins and CLI installs run in a terminal here through `ssh -t`, with the server's own command.**
@@ -227,6 +227,33 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
 - **Servers and folder mappings are stored with the settings but kept off the wire.**
 - **Remote screens: Settings › Machines, a Machine select on the existing pages, and windows for setup, clean and a
   folder's review** ([remote-agents/ui.md](remote-agents/ui.md)).
+
+## Shared memory
+
+The plan with every decision and what was measured: [shared-memory/PLAN.md](shared-memory/PLAN.md).
+
+- **The store is ai-memory, a program of its own, on the user's computer.** One binary, Markdown pages in a git
+  history with a full-text index in SQLite, hooks and an MCP server for the three agents. It runs without a model:
+  the tray's configuration sets no embedding provider and no backfill.
+- **Downloaded when shared memory is first turned on, not bundled**: about 30 MB that most installs would never run.
+  The version is pinned and the archive checked against its SHA-256, as Mutagen's is.
+- **Off at first for the computer, on at first for each subscription.** Turning it on downloads and starts a
+  program, so it is asked for; once it is on, a subscription left out would be the surprise.
+- **The tray writes the agents' entries with editors of its own, never the store's installers** (`setup` is never
+  run). The entries name the store's program and data folder, with no address and no token in an agent's settings;
+  an entry of the user's own under the same name is left alone.
+- **Every agent reaches the store through its stdio bridge.** The bridge outlives the store: a tool call fails in
+  seconds and works again later, where an HTTP entry would leave Claude Code asking for a reconnect.
+- **A server reaches the store through a loopback forward on the relay's `ssh`, with a key of its own.** Nothing
+  listens on the network; the key is issued per machine and revoked with it, and the store's root token never
+  leaves this computer. The store is away while the link is, by design: the hooks queue what they record.
+- **A folder's copy on a server is filed under its local folder's project**, through routes in the service user's
+  home, so one project has one memory wherever its agent ran.
+- **The agents' own memories stay as they are.** Claude Code's notes are imported by hand, by project and type:
+  old notes are a point in time, and importing all of them would feed stale facts to every agent.
+- **A copy between agents adds and replaces after a preview, and never removes**; what it replaces is backed up
+  first. Skills go as they are, rules and MCP servers are rewritten the way the target agent keeps them, and the
+  preview names what that agent will not honour. The store's own MCP server is never copied.
 
 ## Releases and CI
 

@@ -5,6 +5,39 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 
 ## Unreleased
 
+### Shared memory
+
+- Optional, off at first: one memory for every subscription and agent, so what an agent wrote down in one session
+  another finds in the next. Settings › Agents › Memory turns it on. The tray then downloads the store
+  ([ai-memory](https://github.com/akitaonrails/ai-memory), a pinned version, about 30 MB, checked against its SHA-256)
+  and runs it on this computer on a loopback port while the tray runs. The page shows the store's state, version,
+  program, data folder with its size and address; a download that fails is told there with **Try again**.
+- Each subscription has **Connect to common memory** under the table of Settings › Subscriptions, ticked at first
+  (this computer's subscriptions). While shared memory is on, the tray keeps the store's MCP server and hooks in a
+  connected subscription's folder and takes them out when the box is unticked or shared memory is turned off. The
+  entries hold no address and no token; an `ai-memory` entry of your own is left alone. Codex asks to review new
+  hooks once (`/hooks`).
+- A server's agents use this computer's store: the store's Linux build is sent to the server, the tray's connection
+  to it carries a forward between two loopback ports, and the server gets a key of its own, revoked when shared
+  memory is turned off or the server is removed. A folder's copy on the server is filed under the same project as
+  the local folder. The memory answers only while the server is connected; Settings › Machines shows its state for
+  each server.
+- Claude Code's own notes (`projects/<project>/memory/`) can be imported into the shared memory from the same page:
+  **Look for notes** lists them by project and type, and the ticked groups are written as pages of their project.
+  The note files are not changed, and a note imported before is written again only when it changed.
+
+### Skills, rules and MCP servers across agents
+
+- Settings › Subscriptions: **Copy to another agent…** copies the selected subscription's skills, rules, MCP servers
+  and, when ticked, its instructions into a subscription of another agent on the same machine. Skills are copied as
+  they are; rules and MCP servers are rewritten the way the target agent keeps them (Claude Code's rule files become
+  a block of Codex's `AGENTS.md`, a server becomes a table of `config.toml`). The form lists every change with what
+  the target agent will not honour of it before anything is written; what is replaced goes to `sync-backups` first,
+  and nothing of the target's own is removed.
+- A new subscription's form (in the settings and in the Add subscription window) lists the machine's subscriptions,
+  of any agent: the ticked ones give the new folder their skills, rules and MCP servers, after what it copies from
+  the master.
+
 ### Claude subscriptions in folders of their own
 
 - A Claude subscription besides the main one has a Claude Code folder of its own (`CLAUDE_CONFIG_DIR` in the app's
