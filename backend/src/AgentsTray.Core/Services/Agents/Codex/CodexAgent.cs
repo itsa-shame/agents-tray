@@ -7,6 +7,8 @@ using AgentsTray.Core.Services.StatusLine.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Memory.Connection.Codex;
 using AgentsTray.Core.Services.Subscriptions.Abstractions;
+using AgentsTray.Core.Services.Subscriptions.Transfer.Abstractions;
+using AgentsTray.Core.Services.Subscriptions.Transfer.Codex;
 using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Services.Agents.Codex;
@@ -26,6 +28,8 @@ public sealed class CodexAgent(CodexPaths paths, AgentMachine machine) : AgentBa
     public override IAgentSubscriptions Subscriptions { get; } = new CodexSubscriptions(paths);
 
     public override IMemoryConnection Memory { get; } = new CodexMemoryConnection();
+
+    public override IReadOnlyList<IPortableStore> Portable { get; } = CodexPortable.Stores();
 
     /// <summary>Once <c>codex login</c> has written its file (the default, file credential store).</summary>
     public override bool IsSignedIn()

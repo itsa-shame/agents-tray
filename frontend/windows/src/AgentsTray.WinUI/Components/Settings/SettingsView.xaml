@@ -394,6 +394,11 @@
                                                              AutomationProperties.AutomationId="subscriptions-give-to-master"
                                                              Command="{x:Bind ViewModel.GiveToMasterCommand}"
                                                              IsEnabled="{x:Bind ViewModel.CanSync, Mode=OneWay}" />
+                                        <!-- Skills, rules, MCP servers and the instructions into a subscription of another agent. -->
+                                        <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.TransferButton, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="subscriptions-transfer"
+                                                             Command="{x:Bind ViewModel.TransferCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.CanTransfer, Mode=OneWay}" />
                                     </StackPanel>
                                     <Rectangle Style="{StaticResource TableLine}" />
 
@@ -617,6 +622,79 @@
                             </Border>
 
                             <!--
+                              A copy to another agent: the subscription written to, the kinds to tick, what they change there
+                              with what its agent will not honour, then Copy and what it did.
+                            -->
+                            <Border x:Name="TransferForm" Visibility="{x:Bind ViewModel.ShowTransferForm, Mode=OneWay}"
+                                    Style="{StaticResource TreeForm}" AutomationProperties.AutomationId="transfer-form">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind ViewModel.Transfer.Title, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}"
+                                               AutomationProperties.AutomationId="transfer-form-title" />
+                                    <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFieldLabelMargin}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind ViewModel.T.TransferTargetField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                                   VerticalAlignment="Center" />
+                                        <controls:SelectBox Grid.Column="1" MinWidth="{StaticResource SelectWidth}"
+                                                            AutomationProperties.AutomationId="transfer-form-target"
+                                                            Options="{x:Bind ViewModel.Transfer.Targets, Mode=OneWay}"
+                                                            SelectedValue="{x:Bind ViewModel.Transfer.SelectedTarget, Mode=OneWay}"
+                                                            ChooseCommand="{x:Bind ViewModel.Transfer.ChooseTargetCommand}" />
+                                    </Grid>
+                                    <TextBlock Text="{x:Bind ViewModel.Transfer.Help, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.T.TransferKindsField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                               Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Transfer.Kinds), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="editors:TransferKindChoice">
+                                                <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
+                                                                   AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.TransferKindId(Kind)}"
+                                                                   IsChecked="{x:Bind IsChecked, Mode=OneWay}"
+                                                                   Run="{x:Bind ToggleCommand}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{x:Bind ViewModel.T.SyncChangesField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                               Visibility="{x:Bind ViewModel.Transfer.HasChanges, Mode=OneWay}"
+                                               Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.Transfer.ChangesText, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.Transfer.HasChanges, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="transfer-form-changes"
+                                               Style="{StaticResource OutputText}" TextWrapping="Wrap"
+                                               IsTextSelectionEnabled="True" />
+                                    <TextBlock Text="{x:Bind ViewModel.T.SyncNothing, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.Transfer.ShowNothing, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="transfer-form-nothing"
+                                               Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.Transfer.Error, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.Transfer.HasError, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="transfer-form-error"
+                                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.Transfer.Done, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.Transfer.HasDone, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="transfer-form-done"
+                                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource SuccessBrush}"
+                                               IsTextSelectionEnabled="True" Margin="{StaticResource SettingsEditorMargin}" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
+                                                Margin="{StaticResource SettingsFormButtonsMargin}">
+                                        <controls:CardButton Kind="Accent" Text="{x:Bind ViewModel.T.TransferApply, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="transfer-form-apply"
+                                                             Command="{x:Bind ViewModel.Transfer.ApplyCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.Transfer.CanApply, Mode=OneWay}"
+                                                             MinWidth="{StaticResource FormButtonWidth}" />
+                                        <controls:CardButton Kind="Standard" Text="{x:Bind ViewModel.Transfer.CloseText, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="transfer-form-cancel"
+                                                             Command="{x:Bind ViewModel.Transfer.CancelCommand}"
+                                                             MinWidth="{StaticResource FormButtonWidth}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!--
                               A new subscription with a folder of its own: name, the risk (Antigravity), and what its folder
                               starts with, copied from the master. The texts come from the form, which knows its agent.
                             -->
@@ -655,6 +733,43 @@
                                     <TextBlock Text="{x:Bind ViewModel.AddFolder.NothingText, Mode=OneWay}"
                                                Visibility="{x:Bind ViewModel.AddFolder.HasNoChoices, Mode=OneWay}"
                                                Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <!-- The machine's other subscriptions, of any agent: skills, rules and MCP servers from the ticked ones. -->
+                                    <StackPanel Visibility="{x:Bind ViewModel.AddFolder.HasSources, Mode=OneWay}"
+                                                AutomationProperties.AutomationId="folder-form-sources">
+                                        <TextBlock Text="{x:Bind ViewModel.T.AddSourcesField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                                   Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.AddFolder.Sources), Mode=OneWay}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="editors:SourceChoice">
+                                                    <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
+                                                                       AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.SourceId(Id)}"
+                                                                       IsChecked="{x:Bind IsChecked, Mode=OneWay}"
+                                                                       Run="{x:Bind ToggleCommand}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{x:Bind ViewModel.T.AddSourcesHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                                   Margin="{StaticResource TableHelpMargin}" />
+                                        <TextBlock Text="{x:Bind ViewModel.T.AddSourcesPreviewField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                                   Visibility="{x:Bind ViewModel.AddFolder.HasSourcesPreview, Mode=OneWay}"
+                                                   Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                        <TextBlock Text="{x:Bind ViewModel.AddFolder.SourcesPreview, Mode=OneWay}"
+                                                   Visibility="{x:Bind ViewModel.AddFolder.HasSourcesPreview, Mode=OneWay}"
+                                                   AutomationProperties.AutomationId="folder-form-sources-preview"
+                                                   Style="{StaticResource OutputText}" TextWrapping="Wrap"
+                                                   IsTextSelectionEnabled="True" />
+                                        <TextBlock Text="{x:Bind ViewModel.T.AddSourcesNothing, Mode=OneWay}"
+                                                   Visibility="{x:Bind ViewModel.AddFolder.ShowSourcesNothing, Mode=OneWay}"
+                                                   AutomationProperties.AutomationId="folder-form-sources-nothing"
+                                                   Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    </StackPanel>
+                                    <!-- The common memory's switch of the new subscription (this computer's only). -->
+                                    <controls:RadioRow IsCheckBox="True" AutomationProperties.AutomationId="folder-form-memory"
+                                                       Visibility="{x:Bind ViewModel.AddFolder.ShowMemory, Mode=OneWay}"
+                                                       Margin="{StaticResource SettingsFieldLabelMargin}"
+                                                       Text="{x:Bind ViewModel.T.MemoryConnect, Mode=OneWay}"
+                                                       IsChecked="{x:Bind ViewModel.AddFolder.ConnectMemory, Mode=OneWay}"
+                                                       Run="{x:Bind ViewModel.AddFolder.ToggleMemoryCommand}" />
                                     <TextBlock Text="{x:Bind ViewModel.AddFolder.Error, Mode=OneWay}"
                                                Visibility="{x:Bind ViewModel.AddFolder.HasError, Mode=OneWay}"
                                                Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"

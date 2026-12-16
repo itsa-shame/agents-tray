@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Transfer;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
 using AgentsTray.WinUI.Components.Subscriptions.Helpers;
 using AgentsTray.WinUI.Components.Subscriptions.Models;
@@ -101,6 +102,10 @@ public sealed partial class AddSubscriptionViewModel
     public ICommand AddCommand { get; }
     public ICommand SignInCommand { get; }
 
+    /// <summary>What a new subscription takes from the subscriptions ticked as its sources.</summary>
+    private static readonly TransferKind[] SourceKinds =
+        [TransferKind.Skills, TransferKind.Rules, TransferKind.Servers];
+
     private SubscriptionForm _form = SubscriptionForm.Waiting;
     private bool _seedsRead;
     private bool _signedIn;
@@ -161,9 +166,33 @@ public sealed partial class AddSubscriptionViewModel
         if (!IsSubscriptionStep || machine != _target || Form != SubscriptionForm.Folder) return;
 
         Folder.Reset(Agent, T, seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList(),
-            _actions.MasterName(machine, Agent));
+            _actions.MasterName(machine, Agent),
+            _actions.SubscriptionsOn(machine).Select(source => (source.Id, SourceText(source))).ToList(),
+            machine is null);
         _seedsRead = true;
         RaiseButtons();
+    }
+
+    /// <summary>
+    ///     What the subscriptions ticked as sources would copy into the new one, a change to a line with its notes
+    ///     under it (docs/shared-memory/PLAN.md, T7); null when the backend could not tell.
+    /// </summary>
+    private async Task<IReadOnlyList<string>?> PreviewSourcesAsync(AgentKind agent, IReadOnlyList<string> sources)
+    {
+        var machine = _target;
+        var answer = await _actions.TransferPreviewAsync(machine, null, agent, sources, SourceKinds);
+        if (answer.Report is not { } preview) return null;
+
+        var names = _actions.SubscriptionsOn(machine).ToDictionary(source => source.Id, SourceText);
+        return preview.Changes
+            .SelectMany(change => T.TransferLines(change, agent, id => names.GetValueOrDefault(id, id), sources.Count > 1))
+            .ToList();
+    }
+
+    /// <summary>"Work (Codex)".</summary>
+    private string SourceText(SubscriptionSource source)
+    {
+        return Texts.Fill(T.AddSourceName, source.Name, AgentKinds.DisplayName(source.Agent));
     }
 
     private void Add()
@@ -179,7 +208,8 @@ public sealed partial class AddSubscriptionViewModel
         Folder.Busy = true;
         try
         {
-            Folder.Error = await _actions.AddFolderAccountAsync(_target, Agent, Folder.Name, Folder.Chosen);
+            Folder.Error = await _actions.AddFolderAccountAsync(_target, Agent, Folder.Name, Folder.Chosen,
+                Folder.ChosenSources, Folder.ConnectMemory);
         }
         finally
         {

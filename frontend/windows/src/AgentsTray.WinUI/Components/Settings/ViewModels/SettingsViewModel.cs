@@ -163,8 +163,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         RemoveRowCommand = new RelayCommand(RemoveRow);
         RenameRowCommand = new RelayCommand(RenameRow);
         _renameEditor = new RenameEditor(SaveRename, CancelRename);
-        AddFolder = new AddFolderEditor(ConfirmAddFolderAsync, CancelAddFolder);
+        AddFolder = new AddFolderEditor(ConfirmAddFolderAsync, CancelAddFolder, PreviewAddSourcesAsync);
         Sync = new SyncEditor(texts, ConfirmSyncAsync, CancelSync);
+        Transfer = new TransferEditor(texts, ConfirmTransferAsync, CancelTransfer, ChooseTransferTarget);
+        TransferCommand = new RelayCommand(StartTransfer);
         MakeMasterCommand = new RelayCommand(() => _ = MakeMasterAsync());
         ToggleMemoryConnectionCommand = new RelayCommand(() => _ = ToggleMemoryConnectionAsync());
         TakeFromMasterCommand = new RelayCommand(() => StartSync(SyncDirection.FromMaster));

@@ -1,0 +1,38 @@
+using AgentsTray.Core.Services.Subscriptions.Transfer.Models;
+using AgentsTray.Domain.Transfer;
+
+namespace AgentsTray.Core.Services.Subscriptions.Transfer.Abstractions;
+
+/// <summary>
+///     One kind of entries (skills, rules, MCP servers, the instructions) in an agent's folders, read into the form no
+///     agent owns and written from it the agent's own way. An agent hands out one store per kind it has
+///     (<c>IAgent.Portable</c>), so a transfer between two agents asks the stores and never the agents' kinds. A link
+///     is never read or written through.
+/// </summary>
+public interface IPortableStore
+{
+    TransferKind Kind { get; }
+
+    /// <summary>The folder's entries, by name; none when it has not got any.</summary>
+    /// <exception cref="IOException">The entries are there but cannot be read (a file that is not JSON), or are too many.</exception>
+    IReadOnlyList<PortableItem> Read(string home);
+
+    /// <summary>
+    ///     What the agent will not honour of each item were they all written into the folder, in the items' order
+    ///     (<see cref="TransferNoteKind.Unsupported" /> and <see cref="TransferNoteKind.Protected" />: the item is not
+    ///     written at all).
+    /// </summary>
+    IReadOnlyList<IReadOnlyList<TransferNote>> Notes(string home, IReadOnlyList<PortableItem> items);
+
+    /// <summary>Whether the folder has an entry of that name.</summary>
+    bool Has(string home, string name);
+
+    /// <summary>Whether the folder's entry of the item's name is what <see cref="Write" /> would leave there.</summary>
+    bool Holds(string home, PortableItem item);
+
+    /// <summary>Copies the folder's entry of that name into the backup folder, before it is replaced.</summary>
+    void BackUp(string home, string name, string backupFolder);
+
+    /// <summary>Puts the item in, in place of the entry of its name; every other entry stays.</summary>
+    void Write(string home, PortableItem item);
+}

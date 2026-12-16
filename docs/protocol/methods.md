@@ -343,8 +343,11 @@ freeze.
 | `agent` | [AgentKind](types.md#agentkind) |
 | `name` | string |
 | `items` | [SeedItem](types.md#seeditem)[] |
+| `sources` | string[] (optional): subscriptions of that machine, of any agent, by id. After the master's items the folder takes their skills, rules and MCP servers, in this order, as [`subscriptions.transfer`](#subscriptionstransfer) writes them; an entry the folder has by then stays |
+| `sharedMemory` | boolean (optional): whether the new subscription is connected to the shared memory; absent or null = true |
 
-Result: [AccountsChange](types.md#accountschange).
+Result: [AccountsChange](types.md#accountschange). Errors: `invalidArgument` for a source the machine has not (nothing
+is added).
 
 ### `subscriptions.setMaster`
 
@@ -404,6 +407,58 @@ claude.ai, Claude's `skills/.trash` and Codex's `skills/.system` are never compa
 
 Parameters: as `subscriptions.syncPreview`. Result: [SyncReport](types.md#syncreport). Errors: as
 `subscriptions.syncPreview`; `storage` when a write fails (what was written before stays, the backup holds the rest).
+
+### `subscriptions.transferPreview`
+
+What copying skills, rules, MCP servers or the instructions from other subscriptions of the machine would change in a
+subscription, whatever the agents (`docs/shared-memory/PLAN.md`, T1 to T7). Unlike the sync with the master this is
+no mirror: an entry the target lacks is added, an entry of the same name is replaced, and nothing of the target's
+own is removed. Nothing is written.
+
+Each agent keeps the kinds its own way, and an entry is rewritten for the target:
+
+| Kind | Claude Code | Codex | Antigravity |
+|---|---|---|---|
+| `skills` | `skills/<name>/` | `skills/<name>/` | `config/skills/<name>/` |
+| `rules` | `rules/**/*.md`, `paths` in the frontmatter | one block between marker lines in `AGENTS.md`, a part per rule | `config/rules/*.md`, `trigger` (and `globs`) in the frontmatter |
+| `servers` | `mcpServers` of `.claude.json` | the `[mcp_servers.<name>]` tables of `config.toml` | `mcpServers` of `config/mcp_config.json` |
+| `instructions` | `CLAUDE.md` | `AGENTS.md` without that block | `GEMINI.md` |
+
+A skill is its folder, copied whole and unchanged (the folder of that name in the target is replaced). A rule keeps
+its name, text and files. An MCP server keeps its program, arguments and variables, or its address and headers; a
+copy between two subscriptions of one agent carries every entry as it is. Skills synced from claude.ai, folders that
+start with a dot and an MCP server named `ai-memory` (the shared memory's own entry) are never copied. The
+instructions carry the text a person wrote: the blocks a program keeps in the file stay where they are.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string (optional): the subscription written to; absent or null = a subscription that is not added yet, of `agent` (an empty folder: every entry is `added`) |
+| `agent` | [AgentKind](types.md#agentkind): read only without an `id` |
+| `sources` | string[]: the subscriptions read, by id, of the same machine. In this order: of two entries of one name, the first source's is taken and the other is listed as skipped |
+| `kinds` | [TransferKind](types.md#transferkind)[] |
+
+Result: [TransferReport](types.md#transferreport) without a `backupFolder`. Errors: `invalidArgument` for an unknown
+id or a source that is the target; `storage` when a folder cannot be read (a file that is not JSON, an MCP server's
+table in `config.toml` that is not understood) or its skills hold more than 5000 files or 200 MB.
+
+### `subscriptions.transfer`
+
+Copies what `subscriptions.transferPreview` lists. Each entry about to be replaced is copied first into a new folder
+under the data folder's `sync-backups/`, named as a sync's: a skill's folder, a rule's file, an MCP server's entry
+(`<file>.mcpServers.<name>.json`, `config.toml.mcp_servers.<name>.toml`), the whole `AGENTS.md` for Codex's rules
+and anyone's instructions. Then the target takes the agent's update freeze, and the shared memory's entries are put
+back where the subscription is connected.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string: the subscription written to |
+| `sources` | string[] |
+| `kinds` | [TransferKind](types.md#transferkind)[] |
+
+Result: [TransferReport](types.md#transferreport). Errors: as `subscriptions.transferPreview`; `storage` when a
+write fails (what was written before stays, the backup holds what was replaced).
 
 ## Settings
 

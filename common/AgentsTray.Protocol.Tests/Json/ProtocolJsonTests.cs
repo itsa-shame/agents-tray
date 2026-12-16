@@ -10,6 +10,7 @@ using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
+using AgentsTray.Domain.Transfer;
 using AgentsTray.Protocol.Json;
 using AgentsTray.Protocol.Models;
 
@@ -425,6 +426,29 @@ public class ProtocolJsonTests
         Assert.StartsWith("{\"kind\":\"folderNotMapped\"",
             JsonSerializer.Serialize<LaunchOutcome>(new LaunchOutcome.FolderNotMapped(FolderSamples.Review),
                 ProtocolJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_transfer_report_comes_back_equal_with_its_kinds_in_camel_case()
+    {
+        var back = RoundTrip(TransferSamples.Report);
+        var json = JsonSerializer.Serialize(TransferSamples.Report, ProtocolJson.Options);
+
+        Assert.Equal(TransferSamples.Report.Changes, back.Changes);
+        Assert.Equal(TransferSamples.Report.BackupFolder, back.BackupFolder);
+        Assert.Contains(
+            "{\"kind\":\"skills\",\"name\":\"review\",\"change\":\"replaced\",\"sourceId\":\"main\",\"skipped\":false," +
+            "\"notes\":[{\"kind\":\"agentOnlyFields\",\"detail\":\"allowed-tools, context\"}]}", json,
+            StringComparison.Ordinal);
+        Assert.Contains("\"skipped\":true,\"notes\":[{\"kind\":\"unsupported\"}]", json, StringComparison.Ordinal);
+        Assert.Contains("{\"kind\":\"instructions\",\"name\":\"\",\"change\":\"added\"", json, StringComparison.Ordinal);
+        Assert.Equal("[\"skills\",\"rules\",\"servers\"]",
+            JsonSerializer.Serialize<IReadOnlyCollection<TransferKind>>(
+                [TransferKind.Skills, TransferKind.Rules, TransferKind.Servers], ProtocolJson.Options));
+        Assert.Equal("subscriptions.transferPreview", BackendProtocol.SubscriptionsTransferPreview);
+        Assert.Equal("subscriptions.transfer", BackendProtocol.SubscriptionsTransfer);
+        Assert.Equal("machine.subscriptions.transferPreview", MachineProtocol.SubscriptionsTransferPreview);
+        Assert.Equal("machine.subscriptions.transfer", MachineProtocol.SubscriptionsTransfer);
     }
 
     [Fact]

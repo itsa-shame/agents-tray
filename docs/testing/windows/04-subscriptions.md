@@ -595,6 +595,65 @@ claude.ai, one with a `.bucket-…` file inside).
 - Step 7: after **Add and sign in** the window shows the browser profile form (Close skips it); **Done** saves
   `local|team|chrome|Default` and closes the window. A subscription added on a server closes the window at once.
 
+## Skills, rules and MCP servers across agents
+
+### SUB-47 · Copy to another agent
+`P2` · `config`
+
+**Needs:** Claude Code and Codex signed in on this computer. In `~/.claude/`: a skill `skills/review/SKILL.md` whose
+frontmatter has `allowed-tools`, a rule `rules/api.md` with `paths: ["src/api/**"]`, `CLAUDE.md`, and in
+`~/.claude.json` an HTTP MCP server `docs`. In `~/.codex/`: another `skills/review/SKILL.md`, a skill `own`, and
+`AGENTS.md` with a line of your own.
+
+1. Settings › Agents › Subscriptions, agent **Claude**. Read the toolbar with no row selected, then select "Main" and
+   click **Copy to another agent…**.
+2. Read the form. Untick **Skills**, tick it again; tick **Instructions for every project**, untick it again.
+3. Click **Copy**. Read the form, `~/.codex/` and `<data>\sync-backups\`.
+4. **Close**, then open the form for "Main" again.
+
+**Expect:**
+- **Copy to another agent…** is greyed until a subscription is selected, and stays greyed on a machine with
+  subscriptions of one agent only.
+- The form under the table: "From Main to a subscription of another agent", **Copy into** (Codex's main
+  subscription chosen at once, being the only one; with several, the changes appear after one is chosen), what the
+  copy does, the kinds with **Skills**, **Rules** and **MCP servers** ticked and **Instructions for every project
+  (CLAUDE.md → AGENTS.md)** not, and the changes: "replaced · skill review" with "Codex does not read:
+  allowed-tools" under it, "added · rule api" with "Codex will read it in every session…" under it, "added · MCP
+  server docs". A tick adds or drops its kind's lines; the instructions read "replaced · instructions".
+- Step 3: "Done: 3 copied. Backup: <data>\sync-backups\<time>-codex-codex". `~/.codex/skills/review/` is Claude's
+  skill, unchanged; `skills/own/` is still there; `AGENTS.md` starts with your own line and ends with a block
+  between `<!-- rules block: begin -->` and `<!-- rules block: end -->` that holds the rule with "Applies to files
+  matching: `src/api/**`"; `config.toml` has `[mcp_servers.docs]` with the address. The backup holds Codex's old
+  `skills/review/SKILL.md`. Nothing in `~/.claude/` changed. The button reads **Close**.
+- Step 4: "Nothing to change." with **Copy** greyed.
+- An MCP server named `ai-memory` is never listed: the tray writes its own into the connected folders (MEM-05).
+- A server of the kind `sse` reads "left out · MCP server <name>" with "Codex cannot connect to a server of this
+  kind (HTTP + SSE)", and is not written.
+- Copying into Claude Code: a skill whose name a skill synced from claude.ai has there reads "left out · skill
+  <name>" with "a skill of this name is kept in step with claude.ai there; it stays as it is".
+
+### SUB-48 · A new subscription takes skills, rules and MCP servers from other subscriptions
+`P2` · `config`
+
+**Needs:** the folders of SUB-47 before its copy, with a second Claude skill `plan`.
+
+1. Settings › Agents › Subscriptions, agent **Codex**, "+". Read the form under the table.
+2. Tick "Main (Claude)" under **Skills, rules and MCP servers from other subscriptions**. Read **Will be copied**.
+3. Untick **Connect to common memory**, name it "Work", **Add and sign in**. Read `<data>\codex\work\`.
+4. On the card "+" → Codex, this computer: read the same form in the Add subscription window.
+
+**Expect:**
+- The form lists every subscription of the machine with its agent ("Main (Claude)", "Main (Codex)"), none ticked,
+  under the items copied from the master; **Connect to common memory** is ticked. A server's form has no such
+  switch and lists that server's subscriptions.
+- Step 2: "added · skill plan", "added · skill review", "added · rule api" (with the note of SUB-47), "added · MCP
+  server docs". With two sources ticked each line names its source, and an entry both carry is listed once more as
+  "left out" with "<the first> has one of the same name, and that one is taken".
+- Step 3: `skills/review/` is the master's (Codex's own, copied first: the ticked **Skills** item), `skills/plan/`
+  is Claude's; `AGENTS.md` holds the rules block, `config.toml` the server. `accounts.shared_memory` is 0 for
+  `work`, and its folder has no `ai-memory` entry while shared memory is on. No backup folder is made.
+- Step 4: the Add subscription window's form has the same list, preview and switch.
+
 ## Codex and Antigravity forms
 
 ### SUB-30 · Add a Codex subscription

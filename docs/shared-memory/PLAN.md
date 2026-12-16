@@ -44,7 +44,7 @@ installed.
 | T3 | A skill is copied as its folder, unchanged. The preview notes what the target will not honour: Claude Code's own frontmatter keys (`allowed-tools`, `context`, `hooks`, `paths`…), its `` !`command` `` injection and `$ARGUMENTS`, Codex's `agents/openai.yaml`. Skills synced from claude.ai, `.trash` and `.system` stay out, as in the master sync. | All three read the Agent Skills format (`SKILL.md` with `name` and `description`); rewriting a skill's body would guess at its meaning. |
 | T4 | Rules are converted: Claude Code `rules/*.md` and Antigravity `config/rules/*.md` map file to file (no `paths` ↔ `trigger: always_on`, `paths` ↔ `trigger: glob`); into Codex they become one block between markers in `AGENTS.md`, a section per rule, a scoped rule with its globs written out. Codex's `rules/` folder is its command approval policy and is not part of this. | Codex has no rule files, only `AGENTS.md`. |
 | T5 | The preview warns about limits before anything is written: 24,000 bytes per Antigravity rule file, the size Codex reads of `AGENTS.md`. | A rule cut off silently is worse than one not copied. |
-| T7 | The Add subscription window asks what the new folder starts with: skills, rules and MCP servers, from any number of existing subscriptions of the machine, of any kind, ticked one by one. The sources are applied in the order listed; where two carry an entry of the same name the first one's is kept, and the preview says so. MCP servers are a portable item too (Claude Code's `mcpServers`, Codex's `[mcp_servers]`, Antigravity's `mcp_config.json`): a stdio server as command, arguments and variables, a remote one as its address and headers. The tray's own entries are never copied. | A new subscription rarely starts empty, and what it needs may live under another agent. This replaces the window's copy from the master alone. |
+| T7 | The Add subscription window asks what the new folder starts with: skills, rules and MCP servers, from any number of existing subscriptions of the machine, of any kind, ticked one by one. The sources are applied in the order listed; where two carry an entry of the same name the first one's is kept, and the preview says so. MCP servers are a portable item too (Claude Code's `mcpServers`, Codex's `[mcp_servers]`, Antigravity's `mcp_config.json`): a stdio server as command, arguments and variables, a remote one as its address and headers. The tray's own entries are never copied. The window's copy from the master stays above that list: it carries what has no form another agent reads (settings, agents, commands, output styles), and an entry the folder has from the master is kept when a source carries one of the same name. | A new subscription rarely starts empty, and what it needs may live under another agent. |
 | T6 | Core gets `Services/Subscriptions/Transfer/`: each agent hands out its portable items (skills and rules read into, and written from, neutral models), so no service branches on the agent's kind. API: `subscriptions.transferPreview`, `subscriptions.transfer`, and their `machine.*` calls for a server's subscriptions. | The layering of AGENTS.md; a server's subscriptions are copied on the server. |
 
 ## Measured
@@ -128,8 +128,42 @@ the tool call through) each called `memory_query` and had their hooks captured.
   list of subscriptions changes. A folder that is not there (an agent never used) is left alone.
 - Windows: the switch is under the Subscriptions table (**Connect to common memory**), with a line that says when
   nothing is written yet and, for Codex, that its hooks wait for `/hooks`.
-- Not done: the switch in the Add subscription window (it comes with T7's rework of that window); a mark for a
-  folder that is `Foreign`; the Antigravity hook line for a data folder with a space (`call "…"`, not tried live).
+- The switch is in a new subscription's form too (the Add subscription window and the form under the table), ticked
+  at first: `subscriptions.addWithFolder` takes `sharedMemory`.
+- Not done: a mark for a folder that is `Foreign`; the Antigravity hook line for a data folder with a space
+  (`call "…"`, not tried live).
+
+**T: done on Windows.** The end-to-end run passed (SUB-47, SUB-48, with the other cases of the subscriptions area),
+and the unit tests carry a skill, a rule, an MCP server and the instructions Claude Code → Codex → Antigravity →
+Claude Code and compare what comes back.
+
+- Core `Services/Subscriptions/Transfer`: an agent hands out a store per kind (`IAgent.Portable`): skills
+  (`SkillFolderStore`), rules (`RuleFilesStore` with Claude Code's and Antigravity's frontmatter, `CodexRulesStore`
+  for the block in `AGENTS.md`), MCP servers (`JsonServersStore`, `CodexServersStore` over the `[mcp_servers.*]`
+  tables) and the instructions (`InstructionsStore`). `SubscriptionTransfer` plans and applies; it knows no agent.
+- An entry read from an agent's folder keeps its own text beside the neutral form, so a copy between two folders of
+  one agent (a new subscription's sources) loses nothing.
+- `config.toml` is read by a reader of its own (`TomlLite`: keys, one-line strings, arrays, inline tables) and
+  changed by whole tables, line by line; no TOML library came in. A server's table it does not understand (a string
+  over several lines) is an error that names the server.
+- Codex's rules are parts between marker lines inside one block of `AGENTS.md`; a person's text around the block is
+  never changed, and the instructions' copy leaves the block (and a server's notes block) where it is.
+- Settled here: an Antigravity rule is always written with a `trigger` (a workspace rule without one is discarded,
+  and the global folder is not documented to differ); Codex reads 32 KiB of its instructions
+  (`project_doc_max_bytes`), so the preview marks the rule from which `AGENTS.md` would be longer.
+- An MCP server named `ai-memory` is never copied, the person's own included: the name is the shared memory's in
+  every connected folder. A skill the target's account syncs from claude.ai is not replaced by one of the same
+  name (`protected` in the report).
+- API: `subscriptions.transferPreview`, `subscriptions.transfer`, `sources` and `sharedMemory` on
+  `subscriptions.addWithFolder`, and the same three in the machine contract (a server copies among its own
+  subscriptions).
+- Windows: **Copy to another agent…** on the Subscriptions toolbar opens a form under the table (the target, the
+  kinds, the changes with what the target agent will not honour of each, Copy); a new subscription's form lists the
+  machine's subscriptions as sources with what the ticked ones would copy.
+- Not checked live: Antigravity loading a rule and a skill the tray wrote into `config/rules` and `config/skills`,
+  Codex reading the rules block, and each agent starting an MCP server written from another's entry. The formats
+  follow the agents' documentation and the files the live check of M2 left.
+- Open: the macOS and Linux clients (M5).
 
 ## To settle inside the stages
 
@@ -141,7 +175,6 @@ the tool call through) each called `memory_query` and had their hooks captured.
   while the store is away (Codex waits 10 s for an MCP server): M2.
 - The Antigravity hook commands ai-memory writes on Windows carry unquoted paths; `<data>` has a space when the
   profile folder has one: M2 checks, and the tray writes that file itself if it must.
-- Whether a global Antigravity rule file needs the `trigger` frontmatter, and the size Codex reads of `AGENTS.md`: T.
 - Whether a page's date can be set at import: M4.
 - A forward refused because the server's port is taken (two local computers on one server): the port is chosen per
   link and stored with the server's memory configuration, not written into the agents' entries: M3.

@@ -131,7 +131,7 @@ public sealed partial class AddSubscriptionViewModel : ObservableObject
         NextCommand = new RelayCommand(Next);
         _chooseMethod = new RelayCommand<InstallMethod>(ChooseMethod);
         InstallCommand = new RelayCommand(Install);
-        Folder = new AddFolderEditor(ConfirmFolderAsync, RequestClose);
+        Folder = new AddFolderEditor(ConfirmFolderAsync, RequestClose, PreviewSourcesAsync);
         AddCommand = new RelayCommand(Add);
         SignInCommand = new RelayCommand(() => _ = SignInAsync());
         ChooseBrowserProfileCommand = new RelayCommand<string>(ChooseBrowserProfile);

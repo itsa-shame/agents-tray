@@ -344,12 +344,13 @@ public sealed partial class AgentActions(
     ///     asks on start). Returns the error text, or null when it was added.
     /// </summary>
     public async Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items)
+        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true)
     {
         AccountsChange result;
         try
         {
-            result = await backend.Subscriptions.AddWithFolderAsync(machineId ?? MachineIds.Local, agent, name, items);
+            result = await backend.Subscriptions.AddWithFolderAsync(machineId ?? MachineIds.Local, agent, name, items,
+                sources, sharedMemory);
         }
         catch (BackendException error)
         {

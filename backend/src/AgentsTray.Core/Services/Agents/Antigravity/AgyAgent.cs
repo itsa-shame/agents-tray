@@ -7,6 +7,8 @@ using AgentsTray.Core.Services.StatusLine.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Memory.Connection.Antigravity;
 using AgentsTray.Core.Services.Subscriptions.Abstractions;
+using AgentsTray.Core.Services.Subscriptions.Transfer.Abstractions;
+using AgentsTray.Core.Services.Subscriptions.Transfer.Antigravity;
 using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Services.Agents.Antigravity;
@@ -25,6 +27,8 @@ public sealed class AgyAgent(AntigravityPaths paths, AgentMachine machine) : Age
     public override IAgentSubscriptions Subscriptions { get; } = new AgySubscriptions(paths);
 
     public override IMemoryConnection Memory { get; } = new AgyMemoryConnection();
+
+    public override IReadOnlyList<IPortableStore> Portable { get; } = AgyPortable.Stores();
 
     /// <summary>Once its CLI has worked here signed in (<see cref="AntigravityPaths.SignedInTraces" />).</summary>
     public override bool IsSignedIn()

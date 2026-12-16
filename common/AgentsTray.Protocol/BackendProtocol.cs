@@ -67,6 +67,8 @@ public static class BackendProtocol
     public const string SubscriptionsSetSharedMemory = "subscriptions.setSharedMemory";
     public const string SubscriptionsSyncPreview = "subscriptions.syncPreview";
     public const string SubscriptionsSync = "subscriptions.sync";
+    public const string SubscriptionsTransferPreview = "subscriptions.transferPreview";
+    public const string SubscriptionsTransfer = "subscriptions.transfer";
 
     // ISettingsApi.
     public const string SettingsApply = "settings.apply";

@@ -71,7 +71,12 @@ stage R7): [`machines.rename`](methods.md#machinesrename). Added to 4 without a 
 `docs/shared-memory/PLAN.md`): [`memory.info`](methods.md#memoryinfo), [`memory.setEnabled`](methods.md#memorysetenabled),
 the notification `memory.changed`, [AppConfig](types.md#appconfig)'s `sharedMemory`,
 [`subscriptions.setSharedMemory`](methods.md#subscriptionssetsharedmemory) and [Account](types.md#account)'s
-`sharedMemory` (a client that does not know them calls none and reads the settings and the subscriptions as before). Taken out of 4 without a version change: the calls only a
+`sharedMemory` (a client that does not know them calls none and reads the settings and the subscriptions as before).
+Added to 4 without a version change (skills, rules and MCP servers across agents, the same plan's stage T):
+[`subscriptions.transferPreview`](methods.md#subscriptionstransferpreview),
+[`subscriptions.transfer`](methods.md#subscriptionstransfer), and the optional `sources` and `sharedMemory` of
+[`subscriptions.addWithFolder`](methods.md#subscriptionsaddwithfolder) (left out, a subscription is added as before).
+Taken out of 4 without a version change: the calls only a
 server answered (`launch.*Command`, `launch.prepareFolder`, the copies' `folders.prepareCopy`, `copyRefs`,
 `moveCopyRefs`, `setAsideInCopy`, `removeCopy`) and the backend's server mode. No client ever called them; a server
 runs a part of its own now and answers the machine protocol ([relay.md](relay.md#the-machine-protocol)).

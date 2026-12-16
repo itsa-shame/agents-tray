@@ -121,6 +121,22 @@ export class AddSubscriptionWindow {
     return this.window.byId(`seed:${item}`);
   }
 
+  /** A subscription of the machine the new one takes skills, rules and MCP servers from: its check box, by its id. */
+  source(id: string): Locator {
+    return this.window.byId(`source:${id}`);
+  }
+
+  /** What the ticked sources would copy (`add-subscription-sources-preview`), a line each, notes included. */
+  async sourceLines(): Promise<string[]> {
+    const text = (await this.window.byId('add-subscription-sources-preview').query())?.text ?? '';
+    return text.split(/\r?\n/).filter((line) => line.length > 0);
+  }
+
+  /** Connect to common memory (`isChecked`), on a subscription of this computer. */
+  get memory(): Locator {
+    return this.window.byId('add-subscription-memory');
+  }
+
   stepHeader(step: AddSubscriptionStep): Locator {
     return this.window.byId(`add-subscription-step:${step}`);
   }

@@ -530,6 +530,33 @@ How the subscriptions are drawn above the selected one's details; the block keep
 | `twoRows` |
 | `list` |
 
+### `TransferKind`
+
+A kind of entries a copy between agents carries (`subscriptions.transfer`); a transfer takes them in this order.
+
+| Value | Meaning |
+|---|---|
+| `skills` | Skill folders (the Agent Skills format all three agents read). |
+| `rules` | Rules: a file each for Claude Code and Antigravity, a block of `AGENTS.md` for Codex. |
+| `servers` | MCP servers. |
+| `instructions` | The instructions for every project: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`. |
+
+### `TransferNoteKind`
+
+What will not be the same under the target agent, for a client to word.
+
+| Value | Meaning | `detail` |
+|---|---|---|
+| `agentOnlyFields` | A skill's frontmatter, or an MCP server's entry, has settings only its own agent reads; they are not carried. | their names, separated by `, ` |
+| `shellInjection` | A skill runs a shell command as it loads (Claude Code's `` !`…` ``); another agent gets the text. |  |
+| `agentVariables` | A skill takes arguments Claude Code's way (`$ARGUMENTS`, `${CLAUDE_…}`). |  |
+| `codexMetadata` | A skill carries Codex's `agents/openai.yaml`, which only Codex reads. |  |
+| `scopeLost` | A rule will be read more often than where it comes from: one for some files in Codex's one file (its files named in a line), one Antigravity loads on demand anywhere else. |  |
+| `tooLarge` | Longer than the target agent reads: a rule file for Antigravity, `AGENTS.md` for Codex from this entry on. | the limit in bytes |
+| `shadowed` | An earlier source has an entry of the same name, and that one is taken. | that source's subscription id |
+| `unsupported` | The target agent cannot have it (an SSE server outside Claude Code). |  |
+| `protected` | The target has an entry of that name that a copy does not replace (a skill its account syncs from claude.ai). |  |
+
 ## Closed hierarchies
 
 ### `FolderMapOutcome`
@@ -1745,6 +1772,36 @@ How one subscription's tile looks: hidden from the card or shown, and its backgr
 |---|---|---|---|
 | `hidden` | boolean |  |  |
 | `color` | [TileColor](#tilecolor) |  |  |
+
+### TransferChange
+
+One entry a copy between agents writes into the target folder, or leaves out.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [TransferKind](#transferkind) |  |  |
+| `name` | string |  | The skill's, rule's or server's name; empty for the instructions. |
+| `change` | [SyncChangeKind](#syncchangekind) |  | `added` or `replaced` (never `removed`); `added` for a skipped entry. |
+| `sourceId` | string |  | The subscription the entry comes from. |
+| `skipped` | boolean |  | Not written: a note says why (`shadowed`, `unsupported`, `protected`). |
+| `notes` | [TransferNote](#transfernote)[] |  | What the target agent will not honour of it; empty for none. |
+
+### TransferNote
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [TransferNoteKind](#transfernotekind) |  |  |
+| `detail` | string | yes | What the kind names: see [TransferNoteKind](#transfernotekind). |
+
+### TransferReport
+
+What a copy between agents changes (`subscriptions.transferPreview`) or changed (`subscriptions.transfer`). An entry
+the target already has as it would be written is not listed.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `changes` | [TransferChange](#transferchange)[] |  | By kind, then by source in the order asked, then by name. |
+| `backupFolder` | string | yes | Where the replaced entries were copied first; left out for a preview and when nothing was replaced. |
 
 ### UsageWindow
 

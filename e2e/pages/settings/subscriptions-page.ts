@@ -46,25 +46,94 @@ export class SyncForm {
   }
 }
 
+/** A kind of entries a copy to another agent carries (`transfer-kind:<kind>`). */
+export type TransferKind = 'skills' | 'rules' | 'servers' | 'instructions';
+
+/**
+ * The copy to another agent under the table (`transfer-form`): the subscription written to (options: subscription
+ * keys), the kinds to tick, the changes they make there with each one's notes on the lines under it, Copy, what it did.
+ */
+export class TransferForm {
+  readonly form: Locator;
+  readonly title: Locator;
+  readonly target: Locator;
+  readonly changes: Locator;
+  readonly nothing: Locator;
+  readonly error: Locator;
+  readonly done: Locator;
+  readonly apply: Locator;
+  readonly cancel: Locator;
+
+  constructor(private readonly window: AppWindow) {
+    this.form = window.byId('transfer-form');
+    this.title = window.byId('transfer-form-title');
+    this.target = window.byId('transfer-form-target');
+    this.changes = window.byId('transfer-form-changes');
+    this.nothing = window.byId('transfer-form-nothing');
+    this.error = window.byId('transfer-form-error');
+    this.done = window.byId('transfer-form-done');
+    this.apply = window.byId('transfer-form-apply');
+    this.cancel = window.byId('transfer-form-cancel');
+  }
+
+  kind(kind: TransferKind): Locator {
+    return this.window.byId(`transfer-kind:${kind}`);
+  }
+
+  /** The listed changes ("added · skill review"), without the notes under them. */
+  async changeLines(): Promise<string[]> {
+    return (await this.lines()).filter((line) => !line.startsWith(' '));
+  }
+
+  /** Every line: a change, then what the target agent will not honour of it, indented. */
+  async lines(): Promise<string[]> {
+    const text = (await this.changes.query())?.text ?? '';
+    return text.split(/\r?\n/).filter((line) => line.length > 0);
+  }
+}
+
 /** What a Codex or Antigravity subscription's folder starts with (`seed:<key>`). */
 export type SeedItem = 'claude-settings' | 'claude-instructions' | 'claude-rules' | 'claude-skills' | 'claude-agents' |
   'claude-commands' | 'claude-output-styles' | 'claude-mcp' | 'codex-config' | 'codex-instructions' | 'codex-skills' |
   'codex-prompts' | 'codex-rules' | 'agy-settings' | 'agy-mcp' | (string & {});
 
-/** The Codex / Antigravity form: the name, Antigravity's risk note, what the folder starts with, Add and sign in. */
+/**
+ * The Codex / Antigravity form: the name, Antigravity's risk note, what the folder starts with, the other
+ * subscriptions it takes skills, rules and MCP servers from (`source:<id>`) with what that would copy, the common
+ * memory's switch, Add and sign in.
+ */
 export class FolderForm {
   readonly name: Locator;
   readonly warning: Locator;
   readonly confirm: Locator;
+  /** What the ticked sources would copy, a change to a line. */
+  readonly sourcesPreview: Locator;
+  readonly sourcesNothing: Locator;
+  /** Connect to common memory (`isChecked`), ticked at first. */
+  readonly memory: Locator;
 
   constructor(private readonly window: AppWindow) {
     this.name = window.byId('folder-form-name');
     this.warning = window.byId('folder-form-warning');
     this.confirm = window.byId('folder-form-confirm');
+    this.sourcesPreview = window.byId('folder-form-sources-preview');
+    this.sourcesNothing = window.byId('folder-form-sources-nothing');
+    this.memory = window.byId('folder-form-memory');
   }
 
   seed(item: SeedItem): Locator {
     return this.window.byId(`seed:${item}`);
+  }
+
+  /** A subscription of the machine as a source: its check box, by its id. */
+  source(id: string): Locator {
+    return this.window.byId(`source:${id}`);
+  }
+
+  /** The preview's lines, notes included. */
+  async sourceLines(): Promise<string[]> {
+    const text = (await this.sourcesPreview.query())?.text ?? '';
+    return text.split(/\r?\n/).filter((line) => line.length > 0);
   }
 
   /** Names the subscription and adds it (its folder is seeded, then the sign-in starts). */
@@ -117,6 +186,9 @@ export class SubscriptionsPage {
   readonly makeMaster: Locator;
   readonly takeFromMaster: Locator;
   readonly giveToMaster: Locator;
+  /** Copy to another agent…: opens the form for the selected subscription. */
+  readonly transfer: Locator;
+  readonly transferForm: TransferForm;
   /** Why the last master change was refused. */
   readonly error: Locator;
   readonly help: Locator;
@@ -140,6 +212,8 @@ export class SubscriptionsPage {
     this.makeMaster = window.byId('subscriptions-make-master');
     this.takeFromMaster = window.byId('subscriptions-take-from-master');
     this.giveToMaster = window.byId('subscriptions-give-to-master');
+    this.transfer = window.byId('subscriptions-transfer');
+    this.transferForm = new TransferForm(window);
     this.error = window.byId('subscriptions-error');
     this.help = window.byId('subscriptions-help');
     this.folderForm = new FolderForm(window);

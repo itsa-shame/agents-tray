@@ -126,10 +126,8 @@ public sealed partial class SettingsViewModel
     /// <summary>Esc in the settings: stops a rename or an add in progress first. True when there was one.</summary>
     public bool CancelEditing()
     {
-        var editing = _renamingKey is not null || _addingFolder || _syncKey is not null;
-        CancelRename();
-        CancelAddFolder();
-        CancelSync();
+        var editing = _renamingKey is not null || _addingFolder || _syncKey is not null || _transferKey is not null;
+        StopSubscriptionEdits();
         return Machines.CancelEditing() || editing;
     }
 
@@ -174,6 +172,7 @@ public sealed partial class SettingsViewModel
         CancelRename();
         CancelAddFolder();
         CancelSync();
+        CancelTransfer();
     }
 
     private void SelectRow(string key)
@@ -217,6 +216,7 @@ public sealed partial class SettingsViewModel
 
         CancelAddFolder();
         CancelSync();
+        CancelTransfer();
         _selectedRowKey = key;
         _renamingKey = key;
         _renameEditor.Name = tile.Name;
@@ -258,11 +258,13 @@ public sealed partial class SettingsViewModel
 
     private async Task StartAddFolderAsync(AgentKind agent)
     {
-        var seeds = await _actions.SeedChoicesAsync(ShownSubscriptionsMachine, agent);
+        var machine = ShownSubscriptionsMachine;
+        var seeds = await _actions.SeedChoicesAsync(machine, agent);
         CancelRename();
         CancelSync();
+        CancelTransfer();
         AddFolder.Reset(agent, T, seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList(),
-            _actions.MasterName(ShownSubscriptionsMachine, agent));
+            _actions.MasterName(machine, agent), AddSources(machine), machine is null);
         _addingFolder = true;
         UpdateSubscriptions();
     }
@@ -273,7 +275,7 @@ public sealed partial class SettingsViewModel
         try
         {
             AddFolder.Error = await _actions.AddFolderAccountAsync(ShownSubscriptionsMachine, AddFolder.Agent,
-                AddFolder.Name, AddFolder.Chosen);
+                AddFolder.Name, AddFolder.Chosen, AddFolder.ChosenSources, AddFolder.ConnectMemory);
             if (AddFolder.Error is null) CancelAddFolder();
         }
         finally
@@ -303,6 +305,13 @@ public sealed partial class SettingsViewModel
             // Removed meanwhile.
             _renamingKey = null;
         if (_syncKey is { } syncing && Tile(syncing) is null) _syncKey = null;
+        if (_transferKey is { } copying &&
+            (Tile(copying) is null || (_transferTarget is { } into && Tile(into) is null)))
+        {
+            // The source or the target was removed meanwhile.
+            _transferKey = null;
+            _transferTarget = null;
+        }
 
         MachineOptions = MachineChoices();
         FollowSearch();
@@ -327,6 +336,7 @@ public sealed partial class SettingsViewModel
         Raise(nameof(CanRenameRow));
         Raise(nameof(ShowFolderAddForm));
         RaiseMaster();
+        RaiseTransfer();
         UpdateBrowser();
     }
 

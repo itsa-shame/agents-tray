@@ -7,6 +7,8 @@ using AgentsTray.Core.Services.StatusLine.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Memory.Connection.Claude;
 using AgentsTray.Core.Services.Subscriptions.Abstractions;
+using AgentsTray.Core.Services.Subscriptions.Transfer.Abstractions;
+using AgentsTray.Core.Services.Subscriptions.Transfer.Claude;
 using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Services.Agents.Claude;
@@ -25,6 +27,8 @@ public sealed class ClaudeAgent(ClaudePaths paths, AgentMachine machine) : Agent
     public override IAgentSubscriptions Subscriptions { get; } = new ClaudeSubscriptions(paths);
 
     public override IMemoryConnection Memory { get; } = new ClaudeMemoryConnection(paths);
+
+    public override IReadOnlyList<IPortableStore> Portable { get; } = ClaudePortable.Stores(paths);
 
     /// <summary>The native installer ships an .exe; no npm shim is looked for.</summary>
     protected override IReadOnlyList<string> ExecutableNames => [OnWindows ? "claude.exe" : "claude"];

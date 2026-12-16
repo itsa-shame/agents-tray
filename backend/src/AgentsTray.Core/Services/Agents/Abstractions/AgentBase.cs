@@ -6,6 +6,7 @@ using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.StatusLine.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Subscriptions.Abstractions;
+using AgentsTray.Core.Services.Subscriptions.Transfer.Abstractions;
 using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Services.Agents.Abstractions;
@@ -28,6 +29,8 @@ public abstract class AgentBase(AgentMachine machine) : IAgent
     public abstract IAgentSubscriptions Subscriptions { get; }
 
     public abstract IMemoryConnection Memory { get; }
+
+    public abstract IReadOnlyList<IPortableStore> Portable { get; }
 
     protected AgentMachine Machine => machine;
 

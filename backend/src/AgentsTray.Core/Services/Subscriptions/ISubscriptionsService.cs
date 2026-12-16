@@ -1,5 +1,6 @@
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Transfer;
 
 namespace AgentsTray.Core.Services.Subscriptions;
 
@@ -45,7 +46,33 @@ public interface ISubscriptionsService
     ///     Adds a subscription in a folder of its own, the folder filled with the chosen items of the agent's master first
     ///     (off the calling thread; a new folder that fails to fill is removed again). The new subscription is the last one.
     /// </summary>
-    Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items);
+    /// <param name="sources">
+    ///     Subscriptions of this machine, of any agent, whose skills, rules and MCP servers the folder takes after the
+    ///     master's items, in this order: what it has by then stays (docs/shared-memory/PLAN.md, T7).
+    /// </param>
+    /// <param name="sharedMemory">Whether the new subscription is connected to the shared memory.</param>
+    /// <exception cref="ArgumentException">A source is no subscription of this machine.</exception>
+    Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items,
+        IReadOnlyList<string>? sources = null, bool sharedMemory = true);
+
+    /// <summary>
+    ///     What copying the kinds from the sources (subscriptions of this machine, of any agent, in this order) would
+    ///     change in the subscription: entries added, entries of the same name replaced, nothing removed
+    ///     (docs/shared-memory/PLAN.md, T2). Nothing is written.
+    /// </summary>
+    /// <param name="id">The subscription written to; null for one that is not added yet, of <paramref name="agent" />.</param>
+    /// <param name="agent">Read only without an <paramref name="id" />.</param>
+    /// <exception cref="ArgumentException">No such subscription, or a source that is the target.</exception>
+    Task<TransferReport> TransferPreviewAsync(string? id, AgentKind agent, IReadOnlyList<string> sources,
+        IReadOnlyCollection<TransferKind> kinds);
+
+    /// <summary>
+    ///     Copies the kinds from the sources into the subscription, what is replaced backed up first
+    ///     (<see cref="TransferReport.BackupFolder" />).
+    /// </summary>
+    /// <exception cref="ArgumentException">No such subscription, or a source that is the target.</exception>
+    Task<TransferReport> TransferAsync(string id, IReadOnlyList<string> sources,
+        IReadOnlyCollection<TransferKind> kinds);
 
     /// <summary>
     ///     What a sync of the subscription with its agent's master would change (<see cref="SyncDirection" />): the chosen

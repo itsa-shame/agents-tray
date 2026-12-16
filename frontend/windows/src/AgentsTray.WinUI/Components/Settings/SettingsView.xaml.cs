@@ -13,6 +13,7 @@ public sealed partial class SettingsView : UserControl
     public static readonly Size WindowSize = new(800, 560);
 
     private bool _folderFormShown;
+    private bool _transferFormShown;
 
     public SettingsView(SettingsViewModel viewModel)
     {
@@ -42,6 +43,8 @@ public sealed partial class SettingsView : UserControl
     {
         if (e.PropertyName == nameof(SettingsViewModel.ShowFolderAddForm))
             _folderFormShown = RevealWhenOpened(FolderForm, ViewModel.ShowFolderAddForm, _folderFormShown);
+        if (e.PropertyName == nameof(SettingsViewModel.ShowTransferForm))
+            _transferFormShown = RevealWhenOpened(TransferForm, ViewModel.ShowTransferForm, _transferFormShown);
     }
 
     /// <summary>After the layout that shows the form, so its place is known.</summary>

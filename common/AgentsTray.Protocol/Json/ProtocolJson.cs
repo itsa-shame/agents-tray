@@ -14,6 +14,7 @@ using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
+using AgentsTray.Domain.Transfer;
 
 namespace AgentsTray.Protocol.Json;
 
@@ -70,7 +71,8 @@ public static class ProtocolJson
             Camel<SetupAuth>(), Camel<SetupFailureReason>(), Camel<SetupStep>(), Camel<StepState>(),
             Camel<StopAction>(), Camel<SwitchBlock>(), Camel<SyncChangeKind>(), Camel<SyncDirection>(),
             Camel<TerminalTarget>(),
-            Camel<TileColor>(), Camel<TileMode>(), Camel<TrayVariableWhen>(), Camel<UpdateOwner>()
+            Camel<TileColor>(), Camel<TileMode>(), Camel<TransferKind>(), Camel<TransferNoteKind>(),
+            Camel<TrayVariableWhen>(), Camel<UpdateOwner>()
         ];
     }
 

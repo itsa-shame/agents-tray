@@ -5,6 +5,7 @@ using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Transfer;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
@@ -68,8 +69,21 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryAc
     ///     Adds a subscription in a folder of its own with the chosen items of the master copied, then opens its sign-in;
     ///     returns the error text, or null when it was added.
     /// </summary>
+    /// <param name="sources">Subscriptions of the machine whose skills, rules and MCP servers the folder takes too.</param>
+    /// <param name="sharedMemory">Whether it is connected to the common memory.</param>
     Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items);
+        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true);
+
+    /// <summary>
+    ///     What copying the kinds from the machine's subscriptions <paramref name="sources" /> would change in the
+    ///     subscription (null: a new one of <paramref name="agent" />).
+    /// </summary>
+    Task<TransferAnswer> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
+        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds);
+
+    /// <summary>Copies the kinds from the machine's subscriptions <paramref name="sources" /> into the subscription.</summary>
+    Task<TransferAnswer> TransferAsync(string? machineId, string id, IReadOnlyList<string> sources,
+        IReadOnlyCollection<TransferKind> kinds);
 
     /// <summary>Signs Codex or Antigravity in on the machine, in a terminal.</summary>
     void SignIn(string? machineId, AgentKind agent);

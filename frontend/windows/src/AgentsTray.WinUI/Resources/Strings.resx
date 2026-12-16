@@ -2613,4 +2613,103 @@
   <data name="MemoryConnectCodex" xml:space="preserve">
     <value>Codex asks to review new hooks once: run /hooks in a Codex session of this subscription and trust them.</value>
   </data>
+  <data name="TransferButton" xml:space="preserve">
+    <value>Copy to another agent…</value>
+  </data>
+  <data name="TransferTitle" xml:space="preserve">
+    <value>From {0} to a subscription of another agent</value>
+  </data>
+  <data name="TransferHelp" xml:space="preserve">
+    <value>The ticked kinds are copied from {0}: what {1} lacks is added, what has the same name is replaced after a copy to a backup folder. Nothing of {1}'s own is removed. Skills are copied as they are; rules and MCP servers are rewritten the way {2} keeps them.</value>
+  </data>
+  <data name="TransferTargetField" xml:space="preserve">
+    <value>Copy into:</value>
+  </data>
+  <data name="TransferKindsField" xml:space="preserve">
+    <value>What to copy:</value>
+  </data>
+  <data name="TransferKindSkills" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="TransferKindRules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="TransferKindServers" xml:space="preserve">
+    <value>MCP servers</value>
+  </data>
+  <data name="TransferKindInstructions" xml:space="preserve">
+    <value>Instructions for every project ({0})</value>
+  </data>
+  <data name="TransferApply" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="TransferNoTargets" xml:space="preserve">
+    <value>There is no subscription of another agent on this machine to copy into.</value>
+  </data>
+  <data name="TransferSkipped" xml:space="preserve">
+    <value>left out</value>
+  </data>
+  <data name="TransferEntrySkill" xml:space="preserve">
+    <value>skill {0}</value>
+  </data>
+  <data name="TransferEntryRule" xml:space="preserve">
+    <value>rule {0}</value>
+  </data>
+  <data name="TransferEntryServer" xml:space="preserve">
+    <value>MCP server {0}</value>
+  </data>
+  <data name="TransferEntryInstructions" xml:space="preserve">
+    <value>instructions</value>
+  </data>
+  <data name="TransferFrom" xml:space="preserve">
+    <value>{0}, from {1}</value>
+  </data>
+  <data name="TransferNoteAgentOnlyFields" xml:space="preserve">
+    <value>{0} does not read: {1}</value>
+  </data>
+  <data name="TransferNoteShellInjection" xml:space="preserve">
+    <value>runs a shell command as it loads (!`…`), which only Claude Code does; {0} gets the command as text</value>
+  </data>
+  <data name="TransferNoteAgentVariables" xml:space="preserve">
+    <value>takes its arguments Claude Code's way ($ARGUMENTS), which {0} does not fill in</value>
+  </data>
+  <data name="TransferNoteCodexMetadata" xml:space="preserve">
+    <value>carries agents/openai.yaml, which only Codex reads</value>
+  </data>
+  <data name="TransferNoteScopeLost" xml:space="preserve">
+    <value>{0} will read it in every session: there it cannot be tied to some files or loaded on demand</value>
+  </data>
+  <data name="TransferNoteTooLarge" xml:space="preserve">
+    <value>longer than {0} reads ({1} bytes): the end will be cut off</value>
+  </data>
+  <data name="TransferNoteShadowed" xml:space="preserve">
+    <value>{0} has one of the same name, and that one is taken</value>
+  </data>
+  <data name="TransferNoteUnsupported" xml:space="preserve">
+    <value>{0} cannot connect to a server of this kind (HTTP + SSE)</value>
+  </data>
+  <data name="TransferDone" xml:space="preserve">
+    <value>Done: {0} copied. Backup: {1}</value>
+  </data>
+  <data name="TransferDoneNoBackup" xml:space="preserve">
+    <value>Done: {0} copied.</value>
+  </data>
+  <data name="AddSourcesField" xml:space="preserve">
+    <value>Skills, rules and MCP servers from other subscriptions:</value>
+  </data>
+  <data name="AddSourcesHelp" xml:space="preserve">
+    <value>Taken after the items above, in the order listed: an entry the new folder already has by then stays.</value>
+  </data>
+  <data name="AddSourcesPreviewField" xml:space="preserve">
+    <value>Will be copied:</value>
+  </data>
+  <data name="AddSourcesNothing" xml:space="preserve">
+    <value>The ticked subscriptions have nothing to copy.</value>
+  </data>
+  <data name="AddSourceName" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="TransferNoteProtected" xml:space="preserve">
+    <value>a skill of this name is kept in step with claude.ai there; it stays as it is</value>
+  </data>
 </root>

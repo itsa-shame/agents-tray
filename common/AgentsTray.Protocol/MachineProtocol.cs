@@ -31,6 +31,8 @@ public static class MachineProtocol
     public const string SubscriptionsSetSharedMemory = "machine.subscriptions.setSharedMemory";
     public const string SubscriptionsSyncPreview = "machine.subscriptions.syncPreview";
     public const string SubscriptionsSync = "machine.subscriptions.sync";
+    public const string SubscriptionsTransferPreview = "machine.subscriptions.transferPreview";
+    public const string SubscriptionsTransfer = "machine.subscriptions.transfer";
 
     public const string InstallationsSnapshot = "machine.installations.snapshot";
     public const string InstallationsScan = "machine.installations.scan";
