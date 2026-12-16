@@ -775,7 +775,7 @@ class MemoryApi:
         )
 
     async def import_preview(self) -> tuple[MemoryImportGroup, ...]:
-        """What Claude Code's own memory here holds, by project and type; needs the running store."""
+        """What the agents' own memory here holds, by project and type; needs the running store."""
         return await self._call(MEMORY_IMPORT_PREVIEW, None, _MEMORY_IMPORT_PREVIEW_RESULT)
 
     async def import_notes(self, choices: tuple[MemoryImportChoice, ...]) -> MemoryImportResult:

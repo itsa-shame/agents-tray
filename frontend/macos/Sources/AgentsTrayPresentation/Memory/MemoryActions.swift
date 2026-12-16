@@ -9,7 +9,7 @@ public protocol MemoryActions: AnyObject {
     func memoryInfo() async throws -> MemoryInfo
     /// The setting saved and the store started or stopped (`memory.setEnabled`).
     func setMemoryEnabled(_ enabled: Bool) async throws -> MemoryInfo
-    /// What Claude Code's own memory here holds, by project and type (`memory.importPreview`).
+    /// What the agents' own memory here holds, by project and type (`memory.importPreview`).
     func memoryImportPreview() async throws -> [MemoryImportGroup]
     /// The notes of the chosen groups written into the store (`memory.import`).
     func importMemory(_ choices: [MemoryImportChoice]) async throws -> MemoryImportResult

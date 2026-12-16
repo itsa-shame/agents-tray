@@ -139,7 +139,7 @@ class MasterActions(FolderActions):
         return await self._backend.memory.set_enabled(enabled)
 
     async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
-        """What Claude Code's own memory here holds, by project and type."""
+        """What the agents' own memory here holds, by project and type."""
         return await self._backend.memory.import_preview()
 
     async def import_memory(self, choices: Sequence[MemoryImportChoice]) -> MemoryImportResult:

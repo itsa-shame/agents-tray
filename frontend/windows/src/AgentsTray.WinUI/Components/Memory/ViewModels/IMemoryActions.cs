@@ -17,7 +17,7 @@ public interface IMemoryActions
     /// </summary>
     Task<MemoryInfo> SetMemoryEnabledAsync(bool enabled);
 
-    /// <summary>What Claude Code's own memory here holds, by project and type (<c>memory.importPreview</c>).</summary>
+    /// <summary>What the agents' own memory here holds, by project and type (<c>memory.importPreview</c>).</summary>
     Task<IReadOnlyList<MemoryImportGroup>> MemoryImportPreviewAsync();
 
     /// <summary>The notes of the chosen groups written into the store (<c>memory.import</c>).</summary>

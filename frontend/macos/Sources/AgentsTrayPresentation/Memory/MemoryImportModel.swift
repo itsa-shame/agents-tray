@@ -14,8 +14,8 @@ public struct MemoryImportRow: Sendable, Hashable, Identifiable {
     public var id: String { "memory-import:\(group.agent.rawValue):\(group.project):\(group.type)" }
 }
 
-/// The Memory page's import of Claude Code's own notes (docs/shared-memory/PLAN.md, decision 11): Look for notes reads
-/// what the Claude folders of this computer hold, by project and type with how many are new; the ticked groups are
+/// The Memory page's import of the agents' own notes (docs/shared-memory/PLAN.md, decision 11): Scan for built-in memories reads
+/// what the agents' folders of this computer hold, by agent, project and type with how many are new; the ticked groups are
 /// imported, and the line under them says what was written. Shown while the store runs (the Windows client's
 /// MemoryImportViewModel).
 @MainActor
@@ -23,6 +23,9 @@ public struct MemoryImportRow: Sendable, Hashable, Identifiable {
 public final class MemoryImportModel {
     public private(set) var texts: Texts
     public private(set) var rows: [MemoryImportRow] = []
+    /// Words a row must hold to be shown, in any order and letter case (an agent, a project, a type); empty shows
+    /// every row. A ticked row the filter hides stays ticked.
+    public var filter = ""
     /// What the last import did; nil before one.
     public private(set) var done: String?
     /// Why the notes could not be read or written; nil otherwise.
@@ -41,6 +44,34 @@ public final class MemoryImportModel {
     }
 
     public var hasRows: Bool { !rows.isEmpty }
+
+    /// The rows the filter leaves, in their order: what the list shows.
+    public var visibleRows: [MemoryImportRow] {
+        let words = filter.split(whereSeparator: \.isWhitespace).map { $0.lowercased() }
+        guard !words.isEmpty else { return rows }
+        return rows.filter { row in
+            let text = row.text.lowercased()
+            return words.allSatisfy { text.contains($0) }
+        }
+    }
+
+    /// There are rows, and the filter leaves none.
+    public var showsNoMatch: Bool { hasRows && visibleRows.isEmpty }
+
+    public var canSelectAll: Bool { !busy && !visibleRows.isEmpty }
+
+    /// Select all, or Clear selection once every shown row is ticked.
+    public var selectAllText: String { allShownTicked ? texts.memoryImportClear : texts.memoryImportSelectAll }
+
+    /// "Ticked: 2 of 9": the filter may hide ticked rows, and Import takes them all.
+    public var ticked: String {
+        Texts.format(texts.memoryImportTicked, rows.filter(\.isChecked).count, rows.count)
+    }
+
+    private var allShownTicked: Bool {
+        let shown = visibleRows
+        return !shown.isEmpty && shown.allSatisfy(\.isChecked)
+    }
 
     /// The folders were read and hold no note.
     public var showsNone: Bool { found && !hasRows }
@@ -67,6 +98,7 @@ public final class MemoryImportModel {
         found = false
         groups = []
         result = nil
+        filter = ""
         rows = []
         done = nil
         error = nil
@@ -77,7 +109,15 @@ public final class MemoryImportModel {
         rows[index].isChecked.toggle()
     }
 
-    /// Reads what Claude Code's folders hold.
+    /// Ticks every shown row; with all of them ticked already, unticks them.
+    public func selectAll() {
+        guard canSelectAll else { return }
+        let tick = !allShownTicked
+        let shown = Set(visibleRows.map(\.id))
+        for index in rows.indices where shown.contains(rows[index].id) { rows[index].isChecked = tick }
+    }
+
+    /// Reads what the agents' folders hold.
     public func find() async {
         guard !busy else { return }
         busy = true

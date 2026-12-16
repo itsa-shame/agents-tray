@@ -307,6 +307,10 @@ targets, and so do the e2e cases MEM-07 and MEM-08.
 - The protocol's `MemoryImportGroup` and `MemoryImportChoice` carry `agent`; a row reads
   `<agent> · <project or "all projects"> · <type> · notes, new`, and its id is
   `memory-import:<agent>:<project>:<type>` on the three clients.
+- The section on Settings › Memory is **Agents' built-in memories** with one line of help and the button **Scan for
+  built-in memories**. The rows are in a box of a fixed height that scrolls on its own, under a filter (words a row
+  must hold, in any order and letter case) and **Select all**, which ticks the rows shown and then reads **Clear
+  selection**; `Ticked: <n> of <m>` counts the ticked rows the filter hides too, and Import takes them all.
 - Sources of the formats: Codex's layout from its documentation (the two folders, `[features] memories`) and its
   source (`codex-rs/memories/write/src/storage.rs` writes a summary's first lines); the knowledge items' layout
   from descriptions of Antigravity's app and IDE, since its documentation does not give it.

@@ -131,7 +131,7 @@ computer; a folder kept in step with the server (REM-15).
 - Step 7: the server's key is not listed any more.
 - A server's subscription with **Connect to common memory** unticked there has no entry in its folder at any point.
 
-## The agents' own memory
+## Agents' built-in memories
 
 ### MEM-07 · Claude Code's notes are imported by project and type
 `P2` · `config`
@@ -139,12 +139,12 @@ computer; a folder kept in step with the server (REM-15).
 **Needs:** MEM-02 done, shared memory on. Claude Code that has written notes for at least one project
 (`<home>\.claude\projects\<project>\memory\*.md` besides `MEMORY.md`), with notes of two types among them.
 
-1. Open **Agents › Memory**. Under **The agents' own memory** press **Look for notes**.
+1. Open **Agents › Memory**. Under **Agents' built-in memories** press **Scan for built-in memories**.
 2. Tick one group and press **Import**.
 3. Run `Get-ChildItem -Recurse <data>\memory\data\wiki -Filter *.md | Where-Object FullName -Match 'imported\\claude'`
    and open one of the files.
 4. Press **Import** with the same group ticked again.
-5. Change the text of one note file of that group, press **Look for notes**, tick the group and press **Import**.
+5. Change the text of one note file of that group, press **Scan for built-in memories**, tick the group and press **Import**.
 6. Untick **Shared memory on this computer**.
 
 **Expect:**
@@ -159,8 +159,12 @@ computer; a folder kept in step with the server (REM-15).
 - Step 4: `Imported: written 0, unchanged <n>.`
 - Step 5: the row shows `new: 1`; the import writes 1 and leaves the others, and the page has the new text.
 - Step 6: the section goes away with the store.
-- Without any note of any agent, **Look for notes** answers
-  `The agents' folders on this computer hold no notes.`
+- The rows are in a box that scrolls on its own: the page keeps its length however many there are. Words typed
+  into the filter (an agent, a project, a type, in any order and letter case) leave the rows that hold them all.
+  **Select all** ticks the rows shown and then reads **Clear selection**; `Ticked: <n> of <m>` counts the ticked
+  rows the filter hides too, and **Import** takes them all.
+- Without any note of any agent, **Scan for built-in memories** answers
+  `No built-in memories found on this computer.`
 
 ### MEM-08 · Codex's memories and Antigravity's knowledge are imported
 `P2` · `config`
@@ -171,11 +175,11 @@ computer; a folder kept in step with the server (REM-15).
 (`<home>\.gemini\antigravity-cli\knowledge\<topic>\` with `metadata.json` and
 `artifacts\*.md`), or a made-up one.
 
-1. Open **Agents › Memory**. Under **The agents' own memory** press **Look for notes**.
+1. Open **Agents › Memory**. Under **Agents' built-in memories** press **Scan for built-in memories**.
 2. Tick Codex's `handbook` and `session` rows and Antigravity's `knowledge` row and press **Import**.
 3. Run `Get-ChildItem -Recurse <data>\memory\data\wiki -Filter *.md | Where-Object FullName -Match 'imported'`
    and open the new files.
-4. Press **Look for notes** again.
+4. Press **Scan for built-in memories** again.
 
 **Expect:**
 - Step 1: rows `Codex · all projects · summary`, `Codex · all projects · handbook`, a row

@@ -269,6 +269,8 @@
     <GridLength x:Key="RunMarkColumn">16</GridLength>
     <x:Double x:Key="RunMarkSize">14</x:Double>
     <x:Double x:Key="OutputHeight">160</x:Double>
+    <!-- The import's rows on the Memory page: a box that scrolls on its own, about seven rows high. -->
+    <x:Double x:Key="ImportListHeight">232</x:Double>
     <GridLength x:Key="TableAddressColumn">190</GridLength>
     <GridLength x:Key="TableStateColumn">140</GridLength>
     <!-- A folder's last synchronization ("2026-11-17 14:03, from this computer"); Mutagen's sessions: the server,

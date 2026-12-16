@@ -1,8 +1,9 @@
-"""The Memory page's import of Claude Code's own notes (docs/shared-memory/PLAN.md, decision 11; the Windows client's
+"""The Memory page's import of the agents' own notes (docs/shared-memory/PLAN.md, decision 11; the Windows client's
 Components/Memory/ViewModels/MemoryImportViewModel.cs, MemoryImportRow.cs).
 
-Look for notes reads what the Claude folders of this computer hold, by project and type with how many are new; the
-ticked groups are imported, and the line under them says what was written. Shown while the store runs.
+Scan for built-in memories reads what the agents' folders of this computer hold, by agent, project and type with how
+many are new, into a list with a filter and Select all; the ticked groups are imported, and the line under them says
+what was written. Shown while the store runs.
 """
 
 from __future__ import annotations
@@ -54,6 +55,10 @@ class MemoryImportRow(NotifyingModel):
         self._set("is_checked", not self._is_checked)
         self._toggled()
 
+    def tick(self, ticked: bool) -> None:
+        """The row ticked or not, without its own click (Select all)."""
+        self._set("is_checked", ticked)
+
 
 class MemoryImportViewModel(NotifyingModel):
     def __init__(self, actions: MemoryActions, texts: Texts) -> None:
@@ -65,6 +70,7 @@ class MemoryImportViewModel(NotifyingModel):
         self._groups: tuple[MemoryImportGroup, ...] = ()
         self._result: MemoryImportResult | None = None
         self._rows: tuple[MemoryImportRow, ...] = ()
+        self._filter = ""
         self._done: str | None = None
         self._error: str | None = None
 
@@ -77,8 +83,47 @@ class MemoryImportViewModel(NotifyingModel):
         return self._rows
 
     @property
+    def filter(self) -> str:
+        """Words a row must hold to be shown, in any order and letter case (an agent, a project, a type); empty
+        shows every row. A ticked row the filter hides stays ticked."""
+        return self._filter
+
+    def set_filter(self, text: str) -> None:
+        if self._set("filter", text):
+            self.changed("visible_rows", "show_no_match")
+            self._raise_buttons()
+
+    @property
+    def visible_rows(self) -> tuple[MemoryImportRow, ...]:
+        """The rows the filter leaves, in their order: what the list shows."""
+        words = self._filter.lower().split()
+        if not words:
+            return self._rows
+        return tuple(row for row in self._rows if all(word in row.text.lower() for word in words))
+
+    @property
     def has_rows(self) -> bool:
         return len(self._rows) > 0
+
+    @property
+    def show_no_match(self) -> bool:
+        """There are rows, and the filter leaves none."""
+        return self.has_rows and not self.visible_rows
+
+    @property
+    def can_select_all(self) -> bool:
+        return not self._busy and len(self.visible_rows) > 0
+
+    @property
+    def select_all_text(self) -> str:
+        """Select all, or Clear selection once every shown row is ticked."""
+        return self._t.memory_import_clear if self._all_shown_ticked() else self._t.memory_import_select_all
+
+    @property
+    def ticked(self) -> str:
+        """ "Ticked: 2 of 9": the filter may hide ticked rows, and Import takes them all."""
+        count = sum(1 for row in self._rows if row.is_checked)
+        return self._t.format_with(self._t.memory_import_ticked, count, len(self._rows))
 
     @property
     def show_none(self) -> bool:
@@ -113,10 +158,19 @@ class MemoryImportViewModel(NotifyingModel):
         return self._error is not None
 
     def find(self) -> None:
-        start(self.find_async(), _log, "memory: looking for Claude Code's notes")
+        start(self.find_async(), _log, "memory: looking for the agents' notes")
+
+    def select_all(self) -> None:
+        """Ticks every shown row; with all of them ticked already, unticks them."""
+        if not self.can_select_all:
+            return
+        tick = not self._all_shown_ticked()
+        for row in self.visible_rows:
+            row.tick(tick)
+        self._raise_buttons()
 
     def run(self) -> None:
-        start(self.import_async(), _log, "memory: importing Claude Code's notes")
+        start(self.import_async(), _log, "memory: importing the agents' notes")
 
     def show_texts(self, texts: Texts) -> None:
         """The language changed: the rows and the last import's line in it, the ticks kept."""
@@ -134,12 +188,13 @@ class MemoryImportViewModel(NotifyingModel):
         self._found = False
         self._groups = ()
         self._result = None
+        self.set_filter("")
         self._set_rows(())
         self._set_done(None)
         self._set_error(None)
 
     async def find_async(self) -> None:
-        """Reads what Claude Code's folders hold."""
+        """Reads what the agents' folders hold."""
         if self._busy:
             return
         self._set_busy(True)
@@ -201,7 +256,7 @@ class MemoryImportViewModel(NotifyingModel):
 
     def _set_rows(self, rows: tuple[MemoryImportRow, ...]) -> None:
         self._rows = rows
-        self.changed("rows", "has_rows", "show_none")
+        self.changed("rows", "visible_rows", "has_rows", "show_none", "show_no_match")
         self._raise_buttons()
 
     def _set_busy(self, busy: bool) -> None:
@@ -216,5 +271,9 @@ class MemoryImportViewModel(NotifyingModel):
         if self._set("error", error):
             self.changed("has_error")
 
+    def _all_shown_ticked(self) -> bool:
+        shown = self.visible_rows
+        return len(shown) > 0 and all(row.is_checked for row in shown)
+
     def _raise_buttons(self) -> None:
-        self.changed("can_find", "can_import")
+        self.changed("can_find", "can_import", "can_select_all", "select_all_text", "ticked")

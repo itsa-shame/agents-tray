@@ -83,15 +83,47 @@
                                  IsEnabled="{x:Bind ViewModel.Import.CanFind, Mode=OneWay}"
                                  Command="{x:Bind ViewModel.Import.FindCommand}"
                                  MinWidth="{StaticResource FormButtonWidth}" />
-            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Import.Rows), Mode=OneWay}"
-                          AutomationProperties.AutomationId="memory-import-rows">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:MemoryImportRow">
-                        <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}" AutomationProperties.AutomationId="{x:Bind Id}"
-                                           IsChecked="{x:Bind IsChecked, Mode=OneWay}" Run="{x:Bind ToggleCommand}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- The rows: a filter and Select all above a box that scrolls on its own, so the page keeps its length. -->
+            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsEditorMargin}"
+                  Visibility="{x:Bind ViewModel.Import.HasRows, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox Text="{x:Bind ViewModel.Import.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         PlaceholderText="{x:Bind ViewModel.T.MemoryImportFilter, Mode=OneWay}"
+                         Style="{StaticResource Field}" AutomationProperties.AutomationId="memory-import-filter" />
+                <controls:CardButton Grid.Column="1" Kind="Standard"
+                                     AutomationProperties.AutomationId="memory-import-select-all"
+                                     Text="{x:Bind ViewModel.Import.SelectAllText, Mode=OneWay}"
+                                     IsEnabled="{x:Bind ViewModel.Import.CanSelectAll, Mode=OneWay}"
+                                     Command="{x:Bind ViewModel.Import.SelectAllCommand}"
+                                     MinWidth="{StaticResource FormButtonWidth}" />
+            </Grid>
+            <Border Style="{StaticResource Table}" Height="{StaticResource ImportListHeight}"
+                    Margin="{StaticResource SettingsEditorMargin}"
+                    Visibility="{x:Bind ViewModel.Import.HasRows, Mode=OneWay}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.AutomationId="memory-import-rows">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Import.VisibleRows), Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MemoryImportRow">
+                                    <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
+                                                       AutomationProperties.AutomationId="{x:Bind Id}"
+                                                       IsChecked="{x:Bind IsChecked, Mode=OneWay}" Run="{x:Bind ToggleCommand}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{x:Bind ViewModel.T.MemoryImportNoMatch, Mode=OneWay}"
+                                   Visibility="{x:Bind ViewModel.Import.ShowNoMatch, Mode=OneWay}"
+                                   Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsEditorMargin}"
+                                   AutomationProperties.AutomationId="memory-import-no-match" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+            <TextBlock Text="{x:Bind ViewModel.Import.Ticked, Mode=OneWay}"
+                       Visibility="{x:Bind ViewModel.Import.HasRows, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       AutomationProperties.AutomationId="memory-import-ticked" Margin="{StaticResource SettingsEditorMargin}" />
             <TextBlock Text="{x:Bind ViewModel.T.MemoryImportNone, Mode=OneWay}"
                        Visibility="{x:Bind ViewModel.Import.ShowNone, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                        AutomationProperties.AutomationId="memory-import-none" Margin="{StaticResource SettingsEditorMargin}" />

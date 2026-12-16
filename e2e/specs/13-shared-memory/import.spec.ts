@@ -99,10 +99,30 @@ test.describe('Shared memory: the agents\' own notes', () => {
         expect((await knowledge.query())?.text).toBe('Antigravity · all projects · knowledge · notes: 1, new: 1');
       });
 
-      await test.step('the ticked groups are written: the session to its project, the others for all projects', async () => {
-        await handbook.click();
-        await session.click();
+      await test.step('the filter narrows the rows; Select all ticks the ones shown and keeps the hidden ticks', async () => {
+        expect((await page.importTicked.query())?.text).toBe('Ticked: 0 of 4');
         await knowledge.click();
+        await page.importFilter.fill('CODEX  all');
+
+        await session.waitFor({ state: 'hidden' });
+        await knowledge.waitFor({ state: 'hidden' });
+        expect((await handbook.query())?.visible).toBe(true);
+        expect((await page.importSelectAll.query())?.text).toBe('Select all');
+
+        await page.importSelectAll.click();
+
+        await page.importTicked.waitFor({ text: 'Ticked: 3 of 4' });
+        expect((await page.importSelectAll.query())?.text).toBe('Clear selection');
+
+        await page.importFilter.fill('');
+        await session.waitFor({});
+        // The summary was ticked with the handbook: unticked here, so the import leaves it out.
+        await page.importRow('codex', '_global', 'summary').click();
+        await session.click();
+        await page.importTicked.waitFor({ text: 'Ticked: 3 of 4' });
+      });
+
+      await test.step('the ticked groups are written: the session to its project, the others for all projects', async () => {
         await page.importRun.click();
 
         await page.importDone.waitFor({ text: 'Imported: written 3, unchanged 0.', ...SLOW });

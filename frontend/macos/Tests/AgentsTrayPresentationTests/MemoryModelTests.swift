@@ -179,6 +179,63 @@ struct MemoryImportModelTests {
         #expect(actions.chosen == [[MemoryImportChoice(agent: .codex, project: "_global", type: "handbook")]])
     }
 
+    @Test func theFilterShowsTheRowsThatHoldEveryWordAndKeepsTheTicksOfTheHiddenOnes() async {
+        let handbook = MemoryImportGroup(agent: .codex, project: MemoryImportGroup.allProjects, type: "handbook",
+                                         notes: 1, new: 1)
+        actions.groups = [Self.feedback, Self.project, handbook]
+        let importer = importer()
+        await importer.find()
+        #expect(importer.visibleRows == importer.rows)
+        #expect(importer.ticked == "Ticked: 0 of 3")
+
+        importer.toggle("memory-import:codex:_global:handbook")
+        importer.filter = "  ACME  project "
+
+        #expect(importer.visibleRows.map(\.id) == ["memory-import:claude:acme-site:project"])
+        #expect(!importer.showsNoMatch)
+        #expect(importer.ticked == "Ticked: 1 of 3")
+        #expect(importer.canImport)
+
+        importer.filter = "nothing-like-it"
+
+        #expect(importer.visibleRows.isEmpty)
+        #expect(importer.showsNoMatch)
+        #expect(!importer.canSelectAll)
+
+        importer.filter = ""
+
+        #expect(importer.visibleRows.count == 3)
+        #expect(importer.rows[2].isChecked)
+    }
+
+    @Test func selectAllTicksTheShownRowsAndThenReadsClearSelection() async {
+        let handbook = MemoryImportGroup(agent: .codex, project: MemoryImportGroup.allProjects, type: "handbook",
+                                         notes: 1, new: 1)
+        actions.groups = [Self.feedback, Self.project, handbook]
+        let importer = importer()
+        #expect(!importer.canSelectAll)
+        await importer.find()
+        #expect(importer.selectAllText == "Select all")
+
+        importer.filter = "claude"
+        importer.selectAll()
+
+        #expect(importer.rows.map(\.isChecked) == [true, true, false])
+        #expect(importer.selectAllText == "Clear selection")
+        #expect(importer.ticked == "Ticked: 2 of 3")
+
+        importer.filter = ""
+
+        // One shown row is not ticked: the button selects again.
+        #expect(importer.selectAllText == "Select all")
+
+        importer.selectAll()
+        importer.selectAll()
+
+        #expect(importer.rows.allSatisfy { !$0.isChecked })
+        #expect(!importer.canImport)
+    }
+
     @Test func lookingListsTheGroupsUntickedAndImportWaitsForATick() async {
         actions.groups = [Self.feedback, Self.project]
         let importer = importer()

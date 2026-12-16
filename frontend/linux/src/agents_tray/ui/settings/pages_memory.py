@@ -1,7 +1,8 @@
 """Settings › Agents › Memory (docs/shared-memory/PLAN.md; the Windows client's Components/Memory/MemoryPage.xaml): the
 help, the switch of the shared memory, what keeps its store from running (with Try again), the store's facts (its state
 with the download's bar, its version, program, data folder with its size, its address while it runs) and, while it
-runs, the import of Claude Code's own notes: Look for notes, a check box per project and type, Import and what it did.
+runs, the import of the agents' own notes: Scan for built-in memories, a filter and Select all over a box of check
+boxes (one per agent, project and type) that scrolls on its own, Import and what it did.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from agents_tray.ui.automation import tag_model
 from agents_tray.ui.controls import ButtonKind, CardButton
 from agents_tray.ui.machines.form import unselect_on_blur
 from agents_tray.ui.machines.style import install_styles, show_level
-from agents_tray.ui.settings.controls import Binder, Check, check_button
+from agents_tray.ui.settings.controls import Binder, Check, TextField, check_button, clearable, text_box
 from agents_tray.ui.settings.layout import (
     EDITOR_MARGIN,
     FORM_LABEL_SPACING,
@@ -25,7 +26,7 @@ from agents_tray.ui.settings.layout import (
     section_title,
     spaced,
 )
-from agents_tray.ui.widgets import fill, label, vbox
+from agents_tray.ui.widgets import fill, hbox, label, vbox
 
 _FACT_ROW_SPACING = 4
 _PROGRESS_WIDTH = 320
@@ -152,9 +153,17 @@ class MemoryPage(Gtk.Box):
         self._import.widget.set_visible(model.show_import)
 
 
+_TOOLS_SPACING = 8
+"""Between the filter and Select all."""
+
+_LIST_HEIGHT = 200
+"""The rows' box: about seven rows high."""
+
+
 class _ImportSection:
-    """The import of Claude Code's own notes: Look for notes, a check box per project and type (none ticked), the
-    lines that say nothing was found, what failed and what was written, and Import."""
+    """The import of the agents' own notes: Scan for built-in memories, a check box per agent, project and type (none
+    ticked) in a box that scrolls on its own, a filter and Select all above it, the lines that say nothing was found,
+    what failed and what was written, and Import."""
 
     def __init__(self, model: MemoryImportViewModel, binder: Binder) -> None:
         self._model = model
@@ -163,19 +172,57 @@ class _ImportSection:
         self._help = caption(HELP_MARGIN, name="memory-import-help")
         self._find = spaced(form_button(ButtonKind.STANDARD, model.find, "memory-import-find"), EDITOR_MARGIN)
         self._find.set_halign(Gtk.Align.START)
+        # The rows: a filter and Select all above a box that scrolls on its own, so the page keeps its length.
+        self._filter_box = clearable(text_box("memory-import-filter"))
+        self._filter = TextField(self._filter_box, lambda: model.filter, model.set_filter)
+        self._select_all = form_button(ButtonKind.STANDARD, model.select_all, "memory-import-select-all")
+        self._tools = spaced(hbox(_TOOLS_SPACING, self._filter_box, self._select_all), EDITOR_MARGIN)
         self._rows = vbox(0)
         self._rows.set_name("memory-import-rows")
+        self._no_match = caption(EDITOR_MARGIN, name="memory-import-no-match")
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_has_frame(True)
+        scroll.set_min_content_height(_LIST_HEIGHT)
+        scroll.set_max_content_height(_LIST_HEIGHT)
+        scroll.set_child(vbox(0, self._rows, self._no_match))
+        self._list = spaced(scroll, EDITOR_MARGIN)
+        self._ticked = caption(EDITOR_MARGIN, name="memory-import-ticked")
         self._none = caption(EDITOR_MARGIN, name="memory-import-none")
         self._error = caption(EDITOR_MARGIN, "at-caution", name="memory-import-error")
         self._done = caption(EDITOR_MARGIN, "at-accent-text", name="memory-import-done")
         self._run = spaced(form_button(ButtonKind.ACCENT, model.run, "memory-import-run"), EDITOR_MARGIN)
         self._run.set_halign(Gtk.Align.START)
         self.widget = vbox(
-            0, self._title, self._help, self._find, self._rows, self._none, self._error, self._done, self._run
+            0,
+            self._title,
+            self._help,
+            self._find,
+            self._tools,
+            self._list,
+            self._ticked,
+            self._none,
+            self._error,
+            self._done,
+            self._run,
         )
         self.widget.set_name("memory-import")
-        binder.watch(model, "rows", self._rebuild)
-        binder.watch(model, ("has_rows", "show_none", "can_find", "can_import"), self._show_state)
+        binder.watch(model, "visible_rows", self._rebuild)
+        binder.watch(model, "filter", self._filter.refresh)
+        binder.watch(
+            model,
+            (
+                "has_rows",
+                "show_none",
+                "show_no_match",
+                "can_find",
+                "can_import",
+                "can_select_all",
+                "select_all_text",
+                "ticked",
+            ),
+            self._show_state,
+        )
         binder.watch(model, ("error", "has_error", "done", "has_done"), self._show_lines)
 
     def set_texts(self) -> None:
@@ -185,6 +232,10 @@ class _ImportSection:
         self._find.set_text(t.memory_import_find)
         self._none.set_label(t.memory_import_none)
         self._run.set_text(t.memory_import_run)
+        self._filter_box.set_placeholder_text(t.memory_import_filter)
+        self._no_match.set_label(t.memory_import_no_match)
+        self._select_all.set_text(self._model.select_all_text)
+        self._ticked.set_label(self._model.ticked)
 
     def _show_state(self) -> None:
         model = self._model
@@ -192,6 +243,13 @@ class _ImportSection:
         self._find.set_sensitive(model.can_find)
         self._run.set_visible(model.has_rows)
         self._run.set_sensitive(model.can_import)
+        self._tools.set_visible(model.has_rows)
+        self._list.set_visible(model.has_rows)
+        self._no_match.set_visible(model.show_no_match)
+        self._select_all.set_sensitive(model.can_select_all)
+        self._select_all.set_text(model.select_all_text)
+        self._ticked.set_visible(model.has_rows)
+        self._ticked.set_label(model.ticked)
 
     def _show_lines(self) -> None:
         model = self._model
@@ -202,7 +260,7 @@ class _ImportSection:
 
     def _rebuild(self) -> None:
         self._row_binder.release()
-        fill(self._rows, [self._row(row) for row in self._model.rows])
+        fill(self._rows, [self._row(row) for row in self._model.visible_rows])
 
     def _row(self, row: MemoryImportRow) -> Gtk.Widget:
         button = check_button(row.id, row.text)

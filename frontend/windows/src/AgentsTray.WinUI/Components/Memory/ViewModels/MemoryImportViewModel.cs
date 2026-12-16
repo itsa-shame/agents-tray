@@ -8,8 +8,8 @@ using AgentsTray.WinUI.Resources;
 namespace AgentsTray.WinUI.Components.Memory.ViewModels;
 
 /// <summary>
-///     The Memory page's import of the agents' own notes (docs/shared-memory/PLAN.md, decision 11 and stage M7): Look
-///     for notes reads what the agents' folders of this computer hold, by agent, project and type with how many are
+///     The Memory page's import of the agents' own notes (docs/shared-memory/PLAN.md, decision 11 and stage M7): Scan for
+///     built-in memories reads what the agents' folders of this computer hold, by agent, project and type with how many are
 ///     new (notes about no project are worded as for all projects); the ticked groups
 ///     are imported, and the line under them says what was written. Shown while the store runs.
 /// </summary>
@@ -30,11 +30,42 @@ public sealed class MemoryImportViewModel : ObservableObject
 
             Raise(nameof(HasRows));
             Raise(nameof(ShowNone));
-            RaiseButtons();
+            ShowVisible();
+        }
+    }
+
+    /// <summary>The rows the filter leaves, in their order: what the list shows.</summary>
+    public IReadOnlyList<MemoryImportRow> VisibleRows
+    {
+        get => _visible;
+        private set => SetList(ref _visible, value);
+    }
+
+    /// <summary>
+    ///     Words a row must hold to be shown, in any order and letter case (an agent, a project, a type); empty shows
+    ///     every row. A ticked row the filter hides stays ticked.
+    /// </summary>
+    public string Filter
+    {
+        get => _filter;
+        set
+        {
+            if (Set(ref _filter, value ?? "")) ShowVisible();
         }
     }
 
     public bool HasRows => Rows.Count > 0;
+
+    /// <summary>There are rows, and the filter leaves none.</summary>
+    public bool ShowNoMatch => HasRows && VisibleRows.Count == 0;
+
+    public bool CanSelectAll => !_busy && VisibleRows.Count > 0;
+
+    /// <summary>Select all, or Clear selection once every shown row is ticked.</summary>
+    public string SelectAllText => AllShownTicked ? T.MemoryImportClear : T.MemoryImportSelectAll;
+
+    /// <summary>"Ticked: 2 of 9": the filter may hide ticked rows, and Import takes them all.</summary>
+    public string Ticked => Texts.Fill(T.MemoryImportTicked, Rows.Count(row => row.IsChecked), Rows.Count);
 
     /// <summary>The folders were read and hold no note.</summary>
     public bool ShowNone => _found && !HasRows;
@@ -72,15 +103,21 @@ public sealed class MemoryImportViewModel : ObservableObject
 
     public ICommand ImportCommand { get; }
 
+    public ICommand SelectAllCommand { get; }
+
+    private bool AllShownTicked => VisibleRows.Count > 0 && VisibleRows.All(row => row.IsChecked);
+
     private readonly IMemoryActions _actions;
     private bool _busy;
     private string? _done;
     private string? _error;
+    private string _filter = "";
     private bool _found;
     private IReadOnlyList<MemoryImportGroup> _groups = [];
     private MemoryImportResult? _result;
     private IReadOnlyList<MemoryImportRow> _rows = [];
     private Texts _texts;
+    private IReadOnlyList<MemoryImportRow> _visible = [];
 
     public MemoryImportViewModel(IMemoryActions actions, Texts texts)
     {
@@ -88,6 +125,7 @@ public sealed class MemoryImportViewModel : ObservableObject
         _texts = texts;
         FindCommand = new RelayCommand(() => _ = FindAsync());
         ImportCommand = new RelayCommand(() => _ = ImportAsync());
+        SelectAllCommand = new RelayCommand(SelectAll);
     }
 
     /// <summary>The language changed: the rows in it, their ticks kept.</summary>
@@ -106,13 +144,14 @@ public sealed class MemoryImportViewModel : ObservableObject
         _found = false;
         _groups = [];
         _result = null;
+        Filter = "";
         Rows = [];
         Done = null;
         Error = null;
         Raise(nameof(ShowNone));
     }
 
-    /// <summary>Reads what Claude Code's folders hold.</summary>
+    /// <summary>Reads what the agents' folders hold.</summary>
     public async Task FindAsync()
     {
         if (_busy) return;
@@ -190,9 +229,33 @@ public sealed class MemoryImportViewModel : ObservableObject
         RaiseButtons();
     }
 
+    /// <summary>Ticks every shown row; with all of them ticked already, unticks them.</summary>
+    private void SelectAll()
+    {
+        if (!CanSelectAll) return;
+
+        var tick = !AllShownTicked;
+        foreach (var row in VisibleRows) row.Tick(tick);
+        RaiseButtons();
+    }
+
+    /// <summary>The rows brought to the filter.</summary>
+    private void ShowVisible()
+    {
+        var words = Filter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        VisibleRows = words.Length == 0
+            ? Rows
+            : Rows.Where(row => words.All(word => row.Text.Contains(word, StringComparison.OrdinalIgnoreCase))).ToList();
+        Raise(nameof(ShowNoMatch));
+        RaiseButtons();
+    }
+
     private void RaiseButtons()
     {
         Raise(nameof(CanFind));
         Raise(nameof(CanImport));
+        Raise(nameof(CanSelectAll));
+        Raise(nameof(SelectAllText));
+        Raise(nameof(Ticked));
     }
 }

@@ -75,6 +75,11 @@ extension Texts {
     public var memoryImportFind: String { text("MemoryImportFind") }
     public var memoryImportGroup: String { text("MemoryImportGroup") }
     public var memoryImportAllProjects: String { text("MemoryImportAllProjects") }
+    public var memoryImportFilter: String { text("MemoryImportFilter") }
+    public var memoryImportSelectAll: String { text("MemoryImportSelectAll") }
+    public var memoryImportClear: String { text("MemoryImportClear") }
+    public var memoryImportTicked: String { text("MemoryImportTicked") }
+    public var memoryImportNoMatch: String { text("MemoryImportNoMatch") }
     public var memoryImportNone: String { text("MemoryImportNone") }
     public var memoryImportRun: String { text("MemoryImportRun") }
     public var memoryImportDone: String { text("MemoryImportDone") }

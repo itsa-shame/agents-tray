@@ -133,7 +133,7 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         ...
 
     async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
-        """What Claude Code's own memory here holds, by project and type; raises BackendError on a refusal."""
+        """What the agents' own memory here holds, by project and type; raises BackendError on a refusal."""
         ...
 
     async def import_memory(self, choices: Sequence[MemoryImportChoice]) -> MemoryImportResult:

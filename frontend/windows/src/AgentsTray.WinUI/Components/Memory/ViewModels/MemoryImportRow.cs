@@ -29,6 +29,12 @@ public sealed class MemoryImportRow : ObservableObject
 
     private bool _isChecked;
 
+    /// <summary>The row ticked or not, without its own click (Select all).</summary>
+    public void Tick(bool ticked)
+    {
+        IsChecked = ticked;
+    }
+
     public MemoryImportRow(MemoryImportGroup group, string text, Action toggled)
     {
         Group = group;

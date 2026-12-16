@@ -63,6 +63,65 @@ public class MemoryImportViewModelTests
     }
 
     [Fact]
+    public async Task The_filter_shows_the_rows_that_hold_every_word_and_keeps_the_ticks_of_the_hidden_ones()
+    {
+        var handbook = new MemoryImportGroup(AgentKind.Codex, MemoryImportGroup.AllProjects, "handbook", 1, 1);
+        _actions.Groups = [Feedback, Project, handbook];
+        var import = Import();
+        await import.FindAsync();
+        Assert.Equal(import.Rows, import.VisibleRows);
+        Assert.Equal("Ticked: 0 of 3", import.Ticked);
+
+        import.Rows[2].ToggleCommand.Execute(null);
+        import.Filter = "  ACME  project ";
+
+        Assert.Equal(["memory-import:claude:acme-site:project"], import.VisibleRows.Select(row => row.Id));
+        Assert.False(import.ShowNoMatch);
+        Assert.Equal("Ticked: 1 of 3", import.Ticked);
+        Assert.True(import.CanImport);
+
+        import.Filter = "nothing-like-it";
+
+        Assert.Empty(import.VisibleRows);
+        Assert.True(import.ShowNoMatch);
+        Assert.False(import.CanSelectAll);
+
+        import.Filter = "";
+
+        Assert.Equal(3, import.VisibleRows.Count);
+        Assert.True(import.Rows[2].IsChecked);
+    }
+
+    [Fact]
+    public async Task Select_all_ticks_the_shown_rows_and_then_reads_clear_selection()
+    {
+        var handbook = new MemoryImportGroup(AgentKind.Codex, MemoryImportGroup.AllProjects, "handbook", 1, 1);
+        _actions.Groups = [Feedback, Project, handbook];
+        var import = Import();
+        Assert.False(import.CanSelectAll);
+        await import.FindAsync();
+        Assert.Equal(En.MemoryImportSelectAll, import.SelectAllText);
+
+        import.Filter = "claude";
+        import.SelectAllCommand.Execute(null);
+
+        Assert.Equal([true, true, false], import.Rows.Select(row => row.IsChecked));
+        Assert.Equal(En.MemoryImportClear, import.SelectAllText);
+        Assert.Equal("Ticked: 2 of 3", import.Ticked);
+
+        import.Filter = "";
+
+        // One shown row is not ticked: the button selects again.
+        Assert.Equal(En.MemoryImportSelectAll, import.SelectAllText);
+
+        import.SelectAllCommand.Execute(null);
+        import.SelectAllCommand.Execute(null);
+
+        Assert.All(import.Rows, row => Assert.False(row.IsChecked));
+        Assert.False(import.CanImport);
+    }
+
+    [Fact]
     public async Task Folders_without_notes_say_so()
     {
         var import = Import();

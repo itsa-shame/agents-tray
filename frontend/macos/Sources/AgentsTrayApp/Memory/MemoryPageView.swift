@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Settings › Agents › Memory (docs/shared-memory/PLAN.md): the help, the switch of the shared memory, what keeps its
 /// store from running (with Try again), the store's facts (its state with the download's bar, its version, program,
-/// data folder with its size, its address while it runs) and, while it runs, the import of Claude Code's own notes.
+/// data folder with its size, its address while it runs) and, while it runs, the import of the agents' own notes.
 struct MemoryPageView: View {
     private static let labelWidth: CGFloat = 130
 
@@ -56,10 +56,13 @@ struct MemoryPageView: View {
     }
 }
 
-/// The Memory page's import of Claude Code's own notes: Look for notes, a check box per project and type (none
+/// The Memory page's import of the agents' own notes: Scan for built-in memories, a check box per agent, project and type (none
 /// ticked), Import, and the line that says what was written.
 struct MemoryImportView: View {
-    let model: MemoryImportModel
+    @Bindable var model: MemoryImportModel
+
+    /// The rows' box: about seven rows high, scrolling on its own so the page keeps its length.
+    private static let listHeight: CGFloat = 200
 
     var body: some View {
         let texts = model.texts
@@ -72,12 +75,31 @@ struct MemoryImportView: View {
                 .control("memory-import-find", text: texts.memoryImportFind, enabled: model.canFind,
                          actions: ControlActions(click: find))
             if model.hasRows {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(model.rows) { row in
-                        CheckChoice(id: row.id, text: row.text, isChecked: row.isChecked) { model.toggle(row.id) }
-                    }
+                let selectAll: @MainActor @Sendable () -> Void = { model.selectAll() }
+                HStack(spacing: 8) {
+                    TextField(texts.memoryImportFilter, text: $model.filter).textFieldStyle(.roundedBorder)
+                        .control("memory-import-filter", text: model.filter,
+                                 actions: ControlActions(fill: { model.filter = $0 }))
+                    Button(model.selectAllText, action: selectAll).disabled(!model.canSelectAll)
+                        .control("memory-import-select-all", text: model.selectAllText, enabled: model.canSelectAll,
+                                 actions: ControlActions(click: selectAll))
                 }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(model.visibleRows) { row in
+                            CheckChoice(id: row.id, text: row.text, isChecked: row.isChecked) { model.toggle(row.id) }
+                        }
+                        if model.showsNoMatch {
+                            HelpText(id: "memory-import-no-match", text: texts.memoryImportNoMatch)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+                }
+                .frame(height: Self.listHeight)
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.3)))
                 .control("memory-import-rows")
+                HelpText(id: "memory-import-ticked", text: model.ticked)
             }
             if model.showsNone { HelpText(id: "memory-import-none", text: texts.memoryImportNone) }
             if let error = model.error { HelpText(id: "memory-import-error", text: error, color: .orange) }

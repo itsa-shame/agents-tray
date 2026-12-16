@@ -19,9 +19,18 @@ export class MemoryPage {
   readonly program: Locator;
   readonly data: Locator;
   readonly address: Locator;
+  /** The words the import's rows must hold to be shown. */
+  readonly importFilter: Locator;
+  /** Ticks the rows shown; reads Clear selection once they all are. */
+  readonly importSelectAll: Locator;
+  /** "Ticked: 2 of 9". */
+  readonly importTicked: Locator;
 
   constructor(private readonly window: AppWindow) {
     this.importFind = window.byId('memory-import-find');
+    this.importFilter = window.byId('memory-import-filter');
+    this.importSelectAll = window.byId('memory-import-select-all');
+    this.importTicked = window.byId('memory-import-ticked');
     this.importNone = window.byId('memory-import-none');
     this.importError = window.byId('memory-import-error');
     this.importDone = window.byId('memory-import-done');

@@ -211,6 +211,65 @@ def test_another_agents_notes_about_no_project_read_as_for_all_projects() -> Non
     run(scenario)
 
 
+def test_the_filter_shows_the_rows_that_hold_every_word_and_keeps_hidden_ticks() -> None:
+    async def scenario() -> None:
+        handbook = MemoryImportGroup(agent=AgentKind.CODEX, project="_global", type="handbook", notes=1, new=1)
+        importer = MemoryImportViewModel(FakeSettingsActions(import_groups=(FEEDBACK, PROJECT, handbook)), EN)
+        importer.find()
+        await settle()
+        assert importer.visible_rows == importer.rows
+        assert importer.ticked == "Ticked: 0 of 3"
+
+        importer.rows[2].toggle()
+        importer.set_filter("  ACME  project ")
+
+        assert [row.id for row in importer.visible_rows] == ["memory-import:claude:acme-site:project"]
+        assert not importer.show_no_match
+        assert importer.ticked == "Ticked: 1 of 3"
+        assert importer.can_import
+
+        importer.set_filter("nothing-like-it")
+
+        assert importer.visible_rows == ()
+        assert importer.show_no_match and not importer.can_select_all
+
+        importer.set_filter("")
+
+        assert len(importer.visible_rows) == 3 and importer.rows[2].is_checked
+
+    run(scenario)
+
+
+def test_select_all_ticks_the_shown_rows_and_then_reads_clear_selection() -> None:
+    async def scenario() -> None:
+        handbook = MemoryImportGroup(agent=AgentKind.CODEX, project="_global", type="handbook", notes=1, new=1)
+        importer = MemoryImportViewModel(FakeSettingsActions(import_groups=(FEEDBACK, PROJECT, handbook)), EN)
+        assert not importer.can_select_all
+        importer.find()
+        await settle()
+        assert importer.select_all_text == "Select all"
+
+        importer.set_filter("claude")
+        importer.select_all()
+
+        assert [row.is_checked for row in importer.rows] == [True, True, False]
+        assert importer.select_all_text == "Clear selection"
+        assert importer.ticked == "Ticked: 2 of 3"
+
+        importer.set_filter("")
+
+        # One shown row is not ticked: the button selects again.
+        assert importer.select_all_text == "Select all"
+
+        importer.select_all()
+        importer.select_all()
+
+        assert not any(row.is_checked for row in importer.rows)
+        assert not importer.can_import
+
+    run(scenario)
+
+
 def test_looking_lists_the_groups_unticked_and_import_waits_for_a_tick() -> None:
     async def scenario() -> None:
         importer = MemoryImportViewModel(FakeSettingsActions(import_groups=(FEEDBACK, PROJECT)), EN)

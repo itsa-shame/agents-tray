@@ -20,7 +20,7 @@ class MemoryActions(Protocol):
         ...
 
     async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
-        """What Claude Code's own memory here holds, by project and type (memory.importPreview)."""
+        """What the agents' own memory here holds, by project and type (memory.importPreview)."""
         ...
 
     async def import_memory(self, choices: Sequence[MemoryImportChoice]) -> MemoryImportResult:

@@ -2728,13 +2728,13 @@
     <value>не настроена</value>
   </data>
   <data name="MemoryImportTitle" xml:space="preserve">
-    <value>Собственная память агентов</value>
+    <value>Встроенная память агентов</value>
   </data>
   <data name="MemoryImportHelp" xml:space="preserve">
-    <value>Claude Code ведёт заметки по каждому проекту, Codex создаёт память из своих сессий, пока его функция памяти включена, а клиенты Antigravity хранят элементы знаний. Отмеченные копируются в общую память как страницы: каждая в свой проект, а не относящаяся ни к одному — для всех проектов, и там их найдёт любой подключённый агент. Файлы агентов не меняются, а уже импортированная заметка записывается снова, только если изменилась.</value>
+    <value>Копирует в общую память то, что агенты запомнили сами. Их файлы не меняются.</value>
   </data>
   <data name="MemoryImportFind" xml:space="preserve">
-    <value>Найти заметки</value>
+    <value>Найти встроенную память агентов</value>
   </data>
   <data name="MemoryImportGroup" xml:space="preserve">
     <value>{0} · {1} · {2} · заметок: {3}, новых: {4}</value>
@@ -2742,8 +2742,23 @@
   <data name="MemoryImportAllProjects" xml:space="preserve">
     <value>все проекты</value>
   </data>
+  <data name="MemoryImportFilter" xml:space="preserve">
+    <value>Фильтр по агенту, проекту или типу</value>
+  </data>
+  <data name="MemoryImportSelectAll" xml:space="preserve">
+    <value>Выбрать все</value>
+  </data>
+  <data name="MemoryImportClear" xml:space="preserve">
+    <value>Снять выбор</value>
+  </data>
+  <data name="MemoryImportTicked" xml:space="preserve">
+    <value>Отмечено: {0} из {1}</value>
+  </data>
+  <data name="MemoryImportNoMatch" xml:space="preserve">
+    <value>Под фильтр не подходит ни одна строка.</value>
+  </data>
   <data name="MemoryImportNone" xml:space="preserve">
-    <value>В папках агентов на этом компьютере заметок нет.</value>
+    <value>Встроенной памяти агентов на этом компьютере не найдено.</value>
   </data>
   <data name="MemoryImportRun" xml:space="preserve">
     <value>Импортировать</value>
