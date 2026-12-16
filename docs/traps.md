@@ -57,7 +57,14 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
 
 - **Windows OpenSSH (9.5) crashes now and then at exit** (0xC0000005, 0xC0000374) after the output arrived, and the
   exit code is lost. Commands whose result matters print it as their last line (`RemoteCommand.Reporting`), and every
-  ssh child is killed after a timeout.
+  ssh child is killed after a timeout. Seen once: it printed its closing message and did not exit at all, so the call
+  waited its whole limit.
+- **The exit line must start a line.** A command whose output ends without a line break (`cat` of a key file, of a
+  JSON file) takes the exit line into its last line, and the run counts as one that reported no exit. End such
+  output with `echo`.
+- **`pkill -f` matches the shell that runs it** when the pattern, or another word of the same command line, spells
+  the name out. Write the pattern so that it does not match itself (`rela[y]`), and keep the name out of the rest of
+  the line.
 - **Windows ssh-keyscan (9.5) gets no key from current servers** (an unsupported key exchange); host keys are read
   through ssh (`HostKeyScanner`).
 - **A backend started by `relay` must not inherit relay's standard streams** (`DetachStdio`): they are the SSH channel,

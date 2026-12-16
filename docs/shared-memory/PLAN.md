@@ -165,11 +165,16 @@ Claude Code and compare what comes back.
 - Windows: **Copy to another agent…** on the Subscriptions toolbar opens a form under the table (the target, the
   kinds, the changes with what the target agent will not honour of each, Copy); a new subscription's form lists the
   machine's subscriptions as sources with what the ticked ones would copy.
-- Not checked live: Antigravity loading a rule and a skill the tray wrote into `config/rules` and `config/skills`,
-  Codex reading the rules block, and each agent starting an MCP server written from another's entry. The formats
-  follow the agents' documentation and the files the live check of M2 left.
+- Checked live on Windows with Codex 0.172.0, the Antigravity CLI 1.5.32 and Claude Code, on scratch folders the
+  transfer wrote from a Claude Code folder (a skill, a rule, a rule for some files, `CLAUDE.md`, a stdio MCP server).
+  Codex answered with the markers of both rules from the block in `AGENTS.md`, of the instructions and of the skill
+  in `skills/`, and called the server's tool. Antigravity answered with the markers of the rule in `config/rules`,
+  of `GEMINI.md` and of the skill in `config/skills`, and called the server's tool from `config/mcp_config.json`.
+  Claude Code's `mcp list` connected to both servers of a folder written from Codex's and Antigravity's entries,
+  one of them rewritten from a table of `config.toml`. Not asked of a model: Claude Code reading a skill and a rule
+  that came from another agent (they are written in its own format).
 
-**M3: done on Windows against a container; the run on a real server is open.** `RemoteMemoryTests` passes
+**M3: done on Windows, against a container and against a real server.** `RemoteMemoryTests` passes
 (`AgentsTray.Remote.IntegrationTests`, Docker and the store's real builds through
 `AGENTS_TRAY_TEST_MEMORY_ARCHIVES`): a Debian 12 container set up by the setup flow, the store running on the test's
 computer; seven to ten seconds after shared memory is enabled the server has the Linux build, its own key
@@ -177,11 +182,36 @@ computer; seven to ten seconds after shared memory is enabled the server has the
 on the server, run as the entries run it, starts a session through the hook, writes a page through the bridge (it
 is in the wiki folder here) and finds it; after the relay's process is killed on the server a new link comes by
 itself, the queue of the hooks drains and the query answers again; disabling removes the link's files and leaves
-the build. What follows is how it was built.
+the build.
 
-- Not done: a real agent on a real server (the container ran the store's program, not an agent's CLI); the routes
-  with a real folder mapping (their file is covered by unit tests and by the store's Linux build in a container);
-  a forward refused because the port is taken (the other port is picked by code that no test has driven).
+`RealRemoteMemoryTests` passes against a real machine (an Ubuntu 26.04 desktop with systemd and logind, named by
+`RealServer`'s variables; 3.6 minutes with the setup and the clean). The machine is set up with Codex's CLI by the
+setup flow, a repository whose remote is `https://github.com/acme/site.git` is mapped there with the real Mutagen,
+and shared memory is enabled:
+
+- Seven seconds later the server has the build, its own key (mode 600, not the root token) and the forwarded
+  address, and the store answers there.
+- The service user's `~/.ai-memory.toml` names the copy (`~/projects/site-<8 hex>`) with the project `acme-site`.
+  A session started in the copy by the hook and a page written there by the bridge land on this computer under the
+  project whose manifest says `acme-site`, and no project is named after the copy.
+- Another program takes the forwarded port the moment the relay's ssh lets it go. The next link's ssh warns
+  `remote port forwarding failed for listen port <port>`, the server part reports that the store does not answer,
+  the backend picks another port and links again: about six seconds from the lost link to the one that works, and
+  the bridge's query answers through the new port.
+- The server's Codex folder has the store's MCP server in `config.toml` and its hooks in `hooks.json`, with the
+  program's path on the server and neither an address nor a key.
+- Disabling removes the key, the routes and those entries. The full clean then leaves the machine as its first
+  snapshot had it.
+
+What follows is how it was built.
+
+- Not done: an agent's own CLI asking the store on a real server. The run drove the store's program as the entries
+  name it and read the entries Codex's folder got; the service user has no sign-in, so no model was asked there.
+- Found on the way, in the real-server tests' own parts: a setup that is not cut can run its root jobs between two
+  looks of the job watch (the packages job took under six seconds), so "a root job was seen as a system unit" is
+  required only of the cut setup, which holds that job on dpkg's lock. A run that breaks before its own clean leaves
+  the machine set up: `RealServerLeftoverTests` (with `AGENTS_TRAY_TEST_SERVER_LEFTOVER` set) removes the server part
+  through the setup login and checks it gone.
 - Found on the way: the store files a tool call under the project of the folder's session, so a call made before
   any session there goes to its fallback project; agents start a session first, and so does the test.
 - Found on the way: a backend opened inside a test's process used the real agents' folders. `BackendOptions.Agents`
@@ -257,10 +287,7 @@ plans were written with their stages. The wiki is not updated: it follows a rele
 
 Open after the stages:
 
-- A run on a real server (M3): an agent there querying the store, the routes with a real folder mapping, a forward
-  refused because its port is taken.
-- A live check of the copy between agents (T): Antigravity loading a rule and a skill the tray wrote, Codex reading
-  the rules block, each agent starting an MCP server written from another's entry.
+- An agent's own CLI asking the store on a real server (M3): it needs a sign-in of the service user there.
 - A subscription's own mark for an `ai-memory` entry the tray left alone because it is the user's.
 
 ## To settle inside the stages
