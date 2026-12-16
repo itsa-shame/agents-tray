@@ -131,6 +131,37 @@ struct MemoryModelTests {
         #expect(page.error == nil)
     }
 
+    @Test func cleanAllIsOfferedForAnInstalledStoreEmptiesItAndForgetsWhatWasFound() async {
+        let model = MemoryModel(actions: actions, texts: .english)
+        model.show(MemoryInfo(version: "3.7.5"))
+        #expect(!model.showsClean)
+        model.show(MemoryInfo(version: "3.7.5", enabled: true, state: .running, installed: true, dataBytes: 1_200_000))
+        #expect(model.showsClean && model.canClean)
+        actions.groups = [MemoryImportGroup(agent: .claude, project: "acme-site", type: "feedback", notes: 3, new: 2)]
+        await model.importer.find()
+        #expect(model.importer.hasRows)
+
+        await model.clean()
+
+        #expect(actions.cleans == 1)
+        #expect(model.cleaned == "The shared memory is empty.")
+        #expect(!model.importer.hasRows)
+        #expect(model.canClean)
+
+        actions.cleanedInfo = nil
+        await model.clean()
+
+        // A no to the question: nothing is told.
+        #expect(model.cleaned == nil)
+        #expect(model.error == nil)
+
+        actions.cleanRefused = true
+        await model.clean()
+
+        #expect(model.cleaned == nil)
+        #expect(model.error?.contains("the store's data was not removed") == true)
+    }
+
     @Test func aStoreThatStopsForgetsWhatTheImportFound() async {
         let page = page()
         actions.groups = [MemoryImportGroup(agent: .claude, project: "acme-site", type: "feedback", notes: 3, new: 2)]

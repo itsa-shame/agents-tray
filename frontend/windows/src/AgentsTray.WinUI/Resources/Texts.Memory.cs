@@ -41,6 +41,11 @@ public sealed partial class Texts
     public string MachineMemoryUnreachable => Get();
     public string MachineMemoryOff => Get();
     public string MachineMemoryNone => Get();
+    public string MemoryClean => Get();
+    public string MemoryCleanTitle => Get();
+    public string MemoryCleanText => Get();
+    public string MemoryCleanAccept => Get();
+    public string MemoryCleaned => Get();
     public string MemoryImportTitle => Get();
     public string MemoryImportHelp => Get();
     public string MemoryImportFind => Get();

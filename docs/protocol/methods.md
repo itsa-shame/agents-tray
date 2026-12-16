@@ -907,6 +907,17 @@ its build and its data. A screenshot run refuses as `unsupported`; a setting tha
 
 Result: [MemoryInfo](types.md#memoryinfo).
 
+### `memory.clear`
+
+Removes everything the store holds, by the store's own program: every page with its history, the sessions and
+the observations of every agent and project, the servers' keys, and what its hooks still had queued; the tray
+forgets what it imported (`<data>/memory/imports.json`) and the servers' key ids, so each connected server gets a
+new key. The store is stopped for it and started again when shared memory is enabled; its configuration, its
+port and its root token stay, and so do the agents' own files and their entries. No parameters. Result:
+[MemoryInfo](types.md#memoryinfo) once that is done, with `dataBytes`. `failed` where the store is not installed
+or its data could not be removed (the store is then started again as it was); a screenshot run refuses as
+`unsupported`.
+
 ### `memory.importPreview`
 
 What the agents' own memory on this computer holds, read from every subscription's folder by the agent's own reader

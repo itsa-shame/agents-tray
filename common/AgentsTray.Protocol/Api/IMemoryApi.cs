@@ -22,6 +22,15 @@ public interface IMemoryApi
     Task<MemoryInfo> SetEnabledAsync(bool enabled, CancellationToken cancel = default);
 
     /// <summary>
+    ///     Removes everything the store holds (<c>memory.clear</c>): every page with its history, the sessions and
+    ///     the observations of every agent and project, the servers' keys (each connected server gets a new one)
+    ///     and the record of what was imported. The store is stopped for it and started again when shared memory is
+    ///     enabled; the answer comes once that is done. The agents' own files are not touched. Refused where the
+    ///     store is not installed.
+    /// </summary>
+    Task<MemoryInfo> ClearAsync(CancellationToken cancel = default);
+
+    /// <summary>
     ///     What the agents' own memory on this computer holds that can be imported (<c>memory.importPreview</c>): the
     ///     notes of every Claude subscription's folder, by the shared memory's project and Claude Code's type, with how
     ///     many are new since the last import. Nothing is written. Needs the store running.

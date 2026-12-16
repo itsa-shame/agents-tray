@@ -1,3 +1,4 @@
+using AgentsTray.Core.Services.Memory.Models;
 using AgentsTray.Core.Services.Memory.Store;
 using AgentsTray.Domain.Memory;
 using AgentsTray.MachineHost.Errors;
@@ -10,8 +11,10 @@ namespace AgentsTray.Backend.Memory;
 ///     The shared memory of a desktop's backend (docs/protocol/methods.md, Memory) over <see cref="MemoryHost" />; a
 ///     backend without it (a screenshot run) has none and refuses to enable it.
 /// </summary>
-/// <param name="imports">The import of Claude Code's notes; null where there is no store.</param>
-internal sealed class MemoryApi(MemoryHost? host, MemoryImports? imports = null) : IMemoryApi
+/// <param name="imports">The import of the agents' own notes; null where there is no store.</param>
+/// <param name="servers">The servers' part of the store; null where no server is followed.</param>
+internal sealed class MemoryApi(MemoryHost? host, MemoryImports? imports = null, MemoryServers? servers = null)
+    : IMemoryApi
 {
     public event EventHandler<MemoryInfo>? Changed
     {
@@ -55,6 +58,27 @@ internal sealed class MemoryApi(MemoryHost? host, MemoryImports? imports = null)
         return imports is null
             ? Task.FromException<MemoryImportResult>(NoStore())
             : BackendErrors.OffThread(() => imports.Run(choices), cancel);
+    }
+
+    public Task<MemoryInfo> ClearAsync(CancellationToken cancel = default)
+    {
+        return host is null
+            ? Task.FromException<MemoryInfo>(NoStore())
+            : BackendErrors.RunAsync(async () =>
+            {
+                try
+                {
+                    return await host.ClearAsync(() =>
+                    {
+                        imports?.Forget();
+                        servers?.ForgetKeys();
+                    }).ConfigureAwait(false);
+                }
+                catch (MemoryException error)
+                {
+                    throw new BackendException(BackendErrorCode.Failed, error.Message);
+                }
+            });
     }
 
     private static BackendException NoStore()

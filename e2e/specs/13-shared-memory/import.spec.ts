@@ -80,6 +80,56 @@ test.describe('Shared memory: the agents\' own notes', () => {
       });
     });
 
+  test('MEM-09 · Clean all asks first, then empties the store and forgets what was imported', cases('MEM-09'),
+    async ({ app, sandbox, settings }) => {
+      const site = path.join(sandbox.home, 'Projects', 'site');
+      writeClaudeNotes(path.join(sandbox.home, '.claude'), site, [
+        { file: 'sql-style', type: 'feedback', description: 'Write SQL in lowercase', body: 'Use acronyms as aliases.' },
+      ]);
+      const imported = memoryPageFile(sandbox.dataDir, 'site', 'imported/claude/sql-style.md');
+      const ledger = path.join(memoryFolder(sandbox.dataDir), 'imports.json');
+      await settings.open('Memory');
+      const page = settings.memory;
+      const feedback = page.importRow('claude', 'site', 'feedback');
+      await page.enable.click();
+      await page.state.waitFor({ text: 'running', ...SLOW });
+      await page.importFind.click();
+      await feedback.waitFor({ ...SLOW });
+      await feedback.click();
+      await page.importRun.click();
+      await page.importDone.waitFor({ text: 'Imported: written 1, unchanged 0.', ...SLOW });
+      expect(fs.existsSync(imported)).toBe(true);
+
+      await test.step('a no to the question leaves everything', async () => {
+        await page.clean.click();
+        const dialog = await app.dialogs.waitFor();
+        expect(dialog.title).toBe('Clean the shared memory?');
+        await app.dialogs.answer('Cancel');
+
+        await expect.poll(async () => (await page.clean.query())?.enabled).toBe(true);
+        expect(fs.existsSync(imported)).toBe(true);
+        expect(fs.existsSync(ledger)).toBe(true);
+        expect((await page.cleaned.query())?.visible ?? false).toBe(false);
+      });
+
+      await test.step('a yes removes the pages and the record of the import, and the store runs again', async () => {
+        await page.clean.click();
+        await app.dialogs.waitFor();
+        await app.dialogs.answer('Clean all');
+
+        await page.cleaned.waitFor({ text: 'The shared memory is empty.', ...SLOW });
+        await page.state.waitFor({ text: 'running', ...SLOW });
+        expect(fs.existsSync(imported)).toBe(false);
+        expect(fs.existsSync(ledger)).toBe(false);
+        expect((await feedback.query())?.visible ?? false).toBe(false);
+      });
+
+      await test.step('the notes can be imported again: they count as new', async () => {
+        await page.importFind.click();
+        await feedback.waitFor({ text: 'Claude · site · feedback · notes: 1, new: 1', ...SLOW });
+      });
+    });
+
   test('MEM-08 · Codex\'s memories and Antigravity\'s knowledge are imported, each to its project or to all',
     cases('MEM-08'), async ({ sandbox, settings }) => {
       const site = path.join(sandbox.home, 'Projects', 'site');

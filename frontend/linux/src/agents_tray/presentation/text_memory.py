@@ -80,6 +80,13 @@ class MemoryTexts(TextsBase):
     memory_problem_setup = Text("MemoryProblemSetup")
     memory_problem_start = Text("MemoryProblemStart")
 
+    # Clean all.
+    memory_clean = Text("MemoryClean")
+    memory_clean_title = Text("MemoryCleanTitle")
+    memory_clean_text = Text("MemoryCleanText")
+    memory_clean_accept = Text("MemoryCleanAccept")
+    memory_cleaned = Text("MemoryCleaned")
+
     # The import of the agents' own notes.
     memory_import_title = Text("MemoryImportTitle")
     memory_import_help = Text("MemoryImportHelp")

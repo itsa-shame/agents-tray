@@ -169,6 +169,26 @@ computer; a folder kept in step with the server (REM-15).
 - Without any note of any agent, **Scan for built-in memories** answers
   `No built-in memories found on this computer.`
 
+### MEM-09 · Clean all empties the shared memory
+`P2` · `config`
+
+**Needs:** MEM-07 done: the store runs and holds imported pages.
+
+1. Open **Agents › Memory** and press **Clean all…** under the store's facts. Answer **Cancel**.
+2. Press **Clean all…** again and answer **Clean all**.
+3. Press **Scan for built-in memories**.
+
+**Expect:**
+- Step 1: a question `Clean the shared memory?` says that every page, session and observation of every agent
+  and project goes, also for the servers that use this memory, and that the agents' own files stay. After
+  **Cancel** nothing changed.
+- Step 2: the state goes through `starting` back to `running`, a line reads `The shared memory is empty.`,
+  **Size** drops, `<data>/memory/data/wiki` holds no page and `<data>/memory/imports.json` is gone.
+  The address and the port are the ones before. A connected server shows its memory as connected again a
+  moment later (it got a new key).
+- Step 3: every group reads `new` equal to `notes` again.
+- With shared memory off (the store installed), **Clean all…** works the same and the store stays off.
+
 ### MEM-08 · Codex's memories and Antigravity's knowledge are imported
 `P2` · `config`
 

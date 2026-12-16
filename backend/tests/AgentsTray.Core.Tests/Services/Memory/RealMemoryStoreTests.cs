@@ -1,4 +1,6 @@
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.Processes;
+using AgentsTray.Domain.Processes;
 using AgentsTray.Core.Services.Memory;
 using AgentsTray.Core.Services.Memory.Store;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -54,6 +56,53 @@ public sealed class RealMemoryStoreTests(ITestOutputHelper output)
 
         await store.StartAsync(CancellationToken.None);
         Assert.Equal(port, store.Port);
+        store.Stop();
+        MakeDeletable(files.DataDir);
+    }
+
+    [Fact]
+    public async Task Cleaning_removes_every_page_and_the_store_starts_empty_with_its_port_and_token()
+    {
+        if (Environment.GetEnvironmentVariable(ArchivesVariable) is not { Length: > 0 } archives)
+        {
+            output.WriteLine($"{ArchivesVariable} names no folder: nothing to do.");
+            return;
+        }
+
+        using var temp = new TempDir();
+        var archive = MemoryRelease.ForThisComputer()!;
+        var files = new MemoryFiles(temp.Combine("memory"), archive);
+        using var store = new MemoryStore(files.Root, archive, Host.Current, archives, NullLoggerFactory.Instance);
+        await store.InstallAsync((_, _) => { }, CancellationToken.None);
+        await store.StartAsync(CancellationToken.None);
+        var port = Assert.NotNull(store.Port);
+        var token = await File.ReadAllTextAsync(Path.Combine(files.DataDir, "auth-tokens", "default"));
+        var wrote = new ProcessCommandRunner(TimeSpan.FromSeconds(30)).Run(new ProcessStartSpec(files.Executable,
+        [
+            "--data-dir", files.DataDir, "write-page", "--workspace", "default", "--project", "acme-site", "--path",
+            "notes/site.md", "--kind", "fact", "--body", "-"
+        ], MemoryVariables.For(files), files.Root), "Привет — the site deploys from the release branch.\n");
+        Assert.True(wrote.Succeeded, wrote.Error);
+        var page = Assert.Single(Directory.GetFiles(Path.Combine(files.DataDir, "wiki"), "site.md", SearchOption.AllDirectories));
+        // The text reached the store as UTF-8.
+        Assert.Contains("Привет — the site deploys", await File.ReadAllTextAsync(page));
+        Directory.CreateDirectory(Path.Combine(files.DataDir, "hook-spool"));
+        await File.WriteAllTextAsync(Path.Combine(files.DataDir, "hook-spool", "queued.json"), "{}");
+
+        // While it runs: the store is stopped by the clean itself.
+        store.Clear();
+
+        Assert.False(store.Running);
+        Assert.Empty(Directory.GetFiles(Path.Combine(files.DataDir, "wiki"), "*", SearchOption.AllDirectories));
+        Assert.Empty(Directory.GetFiles(Path.Combine(files.DataDir, "db"), "*", SearchOption.AllDirectories));
+        Assert.Empty(Directory.GetFiles(Path.Combine(files.DataDir, "hook-spool")));
+        Assert.Equal(token, await File.ReadAllTextAsync(Path.Combine(files.DataDir, "auth-tokens", "default")));
+
+        await store.StartAsync(CancellationToken.None);
+
+        Assert.Equal(port, store.Port);
+        Assert.True(await MemoryHealth.AnswersAsync(port, CancellationToken.None));
+        Assert.Empty(Directory.GetFiles(Path.Combine(files.DataDir, "wiki"), "site.md", SearchOption.AllDirectories));
         store.Stop();
         MakeDeletable(files.DataDir);
     }

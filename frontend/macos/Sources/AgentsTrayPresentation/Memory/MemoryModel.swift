@@ -18,6 +18,8 @@ public final class MemoryModel {
     public let importer: MemoryImportModel
 
     var busy = false
+    /// A clean was done since the store was last switched.
+    var isCleaned = false
     /// The data folder's size as `memory.info` last measured it (a change tells none).
     var dataBytes: Int?
     var reads = 0
@@ -87,6 +89,14 @@ public final class MemoryModel {
     /// A store that failed is tried again by enabling it once more.
     public var canRetry: Bool { info?.state == .failed && !busy }
 
+    /// Clean all is offered where the store is installed: there is something to empty.
+    public var showsClean: Bool { info?.installed == true }
+
+    public var canClean: Bool { showsClean && !busy }
+
+    /// The line after a clean; nil before one and once the store is switched.
+    public var cleaned: String? { isCleaned ? texts.memoryCleaned : nil }
+
     /// The store runs: Claude Code's own notes can be looked for and imported.
     public var showsImport: Bool { info?.state == .running }
 
@@ -122,12 +132,32 @@ public final class MemoryModel {
     public func setEnabled(_ enabled: Bool) async {
         guard !busy else { return }
         busy = true
+        isCleaned = false
         error = nil
         defer { busy = false }
         do {
             // A read under way would show the state of before the change.
             reads += 1
             show(try await actions.setMemoryEnabled(enabled))
+        } catch {
+            self.error = "\(texts.actionError): \(error.localizedDescription)"
+        }
+    }
+
+    /// Clean all: after a yes to the question, everything the store holds is removed; what was found for an import
+    /// is forgotten with it.
+    public func clean() async {
+        guard canClean else { return }
+        busy = true
+        isCleaned = false
+        error = nil
+        defer { busy = false }
+        do {
+            reads += 1
+            guard let next = try await actions.cleanMemory() else { return }
+            importer.reset()
+            isCleaned = true
+            show(next)
         } catch {
             self.error = "\(texts.actionError): \(error.localizedDescription)"
         }

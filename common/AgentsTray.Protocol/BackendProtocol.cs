@@ -129,6 +129,7 @@ public static class BackendProtocol
     public const string MemorySetEnabled = "memory.setEnabled";
     public const string MemoryImportPreview = "memory.importPreview";
     public const string MemoryImport = "memory.import";
+    public const string MemoryClear = "memory.clear";
 
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads

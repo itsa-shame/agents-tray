@@ -22,6 +22,9 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   memory is turned off or the server is removed. A folder's copy on the server is filed under the same project as
   the local folder. The memory answers only while the server is connected; Settings › Machines shows its state for
   each server.
+- **Clean all…** on the same page empties the shared memory after a question: every page, session and
+  observation of every agent and project, also for the servers that use it (each gets a new key). The agents' own
+  files stay, and what was imported can be imported again.
 - The agents' built-in memories can be imported into the shared memory from the same page: Claude Code's notes
   (`projects/<project>/memory/`), the memories Codex generates while its memory feature is on (`memories/`: the
   handbook, the summary, a summary per session) and Antigravity's knowledge items (`knowledge/<topic>/`).

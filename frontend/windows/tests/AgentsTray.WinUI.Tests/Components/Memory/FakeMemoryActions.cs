@@ -26,6 +26,20 @@ internal sealed class FakeMemoryActions : IMemoryActions
 
     public List<IReadOnlyCollection<MemoryImportChoice>> Chosen { get; } = [];
 
+    /// <summary>What <see cref="CleanMemoryAsync" /> answers: null for a no to the question.</summary>
+    public Func<MemoryInfo?> Cleaned { get; set; } = () => new MemoryInfo("3.7.5")
+    {
+        Enabled = true, Installed = true, State = MemoryState.Running, DataBytes = 0
+    };
+
+    public int Cleans { get; private set; }
+
+    public Task<MemoryInfo?> CleanMemoryAsync()
+    {
+        Cleans++;
+        return Task.FromResult(Cleaned());
+    }
+
     public Task<IReadOnlyList<MemoryImportGroup>> MemoryImportPreviewAsync()
     {
         return Groups is { } groups

@@ -19,6 +19,10 @@ export class MemoryPage {
   readonly program: Locator;
   readonly data: Locator;
   readonly address: Locator;
+  /** Clean all: asks first, then removes everything the store holds. */
+  readonly clean: Locator;
+  /** The line after a clean. */
+  readonly cleaned: Locator;
   /** The words the import's rows must hold to be shown. */
   readonly importFilter: Locator;
   /** Ticks the rows shown; reads Clear selection once they all are. */
@@ -27,6 +31,8 @@ export class MemoryPage {
   readonly importTicked: Locator;
 
   constructor(private readonly window: AppWindow) {
+    this.clean = window.byId('memory-clean');
+    this.cleaned = window.byId('memory-cleaned');
     this.importFind = window.byId('memory-import-find');
     this.importFilter = window.byId('memory-import-filter');
     this.importSelectAll = window.byId('memory-import-select-all');

@@ -2727,6 +2727,21 @@
   <data name="MachineMemoryNone" xml:space="preserve">
     <value>не настроена</value>
   </data>
+  <data name="MemoryClean" xml:space="preserve">
+    <value>Очистить всё…</value>
+  </data>
+  <data name="MemoryCleanTitle" xml:space="preserve">
+    <value>Очистить общую память?</value>
+  </data>
+  <data name="MemoryCleanText" xml:space="preserve">
+    <value>Будут удалены все страницы, сессии и наблюдения всех агентов и проектов, в том числе для серверов, которые пользуются этой памятью. Собственные файлы агентов останутся. Отменить это нельзя.</value>
+  </data>
+  <data name="MemoryCleanAccept" xml:space="preserve">
+    <value>Очистить всё</value>
+  </data>
+  <data name="MemoryCleaned" xml:space="preserve">
+    <value>Общая память пуста.</value>
+  </data>
   <data name="MemoryImportTitle" xml:space="preserve">
     <value>Встроенная память агентов</value>
   </data>

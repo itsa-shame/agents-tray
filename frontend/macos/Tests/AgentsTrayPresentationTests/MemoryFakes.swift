@@ -30,6 +30,19 @@ final class FakeMemoryActions: MemoryActions {
         return next
     }
 
+    /// What `cleanMemory` answers: nil for a no to the question.
+    var cleanedInfo: MemoryInfo? = MemoryInfo(version: "3.7.5", enabled: true, state: .running, installed: true,
+                                             dataBytes: 0)
+    /// Set: the backend refuses the clean.
+    var cleanRefused = false
+    private(set) var cleans = 0
+
+    func cleanMemory() async throws -> MemoryInfo? {
+        cleans += 1
+        if cleanRefused { throw BackendError(.unavailable, "the store's data was not removed") }
+        return cleanedInfo
+    }
+
     func memoryImportPreview() async throws -> [MemoryImportGroup] {
         guard let groups else { throw BackendError(.unavailable, "the folder cannot be read") }
         return groups

@@ -75,6 +75,10 @@ class MemoryPage(Gtk.Box):
         # The bar sits under the state and has no label of its own.
         for index, caption_label in zip((0, 2, 3, 4, 5, 6), self._labels, strict=True):
             self._facts.attach(caption_label, 0, index, 1, 1)
+        # Everything the store holds removed, after a question: it cannot be undone.
+        self._clean = spaced(form_button(ButtonKind.STANDARD, model.clean, "memory-clean"), EDITOR_MARGIN)
+        self._clean.set_halign(Gtk.Align.START)
+        self._cleaned = caption(EDITOR_MARGIN, "at-accent-text", name="memory-cleaned")
         self._import = _ImportSection(model.importer, binder)
         for child in (
             self._title,
@@ -83,6 +87,8 @@ class MemoryPage(Gtk.Box):
             self._error,
             self._retry,
             self._facts,
+            self._clean,
+            self._cleaned,
             self._import.widget,
         ):
             self.append(child)
@@ -104,6 +110,9 @@ class MemoryPage(Gtk.Box):
                 "address_text",
                 "has_address",
                 "show_import",
+                "show_clean",
+                "can_clean",
+                "cleaned",
             ),
             self._show_facts,
         )
@@ -114,6 +123,7 @@ class MemoryPage(Gtk.Box):
         self._help.set_label(t.memory_help)
         self._enable.set_label(t.memory_enable)
         self._retry.set_text(t.memory_retry)
+        self._clean.set_text(t.memory_clean)
         fields = (
             t.memory_state_field,
             t.memory_version_field,
@@ -150,6 +160,10 @@ class MemoryPage(Gtk.Box):
         self._address.set_label(model.address_text)
         self._address.set_visible(model.has_address)
         self._labels[5].set_visible(model.has_address)
+        self._clean.set_visible(model.show_clean)
+        self._clean.set_sensitive(model.can_clean)
+        self._cleaned.set_label(model.cleaned or "")
+        self._cleaned.set_visible(model.cleaned is not None)
         self._import.widget.set_visible(model.show_import)
 
 

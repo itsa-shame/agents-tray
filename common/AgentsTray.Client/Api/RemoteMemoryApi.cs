@@ -20,6 +20,11 @@ internal sealed class RemoteMemoryApi(RemoteBackend backend) : IMemoryApi
         return backend.CallAsync<MemoryInfo>(BackendProtocol.MemorySetEnabled, RpcArgs.Of("enabled", enabled), cancel);
     }
 
+    public Task<MemoryInfo> ClearAsync(CancellationToken cancel = default)
+    {
+        return backend.CallAsync<MemoryInfo>(BackendProtocol.MemoryClear, null, cancel);
+    }
+
     public Task<IReadOnlyList<MemoryImportGroup>> ImportPreviewAsync(CancellationToken cancel = default)
     {
         return backend.CallAsync<IReadOnlyList<MemoryImportGroup>>(BackendProtocol.MemoryImportPreview, null, cancel);

@@ -25,6 +25,13 @@ struct MemoryPageView: View {
                     .control("memory-retry", text: texts.memoryRetry, actions: ControlActions(click: retry))
             }
             if model.hasInfo { facts }
+            if model.showsClean {
+                let clean = asyncAction { await model.clean() }
+                Button(texts.memoryClean, action: clean).disabled(!model.canClean)
+                    .control("memory-clean", text: texts.memoryClean, enabled: model.canClean,
+                             actions: ControlActions(click: clean))
+            }
+            if let cleaned = model.cleaned { HelpText(id: "memory-cleaned", text: cleaned, color: .green) }
             if model.showsImport { MemoryImportView(model: model.importer) }
         }
     }

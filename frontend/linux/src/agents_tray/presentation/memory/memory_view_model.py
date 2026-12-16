@@ -38,6 +38,9 @@ _FACTS = (
     "has_address",
     "can_retry",
     "show_import",
+    "show_clean",
+    "can_clean",
+    "cleaned",
 )
 
 
@@ -49,6 +52,7 @@ class MemoryViewModel(NotifyingModel):
         self._info: MemoryInfo | None = None
         self._error: str | None = None
         self._busy = False
+        self._is_cleaned = False
         self._data_bytes: int | None = None
         """The data folder's size as memory.info last measured it (a change tells none)."""
         self._reads = 0
@@ -167,6 +171,23 @@ class MemoryViewModel(NotifyingModel):
         """The store runs: Claude Code's own notes can be looked for and imported."""
         return self._info is not None and self._info.state == MemoryState.RUNNING
 
+    @property
+    def show_clean(self) -> bool:
+        """Clean all is offered where the store is installed: there is something to empty."""
+        return self._info is not None and self._info.installed
+
+    @property
+    def can_clean(self) -> bool:
+        return self.show_clean and not self._busy
+
+    @property
+    def cleaned(self) -> str | None:
+        """The line after a clean; None before one and once the store is switched."""
+        return self._t.memory_cleaned if self._is_cleaned else None
+
+    def clean(self) -> None:
+        start(self.clean_async(), _log, "memory: cleaning the shared memory")
+
     def toggle(self) -> None:
         start(self.set_enabled_async(not self.is_enabled), _log, "memory: switching the shared memory")
 
@@ -213,6 +234,7 @@ class MemoryViewModel(NotifyingModel):
         if self._busy:
             return
         self._busy = True
+        self._is_cleaned = False
         self._set_error(None)
         self.changed(*_FACTS)
         try:
@@ -225,6 +247,31 @@ class MemoryViewModel(NotifyingModel):
             self.changed(*_FACTS)
             return
         self._busy = False
+        self.show(info)
+
+    async def clean_async(self) -> None:
+        """Clean all: after a yes to the question, everything the store holds is removed; what was found for an
+        import is forgotten with it."""
+        if not self.can_clean:
+            return
+        self._busy = True
+        self._is_cleaned = False
+        self._set_error(None)
+        self.changed(*_FACTS)
+        try:
+            self._reads += 1
+            info = await self._actions.clean_memory()
+        except BackendError as error:
+            self._busy = False
+            self._set_error(f"{self._t.action_error}: {error.message}")
+            self.changed(*_FACTS)
+            return
+        self._busy = False
+        if info is None:
+            self.changed(*_FACTS)
+            return
+        self._importer.reset()
+        self._is_cleaned = True
         self.show(info)
 
     def _failure(self, info: MemoryInfo) -> str:

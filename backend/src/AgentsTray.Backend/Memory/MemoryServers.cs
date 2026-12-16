@@ -90,6 +90,16 @@ internal sealed class MemoryServers
         return _states.GetValueOrDefault(serverId);
     }
 
+    /// <summary>
+    ///     The store was emptied, and the servers' keys went with it: none is remembered, so each connected server
+    ///     gets a new one at the store's next start.
+    /// </summary>
+    public void ForgetKeys()
+    {
+        foreach (var id in _servers.Ids) _servers.SetCredential(id, null);
+        _portTries.Clear();
+    }
+
     /// <summary>From now on every server follows its link, the store's state here and the folder mappings.</summary>
     public void Start()
     {

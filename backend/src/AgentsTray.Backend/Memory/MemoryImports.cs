@@ -1,3 +1,4 @@
+using AgentsTray.Core.IO;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Memory.Import;
@@ -43,6 +44,12 @@ internal sealed class MemoryImports(
             result.Written, result.Unchanged, result.Failed);
         if (result.Error is { } error) logger.LogWarning("memory: the store did not take a note: {Error}", error);
         return result;
+    }
+
+    /// <summary>The store was emptied: what was imported is forgotten, so the next import writes it again.</summary>
+    public void Forget()
+    {
+        if (files is not null) SharedFile.TryDelete(Path.Combine(files.Root, MemoryImportLedger.FileName));
     }
 
     private MemoryImport Import()

@@ -17,6 +17,7 @@ from agents_tray.protocol.models import (
     MemoryProblem,
     MemoryState,
 )
+from agents_tray.protocol.rpc import BackendError, BackendErrorCode
 from presentation.settings.settings_fakes import FakeSettingsActions, run, settle
 
 EN = texts_for(Language.EN)
@@ -162,6 +163,46 @@ def test_a_read_that_fails_is_told_and_the_language_rewords_the_facts() -> None:
 
         assert page.state_text == RU.memory_state_running
         assert page.error is None
+
+    run(scenario)
+
+
+def test_clean_all_is_offered_for_an_installed_store_empties_it_and_forgets_what_was_found() -> None:
+    async def scenario() -> None:
+        actions = FakeSettingsActions(import_groups=(FEEDBACK,))
+        page = MemoryViewModel(actions, EN)
+        page.show(MemoryInfo(version="3.7.5"))
+        assert not page.show_clean
+        page.show(RUNNING)
+        assert page.show_clean and page.can_clean
+        page.importer.find()
+        await settle()
+        assert page.importer.has_rows
+
+        page.clean()
+        await settle()
+
+        assert actions.named("clean_memory") == [()]
+        assert page.cleaned == "The shared memory is empty."
+        assert not page.importer.has_rows
+        assert page.can_clean
+
+        # A no to the question: nothing is told.
+        actions.cleaned = lambda: None
+        page.clean()
+        await settle()
+
+        assert page.cleaned is None and page.error is None
+
+        def refuse() -> MemoryInfo | None:
+            raise BackendError(BackendErrorCode.FAILED, "The store's data was not removed: in use")
+
+        actions.cleaned = refuse
+        page.clean()
+        await settle()
+
+        assert page.cleaned is None
+        assert page.error == f"{EN.action_error}: The store's data was not removed: in use"
 
     run(scenario)
 

@@ -121,6 +121,56 @@ public sealed class MemoryHostTests
     }
 
     [Fact]
+    public async Task Cleaning_stops_the_store_empties_it_and_starts_it_again_once()
+    {
+        var (host, store, _, told) = Make();
+        host.SetEnabled(true);
+        await host.Idle.WaitAsync(Limit);
+        var forgotten = 0;
+
+        var answer = await host.ClearAsync(() => forgotten++).WaitAsync(Limit);
+        await host.Idle.WaitAsync(Limit);
+
+        Assert.Equal(MemoryState.Running, answer.State);
+        Assert.Equal((1, 1), (store.Clears, forgotten));
+        Assert.True(store.Running);
+        // Started once for the setting and once after the clean: the store's own end started nothing more.
+        Assert.Equal(2, store.Starts);
+        lock (told) Assert.DoesNotContain(told, info => info.State == MemoryState.Failed);
+    }
+
+    [Fact]
+    public async Task A_disabled_store_is_cleaned_and_stays_off()
+    {
+        var (host, store, _, _) = Make();
+        store.IsInstalled = true;
+        var forgotten = 0;
+
+        var answer = await host.ClearAsync(() => forgotten++).WaitAsync(Limit);
+
+        Assert.Equal(MemoryState.Off, answer.State);
+        Assert.Equal((1, 1, 0), (store.Clears, forgotten, store.Starts));
+    }
+
+    [Fact]
+    public async Task A_clean_that_fails_tells_why_and_leaves_the_store_running_with_what_it_held()
+    {
+        var (host, store, _, _) = Make();
+        host.SetEnabled(true);
+        await host.Idle.WaitAsync(Limit);
+        store.ClearFailure = new MemoryException(MemoryProblem.Setup, "The store's data was not removed: in use");
+        var forgotten = 0;
+
+        var error = await Assert.ThrowsAsync<MemoryException>(() => host.ClearAsync(() => forgotten++).WaitAsync(Limit));
+        await host.Idle.WaitAsync(Limit);
+
+        Assert.Contains("in use", error.Message, StringComparison.Ordinal);
+        Assert.Equal((0, 0), (store.Clears, forgotten));
+        Assert.Equal(MemoryState.Running, host.Info.State);
+        Assert.True(store.Running);
+    }
+
+    [Fact]
     public async Task A_store_that_ends_by_itself_is_started_again_a_few_times_then_left_failed()
     {
         var (host, store, _, _) = Make();
@@ -261,6 +311,21 @@ public sealed class MemoryHostTests
         public void Stop()
         {
             Running = false;
+        }
+
+        public int Clears { get; private set; }
+
+        public MemoryException? ClearFailure { get; set; }
+
+        public void Clear()
+        {
+            // As the real store: stopped first, its end told to whoever listens.
+            var ran = Running;
+            Running = false;
+            if (ran) Exited?.Invoke(this, EventArgs.Empty);
+            if (ClearFailure is { } failure) throw failure;
+
+            Clears++;
         }
 
         public long? DataBytes()

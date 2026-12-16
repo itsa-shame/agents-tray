@@ -123,6 +123,73 @@ internal sealed class MemoryHost(
     }
 
     /// <summary><see cref="Info" /> with the data folder's size: a walk of the folder, for a settings page.</summary>
+    /// <summary>
+    ///     Everything the store holds removed (<see cref="IMemoryStore.Clear" />): the store is stopped, emptied, and
+    ///     started again when shared memory is enabled. <paramref name="cleared" /> runs between the two, for what the
+    ///     tray itself keeps about the store's content.
+    /// </summary>
+    /// <exception cref="MemoryException">The store has no build here, or its data could not be removed.</exception>
+    public async Task<MemoryInfo> ClearAsync(Action cleared)
+    {
+        int run;
+        CancellationToken cancel;
+        Task earlier;
+        lock (_gate)
+        {
+            run = ++_run;
+            _cancel.Cancel();
+            _cancel.Dispose();
+            _cancel = new CancellationTokenSource();
+            cancel = _cancel.Token;
+            earlier = _work;
+            // Not Running: the store's end that follows is this method's, and no restart answers it.
+            _state = MemoryState.Starting;
+            _problem = null;
+            _error = null;
+        }
+
+        Tell();
+        await earlier.ConfigureAwait(false);
+        try
+        {
+            await Task.Run(store.Clear, CancellationToken.None).ConfigureAwait(false);
+            cleared();
+        }
+        catch (MemoryException error)
+        {
+            logger.LogWarning("memory: not cleaned ({Problem}): {Message}", error.Problem, error.Message);
+            // The store is stopped and holds what it held: it is started again as it was.
+            await AfterClearAsync(run, cancel).ConfigureAwait(false);
+            throw;
+        }
+
+        await AfterClearAsync(run, cancel).ConfigureAwait(false);
+        return Measure();
+    }
+
+    private async Task AfterClearAsync(int run, CancellationToken cancel)
+    {
+        if (!settings.Config.SharedMemory)
+        {
+            Set(run, MemoryState.Off);
+            return;
+        }
+
+        Task work;
+        lock (_gate)
+        {
+            if (!_subscribed)
+            {
+                store.Exited += OnExited;
+                _subscribed = true;
+            }
+
+            work = _work = Task.Run(() => ReadyAsync(run, cancel), CancellationToken.None);
+        }
+
+        await work.ConfigureAwait(false);
+    }
+
     public MemoryInfo Measure()
     {
         return Info with { DataBytes = store.DataBytes() };

@@ -132,6 +132,10 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         """The setting saved and the store started or stopped; raises BackendError on a refusal."""
         ...
 
+    async def clean_memory(self) -> MemoryInfo | None:
+        """Asks first, then removes everything the store holds; None for a no; raises BackendError on a refusal."""
+        ...
+
     async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
         """What the agents' own memory here holds, by project and type; raises BackendError on a refusal."""
         ...

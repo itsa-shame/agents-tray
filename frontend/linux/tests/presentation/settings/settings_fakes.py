@@ -211,6 +211,10 @@ class FakeSettingsActions:
     """What memory_info answers; None: the backend refuses."""
     memory_answer: Callable[[bool], MemoryInfo | None] = _memory_switched
     """What set_memory_enabled answers for a value; None: the backend refuses."""
+    cleaned: Callable[[], MemoryInfo | None] = lambda: MemoryInfo(
+        version="3.7.5", enabled=True, state=MemoryState.RUNNING, installed=True, data_bytes=0
+    )
+    """What clean_memory answers: None for a no to the question; raising refuses."""
     import_groups: tuple[MemoryImportGroup, ...] | None = ()
     """What memory_import_preview answers; None: the backend refuses."""
     imported: MemoryImportResult | None = field(default_factory=MemoryImportResult)
@@ -309,6 +313,11 @@ class FakeSettingsActions:
         if info is None:
             raise BackendError(BackendErrorCode.STORAGE, "the disk is full")
         return info
+
+    async def clean_memory(self) -> MemoryInfo | None:
+        self.calls.append(("clean_memory", ()))
+        await asyncio.sleep(0)
+        return self.cleaned()
 
     async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
         self.calls.append(("memory_import_preview", ()))

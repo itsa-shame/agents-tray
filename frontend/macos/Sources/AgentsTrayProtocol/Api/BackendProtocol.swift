@@ -100,6 +100,7 @@ public enum BackendMethod {
     public static let memorySetEnabled = "memory.setEnabled"
     public static let memoryImportPreview = "memory.importPreview"
     public static let memoryImport = "memory.import"
+    public static let memoryClear = "memory.clear"
     // What the local backend asks of a server (what its terminals would run, its copies of folders) is the machine
     // protocol's (docs/protocol/relay.md), which no client speaks.
 }

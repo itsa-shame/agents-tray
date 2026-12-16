@@ -138,6 +138,13 @@ class MasterActions(FolderActions):
         """The setting saved and the store started or stopped."""
         return await self._backend.memory.set_enabled(enabled)
 
+    async def clean_memory(self) -> MemoryInfo | None:
+        """Asks whether everything in the shared memory may go, and removes it; None when the answer was no."""
+        texts = self._texts
+        if not await self._confirm(texts.memory_clean_title, texts.memory_clean_text, texts.memory_clean_accept):
+            return None
+        return await self._backend.memory.clear()
+
     async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
         """What the agents' own memory here holds, by project and type."""
         return await self._backend.memory.import_preview()

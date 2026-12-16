@@ -70,6 +70,11 @@ extension Texts {
     public var machineMemoryUnreachable: String { text("MachineMemoryUnreachable") }
     public var machineMemoryOff: String { text("MachineMemoryOff") }
     public var machineMemoryNone: String { text("MachineMemoryNone") }
+    public var memoryClean: String { text("MemoryClean") }
+    public var memoryCleanTitle: String { text("MemoryCleanTitle") }
+    public var memoryCleanText: String { text("MemoryCleanText") }
+    public var memoryCleanAccept: String { text("MemoryCleanAccept") }
+    public var memoryCleaned: String { text("MemoryCleaned") }
     public var memoryImportTitle: String { text("MemoryImportTitle") }
     public var memoryImportHelp: String { text("MemoryImportHelp") }
     public var memoryImportFind: String { text("MemoryImportFind") }

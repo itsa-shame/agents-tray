@@ -96,8 +96,21 @@ public sealed class MemoryViewModel : ObservableObject
 
     public ICommand RetryCommand { get; }
 
+    /// <summary>Clean all is offered where the store is installed: there is something to empty.</summary>
+    public bool ShowClean => _info?.Installed == true;
+
+    public bool CanClean => ShowClean && !_busy;
+
+    /// <summary>The line after a clean; null before one and once the store is switched.</summary>
+    public string? Cleaned => _cleaned ? T.MemoryCleaned : null;
+
+    public bool HasCleaned => _cleaned;
+
+    public ICommand CleanCommand { get; }
+
     private readonly IMemoryActions _actions;
     private bool _busy;
+    private bool _cleaned;
     private long? _dataBytes;
     private string? _error;
     private MemoryInfo? _info;
@@ -111,6 +124,7 @@ public sealed class MemoryViewModel : ObservableObject
         Import = new MemoryImportViewModel(actions, texts);
         ToggleCommand = new RelayCommand(() => _ = SetEnabledAsync(!IsEnabled));
         RetryCommand = new RelayCommand(() => _ = SetEnabledAsync(true));
+        CleanCommand = new RelayCommand(() => _ = CleanAsync());
     }
 
     public void ShowTexts(Texts texts)
@@ -161,6 +175,7 @@ public sealed class MemoryViewModel : ObservableObject
         if (_busy) return;
 
         _busy = true;
+        _cleaned = false;
         Error = null;
         RaiseFacts();
         try
@@ -178,8 +193,47 @@ public sealed class MemoryViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    ///     Clean all: after a yes to the question, everything the store holds is removed; what was found for an
+    ///     import is forgotten with it.
+    /// </summary>
+    public async Task CleanAsync()
+    {
+        if (!CanClean) return;
+
+        _busy = true;
+        _cleaned = false;
+        Error = null;
+        RaiseFacts();
+        try
+        {
+            _reads++;
+            var info = await _actions.CleanMemoryAsync();
+            _busy = false;
+            if (info is null)
+            {
+                RaiseFacts();
+                return;
+            }
+
+            Import.Reset();
+            _cleaned = true;
+            Show(info);
+        }
+        catch (BackendException error)
+        {
+            _busy = false;
+            Error = $"{T.ActionError}: {error.Message}";
+            RaiseFacts();
+        }
+    }
+
     private void RaiseFacts()
     {
+        Raise(nameof(ShowClean));
+        Raise(nameof(CanClean));
+        Raise(nameof(Cleaned));
+        Raise(nameof(HasCleaned));
         Raise(nameof(HasInfo));
         Raise(nameof(IsEnabled));
         Raise(nameof(CanToggle));

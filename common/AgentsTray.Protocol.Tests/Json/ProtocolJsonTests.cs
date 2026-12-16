@@ -517,6 +517,7 @@ public class ProtocolJsonTests
             StringComparison.Ordinal);
         Assert.Equal("memory.importPreview", BackendProtocol.MemoryImportPreview);
         Assert.Equal("memory.import", BackendProtocol.MemoryImport);
+        Assert.Equal("memory.clear", BackendProtocol.MemoryClear);
     }
 
     /// <summary>The settings a client of before the shared memory sends back (no <c>sharedMemory</c>) read as off.</summary>

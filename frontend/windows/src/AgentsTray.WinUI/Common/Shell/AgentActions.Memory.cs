@@ -21,6 +21,13 @@ public sealed partial class AgentActions
         return backend.Memory.SetEnabledAsync(enabled);
     }
 
+    public async Task<MemoryInfo?> CleanMemoryAsync()
+    {
+        if (!await ConfirmAsync(T.MemoryCleanTitle, T.MemoryCleanText, T.MemoryCleanAccept)) return null;
+
+        return await backend.Memory.ClearAsync();
+    }
+
     public Task<IReadOnlyList<MemoryImportGroup>> MemoryImportPreviewAsync()
     {
         return backend.Memory.ImportPreviewAsync();

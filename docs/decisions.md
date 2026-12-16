@@ -252,6 +252,9 @@ The plan with every decision and what was measured: [shared-memory/PLAN.md](shar
 - **The agents' own memories stay as they are.** Claude Code's notes, Codex's memories and Antigravity's knowledge
   items are imported by hand, by agent, project and type: old notes are a point in time, and importing all of them
   would feed stale facts to every agent.
+- **Clean all is the store's own `reset`, not a list of deletions.** It needs the store stopped, keeps the
+  configuration, the port and the root token, and takes the servers' keys with it, so the tray forgets their ids
+  and issues new ones. An import that went wrong is undone this way: the import itself never removes a page.
 - **One reader's interface for every agent's own memory.** Each agent hands out the reader of its files, so the
   import knows no agent's layout, and an agent that gets a memory of its own later needs only its reader.
 - **A note about no project goes to the store's `_global` project.** A page there is found from every project,

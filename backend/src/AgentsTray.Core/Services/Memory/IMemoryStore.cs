@@ -38,6 +38,15 @@ public interface IMemoryStore : IDisposable
 
     void Stop();
 
+    /// <summary>
+    ///     Everything the store holds removed by its own program (<c>reset --confirm</c>): every page with its
+    ///     history, the index with the sessions, the observations and the servers' keys, and what its hooks still
+    ///     had queued. The store is stopped first (its files are in use while it runs) and is not started again
+    ///     here; its configuration, its port and its root token stay.
+    /// </summary>
+    /// <exception cref="MemoryException">The store has no build here, or its data could not be removed.</exception>
+    void Clear();
+
     /// <summary>The data folder's size in bytes; null when it cannot be read.</summary>
     long? DataBytes();
 }

@@ -1,9 +1,12 @@
 using System.Diagnostics;
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.IO;
 using AgentsTray.Core.Processes;
+using AgentsTray.Core.Services.Memory.Import;
 using AgentsTray.Core.Services.Memory.Models;
 using AgentsTray.Core.Services.Memory.Store;
 using AgentsTray.Domain.Memory;
+using AgentsTray.Domain.Processes;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Core.Services.Memory;
@@ -41,6 +44,14 @@ public sealed class MemoryStore(
 
     /// <summary>How long a started server may take to answer (the first start migrates its database).</summary>
     private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long the store's program may take to remove its data.</summary>
+    private static readonly TimeSpan ClearLimit = TimeSpan.FromSeconds(60);
+
+    /// <summary>How often the removal is asked for while the stopped store still holds its files, and how long between.</summary>
+    private const int ClearTries = 6;
+
+    private static readonly TimeSpan ClearPause = TimeSpan.FromMilliseconds(500);
 
     private readonly MemoryFiles? _files = archive is null ? null : new MemoryFiles(memoryDir, archive);
     private readonly ILogger _logger = loggers.CreateLogger<MemoryStore>();
@@ -97,6 +108,36 @@ public sealed class MemoryStore(
     {
         Port = null;
         _server?.Stop();
+    }
+
+    public void Clear()
+    {
+        var files = Files();
+        if (!files.IsInstalled())
+            throw new MemoryException(MemoryProblem.Install, "The shared memory's store is not installed: there is nothing to clean.");
+
+        Stop();
+        var runner = new ProcessCommandRunner(ClearLimit);
+        var spec = new ProcessStartSpec(files.Executable, ["--data-dir", files.DataDir, "reset", "--confirm"],
+            MemoryVariables.For(files), files.Root);
+        // The stopped store lets its files go a moment after it ends: the program is asked again meanwhile.
+        var result = runner.Run(spec);
+        for (var again = 1; !result.Succeeded && again < ClearTries; again++)
+        {
+            Thread.Sleep(ClearPause);
+            result = runner.Run(spec);
+        }
+
+        if (!result.Succeeded)
+            throw new MemoryException(MemoryProblem.Setup,
+                $"The store's data was not removed: {MemoryImport.Failure(result.Error, result.ExitCode)}");
+
+        // What the hooks had queued for a store that did not answer would come back into the empty one.
+        var spool = new DirectoryInfo(Path.Combine(files.DataDir, "hook-spool"));
+        if (spool.Exists)
+            foreach (var file in spool.EnumerateFiles())
+                SharedFile.TryDelete(file.FullName);
+        _logger.LogInformation("memory: the store's data was removed");
     }
 
     public long? DataBytes()

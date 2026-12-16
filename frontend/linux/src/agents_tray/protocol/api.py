@@ -109,6 +109,7 @@ MEMORY_INFO = "memory.info"
 MEMORY_SET_ENABLED = "memory.setEnabled"
 MEMORY_IMPORT_PREVIEW = "memory.importPreview"
 MEMORY_IMPORT = "memory.import"
+MEMORY_CLEAR = "memory.clear"
 # Browsers of this computer and a subscription's profile (docs/chrome-profiles/PLAN.md).
 BROWSERS_LIST = "browsers.list"
 BROWSERS_OPEN = "browsers.open"
@@ -773,6 +774,11 @@ class MemoryApi:
         return await self._call(
             MEMORY_SET_ENABLED, encode_params(_MEMORY_SET_ENABLED_PARAMS, enabled), _MEMORY_INFO_RESULT
         )
+
+    async def clear(self) -> MemoryInfo:
+        """Removes everything the store holds (pages, sessions, observations, the servers' keys) and the record of
+        what was imported; the store is stopped for it and started again when enabled."""
+        return await self._call(MEMORY_CLEAR, None, _MEMORY_INFO_RESULT)
 
     async def import_preview(self) -> tuple[MemoryImportGroup, ...]:
         """What the agents' own memory here holds, by project and type; needs the running store."""

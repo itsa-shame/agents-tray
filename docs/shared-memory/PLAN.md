@@ -317,6 +317,14 @@ targets, and so do the e2e cases MEM-07 and MEM-08.
   MEM-07 carry Cyrillic text. A ledger written by a build before the fix must be removed
   (`<data>/memory/imports.json`), or the damaged pages count as imported. The section also says when it is at
   work (`Scanning…`, `Importing…`): an import of hundreds of notes takes minutes, and nothing showed it.
+- **Clean all…** under the store's facts (`memory.clear`): after a question, the store is stopped, emptied by its
+  own `reset --confirm` (pages with their history, the index with sessions, observations and the servers' keys;
+  the tray also empties the hooks' queue, which `reset` leaves), and started again when shared memory is enabled.
+  The tray forgets what it imported and the servers' key ids, so every connected server gets a new key. Checked
+  against the real store on Windows (`RealMemoryStoreTests`): `reset` fails while the store runs (its files are in
+  use), so the removal is asked again for a few seconds after the stop; the configuration, the port and the root
+  token are the ones before. MEM-09 on the three OSes. Not checked: a connected server getting its new key after
+  a clean (the code path is the one of a first link).
 - Sources of the formats: Codex's layout from its documentation (the two folders, `[features] memories`) and its
   source (`codex-rs/memories/write/src/storage.rs` writes a summary's first lines); the knowledge items' layout
   from descriptions of Antigravity's app and IDE, since its documentation does not give it.

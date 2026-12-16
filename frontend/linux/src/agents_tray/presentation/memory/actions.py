@@ -19,6 +19,11 @@ class MemoryActions(Protocol):
         """The setting saved and the store started or stopped (memory.setEnabled)."""
         ...
 
+    async def clean_memory(self) -> MemoryInfo | None:
+        """Asks whether everything in the shared memory may go, and removes it (memory.clear); None when the
+        answer was no."""
+        ...
+
     async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
         """What the agents' own memory here holds, by project and type (memory.importPreview)."""
         ...

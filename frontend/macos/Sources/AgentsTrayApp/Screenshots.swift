@@ -168,6 +168,7 @@ final class NoActions: CardActions, MachinesActions, FoldersActions, MemoryActio
     // The Memory page: nothing is read or switched here.
     func memoryInfo() async throws -> MemoryInfo { MemoryInfo(version: "") }
     func setMemoryEnabled(_ enabled: Bool) async throws -> MemoryInfo { MemoryInfo(version: "") }
+    func cleanMemory() async throws -> MemoryInfo? { nil }
     func memoryImportPreview() async throws -> [MemoryImportGroup] { [] }
     func importMemory(_ choices: [MemoryImportChoice]) async throws -> MemoryImportResult {
         MemoryImportResult(written: 0, unchanged: 0, failed: 0)

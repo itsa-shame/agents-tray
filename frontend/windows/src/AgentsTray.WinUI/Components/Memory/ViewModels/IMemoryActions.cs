@@ -17,6 +17,12 @@ public interface IMemoryActions
     /// </summary>
     Task<MemoryInfo> SetMemoryEnabledAsync(bool enabled);
 
+    /// <summary>
+    ///     Asks whether everything in the shared memory may go, and removes it (<c>memory.clear</c>); null when the
+    ///     answer was no.
+    /// </summary>
+    Task<MemoryInfo?> CleanMemoryAsync();
+
     /// <summary>What the agents' own memory here holds, by project and type (<c>memory.importPreview</c>).</summary>
     Task<IReadOnlyList<MemoryImportGroup>> MemoryImportPreviewAsync();
 

@@ -69,6 +69,18 @@
                            Visibility="{x:Bind ViewModel.HasAddress, Mode=OneWay}" IsTextSelectionEnabled="True"
                            AutomationProperties.AutomationId="memory-address" />
             </Grid>
+            <!-- Everything the store holds removed, after a question: it cannot be undone. -->
+            <controls:CardButton Kind="Standard" HorizontalAlignment="Left" Margin="{StaticResource SettingsEditorMargin}"
+                                 AutomationProperties.AutomationId="memory-clean"
+                                 Text="{x:Bind ViewModel.T.MemoryClean, Mode=OneWay}"
+                                 Visibility="{x:Bind ViewModel.ShowClean, Mode=OneWay}"
+                                 IsEnabled="{x:Bind ViewModel.CanClean, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.CleanCommand}"
+                                 MinWidth="{StaticResource FormButtonWidth}" />
+            <TextBlock Text="{x:Bind ViewModel.Cleaned, Mode=OneWay}"
+                       Visibility="{x:Bind ViewModel.HasCleaned, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Foreground="{StaticResource SuccessBrush}"
+                       AutomationProperties.AutomationId="memory-cleaned" Margin="{StaticResource SettingsEditorMargin}" />
         </StackPanel>
 
         <!-- While the store runs: Claude Code's own notes, looked for, ticked by project and type, imported. -->

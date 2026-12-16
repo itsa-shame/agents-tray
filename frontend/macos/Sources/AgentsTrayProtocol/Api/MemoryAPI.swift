@@ -20,6 +20,12 @@ public struct MemoryAPI: Sendable {
         try await rpc.call(BackendMethod.memorySetEnabled, params: MemorySetEnabledParams(enabled: enabled))
     }
 
+    /// memory.clear: everything the store holds removed (pages, sessions, observations, the servers' keys) and the
+    /// record of what was imported forgotten; the store is stopped for it and started again when enabled
+    public func clear() async throws -> MemoryInfo {
+        try await rpc.call(BackendMethod.memoryClear, params: nil)
+    }
+
     /// memory.importPreview: what Claude Code's own memory here holds, by project and type; needs the running store
     public func importPreview() async throws -> [MemoryImportGroup] {
         try await rpc.call(BackendMethod.memoryImportPreview, params: nil)

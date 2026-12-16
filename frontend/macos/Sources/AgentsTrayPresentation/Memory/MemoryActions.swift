@@ -9,6 +9,9 @@ public protocol MemoryActions: AnyObject {
     func memoryInfo() async throws -> MemoryInfo
     /// The setting saved and the store started or stopped (`memory.setEnabled`).
     func setMemoryEnabled(_ enabled: Bool) async throws -> MemoryInfo
+    /// Asks whether everything in the shared memory may go, and removes it (`memory.clear`); nil when the answer
+    /// was no.
+    func cleanMemory() async throws -> MemoryInfo?
     /// What the agents' own memory here holds, by project and type (`memory.importPreview`).
     func memoryImportPreview() async throws -> [MemoryImportGroup]
     /// The notes of the chosen groups written into the store (`memory.import`).

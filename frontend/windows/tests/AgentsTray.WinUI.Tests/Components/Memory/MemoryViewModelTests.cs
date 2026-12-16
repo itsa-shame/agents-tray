@@ -1,3 +1,5 @@
+using AgentsTray.Protocol;
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Memory;
 using AgentsTray.WinUI.Common;
@@ -146,6 +148,50 @@ public class MemoryViewModelTests
         _actions.Info = null;
         await page.ReadAsync();
         Assert.Equal($"{En.ActionError}: no answer", page.Error);
+    }
+
+    [Fact]
+    public async Task Clean_all_is_offered_for_an_installed_store_empties_it_and_forgets_what_was_found()
+    {
+        var page = Page();
+        page.Show(new MemoryInfo("3.7.5"));
+        Assert.False(page.ShowClean);
+        page.Show(Running);
+        Assert.True(page.ShowClean);
+        Assert.True(page.CanClean);
+        _actions.Groups = [new MemoryImportGroup(AgentKind.Claude, "acme-site", "feedback", 3, 2)];
+        await page.Import.FindAsync();
+        Assert.True(page.Import.HasRows);
+
+        await page.CleanAsync();
+
+        Assert.Equal(1, _actions.Cleans);
+        Assert.Equal(En.MemoryCleaned, page.Cleaned);
+        Assert.False(page.Import.HasRows);
+        Assert.Equal("0 B", page.SizeText);
+        Assert.True(page.CanClean);
+    }
+
+    [Fact]
+    public async Task A_no_to_the_question_changes_nothing_and_a_refusal_is_told()
+    {
+        var page = Page();
+        page.Show(Running);
+        _actions.Cleaned = () => null;
+
+        await page.CleanAsync();
+
+        Assert.False(page.HasCleaned);
+        Assert.Null(page.Error);
+        Assert.True(page.CanClean);
+
+        _actions.Cleaned = () => throw new BackendException(BackendErrorCode.Failed, "The store's data was not removed: in use");
+
+        await page.CleanAsync();
+
+        Assert.False(page.HasCleaned);
+        Assert.Equal($"{En.ActionError}: The store's data was not removed: in use", page.Error);
+        Assert.True(page.CanClean);
     }
 
     [Fact]
