@@ -38,7 +38,8 @@ Linux: start agents, watch every subscription's limits and every running session
   session another finds in the next. Settings › Agents › Memory turns it on: the tray downloads the store
   ([ai-memory](https://github.com/akitaonrails/ai-memory), about 30 MB, checked against a pinned SHA-256) and runs it
   on this computer, on a loopback port. Each subscription has **Connect to common memory**, ticked at first; the same
-  page imports Claude Code's own notes by project and type.
+  page imports the agents' own memory (Claude Code's notes, Codex's memories, Antigravity's knowledge items) by
+  agent, project and type.
 - **Active sessions**: every running session of every agent, also the ones started by hand, with its title, state
   (working, idle, waiting for approval) and context fill. A click brings its terminal tab forward; Stop ends it with
   everything it started.

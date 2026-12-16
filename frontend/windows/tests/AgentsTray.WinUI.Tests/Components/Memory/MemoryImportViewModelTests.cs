@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Memory;
 using AgentsTray.WinUI.Components.Memory.ViewModels;
@@ -9,8 +10,8 @@ public class MemoryImportViewModelTests
 {
     private static readonly Texts En = Texts.For(Language.En);
 
-    private static readonly MemoryImportGroup Feedback = new("acme-site", "feedback", 3, 2);
-    private static readonly MemoryImportGroup Project = new("acme-site", "project", 5, 5);
+    private static readonly MemoryImportGroup Feedback = new(AgentKind.Claude, "acme-site", "feedback", 3, 2);
+    private static readonly MemoryImportGroup Project = new(AgentKind.Claude, "acme-site", "project", 5, 5);
 
     private readonly FakeMemoryActions _actions = new();
 
@@ -29,8 +30,8 @@ public class MemoryImportViewModelTests
 
         await import.FindAsync();
 
-        Assert.Equal(["memory-import:acme-site:feedback", "memory-import:acme-site:project"], import.Rows.Select(row => row.Id));
-        Assert.Equal(Texts.Fill(En.MemoryImportGroup, "acme-site", "feedback", 3, 2), import.Rows[0].Text);
+        Assert.Equal(["memory-import:claude:acme-site:feedback", "memory-import:claude:acme-site:project"], import.Rows.Select(row => row.Id));
+        Assert.Equal(Texts.Fill(En.MemoryImportGroup, "Claude", "acme-site", "feedback", 3, 2), import.Rows[0].Text);
         Assert.All(import.Rows, row => Assert.False(row.IsChecked));
         Assert.False(import.CanImport);
         Assert.False(import.ShowNone);
@@ -38,6 +39,27 @@ public class MemoryImportViewModelTests
         import.Rows[1].ToggleCommand.Execute(null);
 
         Assert.True(import.CanImport);
+    }
+
+    [Fact]
+    public async Task Another_agent_s_notes_about_no_project_read_as_for_all_projects_and_are_chosen_with_their_agent()
+    {
+        var handbook = new MemoryImportGroup(AgentKind.Codex, MemoryImportGroup.AllProjects, "handbook", 1, 1);
+        var knowledge = new MemoryImportGroup(AgentKind.Antigravity, MemoryImportGroup.AllProjects, "knowledge", 2, 0);
+        _actions.Groups = [Feedback, handbook, knowledge];
+        var import = Import();
+        await import.FindAsync();
+
+        Assert.Equal(
+            ["memory-import:claude:acme-site:feedback", "memory-import:codex:_global:handbook", "memory-import:antigravity:_global:knowledge"],
+            import.Rows.Select(row => row.Id));
+        Assert.Equal(Texts.Fill(En.MemoryImportGroup, "Codex", En.MemoryImportAllProjects, "handbook", 1, 1), import.Rows[1].Text);
+        Assert.Equal("Antigravity · all projects · knowledge · notes: 2, new: 0", import.Rows[2].Text);
+
+        import.Rows[1].ToggleCommand.Execute(null);
+        await import.ImportAsync();
+
+        Assert.Equal([new MemoryImportChoice(AgentKind.Codex, MemoryImportGroup.AllProjects, "handbook")], Assert.Single(_actions.Chosen));
     }
 
     [Fact]
@@ -64,10 +86,10 @@ public class MemoryImportViewModelTests
 
         await import.ImportAsync();
 
-        Assert.Equal([new MemoryImportChoice("acme-site", "feedback")], Assert.Single(_actions.Chosen));
+        Assert.Equal([new MemoryImportChoice(AgentKind.Claude, "acme-site", "feedback")], Assert.Single(_actions.Chosen));
         Assert.Equal(Texts.Fill(En.MemoryImportDone, 2, 1), import.Done);
         Assert.False(import.HasError);
-        Assert.Equal(Texts.Fill(En.MemoryImportGroup, "acme-site", "feedback", 3, 0), import.Rows[0].Text);
+        Assert.Equal(Texts.Fill(En.MemoryImportGroup, "Claude", "acme-site", "feedback", 3, 0), import.Rows[0].Text);
         Assert.All(import.Rows, row => Assert.False(row.IsChecked));
         Assert.False(import.CanImport);
     }
@@ -142,7 +164,7 @@ public class MemoryImportViewModelTests
 
         import.ShowTexts(ru);
 
-        Assert.Equal(Texts.Fill(ru.MemoryImportGroup, "acme-site", "project", 5, 5), import.Rows[1].Text);
+        Assert.Equal(Texts.Fill(ru.MemoryImportGroup, "Claude", "acme-site", "project", 5, 5), import.Rows[1].Text);
         Assert.False(import.Rows[0].IsChecked);
         Assert.True(import.Rows[1].IsChecked);
 

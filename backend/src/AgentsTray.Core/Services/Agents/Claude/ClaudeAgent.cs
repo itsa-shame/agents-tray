@@ -5,6 +5,7 @@ using AgentsTray.Core.Services.Sessions.Abstractions;
 using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.StatusLine.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
+using AgentsTray.Core.Services.Memory.Import.Claude;
 using AgentsTray.Core.Services.Memory.Connection.Claude;
 using AgentsTray.Core.Services.Subscriptions.Abstractions;
 using AgentsTray.Core.Services.Subscriptions.Transfer.Abstractions;
@@ -27,6 +28,8 @@ public sealed class ClaudeAgent(ClaudePaths paths, AgentMachine machine) : Agent
     public override IAgentSubscriptions Subscriptions { get; } = new ClaudeSubscriptions(paths);
 
     public override IMemoryConnection Memory { get; } = new ClaudeMemoryConnection(paths);
+
+    public override IAgentMemorySource OwnMemory { get; } = new ClaudeMemorySource();
 
     public override IReadOnlyList<IPortableStore> Portable { get; } = ClaudePortable.Stores(paths);
 

@@ -1,8 +1,9 @@
 using AgentsTray.Core.Processes;
+using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Memory.Import;
+using AgentsTray.Core.Services.Memory.Models;
 using AgentsTray.Core.Services.Memory.Store;
 using AgentsTray.Core.Services.Subscriptions;
-using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Memory;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.Logging;
@@ -10,14 +11,16 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Backend.Memory;
 
 /// <summary>
-///     The import of Claude Code's own memory into this computer's store (docs/shared-memory/PLAN.md, stage M4): the
-///     notes of every Claude subscription's folder here, previewed by project and type, and the chosen groups
-///     written. Both need the store running: its program names the projects and writes the pages.
+///     The import of the agents' own memory into this computer's store (docs/shared-memory/PLAN.md, stages M4 and
+///     M7): what every agent keeps in the folders of its subscriptions here, read by the agent's own reader,
+///     previewed by agent, project and type, and the chosen groups written. Both need the store running: its program
+///     names the projects and writes the pages.
 /// </summary>
 /// <param name="files">The store's files on this computer; null where it has no build.</param>
 internal sealed class MemoryImports(
     MemoryHost memory,
     MemoryFiles? files,
+    IAgentsService agents,
     ISubscriptionsService subscriptions,
     ILogger<MemoryImports> logger)
 {
@@ -27,16 +30,16 @@ internal sealed class MemoryImports(
     /// <exception cref="BackendException">The store does not run.</exception>
     public IReadOnlyList<MemoryImportGroup> Preview()
     {
-        return Import().Preview(ClaudeFolders());
+        return Import().Preview(Folders());
     }
 
     /// <exception cref="BackendException">The store does not run.</exception>
     /// <exception cref="IOException">The record of what was imported cannot be written.</exception>
     public MemoryImportResult Run(IReadOnlyCollection<MemoryImportChoice> choices)
     {
-        var result = Import().Import(ClaudeFolders(), choices);
+        var result = Import().Import(Folders(), choices);
         logger.LogInformation(
-            "memory: imported Claude Code's notes: {Written} written, {Unchanged} unchanged, {Failed} failed",
+            "memory: imported the agents' own notes: {Written} written, {Unchanged} unchanged, {Failed} failed",
             result.Written, result.Unchanged, result.Failed);
         return result;
     }
@@ -51,9 +54,12 @@ internal sealed class MemoryImports(
             new MemoryImportLedger(Path.Combine(files.Root, MemoryImportLedger.FileName)));
     }
 
-    /// <summary>The folders of this computer's Claude subscriptions, the main one first.</summary>
-    private List<string> ClaudeFolders()
+    /// <summary>The folders of this computer's subscriptions, agent by agent, each agent's main one first.</summary>
+    private List<AgentMemoryFolder> Folders()
     {
-        return subscriptions.FoldersOf(AgentKind.Claude).Select(folder => folder.Path).ToList();
+        return agents.All
+            .SelectMany(agent => subscriptions.FoldersOf(agent.Kind)
+                .Select(folder => new AgentMemoryFolder(agent.Kind, agent.OwnMemory, folder.Path)))
+            .ToList();
     }
 }

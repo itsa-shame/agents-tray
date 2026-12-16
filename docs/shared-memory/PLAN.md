@@ -86,6 +86,7 @@ macOS.
 | T | Skills and rules across agent kinds (T1–T6): Core with tests, API and the machine contract, the Windows client's dialog with the preview. | A skill and a rule go Claude Code → Codex → Antigravity and back on test folders; replaced entries are in the backup. |
 | M3 | Servers: upload of the build, a key per machine, the forward on the relay, the routes for copies, delivery of queued events after a reconnect, the state on Settings › Machines, clean and remove. | The Docker remote tests and one run on a real server: an agent there queries the store, the link is cut and restored, queued events arrive. |
 | M4 | Import of Claude Code's memory files: preview by project and type, pages written with their kind and, in their text, the files' dates. | An imported project's notes are found by another agent's query; a second import changes nothing. |
+| M7 | Import of every agent's own memory through one interface: Codex's generated memories and Antigravity's knowledge items beside Claude Code's notes. | The readers' tests, and MEM-08 on the three OSes. |
 | M5 | macOS and Linux clients for M1, M2, T and M4, each built and tested on its target. | The shared e2e specs pass on the three OSes. |
 | M6 | README, AGENTS.md, `docs/protocol`, `docs/architecture` (the sentence "no port is opened on either side" becomes loopback only), the three manual test plans, CHANGELOG. | — |
 
@@ -260,8 +261,8 @@ file), and the call the tray makes was run against the real store (Measured).
   and `memory.import` need the running store and are refused otherwise.
 - Windows: **Claude Code's own memory** on Settings › Memory while the store runs: Look for notes, a check box per
   project and type with the counts (none ticked), Import, a line with what was written.
-- Not imported, by decision: notes on a server (its agents write to this computer's store through the link), and
-  Codex's or Antigravity's own memories (no files of that shape).
+- Not imported, by decision: notes on a server (its agents write to this computer's store through the link).
+  Codex's and Antigravity's own memories were left out here and came with M7.
 
 **M5: done.** The macOS client (Swift) and the Linux client (Python, GTK 4) have what the Windows client has: the
 Memory page with the import, **Connect to common memory** under the subscriptions table, **Copy to another agent…**
@@ -284,6 +285,36 @@ outside the repository), `docs/architecture` (the shared memory's parts; neither
 the server's one listens on loopback), `docs/architecture/data-flow.md` (the files outside the repository),
 `docs/decisions.md` (the reasons in short), `CHANGELOG.md` (Unreleased). The protocol documents and the manual test
 plans were written with their stages. The wiki is not updated: it follows a release.
+
+**M7: done.** The import reads every agent's own memory through one interface, and Codex's memories and
+Antigravity's knowledge items are imported beside Claude Code's notes. The clients' own tests pass on the three
+targets, and so do the e2e cases MEM-07 and MEM-08.
+
+- Core: `IAgentMemorySource` (`Services/Memory/Abstractions`) is handed out by `IAgent.OwnMemory`. It names the
+  product, the note types in their order, and reads one folder into `AgentMemoryNote`s: the working folder the
+  note is about (or none), a fallback project, the type, whether it is a rule, the page's name, title,
+  description and text, where it is, when it was written. `MemoryImport` groups, places and writes notes without
+  knowing whose they are; a page is `imported/<agent>/<name>.md`, tagged `<agent>-memory`.
+- `ClaudeMemorySource` is the reader M4 had. `CodexMemorySource` reads `memories/` and `memories_v2/` of a Codex
+  home (the newer file of a name counts): the handbook `MEMORY.md` and `memory_summary.md`, which are about no
+  project, and `rollout_summaries/*.md`, whose first lines (`thread_id`, `updated_at`, `rollout_path`, `cwd`,
+  `git_branch`, then an empty line) give the working folder and the time; `raw_memories.md`, the consolidation's
+  diff and `skills/` are not notes. `AgyMemorySource` reads `knowledge/<topic>/` in the state folders of
+  Antigravity's clients (`antigravity-cli`, `antigravity`, `antigravity-ide`): `metadata.json` (`title`,
+  `summary`) and the Markdown files under `artifacts/`, one note a topic.
+- A note about no project goes to the store's `_global` project: checked against the real store, a page written
+  there with `write-page --project _global` comes back as `global_scope_hits` for a query from any project.
+- The protocol's `MemoryImportGroup` and `MemoryImportChoice` carry `agent`; a row reads
+  `<agent> · <project or "all projects"> · <type> · notes, new`, and its id is
+  `memory-import:<agent>:<project>:<type>` on the three clients.
+- Sources of the formats: Codex's layout from its documentation (the two folders, `[features] memories`) and its
+  source (`codex-rs/memories/write/src/storage.rs` writes a summary's first lines); the knowledge items' layout
+  from descriptions of Antigravity's app and IDE, since its documentation does not give it.
+- Not checked against real data: no test machine has memories of Codex (its feature is off by default) or a
+  knowledge item, so both readers ran on made-up folders of the documented shape. The layout inside
+  `memories_v2/` is taken to be the one of `memories/`.
+- Not imported: Antigravity's conversation summaries and the three agents' session histories (the store has its
+  own `backfill` for those, not tried here).
 
 Open after the stages:
 

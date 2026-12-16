@@ -5,6 +5,7 @@ using AgentsTray.Core.Services.Sessions.Abstractions;
 using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.StatusLine.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
+using AgentsTray.Core.Services.Memory.Import.Codex;
 using AgentsTray.Core.Services.Memory.Connection.Codex;
 using AgentsTray.Core.Services.Subscriptions.Abstractions;
 using AgentsTray.Core.Services.Subscriptions.Transfer.Abstractions;
@@ -28,6 +29,8 @@ public sealed class CodexAgent(CodexPaths paths, AgentMachine machine) : AgentBa
     public override IAgentSubscriptions Subscriptions { get; } = new CodexSubscriptions(paths);
 
     public override IMemoryConnection Memory { get; } = new CodexMemoryConnection();
+
+    public override IAgentMemorySource OwnMemory { get; } = new CodexMemorySource();
 
     public override IReadOnlyList<IPortableStore> Portable { get; } = CodexPortable.Stores();
 

@@ -36,8 +36,11 @@ export class MemoryPage {
     this.address = window.byId('memory-address');
   }
 
-  /** The check box of one project's notes of one type (`isChecked`; its text counts the notes and the new ones). */
-  importRow(project: string, type: string): Locator {
-    return this.window.byId(`memory-import:${project}:${type}`);
+  /**
+   * The check box of one agent's notes of one type for one project (`isChecked`; its text counts the notes and the
+   * new ones). Notes that are about no project have the store's `_global`.
+   */
+  importRow(agent: 'claude' | 'codex' | 'antigravity', project: string, type: string): Locator {
+    return this.window.byId(`memory-import:${agent}:${project}:${type}`);
   }
 }

@@ -1,37 +1,42 @@
 using System.Text.Json;
 using AgentsTray.Core.IO;
+using AgentsTray.Core.Services.Memory.Abstractions;
+using AgentsTray.Core.Services.Memory.Models;
 
-namespace AgentsTray.Core.Services.Memory.Import;
+namespace AgentsTray.Core.Services.Memory.Import.Claude;
 
 /// <summary>
 ///     Claude Code's own memory read from one of its configuration folders (docs/shared-memory/PLAN.md, decision 11):
 ///     <c>projects/&lt;project folder&gt;/memory/*.md</c>, each note with its frontmatter (<c>name</c>,
 ///     <c>description</c>, and a <c>type</c> at the top or under <c>metadata</c>); the index <c>MEMORY.md</c> is not a
 ///     note. The project folder's name is the working folder with every other character as '-', which cannot be read
-///     back, so the working folder is taken from one of the project's session files. Nothing is written.
+///     back, so the working folder is taken from one of the project's session files.
 /// </summary>
-public static class ClaudeMemoryReader
+public sealed class ClaudeMemorySource : IAgentMemorySource
 {
+    public string Product => "Claude Code";
+
+    /// <summary>The types Claude Code gives its notes.</summary>
+    public IReadOnlyList<string> Types { get; } = ["user", "feedback", "project", "reference"];
+
     private const string Index = "MEMORY.md";
     private const string Fence = "---";
+
+    /// <summary>A note of this type tells how to work: it becomes a rule.</summary>
+    private const string RuleType = "feedback";
 
     /// <summary>How many lines of a session file are looked at for its working folder.</summary>
     private const int CwdLines = 40;
 
-    /// <summary>The notes of a configuration folder, by project, then by file.</summary>
-    /// <param name="projectOf">
-    ///     The shared memory's project for a working folder (null: the session files name none): the name the
-    ///     notes' project gets; the project folder's own name is given for the case that nothing better is known.
-    /// </param>
-    public static IReadOnlyList<ClaudeMemoryNote> Read(string configDir, Func<string?, string, string> projectOf)
+    public IReadOnlyList<AgentMemoryNote> Read(string folder)
     {
-        var projects = new DirectoryInfo(Path.Combine(configDir, "projects"));
+        var projects = new DirectoryInfo(Path.Combine(folder, "projects"));
         if (!projects.Exists) return [];
 
-        var notes = new List<ClaudeMemoryNote>();
-        foreach (var folder in projects.EnumerateDirectories().OrderBy(folder => folder.Name, StringComparer.Ordinal))
+        var notes = new List<AgentMemoryNote>();
+        foreach (var project in projects.EnumerateDirectories().OrderBy(project => project.Name, StringComparer.Ordinal))
         {
-            var memory = new DirectoryInfo(Path.Combine(folder.FullName, "memory"));
+            var memory = new DirectoryInfo(Path.Combine(project.FullName, "memory"));
             if (!memory.Exists || memory.LinkTarget is not null) continue;
 
             var files = memory.EnumerateFiles("*.md")
@@ -40,15 +45,16 @@ public static class ClaudeMemoryReader
                 .ToList();
             if (files.Count == 0) continue;
 
-            var project = projectOf(WorkingFolder(folder), folder.Name);
-            notes.AddRange(files.Select(file => Note(project, file)).OfType<ClaudeMemoryNote>());
+            var workingFolder = WorkingFolder(project);
+            notes.AddRange(files.Select(file => Note(workingFolder, project.Name, file)).OfType<AgentMemoryNote>());
         }
 
         return notes;
     }
 
     /// <summary>A note's text as a note; the frontmatter's values are read as plain <c>key: value</c> lines.</summary>
-    public static ClaudeMemoryNote Parse(string project, string file, string text, DateTime written)
+    /// <param name="projectFolder">Claude Code's name of the project's folder.</param>
+    public AgentMemoryNote Parse(string? workingFolder, string projectFolder, string file, string text, DateTime written)
     {
         var lines = text.Replace("\r\n", "\n").Split('\n');
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -69,17 +75,19 @@ public static class ClaudeMemoryReader
             body = string.Join('\n', lines[(end + 1)..]).TrimStart('\n');
         }
 
-        var type = fields.GetValueOrDefault("type", "").ToLowerInvariant();
-        return new ClaudeMemoryNote(project, ClaudeMemoryNote.Types.Contains(type) ? type : ClaudeMemoryNote.OtherType,
-            fields.GetValueOrDefault("name") ?? Path.GetFileNameWithoutExtension(file),
-            fields.GetValueOrDefault("description", ""), body, file, written);
+        var named = fields.GetValueOrDefault("type", "").ToLowerInvariant();
+        var type = Types.Contains(named) ? named : AgentMemoryNote.OtherType;
+        var stem = Path.GetFileNameWithoutExtension(file);
+        return new AgentMemoryNote(workingFolder, projectFolder, type, type == RuleType, stem,
+            fields.GetValueOrDefault("name") ?? stem, fields.GetValueOrDefault("description", ""), body, file, written);
     }
 
-    private static ClaudeMemoryNote? Note(string project, FileInfo file)
+    private AgentMemoryNote? Note(string? workingFolder, string projectFolder, FileInfo file)
     {
         try
         {
-            return Parse(project, file.FullName, SharedFile.ReadAllText(file.FullName), file.LastWriteTimeUtc);
+            return Parse(workingFolder, projectFolder, file.FullName, SharedFile.ReadAllText(file.FullName),
+                file.LastWriteTimeUtc);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

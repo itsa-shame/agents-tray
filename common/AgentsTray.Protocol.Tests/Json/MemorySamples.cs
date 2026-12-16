@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Memory;
 
 namespace AgentsTray.Protocol.Tests.Json;
@@ -42,11 +43,15 @@ public static class MemorySamples
     /// <summary>A server that has the Linux build and the link, with the store answering there.</summary>
     public static MachineMemory Linked { get; } = new("3.7.5", true, true) { Archive = "ai-memory-linux-x86_64.tar.gz" };
 
-    /// <summary>What Claude Code's folders hold: one project's notes of two types, one group imported before.</summary>
+    /// <summary>
+    ///     What the agents' folders hold: one project's notes of Claude Code in two types, one group imported before,
+    ///     and Codex's handbook, which is about no project.
+    /// </summary>
     public static IReadOnlyList<MemoryImportGroup> ImportGroups { get; } =
     [
-        new("acme-site", "feedback", 3, 2),
-        new("acme-site", "project", 5, 0)
+        new(AgentKind.Claude, "acme-site", "feedback", 3, 2),
+        new(AgentKind.Claude, "acme-site", "project", 5, 0),
+        new(AgentKind.Codex, MemoryImportGroup.AllProjects, "handbook", 1, 1)
     ];
 
     /// <summary>An import the store took all but one note of.</summary>

@@ -10,10 +10,12 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 
+from agents_tray.domain import agents
 from agents_tray.presentation.memory.actions import MemoryActions
 from agents_tray.presentation.settings.vm_support import NotifyingModel, start
 from agents_tray.presentation.texts import Texts
 from agents_tray.protocol.models import MemoryImportChoice, MemoryImportGroup, MemoryImportResult
+from agents_tray.protocol.models.memory import ALL_PROJECTS
 from agents_tray.protocol.rpc import BackendError
 
 _log = logging.getLogger(__name__)
@@ -41,8 +43,8 @@ class MemoryImportRow(NotifyingModel):
 
     @property
     def id(self) -> str:
-        """The row's control name: `memory-import:<project>:<type>`."""
-        return f"memory-import:{self._group.project}:{self._group.type}"
+        """The row's control name: `memory-import:<agent>:<project>:<type>`."""
+        return f"memory-import:{self._group.agent.value}:{self._group.project}:{self._group.type}"
 
     @property
     def is_checked(self) -> bool:
@@ -158,7 +160,9 @@ class MemoryImportViewModel(NotifyingModel):
         if not self.can_import:
             return
         chosen = tuple(
-            MemoryImportChoice(project=row.group.project, type=row.group.type) for row in self._rows if row.is_checked
+            MemoryImportChoice(agent=row.group.agent, project=row.group.project, type=row.group.type)
+            for row in self._rows
+            if row.is_checked
         )
         self._set_busy(True)
         self._set_error(None)
@@ -188,7 +192,11 @@ class MemoryImportViewModel(NotifyingModel):
 
     def _row(self, group: MemoryImportGroup) -> MemoryImportRow:
         t = self._t
-        text = t.format_with(t.memory_import_group, group.project, group.type, group.notes, group.new)
+        # Notes that are about no project are worded, not shown by the store's name for them.
+        project = t.memory_import_all_projects if group.project == ALL_PROJECTS else group.project
+        text = t.format_with(
+            t.memory_import_group, agents.display_name(group.agent), project, group.type, group.notes, group.new
+        )
         return MemoryImportRow(group, text, self._raise_buttons)
 
     def _set_rows(self, rows: tuple[MemoryImportRow, ...]) -> None:

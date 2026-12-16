@@ -176,19 +176,26 @@ public struct MachineMemory: WireModel {
     }
 }
 
-/// AgentsTray.Domain.Memory.MemoryImportGroup: notes of Claude Code's own memory that can be imported into the shared
-/// memory (`memory.importPreview`): the notes of one type in one project, counted.
+/// AgentsTray.Domain.Memory.MemoryImportGroup: notes of an agent's own memory that can be imported into the shared
+/// memory (`memory.importPreview`): the notes of one type that one agent keeps for one project, counted.
 public struct MemoryImportGroup: WireModel {
-    /// The store's project the notes would go to.
+    /// The store's own project for what holds in every project: notes that are about no project go there.
+    public static let allProjects = "_global"
+
+    /// Whose notes they are.
+    public let agent: AgentKind
+    /// The store's project the notes would go to; `allProjects` for notes that are about no project.
     public let project: String
-    /// Claude Code's type of the notes: `user`, `feedback`, `project`, `reference`; `other` for notes that name none.
+    /// The agent's type of the notes. Claude Code: `user`, `feedback`, `project`, `reference`; Codex: `summary`,
+    /// `handbook`, `session`; Antigravity: `knowledge`; `other` for notes that name none.
     public let type: String
-    /// How many note files there are.
+    /// How many notes there are.
     public let notes: Int
     /// How many of them were not imported yet, or changed since they were.
     public let new: Int
 
-    public init(project: String, type: String, notes: Int, new: Int) {
+    public init(agent: AgentKind, project: String, type: String, notes: Int, new: Int) {
+        self.agent = agent
         self.project = project
         self.type = type
         self.notes = notes
@@ -196,6 +203,7 @@ public struct MemoryImportGroup: WireModel {
     }
 
     private enum CodingKeys: String, CodingKey {
+        case agent
         case project
         case type
         case notes
@@ -204,6 +212,7 @@ public struct MemoryImportGroup: WireModel {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        agent = try container.decode(AgentKind.self, forKey: .agent)
         project = try container.decode(String.self, forKey: .project)
         type = try container.decode(String.self, forKey: .type)
         notes = try container.decodeIfPresent(Int.self, forKey: .notes) ?? 0
@@ -212,6 +221,7 @@ public struct MemoryImportGroup: WireModel {
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(agent, forKey: .agent)
         try container.encode(project, forKey: .project)
         try container.encode(type, forKey: .type)
         try container.encode(notes, forKey: .notes)
@@ -221,27 +231,32 @@ public struct MemoryImportGroup: WireModel {
 
 /// AgentsTray.Domain.Memory.MemoryImportChoice: a group chosen for `memory.import`, as MemoryImportGroup names it.
 public struct MemoryImportChoice: WireModel {
+    public let agent: AgentKind
     public let project: String
     public let type: String
 
-    public init(project: String, type: String) {
+    public init(agent: AgentKind, project: String, type: String) {
+        self.agent = agent
         self.project = project
         self.type = type
     }
 
     private enum CodingKeys: String, CodingKey {
+        case agent
         case project
         case type
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        agent = try container.decode(AgentKind.self, forKey: .agent)
         project = try container.decode(String.self, forKey: .project)
         type = try container.decode(String.self, forKey: .type)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(agent, forKey: .agent)
         try container.encode(project, forKey: .project)
         try container.encode(type, forKey: .type)
     }

@@ -2728,19 +2728,22 @@
     <value>не настроена</value>
   </data>
   <data name="MemoryImportTitle" xml:space="preserve">
-    <value>Собственная память Claude Code</value>
+    <value>Собственная память агентов</value>
   </data>
   <data name="MemoryImportHelp" xml:space="preserve">
-    <value>Claude Code ведёт собственные заметки по каждому проекту. Отмеченные копируются в общую память как страницы своего проекта, где их найдёт любой подключённый агент. Файлы заметок не меняются, а уже импортированная заметка записывается снова, только если изменилась.</value>
+    <value>Claude Code ведёт заметки по каждому проекту, Codex создаёт память из своих сессий, пока его функция памяти включена, а клиенты Antigravity хранят элементы знаний. Отмеченные копируются в общую память как страницы: каждая в свой проект, а не относящаяся ни к одному — для всех проектов, и там их найдёт любой подключённый агент. Файлы агентов не меняются, а уже импортированная заметка записывается снова, только если изменилась.</value>
   </data>
   <data name="MemoryImportFind" xml:space="preserve">
     <value>Найти заметки</value>
   </data>
   <data name="MemoryImportGroup" xml:space="preserve">
-    <value>{0} · {1} · заметок: {2}, новых: {3}</value>
+    <value>{0} · {1} · {2} · заметок: {3}, новых: {4}</value>
+  </data>
+  <data name="MemoryImportAllProjects" xml:space="preserve">
+    <value>все проекты</value>
   </data>
   <data name="MemoryImportNone" xml:space="preserve">
-    <value>В папках Claude Code на этом компьютере заметок нет.</value>
+    <value>В папках агентов на этом компьютере заметок нет.</value>
   </data>
   <data name="MemoryImportRun" xml:space="preserve">
     <value>Импортировать</value>

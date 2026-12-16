@@ -3,20 +3,24 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using AgentsTray.Core.Processes;
+using AgentsTray.Core.Services.Memory.Models;
 using AgentsTray.Core.Services.Memory.Servers;
 using AgentsTray.Core.Services.Memory.Store;
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Processes;
 
 namespace AgentsTray.Core.Services.Memory.Import;
 
 /// <summary>
-///     The import of Claude Code's own memory into the shared memory (docs/shared-memory/PLAN.md, decision 11 and
-///     stage M4): the notes of every Claude folder given, grouped by project and type for a preview, and the chosen
-///     groups written as pages by the store's own program (<c>write-page</c>, which needs the running store). A note
-///     becomes <c>imported/claude/&lt;name&gt;.md</c> in its project, a rule for a <c>feedback</c> note and a fact for
-///     the others, tagged with its type; the store takes no date, so the page's last line says when the note was
-///     written. The note files are only read.
+///     The import of the agents' own memory into the shared memory (docs/shared-memory/PLAN.md, decision 11, stages
+///     M4 and M7): the notes each agent's own reader finds in the folders given
+///     (<see cref="Abstractions.IAgentMemorySource" />), grouped by agent, project and type for a preview, and the
+///     chosen groups written as pages by the store's own program (<c>write-page</c>, which needs the running store).
+///     A note becomes <c>imported/&lt;agent&gt;/&lt;name&gt;.md</c> in its project, a rule or a fact as its source
+///     says, tagged with its agent and its type; the store takes no date, so the page's last line says when the note
+///     was written. A note about no project goes to the store's project for all of them. The agents' files are only
+///     read.
 /// </summary>
 /// <param name="runner">Runs the store's program to its end.</param>
 public sealed partial class MemoryImport(MemoryFiles files, ICommandRunner runner, MemoryImportLedger ledger)
@@ -24,50 +28,58 @@ public sealed partial class MemoryImport(MemoryFiles files, ICommandRunner runne
     /// <summary>The store's default workspace, where this computer's projects are.</summary>
     private const string Workspace = "default";
 
-    private const string Tag = "claude-memory";
-    private const string PagePrefix = "imported/claude/";
-
     private readonly MemoryProjectNames _names = new(files, runner);
 
-    /// <summary>What the Claude folders hold, by project, then by Claude Code's order of the types.</summary>
-    public IReadOnlyList<MemoryImportGroup> Preview(IEnumerable<string> configDirs)
+    /// <summary>
+    ///     What the folders hold: by agent, then what is about no project and the projects by name, then by the
+    ///     agent's order of its types.
+    /// </summary>
+    public IReadOnlyList<MemoryImportGroup> Preview(IReadOnlyCollection<AgentMemoryFolder> folders)
     {
-        return Notes(configDirs)
-            .GroupBy(note => (note.Project, note.Type))
-            .Select(group => new MemoryImportGroup(group.Key.Project, group.Key.Type, group.Count(),
-                group.Count(note => !ledger.Holds(note.SourceFile, Hash(Page(note))))))
-            .OrderBy(group => group.Project, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(group => TypeOrder(group.Type))
+        return Notes(folders)
+            .GroupBy(placed => (placed.Agent, placed.Project, placed.Note.Type))
+            .Select(group => (Order: group.First().TypeOrder, Group: new MemoryImportGroup(group.Key.Agent,
+                group.Key.Project, group.Key.Type, group.Count(),
+                group.Count(placed => !ledger.Holds(placed.Note.Source, Hash(Page(placed.Product, placed.Note)))))))
+            .OrderBy(item => AgentKinds.All.ToList().IndexOf(item.Group.Agent))
+            // What is about no project first, then the projects by name.
+            .ThenBy(item => item.Group.Project != MemoryImportGroup.AllProjects)
+            .ThenBy(item => item.Group.Project, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(item => item.Order)
+            .Select(item => item.Group)
             .ToList();
     }
 
     /// <summary>The notes of the chosen groups written into the store; one that is the same since its import is left.</summary>
     /// <exception cref="IOException">The record of what was imported cannot be written.</exception>
-    public MemoryImportResult Import(IEnumerable<string> configDirs, IReadOnlyCollection<MemoryImportChoice> choices)
+    public MemoryImportResult Import(IReadOnlyCollection<AgentMemoryFolder> folders,
+        IReadOnlyCollection<MemoryImportChoice> choices)
     {
-        var chosen = choices.Select(choice => (choice.Project, choice.Type)).ToHashSet();
+        var chosen = choices.Select(choice => (choice.Agent, choice.Project, choice.Type)).ToHashSet();
         var written = new List<KeyValuePair<string, string>>();
         int unchanged = 0, failed = 0;
         string? error = null;
-        foreach (var note in Notes(configDirs).Where(note => chosen.Contains((note.Project, note.Type))))
+        foreach (var placed in Notes(folders).Where(placed => chosen.Contains((placed.Agent, placed.Project, placed.Note.Type))))
         {
-            var page = Page(note);
+            var note = placed.Note;
+            var page = Page(placed.Product, note);
             var hash = Hash(page);
-            if (ledger.Holds(note.SourceFile, hash))
+            if (ledger.Holds(note.Source, hash))
             {
                 unchanged++;
                 continue;
             }
 
+            var agent = AgentKinds.Code(placed.Agent);
             var result = runner.Run(new ProcessStartSpec(files.Executable,
             [
-                "--data-dir", files.DataDir, "write-page", "--workspace", Workspace, "--project", note.Project, "--path",
-                PagePrefix + PageName(note) + ".md", "--kind", note.Type == "feedback" ? "rule" : "fact", "--tag", Tag,
+                "--data-dir", files.DataDir, "write-page", "--workspace", Workspace, "--project", placed.Project, "--path",
+                $"imported/{agent}/{PageName(note)}.md", "--kind", note.Rule ? "rule" : "fact", "--tag", agent + "-memory",
                 "--tag", note.Type, "--title", note.Name, "--body", "-"
             ], MemoryVariables.For(files), files.Root), page);
             if (result.Succeeded)
             {
-                written.Add(KeyValuePair.Create(note.SourceFile, hash));
+                written.Add(KeyValuePair.Create(note.Source, hash));
             }
             else
             {
@@ -81,20 +93,22 @@ public sealed partial class MemoryImport(MemoryFiles files, ICommandRunner runne
     }
 
     /// <summary>The page a note becomes: its description, its text, and a last line that says where and when it is from.</summary>
-    public static string Page(ClaudeMemoryNote note)
+    /// <param name="product">The product whose memory the note is of (<see cref="Abstractions.IAgentMemorySource.Product" />).</param>
+    public static string Page(string product, AgentMemoryNote note)
     {
         var text = new StringBuilder();
         if (note.Description.Length > 0) text.Append(note.Description).Append("\n\n");
-        text.Append(note.Body.Replace("\r\n", "\n").Trim('\n')).Append("\n\n");
+        var body = note.Body.Replace("\r\n", "\n").Trim('\n');
+        if (body.Length > 0) text.Append(body).Append("\n\n");
         text.Append(CultureInfo.InvariantCulture,
-            $"_Imported from Claude Code's memory ({note.Type}), written {note.Written:yyyy-MM-dd}._\n");
+            $"_Imported from {product}'s memory ({note.Type}), written {note.Written:yyyy-MM-dd}._\n");
         return text.ToString();
     }
 
-    /// <summary>The page's file name: the note file's, in lower case, with '-' for what a path may not carry.</summary>
-    public static string PageName(ClaudeMemoryNote note)
+    /// <summary>The page's file name: the note's own, in lower case, with '-' for what a path may not carry.</summary>
+    public static string PageName(AgentMemoryNote note)
     {
-        var name = Path.GetFileNameWithoutExtension(note.SourceFile).ToLowerInvariant();
+        var name = note.Slug.ToLowerInvariant();
         var safe = new string(name.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '-').ToArray()).Trim('-');
         return safe.Length > 0 ? safe : "note";
     }
@@ -126,33 +140,47 @@ public sealed partial class MemoryImport(MemoryFiles files, ICommandRunner runne
     [GeneratedRegex(@"\x1b\[[0-9;]*m")]
     private static partial Regex AnsiColour();
 
-    private List<ClaudeMemoryNote> Notes(IEnumerable<string> configDirs)
+    /// <summary>Every folder's notes, each with the store's project it goes to; a folder given twice is read once.</summary>
+    private List<Placed> Notes(IReadOnlyCollection<AgentMemoryFolder> folders)
     {
         // One answer per working folder: the store's program is asked once for each.
         var known = new Dictionary<string, string>(StringComparer.Ordinal);
-        return configDirs.Distinct(StringComparer.Ordinal)
-            .SelectMany(dir => ClaudeMemoryReader.Read(dir, (cwd, folderName) =>
+        var placed = new List<Placed>();
+        foreach (var folder in folders.DistinctBy(folder => (folder.Agent, folder.Path)))
+        {
+            var types = folder.Source.Types.ToList();
+            foreach (var note in folder.Source.Read(folder.Path))
             {
-                if (cwd is null) return folderName;
-                if (known.TryGetValue(cwd, out var project)) return project;
+                var order = types.IndexOf(note.Type);
+                placed.Add(new Placed(folder.Agent, folder.Source.Product, ProjectOf(note, known),
+                    order < 0 ? types.Count : order, note));
+            }
+        }
 
-                project = Directory.Exists(cwd)
-                    ? _names.Of(cwd)
-                    : Path.GetFileName(Path.TrimEndingDirectorySeparator(cwd)) is { Length: > 0 } last ? last : folderName;
-                known[cwd] = project;
-                return project;
-            }))
-            .ToList();
+        return placed;
     }
 
-    private static int TypeOrder(string type)
+    /// <summary>
+    ///     The store's project of a note: the one its working folder has when that folder is there, the folder's last
+    ///     part when it is gone, and the note's own fallback when the agent recorded no folder.
+    /// </summary>
+    private string ProjectOf(AgentMemoryNote note, Dictionary<string, string> known)
     {
-        var index = ClaudeMemoryNote.Types.ToList().IndexOf(type);
-        return index < 0 ? ClaudeMemoryNote.Types.Count : index;
+        if (note.WorkingFolder is not { } cwd) return note.FallbackProject;
+        if (known.TryGetValue(cwd, out var project)) return project;
+
+        project = Directory.Exists(cwd)
+            ? _names.Of(cwd)
+            : Path.GetFileName(Path.TrimEndingDirectorySeparator(cwd)) is { Length: > 0 } last ? last : note.FallbackProject;
+        known[cwd] = project;
+        return project;
     }
 
     private static string Hash(string page)
     {
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(page)));
     }
+
+    /// <summary>A note with whose it is and where it goes.</summary>
+    private sealed record Placed(AgentKind Agent, string Product, string Project, int TypeOrder, AgentMemoryNote Note);
 }

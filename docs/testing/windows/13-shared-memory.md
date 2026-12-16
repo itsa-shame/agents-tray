@@ -131,7 +131,7 @@ computer; a folder kept in step with the server (REM-15).
 - Step 7: the server's key is not listed any more.
 - A server's subscription with **Connect to common memory** unticked there has no entry in its folder at any point.
 
-## Claude Code's own memory
+## The agents' own memory
 
 ### MEM-07 · Claude Code's notes are imported by project and type
 `P2` · `config`
@@ -139,7 +139,7 @@ computer; a folder kept in step with the server (REM-15).
 **Needs:** MEM-02 done, shared memory on. Claude Code that has written notes for at least one project
 (`<home>\.claude\projects\<project>\memory\*.md` besides `MEMORY.md`), with notes of two types among them.
 
-1. Open **Agents › Memory**. Under **Claude Code's own memory** press **Look for notes**.
+1. Open **Agents › Memory**. Under **The agents' own memory** press **Look for notes**.
 2. Tick one group and press **Import**.
 3. Run `Get-ChildItem -Recurse <data>\memory\data\wiki -Filter *.md | Where-Object FullName -Match 'imported\\claude'`
    and open one of the files.
@@ -148,8 +148,8 @@ computer; a folder kept in step with the server (REM-15).
 6. Untick **Shared memory on this computer**.
 
 **Expect:**
-- Step 1: one check box per project and type, none ticked, each reading
-  `<project> · <type> · notes: <n>, new: <n>` with both numbers equal the first time; **Import** is greyed out until
+- Step 1: one check box per agent, project and type, none ticked, each reading
+  `Claude · <project> · <type> · notes: <n>, new: <n>` with both numbers equal the first time; **Import** is greyed out until
   a box is ticked. The project is the name the store uses for that working folder (the folder's name, or the
   repository's `owner-name` when it has a remote), not Claude Code's folder name with dashes.
 - Step 2: a line reads `Imported: written <n>, unchanged 0.`; the group's row now shows `new: 0` and is unticked.
@@ -159,4 +159,33 @@ computer; a folder kept in step with the server (REM-15).
 - Step 4: `Imported: written 0, unchanged <n>.`
 - Step 5: the row shows `new: 1`; the import writes 1 and leaves the others, and the page has the new text.
 - Step 6: the section goes away with the store.
-- Without any note, **Look for notes** answers `Claude Code's folders on this computer hold no notes.`
+- Without any note of any agent, **Look for notes** answers
+  `The agents' folders on this computer hold no notes.`
+
+### MEM-08 · Codex's memories and Antigravity's knowledge are imported
+`P2` · `config`
+
+**Needs:** MEM-02 done, shared memory on. Codex with its memory feature on (`[features] memories = true` in
+`config.toml`) that has generated memories (`<home>\.codex\memories\MEMORY.md`, files in
+`rollout_summaries\`), or a made-up folder of that shape; a knowledge item of Antigravity
+(`<home>\.gemini\antigravity-cli\knowledge\<topic>\` with `metadata.json` and
+`artifacts\*.md`), or a made-up one.
+
+1. Open **Agents › Memory**. Under **The agents' own memory** press **Look for notes**.
+2. Tick Codex's `handbook` and `session` rows and Antigravity's `knowledge` row and press **Import**.
+3. Run `Get-ChildItem -Recurse <data>\memory\data\wiki -Filter *.md | Where-Object FullName -Match 'imported'`
+   and open the new files.
+4. Press **Look for notes** again.
+
+**Expect:**
+- Step 1: rows `Codex · all projects · summary`, `Codex · all projects · handbook`, a row
+  `Codex · <project> · session` per working folder the session summaries name, and
+  `Antigravity · all projects · knowledge`, each with its counts. `raw_memories.md` is not counted.
+- Step 2: a line reads `Imported: written <n>, unchanged 0.`
+- Step 3: the handbook is `imported\codex\memory.md` and the knowledge item
+  `imported\antigravity\<topic>.md` under the store's `_global` project; a session's summary is under the
+  project of its working folder, without its first lines (`thread_id`, `cwd` and the others). Each page ends
+  with `Imported from Codex's memory (<type>), written <date>.` or `… Antigravity's memory (knowledge) …`.
+  The agents' own files are as they were.
+- Step 4: the imported rows show `new: 0`.
+- An agent in any project finds a page of `_global` (ask one for a word of the handbook).

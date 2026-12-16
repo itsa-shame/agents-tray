@@ -133,7 +133,7 @@ struct MemoryModelTests {
 
     @Test func aStoreThatStopsForgetsWhatTheImportFound() async {
         let page = page()
-        actions.groups = [MemoryImportGroup(project: "acme-site", type: "feedback", notes: 3, new: 2)]
+        actions.groups = [MemoryImportGroup(agent: .claude, project: "acme-site", type: "feedback", notes: 3, new: 2)]
         page.show(Self.running)
         await page.importer.find()
         #expect(page.importer.hasRows)
@@ -149,13 +149,34 @@ struct MemoryModelTests {
 /// The Memory page's import of Claude Code's notes (the Windows client's MemoryImportViewModelTests).
 @MainActor
 struct MemoryImportModelTests {
-    private static let feedback = MemoryImportGroup(project: "acme-site", type: "feedback", notes: 3, new: 2)
-    private static let project = MemoryImportGroup(project: "acme-site", type: "project", notes: 5, new: 5)
+    private static let feedback = MemoryImportGroup(agent: .claude, project: "acme-site", type: "feedback", notes: 3, new: 2)
+    private static let project = MemoryImportGroup(agent: .claude, project: "acme-site", type: "project", notes: 5, new: 5)
 
     private let actions = FakeMemoryActions()
 
     private func importer() -> MemoryImportModel {
         MemoryImportModel(actions: actions, texts: .english)
+    }
+
+    @Test func anotherAgentsNotesAboutNoProjectReadAsForAllProjectsAndAreChosenWithTheirAgent() async {
+        let handbook = MemoryImportGroup(agent: .codex, project: MemoryImportGroup.allProjects, type: "handbook",
+                                         notes: 1, new: 1)
+        let knowledge = MemoryImportGroup(agent: .antigravity, project: MemoryImportGroup.allProjects,
+                                          type: "knowledge", notes: 2, new: 0)
+        actions.groups = [Self.feedback, handbook, knowledge]
+        let importer = importer()
+        await importer.find()
+
+        #expect(importer.rows.map(\.id) == ["memory-import:claude:acme-site:feedback",
+                                            "memory-import:codex:_global:handbook",
+                                            "memory-import:antigravity:_global:knowledge"])
+        #expect(importer.rows[1].text == "Codex · all projects · handbook · notes: 1, new: 1")
+        #expect(importer.rows[2].text == "Antigravity · all projects · knowledge · notes: 2, new: 0")
+
+        importer.toggle("memory-import:codex:_global:handbook")
+        await importer.importTicked()
+
+        #expect(actions.chosen == [[MemoryImportChoice(agent: .codex, project: "_global", type: "handbook")]])
     }
 
     @Test func lookingListsTheGroupsUntickedAndImportWaitsForATick() async {
@@ -166,13 +187,13 @@ struct MemoryImportModelTests {
 
         await importer.find()
 
-        #expect(importer.rows.map(\.id) == ["memory-import:acme-site:feedback", "memory-import:acme-site:project"])
-        #expect(importer.rows[0].text == "acme-site · feedback · notes: 3, new: 2")
+        #expect(importer.rows.map(\.id) == ["memory-import:claude:acme-site:feedback", "memory-import:claude:acme-site:project"])
+        #expect(importer.rows[0].text == "Claude · acme-site · feedback · notes: 3, new: 2")
         #expect(importer.rows.allSatisfy { !$0.isChecked })
         #expect(!importer.canImport)
         #expect(!importer.showsNone)
 
-        importer.toggle("memory-import:acme-site:project")
+        importer.toggle("memory-import:claude:acme-site:project")
 
         #expect(importer.canImport)
     }
@@ -192,15 +213,15 @@ struct MemoryImportModelTests {
         actions.imported = MemoryImportResult(written: 2, unchanged: 1, failed: 0)
         let importer = importer()
         await importer.find()
-        importer.toggle("memory-import:acme-site:feedback")
-        actions.groups = [MemoryImportGroup(project: "acme-site", type: "feedback", notes: 3, new: 0), Self.project]
+        importer.toggle("memory-import:claude:acme-site:feedback")
+        actions.groups = [MemoryImportGroup(agent: .claude, project: "acme-site", type: "feedback", notes: 3, new: 0), Self.project]
 
         await importer.importTicked()
 
-        #expect(actions.chosen == [[MemoryImportChoice(project: "acme-site", type: "feedback")]])
+        #expect(actions.chosen == [[MemoryImportChoice(agent: .claude, project: "acme-site", type: "feedback")]])
         #expect(importer.done == "Imported: written 2, unchanged 1.")
         #expect(importer.error == nil)
-        #expect(importer.rows[0].text == "acme-site · feedback · notes: 3, new: 0")
+        #expect(importer.rows[0].text == "Claude · acme-site · feedback · notes: 3, new: 0")
         #expect(importer.rows.allSatisfy { !$0.isChecked })
         #expect(!importer.canImport)
     }
@@ -210,7 +231,7 @@ struct MemoryImportModelTests {
         actions.imported = MemoryImportResult(written: 1, unchanged: 0, failed: 2, error: "the page is too large")
         let importer = importer()
         await importer.find()
-        importer.toggle("memory-import:acme-site:feedback")
+        importer.toggle("memory-import:claude:acme-site:feedback")
 
         await importer.importTicked()
 
@@ -223,7 +244,7 @@ struct MemoryImportModelTests {
         actions.imported = MemoryImportResult(written: 3, unchanged: 0, failed: 0)
         let importer = importer()
         await importer.find()
-        importer.toggle("memory-import:acme-site:feedback")
+        importer.toggle("memory-import:claude:acme-site:feedback")
         actions.groups = nil
 
         await importer.importTicked()
@@ -241,7 +262,7 @@ struct MemoryImportModelTests {
         actions.groups = [Self.feedback]
         let importer = importer()
         await importer.find()
-        importer.toggle("memory-import:acme-site:feedback")
+        importer.toggle("memory-import:claude:acme-site:feedback")
         actions.imported = nil
 
         await importer.importTicked()
@@ -256,11 +277,11 @@ struct MemoryImportModelTests {
         actions.groups = [Self.feedback, Self.project]
         let importer = importer()
         await importer.find()
-        importer.toggle("memory-import:acme-site:project")
+        importer.toggle("memory-import:claude:acme-site:project")
 
         importer.showTexts(.russian)
 
-        #expect(importer.rows[1].text == Texts.format(Texts.russian.memoryImportGroup, "acme-site", "project", 5, 5))
+        #expect(importer.rows[1].text == Texts.format(Texts.russian.memoryImportGroup, "Claude", "acme-site", "project", 5, 5))
         #expect(importer.rows.map(\.isChecked) == [false, true])
 
         importer.reset()

@@ -1813,8 +1813,9 @@ have, the instructions added.
 ```json
 [
   [
-    { "project": "acme-site", "type": "feedback", "notes": 3, "new": 2 },
-    { "project": "acme-site", "type": "project", "notes": 5, "new": 0 }
+    { "agent": "claude", "project": "acme-site", "type": "feedback", "notes": 3, "new": 2 },
+    { "agent": "claude", "project": "acme-site", "type": "project", "notes": 5, "new": 0 },
+    { "agent": "codex", "project": "_global", "type": "handbook", "notes": 1, "new": 1 }
   ],
   {
     "written": 2,

@@ -66,8 +66,8 @@ internal static class ServerLinkServices
         services.AddSingleton(sp => Memory(sp, options));
         services.AddSingleton(sp => MemoryOfServers(sp, options));
         services.AddSingleton(sp => new MemoryImports(sp.GetRequiredService<MemoryHost>(),
-            StoreFiles(sp.GetRequiredService<AppState>()), sp.GetRequiredService<ISubscriptionsService>(),
-            sp.GetRequiredService<ILogger<MemoryImports>>()));
+            StoreFiles(sp.GetRequiredService<AppState>()), sp.GetRequiredService<IAgentsService>(),
+            sp.GetRequiredService<ISubscriptionsService>(), sp.GetRequiredService<ILogger<MemoryImports>>()));
         services.AddSingleton(sp => new ServerLaunches(sp.GetRequiredService<MachineRouter>(),
             sp.GetRequiredService<MachineLinks>(), sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<ILaunchService>(), sp.GetRequiredService<IdeLaunchPasses>(),

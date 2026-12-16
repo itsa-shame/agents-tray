@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Memory;
 using AgentsTray.WinUI.Common;
 
@@ -15,8 +16,8 @@ public sealed class MemoryImportRow : ObservableObject
     /// <summary>"acme-site · feedback · notes: 3, new: 2".</summary>
     public string Text { get; }
 
-    /// <summary>The row's AutomationId: <c>memory-import:&lt;project&gt;:&lt;type&gt;</c>.</summary>
-    public string Id => $"memory-import:{Group.Project}:{Group.Type}";
+    /// <summary>The row's AutomationId: <c>memory-import:&lt;agent&gt;:&lt;project&gt;:&lt;type&gt;</c>.</summary>
+    public string Id => $"memory-import:{AgentKinds.Code(Group.Agent)}:{Group.Project}:{Group.Type}";
 
     public bool IsChecked
     {

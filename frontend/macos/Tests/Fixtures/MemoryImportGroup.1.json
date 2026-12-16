@@ -1,4 +1,5 @@
 {
+  "agent": "claude",
   "project": "acme-site",
   "type": "feedback",
   "notes": 3,

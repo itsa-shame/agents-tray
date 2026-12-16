@@ -2728,19 +2728,22 @@
     <value>not set up</value>
   </data>
   <data name="MemoryImportTitle" xml:space="preserve">
-    <value>Claude Code's own memory</value>
+    <value>The agents' own memory</value>
   </data>
   <data name="MemoryImportHelp" xml:space="preserve">
-    <value>Claude Code keeps notes of its own for each project. The ticked ones are copied into the shared memory as pages of their project, where every connected agent finds them. The note files stay as they are, and a note imported before is written again only when it changed.</value>
+    <value>Claude Code keeps notes for each project, Codex generates memories from its sessions while its memory feature is on, and Antigravity's clients keep knowledge items. The ticked ones are copied into the shared memory as pages, each in its project or, when it is about none, for all projects, where every connected agent finds them. The agents' files stay as they are, and a note imported before is written again only when it changed.</value>
   </data>
   <data name="MemoryImportFind" xml:space="preserve">
     <value>Look for notes</value>
   </data>
   <data name="MemoryImportGroup" xml:space="preserve">
-    <value>{0} · {1} · notes: {2}, new: {3}</value>
+    <value>{0} · {1} · {2} · notes: {3}, new: {4}</value>
+  </data>
+  <data name="MemoryImportAllProjects" xml:space="preserve">
+    <value>all projects</value>
   </data>
   <data name="MemoryImportNone" xml:space="preserve">
-    <value>Claude Code's folders on this computer hold no notes.</value>
+    <value>The agents' folders on this computer hold no notes.</value>
   </data>
   <data name="MemoryImportRun" xml:space="preserve">
     <value>Import</value>

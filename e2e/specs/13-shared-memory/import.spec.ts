@@ -3,11 +3,13 @@ import * as path from 'node:path';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { CLIENT } from '../../services/clients';
-import { memoryFolder, memoryPageFile, writeClaudeNotes } from '../../services/memory/memory-tools';
+import {
+  memoryFolder, memoryPageFile, writeAgyKnowledge, writeClaudeNotes, writeCodexMemories,
+} from '../../services/memory/memory-tools';
 
 const SLOW = { timeoutMs: 30_000 } as const;
 
-test.describe('Shared memory: Claude Code\'s own notes', () => {
+test.describe('Shared memory: the agents\' own notes', () => {
   test.skip(!CLIENT.settingsPages.includes('Memory'), 'this client has no Memory page yet');
   test.use({ memoryStore: true, agents: ['claude'] });
 
@@ -22,7 +24,7 @@ test.describe('Shared memory: Claude Code\'s own notes', () => {
       const imported = memoryPageFile(sandbox.dataDir, 'site', 'imported/claude/sql-style.md');
       await settings.open('Memory');
       const page = settings.memory;
-      const feedback = page.importRow('site', 'feedback');
+      const feedback = page.importRow('claude', 'site', 'feedback');
 
       await test.step('off: the import is not offered', async () => {
         await page.state.waitFor({ text: 'off' });
@@ -34,8 +36,8 @@ test.describe('Shared memory: Claude Code\'s own notes', () => {
         await page.state.waitFor({ text: 'running', ...SLOW });
         await page.importFind.click();
 
-        await feedback.waitFor({ text: 'site · feedback · notes: 1, new: 1', ...SLOW });
-        expect((await page.importRow('site', 'project').query())?.text).toBe('site · project · notes: 1, new: 1');
+        await feedback.waitFor({ text: 'Claude · site · feedback · notes: 1, new: 1', ...SLOW });
+        expect((await page.importRow('claude', 'site', 'project').query())?.text).toBe('Claude · site · project · notes: 1, new: 1');
         expect((await feedback.query())?.isChecked).toBe(false);
         expect((await page.importRun.query())?.enabled).toBe(false);
         expect(fs.existsSync(imported)).toBe(false);
@@ -46,7 +48,7 @@ test.describe('Shared memory: Claude Code\'s own notes', () => {
         await page.importRun.click();
 
         await page.importDone.waitFor({ text: 'Imported: written 1, unchanged 0.', ...SLOW });
-        await feedback.waitFor({ text: 'site · feedback · notes: 1, new: 0' });
+        await feedback.waitFor({ text: 'Claude · site · feedback · notes: 1, new: 0' });
         expect((await feedback.query())?.isChecked).toBe(false);
         const text = fs.readFileSync(imported, 'utf8');
         expect(text).toContain('title: sql-style');
@@ -71,6 +73,59 @@ test.describe('Shared memory: Claude Code\'s own notes', () => {
         await page.enable.click();
         await page.state.waitFor({ text: 'off', ...SLOW });
         await page.importFind.waitFor({ state: 'hidden' });
+      });
+    });
+
+  test('MEM-08 · Codex\'s memories and Antigravity\'s knowledge are imported, each to its project or to all',
+    cases('MEM-08'), async ({ sandbox, settings }) => {
+      const site = path.join(sandbox.home, 'Projects', 'site');
+      const memories = writeCodexMemories(path.join(sandbox.home, '.codex'), site);
+      const topic = writeAgyKnowledge(path.join(sandbox.home, '.gemini'));
+      await settings.open('Memory');
+      const page = settings.memory;
+      const handbook = page.importRow('codex', '_global', 'handbook');
+      const session = page.importRow('codex', 'site', 'session');
+      const knowledge = page.importRow('antigravity', '_global', 'knowledge');
+
+      await test.step('looked for: a row per agent, project and type; what is about no project reads as all', async () => {
+        await page.enable.click();
+        await page.state.waitFor({ text: 'running', ...SLOW });
+        await page.importFind.click();
+
+        await handbook.waitFor({ text: 'Codex · all projects · handbook · notes: 1, new: 1', ...SLOW });
+        expect((await page.importRow('codex', '_global', 'summary').query())?.text)
+          .toBe('Codex · all projects · summary · notes: 1, new: 1');
+        expect((await session.query())?.text).toBe('Codex · site · session · notes: 1, new: 1');
+        expect((await knowledge.query())?.text).toBe('Antigravity · all projects · knowledge · notes: 1, new: 1');
+      });
+
+      await test.step('the ticked groups are written: the session to its project, the others for all projects', async () => {
+        await handbook.click();
+        await session.click();
+        await knowledge.click();
+        await page.importRun.click();
+
+        await page.importDone.waitFor({ text: 'Imported: written 3, unchanged 0.', ...SLOW });
+        const book = fs.readFileSync(memoryPageFile(sandbox.dataDir, '_global', 'imported/codex/memory.md'), 'utf8');
+        expect(book).toContain('tags: [codex-memory, handbook]');
+        expect(book).toContain('Use the staging database.');
+        expect(book).toMatch(/_Imported from Codex's memory \(handbook\), written \d{4}-\d{2}-\d{2}\._/);
+        const told = fs.readFileSync(
+          memoryPageFile(sandbox.dataDir, 'site', 'imported/codex/2026-03-04t05-06-07-ab12-deploy.md'), 'utf8');
+        expect(told).toContain('The deploy runs from the release branch.');
+        expect(told).toContain('_Imported from Codex\'s memory (session), written 2026-03-04._');
+        expect(told).not.toContain('thread_id');
+        const item = fs.readFileSync(
+          memoryPageFile(sandbox.dataDir, '_global', 'imported/antigravity/site-deploy.md'), 'utf8');
+        expect(item).toContain('title: Deploy of the site');
+        expect(item).toContain('How the site is deployed.\n\n## steps.md\n\nRun the release job.');
+        expect(fs.existsSync(memoryPageFile(sandbox.dataDir, '_global', 'imported/codex/memory_summary.md'))).toBe(false);
+        expect(fs.existsSync(memoryPageFile(sandbox.dataDir, '_global', 'imported/codex/raw_memories.md'))).toBe(false);
+        expect(Object.keys(JSON.parse(fs.readFileSync(path.join(memoryFolder(sandbox.dataDir), 'imports.json'), 'utf8')))
+          .sort()).toEqual([
+          path.join(memories, 'MEMORY.md'), path.join(memories, 'rollout_summaries', '2026-03-04T05-06-07-ab12-deploy.md'),
+          topic,
+        ].sort());
       });
     });
 });

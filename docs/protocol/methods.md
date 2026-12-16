@@ -909,19 +909,28 @@ Result: [MemoryInfo](types.md#memoryinfo).
 
 ### `memory.importPreview`
 
-What Claude Code's own memory on this computer holds: the notes in `projects/<project>/memory/*.md` of every Claude
-subscription's folder (the index `MEMORY.md` is not a note), grouped by the store's project and the note's type. The
-project is the one the store gives the working folder the notes belong to, so an imported note lands where an agent
-working in that folder looks. Nothing is written. No parameters. Result:
-[MemoryImportGroup](types.md#memoryimportgroup)[], by project, then by type; empty when there are no notes. Needs the
+What the agents' own memory on this computer holds, read from every subscription's folder by the agent's own reader
+and grouped by agent, the store's project and the note's type:
+
+- Claude Code: the notes in `projects/<project>/memory/*.md` (the index `MEMORY.md` is not a note).
+- Codex: what its memory feature generates in `memories/` or `memories_v2/`: the handbook and the summary, and a
+  summary per session in `rollout_summaries/`, which names its working folder in its first lines.
+- Antigravity: the knowledge items its clients keep (`<client>/knowledge/<topic>/` with `metadata.json` and
+  `artifacts/*.md`).
+
+The project is the one the store gives the working folder the notes belong to, so an imported note lands where an
+agent working in that folder looks; notes that are about no project have `_global`. Nothing is written. No
+parameters. Result: [MemoryImportGroup](types.md#memoryimportgroup)[], by agent, then `_global` and the projects by
+name, then by type; empty when there are no notes. Needs the
 running store (`failed` otherwise); a screenshot run refuses as `unsupported`.
 
 ### `memory.import`
 
-Writes the notes of the chosen groups into the store as pages `imported/claude/<note file's name>.md` of their
-project: a `feedback` note as a rule, the others as facts, tagged `claude-memory` and with the type; the page ends
-with a line that says where it is from and when the note was written. The note files are only read. The tray keeps
-what it imported (`<data>/memory/imports.json`: the file and a hash of its page), so a note imported before is
+Writes the notes of the chosen groups into the store as pages `imported/<agent>/<note's name>.md` of their project
+(`_global` for notes that are about no project): Claude Code's `feedback` notes as rules, everything else as
+facts, tagged `<agent>-memory` and with the type; the page ends with a line that says where it is from and when
+the note was written. The agents' files are only read. The tray keeps what it imported
+(`<data>/memory/imports.json`: the note's file or folder and a hash of its page), so a note imported before is
 written again only when it changed, over its page. Needs the running store (`failed` otherwise); a screenshot run
 refuses as `unsupported`.
 

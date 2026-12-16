@@ -80,11 +80,12 @@ class MemoryTexts(TextsBase):
     memory_problem_setup = Text("MemoryProblemSetup")
     memory_problem_start = Text("MemoryProblemStart")
 
-    # The import of Claude Code's own notes.
+    # The import of the agents' own notes.
     memory_import_title = Text("MemoryImportTitle")
     memory_import_help = Text("MemoryImportHelp")
     memory_import_find = Text("MemoryImportFind")
     memory_import_group = Text("MemoryImportGroup")
+    memory_import_all_projects = Text("MemoryImportAllProjects")
     memory_import_none = Text("MemoryImportNone")
     memory_import_run = Text("MemoryImportRun")
     memory_import_done = Text("MemoryImportDone")

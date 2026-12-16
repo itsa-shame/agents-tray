@@ -50,6 +50,38 @@ export function writeClaudeNotes(claudeDir: string, workingFolder: string, notes
 }
 
 /**
+ * Codex's own memories as its memory feature leaves them in its home: the handbook, the summary it gives every
+ * session, a session's summary that names its working folder in its first lines, and the pipeline's own merged
+ * file, which is no note. Returns the memories' folder.
+ */
+export function writeCodexMemories(codexHome: string, workingFolder: string): string {
+  fs.mkdirSync(workingFolder, { recursive: true });
+  const memories = path.join(codexHome, 'memories');
+  fs.mkdirSync(path.join(memories, 'rollout_summaries'), { recursive: true });
+  fs.writeFileSync(path.join(memories, 'MEMORY.md'), '# Handbook\n\nUse the staging database.\n');
+  fs.writeFileSync(path.join(memories, 'memory_summary.md'), 'Works on the site.\n');
+  fs.writeFileSync(path.join(memories, 'raw_memories.md'), '## Thread `1`\n');
+  fs.writeFileSync(path.join(memories, 'rollout_summaries', '2026-03-04T05-06-07-ab12-deploy.md'),
+    'thread_id: 11111111-2222-4333-8444-555555555555\nupdated_at: 2026-03-04T05:06:07+00:00\n'
+    + `rollout_path: ${path.join(codexHome, 'sessions', 'rollout-1.jsonl')}\ncwd: ${workingFolder}\n\n`
+    + 'The deploy runs from the release branch.\n');
+  return memories;
+}
+
+/**
+ * A knowledge item as Antigravity's CLI keeps it in its state folder: a topic with its metadata and one artifact.
+ * Returns the topic's folder.
+ */
+export function writeAgyKnowledge(geminiDir: string): string {
+  const topic = path.join(geminiDir, 'antigravity-cli', 'knowledge', 'Site Deploy');
+  fs.mkdirSync(path.join(topic, 'artifacts'), { recursive: true });
+  fs.writeFileSync(path.join(topic, 'metadata.json'),
+    JSON.stringify({ title: 'Deploy of the site', summary: 'How the site is deployed.' }));
+  fs.writeFileSync(path.join(topic, 'artifacts', 'steps.md'), 'Run the release job.\n');
+  return topic;
+}
+
+/**
  * The store's stand-in as the installed pinned build (Core's MemoryFiles: `<data>/memory/<version>/ai-memory`, the
  * marker holding the pinned archive's SHA-256 for this system), read from MemoryRelease.cs: enabling shared memory then
  * downloads nothing and starts the stand-in.

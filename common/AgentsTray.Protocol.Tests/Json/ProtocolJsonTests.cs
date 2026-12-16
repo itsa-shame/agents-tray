@@ -497,10 +497,11 @@ public class ProtocolJsonTests
     }
 
     [Fact]
-    public void An_import_of_claude_code_s_notes_comes_back_equal()
+    public void An_import_of_the_agents_own_notes_comes_back_equal()
     {
         // As the client sends them and as the endpoint reads them.
-        IReadOnlyCollection<MemoryImportChoice> choices = [new("acme-site", "feedback")];
+        IReadOnlyCollection<MemoryImportChoice> choices =
+            [new(AgentKind.Claude, "acme-site", "feedback"), new(AgentKind.Codex, MemoryImportGroup.AllProjects, "handbook")];
         var groups = JsonSerializer.Serialize(MemorySamples.ImportGroups, ProtocolJson.Options);
 
         Assert.Equal(MemorySamples.Linked, RoundTrip(MemorySamples.Linked));
@@ -508,8 +509,10 @@ public class ProtocolJsonTests
         Assert.Equal(choices, JsonSerializer.Deserialize<List<MemoryImportChoice>>(
             JsonSerializer.Serialize(choices, ProtocolJson.Options), ProtocolJson.Options));
         Assert.Equal(MemorySamples.Imported, RoundTrip(MemorySamples.Imported));
-        Assert.Contains("{\"project\":\"acme-site\",\"type\":\"feedback\",\"notes\":3,\"new\":2}", groups,
-            StringComparison.Ordinal);
+        Assert.Contains("{\"agent\":\"claude\",\"project\":\"acme-site\",\"type\":\"feedback\",\"notes\":3,\"new\":2}",
+            groups, StringComparison.Ordinal);
+        Assert.Contains("{\"agent\":\"codex\",\"project\":\"_global\",\"type\":\"handbook\",\"notes\":1,\"new\":1}",
+            groups, StringComparison.Ordinal);
         Assert.DoesNotContain("\"error\"", JsonSerializer.Serialize(new MemoryImportResult(1, 0, 0), ProtocolJson.Options),
             StringComparison.Ordinal);
         Assert.Equal("memory.importPreview", BackendProtocol.MemoryImportPreview);

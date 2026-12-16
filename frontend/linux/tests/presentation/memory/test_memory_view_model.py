@@ -8,6 +8,7 @@ from agents_tray.presentation.memory.memory_view_model import MemoryViewModel
 from agents_tray.presentation.state_level import StateLevel
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
+    AgentKind,
     Language,
     MemoryImportChoice,
     MemoryImportGroup,
@@ -30,8 +31,8 @@ RUNNING = MemoryInfo(
     url="http://127.0.0.1:49374",
     data_bytes=1_200_000,
 )
-FEEDBACK = MemoryImportGroup(project="acme-site", type="feedback", notes=3, new=2)
-PROJECT = MemoryImportGroup(project="acme-site", type="project", notes=5, new=5)
+FEEDBACK = MemoryImportGroup(agent=AgentKind.CLAUDE, project="acme-site", type="feedback", notes=3, new=2)
+PROJECT = MemoryImportGroup(agent=AgentKind.CLAUDE, project="acme-site", type="project", notes=5, new=5)
 
 
 def test_nothing_shows_before_the_facts_are_read_and_off_reads_as_off() -> None:
@@ -182,6 +183,34 @@ def test_a_store_that_stops_forgets_what_the_import_found() -> None:
     run(scenario)
 
 
+def test_another_agents_notes_about_no_project_read_as_for_all_projects() -> None:
+    async def scenario() -> None:
+        handbook = MemoryImportGroup(agent=AgentKind.CODEX, project="_global", type="handbook", notes=1, new=1)
+        knowledge = MemoryImportGroup(agent=AgentKind.ANTIGRAVITY, project="_global", type="knowledge", notes=2, new=0)
+        actions = FakeSettingsActions(import_groups=(FEEDBACK, handbook, knowledge))
+        importer = MemoryImportViewModel(actions, EN)
+        importer.find()
+        await settle()
+
+        assert [row.id for row in importer.rows] == [
+            "memory-import:claude:acme-site:feedback",
+            "memory-import:codex:_global:handbook",
+            "memory-import:antigravity:_global:knowledge",
+        ]
+        assert importer.rows[1].text == "Codex · all projects · handbook · notes: 1, new: 1"
+        assert importer.rows[2].text == "Antigravity · all projects · knowledge · notes: 2, new: 0"
+
+        importer.rows[1].toggle()
+        importer.run()
+        await settle()
+
+        assert actions.named("import_memory") == [
+            ((MemoryImportChoice(agent=AgentKind.CODEX, project="_global", type="handbook"),),)
+        ]
+
+    run(scenario)
+
+
 def test_looking_lists_the_groups_unticked_and_import_waits_for_a_tick() -> None:
     async def scenario() -> None:
         importer = MemoryImportViewModel(FakeSettingsActions(import_groups=(FEEDBACK, PROJECT)), EN)
@@ -191,10 +220,10 @@ def test_looking_lists_the_groups_unticked_and_import_waits_for_a_tick() -> None
         await settle()
 
         assert [row.id for row in importer.rows] == [
-            "memory-import:acme-site:feedback",
-            "memory-import:acme-site:project",
+            "memory-import:claude:acme-site:feedback",
+            "memory-import:claude:acme-site:project",
         ]
-        assert importer.rows[0].text == "acme-site · feedback · notes: 3, new: 2"
+        assert importer.rows[0].text == "Claude · acme-site · feedback · notes: 3, new: 2"
         assert not any(row.is_checked for row in importer.rows)
         assert not importer.can_import and not importer.show_none
 
@@ -226,16 +255,21 @@ def test_import_sends_the_ticked_groups_says_what_was_written_and_reads_again() 
         importer.find()
         await settle()
         importer.rows[0].toggle()
-        actions.import_groups = (MemoryImportGroup(project="acme-site", type="feedback", notes=3, new=0), PROJECT)
+        actions.import_groups = (
+            MemoryImportGroup(agent=AgentKind.CLAUDE, project="acme-site", type="feedback", notes=3, new=0),
+            PROJECT,
+        )
 
         importer.run()
         assert not importer.can_find
         await settle()
 
-        assert actions.named("import_memory") == [((MemoryImportChoice(project="acme-site", type="feedback"),),)]
+        assert actions.named("import_memory") == [
+            ((MemoryImportChoice(agent=AgentKind.CLAUDE, project="acme-site", type="feedback"),),)
+        ]
         assert importer.done == "Imported: written 2, unchanged 1."
         assert not importer.has_error
-        assert importer.rows[0].text == "acme-site · feedback · notes: 3, new: 0"
+        assert importer.rows[0].text == "Claude · acme-site · feedback · notes: 3, new: 0"
         assert not any(row.is_checked for row in importer.rows)
         assert not importer.can_import and importer.can_find
 
@@ -314,7 +348,7 @@ def test_a_new_language_keeps_the_ticks_and_a_stopped_store_forgets_what_was_fou
 
         importer.show_texts(RU)
 
-        assert importer.rows[1].text == RU.format_with(RU.memory_import_group, "acme-site", "project", 5, 5)
+        assert importer.rows[1].text == RU.format_with(RU.memory_import_group, "Claude", "acme-site", "project", 5, 5)
         assert [row.is_checked for row in importer.rows] == [False, True]
 
         importer.reset()

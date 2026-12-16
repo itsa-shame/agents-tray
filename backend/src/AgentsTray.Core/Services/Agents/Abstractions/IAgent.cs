@@ -34,6 +34,12 @@ public interface IAgent
     IMemoryConnection Memory { get; }
 
     /// <summary>
+    ///     What it keeps as its own memory in one of its folders, read for the import into the shared memory
+    ///     (docs/shared-memory/PLAN.md, stage M7).
+    /// </summary>
+    IAgentMemorySource OwnMemory { get; }
+
+    /// <summary>
     ///     What its folders hold that another agent can take, a store per kind (skills, rules, MCP servers, the
     ///     instructions): docs/shared-memory/PLAN.md, T6.
     /// </summary>

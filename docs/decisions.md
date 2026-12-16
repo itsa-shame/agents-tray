@@ -249,8 +249,14 @@ The plan with every decision and what was measured: [shared-memory/PLAN.md](shar
   leaves this computer. The store is away while the link is, by design: the hooks queue what they record.
 - **A folder's copy on a server is filed under its local folder's project**, through routes in the service user's
   home, so one project has one memory wherever its agent ran.
-- **The agents' own memories stay as they are.** Claude Code's notes are imported by hand, by project and type:
-  old notes are a point in time, and importing all of them would feed stale facts to every agent.
+- **The agents' own memories stay as they are.** Claude Code's notes, Codex's memories and Antigravity's knowledge
+  items are imported by hand, by agent, project and type: old notes are a point in time, and importing all of them
+  would feed stale facts to every agent.
+- **One reader's interface for every agent's own memory.** Each agent hands out the reader of its files, so the
+  import knows no agent's layout, and an agent that gets a memory of its own later needs only its reader.
+- **A note about no project goes to the store's `_global` project.** A page there is found from every project,
+  which is what Codex's handbook and a knowledge item are; a session's summary of Codex names its working folder
+  and goes to that folder's project.
 - **A copy between agents adds and replaces after a preview, and never removes**; what it replaces is backed up
   first. Skills go as they are, rules and MCP servers are rewritten the way the target agent keeps them, and the
   preview names what that agent will not honour. The store's own MCP server is never copied.

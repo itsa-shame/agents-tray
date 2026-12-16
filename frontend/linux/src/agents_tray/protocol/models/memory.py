@@ -1,12 +1,15 @@
 """The shared memory (docs/protocol/types.md: MemoryInfo, MachineMemory, the import's; AgentsTray.Domain.Memory): the
-store on this computer, a server's part of it, and Claude Code's own notes imported into it."""
+store on this computer, a server's part of it, and the agents' own notes imported into it."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 from .._wire import BOOL, INT, STR, Field, enum_of, opt, register
-from .enums import MemoryProblem, MemoryState
+from .enums import AgentKind, MemoryProblem, MemoryState
+
+ALL_PROJECTS = "_global"
+"""The store's own project for what holds in every project: notes that are about no project go there."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -49,12 +52,15 @@ class MachineMemory:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MemoryImportGroup:
-    """AgentsTray.Domain.Memory.MemoryImportGroup: notes of Claude Code's own memory that can be imported
-    (memory.importPreview): the notes of one type in one project, counted."""
+    """AgentsTray.Domain.Memory.MemoryImportGroup: notes of an agent's own memory that can be imported
+    (memory.importPreview): the notes of one type that one agent keeps for one project, counted."""
 
+    agent: AgentKind
     project: str
+    """The store's project the notes would go to; ALL_PROJECTS for notes that are about no project."""
     type: str
-    """Claude Code's type of the notes: user, feedback, project, reference; other for notes that name none."""
+    """The agent's type of the notes. Claude Code: user, feedback, project, reference; Codex: summary, handbook,
+    session; Antigravity: knowledge; other for notes that name none."""
     notes: int = 0
     new: int = 0
     """How many of them were not imported yet, or changed since they were."""
@@ -64,6 +70,7 @@ class MemoryImportGroup:
 class MemoryImportChoice:
     """AgentsTray.Domain.Memory.MemoryImportChoice: a group chosen for memory.import."""
 
+    agent: AgentKind
     project: str
     type: str
 
@@ -113,6 +120,7 @@ register(
 register(
     MemoryImportGroup,
     (
+        Field("agent", "agent", enum_of(AgentKind)),
         Field("project", "project", STR),
         Field("type", "type", STR),
         Field("notes", "notes", INT),
@@ -124,6 +132,7 @@ register(
 register(
     MemoryImportChoice,
     (
+        Field("agent", "agent", enum_of(AgentKind)),
         Field("project", "project", STR),
         Field("type", "type", STR),
     ),

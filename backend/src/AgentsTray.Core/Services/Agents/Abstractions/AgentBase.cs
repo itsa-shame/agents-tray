@@ -30,6 +30,8 @@ public abstract class AgentBase(AgentMachine machine) : IAgent
 
     public abstract IMemoryConnection Memory { get; }
 
+    public abstract IAgentMemorySource OwnMemory { get; }
+
     public abstract IReadOnlyList<IPortableStore> Portable { get; }
 
     protected AgentMachine Machine => machine;

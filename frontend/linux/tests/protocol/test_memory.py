@@ -139,7 +139,8 @@ def test_each_call_sends_its_method_and_named_params() -> None:
         info = await remote.memory.info()
         enabled = await remote.memory.set_enabled(True)
         groups = await remote.memory.import_preview()
-        imported = await remote.memory.import_notes((MemoryImportChoice(project="acme-site", type="feedback"),))
+        feedback = MemoryImportChoice(agent=AgentKind.CLAUDE, project="acme-site", type="feedback")
+        imported = await remote.memory.import_notes((feedback,))
         await remote.subscriptions.set_shared_memory(None, "work", False)
         await remote.subscriptions.transfer_preview(None, None, AgentKind.CODEX, ("main", "work"), kinds)
         await remote.subscriptions.transfer_preview("build-server", "codex", AgentKind.CODEX, ("main",), kinds)
@@ -152,7 +153,7 @@ def test_each_call_sends_its_method_and_named_params() -> None:
             ("memory.info", None),
             ("memory.setEnabled", {"enabled": True}),
             ("memory.importPreview", None),
-            ("memory.import", {"choices": [{"project": "acme-site", "type": "feedback"}]}),
+            ("memory.import", {"choices": [{"agent": "claude", "project": "acme-site", "type": "feedback"}]}),
             ("subscriptions.setSharedMemory", {"id": "work", "connected": False}),
             (
                 "subscriptions.transferPreview",
@@ -177,8 +178,9 @@ def test_each_call_sends_its_method_and_named_params() -> None:
         ]
         assert info.state is MemoryState.RUNNING and enabled.state is MemoryState.DOWNLOADING
         assert groups == (
-            MemoryImportGroup(project="acme-site", type="feedback", notes=3, new=2),
-            MemoryImportGroup(project="acme-site", type="project", notes=5, new=0),
+            MemoryImportGroup(agent=AgentKind.CLAUDE, project="acme-site", type="feedback", notes=3, new=2),
+            MemoryImportGroup(agent=AgentKind.CLAUDE, project="acme-site", type="project", notes=5, new=0),
+            MemoryImportGroup(agent=AgentKind.CODEX, project="_global", type="handbook", notes=1, new=1),
         )
         assert imported == MemoryImportResult(
             written=2, unchanged=3, failed=1, error="page body exceeds the size limit"

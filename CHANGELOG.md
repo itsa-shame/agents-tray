@@ -22,9 +22,12 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   memory is turned off or the server is removed. A folder's copy on the server is filed under the same project as
   the local folder. The memory answers only while the server is connected; Settings › Machines shows its state for
   each server.
-- Claude Code's own notes (`projects/<project>/memory/`) can be imported into the shared memory from the same page:
-  **Look for notes** lists them by project and type, and the ticked groups are written as pages of their project.
-  The note files are not changed, and a note imported before is written again only when it changed.
+- The agents' own memory can be imported into the shared memory from the same page: Claude Code's notes
+  (`projects/<project>/memory/`), the memories Codex generates while its memory feature is on (`memories/`: the
+  handbook, the summary, a summary per session) and Antigravity's knowledge items (`knowledge/<topic>/`).
+  **Look for notes** lists them by agent, project and type, and the ticked groups are written as pages of their
+  project, or for all projects when they are about none. The agents' files are not changed, and a note imported
+  before is written again only when it changed.
 
 ### Skills, rules and MCP servers across agents
 

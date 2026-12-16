@@ -1343,14 +1343,15 @@ own data folder.
 
 ### MemoryImportGroup
 
-Notes of Claude Code's own memory that can be imported into the shared memory (`memory.importPreview`): the notes of
-one type in one project, counted.
+Notes of an agent's own memory that can be imported into the shared memory (`memory.importPreview`): the notes of
+one type that one agent keeps for one project, counted.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
-| `project` | string |  | The store's project the notes would go to: the one the store gives their working folder. |
-| `type` | string |  | Claude Code's type of the notes: `user`, `feedback`, `project`, `reference`; `other` for notes that name none. |
-| `notes` | integer |  | How many note files there are. |
+| `agent` | [AgentKind](#agentkind) |  | Whose notes they are. |
+| `project` | string |  | The store's project the notes would go to: the one the store gives their working folder; `_global` for notes that are about no project (a page there is found from every project). |
+| `type` | string |  | The agent's type of the notes. Claude Code: `user`, `feedback`, `project`, `reference`; Codex: `summary`, `handbook`, `session`; Antigravity: `knowledge`; `other` for notes that name none. |
+| `notes` | integer |  | How many notes there are. |
 | `new` | integer |  | How many of them were not imported yet, or changed since they were. |
 
 ### MemoryImportChoice
@@ -1359,6 +1360,7 @@ A group chosen for `memory.import`, as [MemoryImportGroup](#memoryimportgroup) n
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
+| `agent` | [AgentKind](#agentkind) |  |  |
 | `project` | string |  |  |
 | `type` | string |  |  |
 

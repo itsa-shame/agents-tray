@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Memory;
 using AgentsTray.Protocol;
 using AgentsTray.WinUI.Common;
@@ -7,8 +8,9 @@ using AgentsTray.WinUI.Resources;
 namespace AgentsTray.WinUI.Components.Memory.ViewModels;
 
 /// <summary>
-///     The Memory page's import of Claude Code's own notes (docs/shared-memory/PLAN.md, decision 11): Look for notes
-///     reads what the Claude folders of this computer hold, by project and type with how many are new; the ticked groups
+///     The Memory page's import of the agents' own notes (docs/shared-memory/PLAN.md, decision 11 and stage M7): Look
+///     for notes reads what the agents' folders of this computer hold, by agent, project and type with how many are
+///     new (notes about no project are worded as for all projects); the ticked groups
 ///     are imported, and the line under them says what was written. Shown while the store runs.
 /// </summary>
 public sealed class MemoryImportViewModel : ObservableObject
@@ -142,7 +144,7 @@ public sealed class MemoryImportViewModel : ObservableObject
         if (!CanImport) return;
 
         var chosen = Rows.Where(row => row.IsChecked)
-            .Select(row => new MemoryImportChoice(row.Group.Project, row.Group.Type))
+            .Select(row => new MemoryImportChoice(row.Group.Agent, row.Group.Project, row.Group.Type))
             .ToList();
         SetBusy(true);
         Error = null;
@@ -177,8 +179,9 @@ public sealed class MemoryImportViewModel : ObservableObject
 
     private MemoryImportRow Row(MemoryImportGroup group)
     {
-        return new MemoryImportRow(group, Texts.Fill(T.MemoryImportGroup, group.Project, group.Type, group.Notes, group.New),
-            RaiseButtons);
+        var project = group.Project == MemoryImportGroup.AllProjects ? T.MemoryImportAllProjects : group.Project;
+        return new MemoryImportRow(group, Texts.Fill(T.MemoryImportGroup, AgentKinds.DisplayName(group.Agent), project,
+            group.Type, group.Notes, group.New), RaiseButtons);
     }
 
     private void SetBusy(bool busy)

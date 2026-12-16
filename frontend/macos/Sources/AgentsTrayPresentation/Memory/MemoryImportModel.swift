@@ -6,12 +6,12 @@ import Observation
 /// first: old notes are a point in time, and what goes into every agent's memory is chosen.
 public struct MemoryImportRow: Sendable, Hashable, Identifiable {
     public let group: MemoryImportGroup
-    /// "acme-site · feedback · notes: 3, new: 2".
+    /// "Claude · acme-site · feedback · notes: 3, new: 2".
     public let text: String
     public var isChecked = false
 
-    /// The row's control id: `memory-import:<project>:<type>`.
-    public var id: String { "memory-import:\(group.project):\(group.type)" }
+    /// The row's control id: `memory-import:<agent>:<project>:<type>`.
+    public var id: String { "memory-import:\(group.agent.rawValue):\(group.project):\(group.type)" }
 }
 
 /// The Memory page's import of Claude Code's own notes (docs/shared-memory/PLAN.md, decision 11): Look for notes reads
@@ -97,7 +97,7 @@ public final class MemoryImportModel {
     /// Imports the ticked groups, then reads the folders again: what was new is not any more.
     public func importTicked() async {
         guard canImport else { return }
-        let chosen = rows.filter(\.isChecked).map { MemoryImportChoice(project: $0.group.project, type: $0.group.type) }
+        let chosen = rows.filter(\.isChecked).map { MemoryImportChoice(agent: $0.group.agent, project: $0.group.project, type: $0.group.type) }
         busy = true
         error = nil
         done = nil
@@ -125,7 +125,10 @@ public final class MemoryImportModel {
     }
 
     private func row(_ group: MemoryImportGroup) -> MemoryImportRow {
-        MemoryImportRow(group: group,
-                        text: Texts.format(texts.memoryImportGroup, group.project, group.type, group.notes, group.new))
+        // Notes that are about no project are worded, not shown by the store's name for them.
+        let project = group.project == MemoryImportGroup.allProjects ? texts.memoryImportAllProjects : group.project
+        return MemoryImportRow(group: group,
+                               text: Texts.format(texts.memoryImportGroup, group.agent.displayName, project, group.type,
+                                                  group.notes, group.new))
     }
 }
