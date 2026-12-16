@@ -21,6 +21,7 @@ using AgentsTray.Core.Services.ServerSetup.Sessions;
 using AgentsTray.Core.Services.ServerSetup.Steps;
 using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Settings.State;
+using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -64,6 +65,9 @@ internal static class ServerLinkServices
         services.AddSingleton<IMemoryConnections>(sp => Connections(sp, options));
         services.AddSingleton(sp => Memory(sp, options));
         services.AddSingleton(sp => MemoryOfServers(sp, options));
+        services.AddSingleton(sp => new MemoryImports(sp.GetRequiredService<MemoryHost>(),
+            StoreFiles(sp.GetRequiredService<AppState>()), sp.GetRequiredService<ISubscriptionsService>(),
+            sp.GetRequiredService<ILogger<MemoryImports>>()));
         services.AddSingleton(sp => new ServerLaunches(sp.GetRequiredService<MachineRouter>(),
             sp.GetRequiredService<MachineLinks>(), sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<ILaunchService>(), sp.GetRequiredService<IdeLaunchPasses>(),

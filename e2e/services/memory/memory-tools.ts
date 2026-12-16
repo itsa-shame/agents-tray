@@ -15,6 +15,40 @@ export function memoryConfigFile(dataDir: string): string {
   return path.join(memoryFolder(dataDir), 'data', 'config.toml');
 }
 
+/** A page as the store's stand-in keeps it (the sandbox's MemoryStoreEmulator.PageFile), in the default workspace. */
+export function memoryPageFile(dataDir: string, project: string, page: string): string {
+  return path.join(memoryFolder(dataDir), 'data', 'wiki', 'default', project, ...page.split('/'));
+}
+
+/** A note of Claude Code's own memory: the file's name without `.md`, its type and its text. */
+export interface ClaudeNote {
+  file: string;
+  type: 'user' | 'feedback' | 'project' | 'reference';
+  description: string;
+  body: string;
+}
+
+/**
+ * Claude Code's own memory for one working folder, as Claude Code leaves it in its configuration folder: the notes
+ * and their index under `projects/<folder with dashes>/memory`, and a session file that names the working folder
+ * (made here, so the store can be asked for its project). Returns the notes' folder.
+ */
+export function writeClaudeNotes(claudeDir: string, workingFolder: string, notes: ClaudeNote[]): string {
+  fs.mkdirSync(workingFolder, { recursive: true });
+  const project = path.join(claudeDir, 'projects', workingFolder.replace(/[^A-Za-z0-9]/g, '-'));
+  const memory = path.join(project, 'memory');
+  fs.mkdirSync(memory, { recursive: true });
+  for (const note of notes) {
+    fs.writeFileSync(path.join(memory, `${note.file}.md`),
+      `---\nname: ${note.file}\ndescription: ${note.description}\nmetadata:\n  type: ${note.type}\n---\n\n${note.body}\n`);
+  }
+  fs.writeFileSync(path.join(memory, 'MEMORY.md'),
+    notes.map(note => `- [${note.file}](${note.file}.md) — ${note.description}\n`).join(''));
+  fs.writeFileSync(path.join(project, '11111111-2222-4333-8444-555555555555.jsonl'),
+    `${JSON.stringify({ type: 'user', cwd: workingFolder, sessionId: '11111111-2222-4333-8444-555555555555' })}\n`);
+  return memory;
+}
+
 /**
  * The store's stand-in as the installed pinned build (Core's MemoryFiles: `<data>/memory/<version>/ai-memory`, the
  * marker holding the pinned archive's SHA-256 for this system), read from MemoryRelease.cs: enabling shared memory then

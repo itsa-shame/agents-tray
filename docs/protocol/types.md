@@ -1341,6 +1341,38 @@ own data folder.
 | `problem` | [MemoryProblem](#memoryproblem) | yes | Why it is `failed`. |
 | `error` | string | yes | The store's or the system's own words for the failure. |
 
+### MemoryImportGroup
+
+Notes of Claude Code's own memory that can be imported into the shared memory (`memory.importPreview`): the notes of
+one type in one project, counted.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `project` | string |  | The store's project the notes would go to: the one the store gives their working folder. |
+| `type` | string |  | Claude Code's type of the notes: `user`, `feedback`, `project`, `reference`; `other` for notes that name none. |
+| `notes` | integer |  | How many note files there are. |
+| `new` | integer |  | How many of them were not imported yet, or changed since they were. |
+
+### MemoryImportChoice
+
+A group chosen for `memory.import`, as [MemoryImportGroup](#memoryimportgroup) names it.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `project` | string |  |  |
+| `type` | string |  |  |
+
+### MemoryImportResult
+
+What `memory.import` did.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `written` | integer |  | Pages written into the store. |
+| `unchanged` | integer |  | Notes left alone: imported before, and the same since. |
+| `failed` | integer |  | Notes the store did not take. |
+| `error` | string | yes | What the store said about the first note it did not take. |
+
 ### MutagenInfo
 
 Mutagen as this computer has it (`folders.mutagen`): the tool the folder mappings' files are kept in step with. The tray

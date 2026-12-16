@@ -8,7 +8,8 @@
 <UserControl x:Class="AgentsTray.WinUI.Components.Memory.MemoryPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="using:AgentsTray.WinUI.Common.Controls">
+             xmlns:controls="using:AgentsTray.WinUI.Common.Controls"
+             xmlns:vm="using:AgentsTray.WinUI.Components.Memory.ViewModels">
     <StackPanel>
         <TextBlock Text="{x:Bind ViewModel.T.MemoryHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                    Margin="{StaticResource SettingsHelpMargin}" />
@@ -68,6 +69,47 @@
                            Visibility="{x:Bind ViewModel.HasAddress, Mode=OneWay}" IsTextSelectionEnabled="True"
                            AutomationProperties.AutomationId="memory-address" />
             </Grid>
+        </StackPanel>
+
+        <!-- While the store runs: Claude Code's own notes, looked for, ticked by project and type, imported. -->
+        <StackPanel Visibility="{x:Bind ViewModel.ShowImport, Mode=OneWay}" AutomationProperties.AutomationId="memory-import"
+                    Margin="{StaticResource SettingsSectionMargin}">
+            <TextBlock Text="{x:Bind ViewModel.T.MemoryImportTitle, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
+            <TextBlock Text="{x:Bind ViewModel.T.MemoryImportHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Margin="{StaticResource SettingsEditorMargin}" />
+            <controls:CardButton Kind="Standard" HorizontalAlignment="Left" Margin="{StaticResource SettingsEditorMargin}"
+                                 AutomationProperties.AutomationId="memory-import-find"
+                                 Text="{x:Bind ViewModel.T.MemoryImportFind, Mode=OneWay}"
+                                 IsEnabled="{x:Bind ViewModel.Import.CanFind, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.Import.FindCommand}"
+                                 MinWidth="{StaticResource FormButtonWidth}" />
+            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Import.Rows), Mode=OneWay}"
+                          AutomationProperties.AutomationId="memory-import-rows">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MemoryImportRow">
+                        <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}" AutomationProperties.AutomationId="{x:Bind Id}"
+                                           IsChecked="{x:Bind IsChecked, Mode=OneWay}" Run="{x:Bind ToggleCommand}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{x:Bind ViewModel.T.MemoryImportNone, Mode=OneWay}"
+                       Visibility="{x:Bind ViewModel.Import.ShowNone, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       AutomationProperties.AutomationId="memory-import-none" Margin="{StaticResource SettingsEditorMargin}" />
+            <TextBlock Text="{x:Bind ViewModel.Import.Error, Mode=OneWay}"
+                       Visibility="{x:Bind ViewModel.Import.HasError, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Foreground="{StaticResource CautionBrush}" IsTextSelectionEnabled="True"
+                       AutomationProperties.AutomationId="memory-import-error" Margin="{StaticResource SettingsEditorMargin}" />
+            <TextBlock Text="{x:Bind ViewModel.Import.Done, Mode=OneWay}"
+                       Visibility="{x:Bind ViewModel.Import.HasDone, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Foreground="{StaticResource SuccessBrush}"
+                       AutomationProperties.AutomationId="memory-import-done" Margin="{StaticResource SettingsEditorMargin}" />
+            <controls:CardButton Kind="Accent" HorizontalAlignment="Left" Margin="{StaticResource SettingsEditorMargin}"
+                                 AutomationProperties.AutomationId="memory-import-run"
+                                 Text="{x:Bind ViewModel.T.MemoryImportRun, Mode=OneWay}"
+                                 Visibility="{x:Bind ViewModel.Import.HasRows, Mode=OneWay}"
+                                 IsEnabled="{x:Bind ViewModel.Import.CanImport, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.Import.ImportCommand}"
+                                 MinWidth="{StaticResource FormButtonWidth}" />
         </StackPanel>
     </StackPanel>
 </UserControl>

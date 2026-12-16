@@ -20,4 +20,18 @@ public interface IMemoryApi
     ///     for that, <see cref="Changed" /> follows it) or disables it (the store is stopped; its data stays).
     /// </summary>
     Task<MemoryInfo> SetEnabledAsync(bool enabled, CancellationToken cancel = default);
+
+    /// <summary>
+    ///     What Claude Code's own memory on this computer holds that can be imported (<c>memory.importPreview</c>): the
+    ///     notes of every Claude subscription's folder, by the shared memory's project and Claude Code's type, with how
+    ///     many are new since the last import. Nothing is written. Needs the store running.
+    /// </summary>
+    Task<IReadOnlyList<MemoryImportGroup>> ImportPreviewAsync(CancellationToken cancel = default);
+
+    /// <summary>
+    ///     Writes the notes of the chosen groups into the store as pages (<c>memory.import</c>); a note that is the same
+    ///     since its last import is left alone, so a second import changes nothing. The note files are only read.
+    /// </summary>
+    Task<MemoryImportResult> ImportAsync(IReadOnlyCollection<MemoryImportChoice> choices,
+        CancellationToken cancel = default);
 }

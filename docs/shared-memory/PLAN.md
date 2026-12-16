@@ -72,6 +72,7 @@ Every agent ran one prompt from a temporary project with one-off settings; no ag
 | A data folder that holds only `server_url` and the machine's key (`auth-token`, `auth-header`) | hooks are delivered (none refused), the bridge answers `memory_query` and `memory_write_page`. After the key is revoked the bridge answers an error and a hook's event stays queued. `status` and `write-page` are root-only (403): a server does not need them |
 | Routes in the home marker (Linux build, in a container) | `$HOME/.ai-memory.toml` with `[routes.path."~/projects/<copy>"]`, `route_workspace`, `route_project` is found for the folder and below, with `~/` and with an absolute path; a folder without a route keeps its own name |
 | The name of a local folder without a marker | no `upstream` or `origin` remote (none, another name, a local path): the folder's name as it is. Else the remote's identity `host/path` in lower case without scheme, user, port and `.git`, and the project is the path with `-` for `/` (`github.com/acme/api` → `acme-api`, `gitlab.example.com/group/sub/repo` → `group-sub-repo`); `upstream` before `origin`. `hook --check-capture` prints that identity without contacting the store |
+| `write-page` as the import calls it | `--workspace default --project <name> --path imported/claude/<file>.md --kind rule\|fact --tag … --tag … --title … --body -` with the text on its input: written, the project made on first use, and `search --project <name>` finds the text; a second call with the same path replaces the page, and each write is a checkpoint of the wiki's git history. Without a running store it fails (`Error: writing page via server`, then the causes, numbered) |
 
 Not measured: Claude Code and Antigravity on a server with a real sign-in (the VM's Claude sign-in had expired);
 macOS.
@@ -84,7 +85,7 @@ macOS.
 | M2 | **Connect to common memory** per subscription: the flag and its migration, the three agents' entries written by the tray's own editors, put back after a sync, removed when unticked, the Codex review hint, in the Add subscription window too. | A session of each agent in a connected subscription reads and writes the store; an unticked one has no entry left. |
 | T | Skills and rules across agent kinds (T1–T6): Core with tests, API and the machine contract, the Windows client's dialog with the preview. | A skill and a rule go Claude Code → Codex → Antigravity and back on test folders; replaced entries are in the backup. |
 | M3 | Servers: upload of the build, a key per machine, the forward on the relay, the routes for copies, delivery of queued events after a reconnect, the state on Settings › Machines, clean and remove. | The Docker remote tests and one run on a real server: an agent there queries the store, the link is cut and restored, queued events arrive. |
-| M4 | Import of Claude Code's memory files: preview by project and type, pages written with their kind and the files' dates. | An imported project's notes are found by another agent's query; a second import changes nothing. |
+| M4 | Import of Claude Code's memory files: preview by project and type, pages written with their kind and, in their text, the files' dates. | An imported project's notes are found by another agent's query; a second import changes nothing. |
 | M5 | macOS and Linux clients for M1, M2, T and M4, each built and tested on its target. | The shared e2e specs pass on the three OSes. |
 | M6 | README, AGENTS.md, `docs/protocol`, `docs/architecture` (the sentence "no port is opened on either side" becomes loopback only), the three manual test plans, CHANGELOG. | — |
 
@@ -211,6 +212,30 @@ The parts, in the order they were built:
    the machine is removed or cleaned.
 7. Settings › Machines shows the server's memory in a line: off, installing, connected, the store not reachable.
 
+**M4: done on Windows.** The end-to-end run passed (MEM-07 with the stand-in store, which keeps a written page as a
+file), and the call the tray makes was run against the real store (Measured).
+
+- Core `Services/Memory/Import`: `ClaudeMemoryReader` reads `projects/<project>/memory/*.md` of a Claude folder
+  without the index, with the type at the top of the frontmatter or under `metadata`. Claude Code's folder name
+  cannot be turned back into a path, so the working folder comes from the project's newest session file (`cwd`), and
+  the store's project from `MemoryProjectNames`, as for a server's routes: an imported note lands where an agent
+  working in that folder looks. A project without a session file, or whose folder is gone, keeps a name of its own
+  (the folder's last part, else Claude Code's folder name).
+- `MemoryImport` writes a note as `imported/claude/<note file>.md` in the default workspace: `rule` for `feedback`,
+  `fact` for the rest, the tags `claude-memory` and the type, the note's name as the title. The text is the
+  description, the note, and a last line with the type and the day the file was written.
+- `MemoryImportLedger` (`<data>/memory/imports.json`) keeps, per note file, the hash of the page it was written as:
+  a second import writes nothing, a changed note is written over its page, and the preview counts what is new.
+  Deleting `<data>/memory` forgets it with the store.
+- A note the store does not take is counted and told with the program's error and its first cause; the others go on.
+- Backend `Memory/MemoryImports` reads every Claude subscription's folder of this computer; `memory.importPreview`
+  and `memory.import` need the running store and are refused otherwise.
+- Windows: **Claude Code's own memory** on Settings › Memory while the store runs: Look for notes, a check box per
+  project and type with the counts (none ticked), Import, a line with what was written.
+- Not imported, by decision: notes on a server (its agents write to this computer's store through the link), and
+  Codex's or Antigravity's own memories (no files of that shape).
+- Open: the macOS and Linux clients (M5).
+
 ## To settle inside the stages
 
 - Settled for M3 (see Measured): the home marker's routes are `[routes.path."<copy>"]` tables; the route's project is
@@ -223,7 +248,7 @@ The parts, in the order they were built:
   profile folder has one: M2 checks, and the tray writes that file itself if it must.
 - Settled for M4: the store's `write-page` takes a path, a body, a title, a kind (`fact`, `rule`, `decision`,
   `gotcha`), tags, a tier, a workspace and a project, and no date. An imported note says when it was written in its
-  text and its tags; a second import is kept from writing again by the tray's own record of what it imported.
+  text; a second import is kept from writing again by the tray's own record of what it imported.
 - A forward refused because the server's port is taken (two local computers on one server): the port is chosen per
   link and stored with the server's memory configuration, not written into the agents' entries: M3.
 

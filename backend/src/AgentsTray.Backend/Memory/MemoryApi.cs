@@ -10,7 +10,8 @@ namespace AgentsTray.Backend.Memory;
 ///     The shared memory of a desktop's backend (docs/protocol/methods.md, Memory) over <see cref="MemoryHost" />; a
 ///     backend without it (a screenshot run) has none and refuses to enable it.
 /// </summary>
-internal sealed class MemoryApi(MemoryHost? host) : IMemoryApi
+/// <param name="imports">The import of Claude Code's notes; null where there is no store.</param>
+internal sealed class MemoryApi(MemoryHost? host, MemoryImports? imports = null) : IMemoryApi
 {
     public event EventHandler<MemoryInfo>? Changed
     {
@@ -38,5 +39,26 @@ internal sealed class MemoryApi(MemoryHost? host) : IMemoryApi
             ? Task.FromException<MemoryInfo>(new BackendException(BackendErrorCode.Unsupported,
                 "This backend keeps no shared memory."))
             : BackendErrors.Now(() => host.SetEnabled(enabled));
+    }
+
+    /// <summary>Reads the notes and asks the store's program for the projects' names: on the thread pool.</summary>
+    public Task<IReadOnlyList<MemoryImportGroup>> ImportPreviewAsync(CancellationToken cancel = default)
+    {
+        return imports is null
+            ? Task.FromException<IReadOnlyList<MemoryImportGroup>>(NoStore())
+            : BackendErrors.OffThread(imports.Preview, cancel);
+    }
+
+    public Task<MemoryImportResult> ImportAsync(IReadOnlyCollection<MemoryImportChoice> choices,
+        CancellationToken cancel = default)
+    {
+        return imports is null
+            ? Task.FromException<MemoryImportResult>(NoStore())
+            : BackendErrors.OffThread(() => imports.Run(choices), cancel);
+    }
+
+    private static BackendException NoStore()
+    {
+        return new BackendException(BackendErrorCode.Unsupported, "This backend keeps no shared memory.");
     }
 }

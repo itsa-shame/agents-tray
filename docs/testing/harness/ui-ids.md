@@ -101,6 +101,7 @@ needs carries one.
 | settings | `folder-details`, `folder-state`, `folder-facts`, `folder-exchange`, `folder-open` | the selected mapping; on Windows and macOS `folder-facts` holds `folder-copy`, `folder-files`, `folder-history`, `folder-line-endings` |
 | settings | `mutagen-facts`, `mutagen-version`, `mutagen-daemon`, `mutagen-program`, `mutagen-data`, `mutagen-error` | Mutagen (Windows and macOS): the tool's facts and why they could not be read |
 | settings | `memory-enable`, `memory-error`, `memory-retry`, `memory-facts`, `memory-state`, `memory-progress`, `memory-version`, `memory-program`, `memory-data`, `memory-size`, `memory-address` | Memory (Windows): the shared memory's switch, what keeps its store from running with Try again, and the store's facts |
+| settings | `memory-import`, `memory-import-find`, `memory-import-rows`, `memory-import:<project>:<type>`, `memory-import-none`, `memory-import-error`, `memory-import-done`, `memory-import-run` | Memory (Windows), while the store runs: Claude Code's own notes looked for, a check box per project and type, Import and what it did |
 | settings | `mutagen-refresh`, `mutagen-sessions`, `mutagen-session:<name>` with `detail`, `mutagen-empty` | its sessions table (`model`: `Folder`, `Server`, `Status`, `Level`, `Cycles`, `Detail`) |
 | settings | `folder-conflicts`, `conflict:<path>`, `diverged:<ref>` with `keep-local`, `keep-server` | its conflicts and diverged refs |
 | settings | `folder-problems`, `folder-problem:<FolderProblemKind>` | its problems |

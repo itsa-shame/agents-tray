@@ -18,6 +18,30 @@ internal sealed class FakeMemoryActions : IMemoryActions
 
     public List<bool> Asked { get; } = [];
 
+    /// <summary>What <see cref="MemoryImportPreviewAsync" /> answers; null: the backend refuses.</summary>
+    public IReadOnlyList<MemoryImportGroup>? Groups { get; set; } = [];
+
+    /// <summary>What <see cref="ImportMemoryAsync" /> answers; null: the backend refuses.</summary>
+    public MemoryImportResult? Imported { get; set; } = new(0, 0, 0);
+
+    public List<IReadOnlyCollection<MemoryImportChoice>> Chosen { get; } = [];
+
+    public Task<IReadOnlyList<MemoryImportGroup>> MemoryImportPreviewAsync()
+    {
+        return Groups is { } groups
+            ? Task.FromResult(groups)
+            : Task.FromException<IReadOnlyList<MemoryImportGroup>>(
+                new BackendException(BackendErrorCode.Failed, "the folder cannot be read"));
+    }
+
+    public Task<MemoryImportResult> ImportMemoryAsync(IReadOnlyCollection<MemoryImportChoice> choices)
+    {
+        Chosen.Add(choices);
+        return Imported is { } result
+            ? Task.FromResult(result)
+            : Task.FromException<MemoryImportResult>(new BackendException(BackendErrorCode.Failed, "the store is off"));
+    }
+
     public Task<MemoryInfo> MemoryInfoAsync()
     {
         return Info is { } info

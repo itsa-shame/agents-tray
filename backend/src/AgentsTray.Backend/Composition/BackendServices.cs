@@ -163,6 +163,6 @@ internal static class BackendServices
             Machine.Current.ReadsRegistry ? Environment.GetEnvironmentVariable("ProgramFiles(x86)") : null,
             Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")));
         services.AddSingleton<IBrowsersApi, BrowsersApi>();
-        services.AddSingleton<IMemoryApi>(sp => new MemoryApi(sp.GetService<MemoryHost>()));
+        services.AddSingleton<IMemoryApi>(sp => new MemoryApi(sp.GetService<MemoryHost>(), sp.GetService<MemoryImports>()));
     }
 }

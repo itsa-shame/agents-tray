@@ -22,6 +22,17 @@ public class MemoryStoreEmulatorTests
     }
 
     [Fact]
+    public void A_page_is_kept_under_its_workspace_and_project_with_its_title_kind_and_tags_above_the_text()
+    {
+        var data = Path.Combine("data", "memory");
+
+        Assert.Equal(Path.Combine(data, "wiki", "default", "site", "imported", "claude", "sql-style.md"),
+            MemoryStoreEmulator.PageFile(data, "default", "site", "imported/claude/sql-style.md"));
+        Assert.Equal("---\ntitle: sql-style\nkind: rule\ntags: [claude-memory, feedback]\n---\n\nUse acronyms.\n",
+            MemoryStoreEmulator.PageText("sql-style", "rule", ["claude-memory", "feedback"], "Use acronyms.\n"));
+    }
+
+    [Fact]
     public void The_stand_in_plays_the_version_the_tray_pins()
     {
         Assert.Equal(MemoryRelease.Version, MemoryStoreEmulator.Version);

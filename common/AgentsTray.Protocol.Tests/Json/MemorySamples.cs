@@ -38,4 +38,14 @@ public static class MemorySamples
         Problem = MemoryProblem.HashMismatch,
         Error = "ai-memory-linux-x86_64.tar.gz.part has SHA-256 00ff, not the pinned e957"
     };
+
+    /// <summary>What Claude Code's folders hold: one project's notes of two types, one group imported before.</summary>
+    public static IReadOnlyList<MemoryImportGroup> ImportGroups { get; } =
+    [
+        new("acme-site", "feedback", 3, 2),
+        new("acme-site", "project", 5, 0)
+    ];
+
+    /// <summary>An import the store took all but one note of.</summary>
+    public static MemoryImportResult Imported { get; } = new(2, 3, 1) { Error = "page body exceeds the size limit" };
 }

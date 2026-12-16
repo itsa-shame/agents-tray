@@ -86,6 +86,12 @@ public sealed class MemoryViewModel : ObservableObject
     /// <summary>The store failed and nothing is on its way: Try again starts it once more.</summary>
     public bool CanRetry => _info?.State == MemoryState.Failed && !_busy;
 
+    /// <summary>The store runs: Claude Code's own notes can be looked for and imported.</summary>
+    public bool ShowImport => _info?.State == MemoryState.Running;
+
+    /// <summary>The import of Claude Code's own notes, under the facts.</summary>
+    public MemoryImportViewModel Import { get; }
+
     public ICommand ToggleCommand { get; }
 
     public ICommand RetryCommand { get; }
@@ -102,6 +108,7 @@ public sealed class MemoryViewModel : ObservableObject
     {
         _actions = actions;
         _texts = texts;
+        Import = new MemoryImportViewModel(actions, texts);
         ToggleCommand = new RelayCommand(() => _ = SetEnabledAsync(!IsEnabled));
         RetryCommand = new RelayCommand(() => _ = SetEnabledAsync(true));
     }
@@ -109,6 +116,7 @@ public sealed class MemoryViewModel : ObservableObject
     public void ShowTexts(Texts texts)
     {
         T = texts;
+        Import.ShowTexts(texts);
         if (_info is { } info) Show(info);
     }
 
@@ -121,6 +129,8 @@ public sealed class MemoryViewModel : ObservableObject
     /// <summary>The facts as <c>memory.info</c> or <c>memory.changed</c> gave them.</summary>
     public void Show(MemoryInfo info)
     {
+        // What was found in Claude Code's folders belongs to a running store.
+        if (_info?.State == MemoryState.Running && info.State != MemoryState.Running) Import.Reset();
         _info = info;
         if (info.DataBytes is { } bytes) _dataBytes = bytes;
         Error = info.State == MemoryState.Failed
@@ -184,5 +194,6 @@ public sealed class MemoryViewModel : ObservableObject
         Raise(nameof(AddressText));
         Raise(nameof(HasAddress));
         Raise(nameof(CanRetry));
+        Raise(nameof(ShowImport));
     }
 }

@@ -127,6 +127,8 @@ public static class BackendProtocol
     // The shared memory's store on this computer (docs/shared-memory/PLAN.md).
     public const string MemoryInfo = "memory.info";
     public const string MemorySetEnabled = "memory.setEnabled";
+    public const string MemoryImportPreview = "memory.importPreview";
+    public const string MemoryImport = "memory.import";
 
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads

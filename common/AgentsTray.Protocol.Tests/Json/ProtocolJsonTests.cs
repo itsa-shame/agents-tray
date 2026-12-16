@@ -496,6 +496,25 @@ public class ProtocolJsonTests
         Assert.Equal("memory.changed", BackendProtocol.MemoryChanged);
     }
 
+    [Fact]
+    public void An_import_of_claude_code_s_notes_comes_back_equal()
+    {
+        // As the client sends them and as the endpoint reads them.
+        IReadOnlyCollection<MemoryImportChoice> choices = [new("acme-site", "feedback")];
+        var groups = JsonSerializer.Serialize(MemorySamples.ImportGroups, ProtocolJson.Options);
+
+        Assert.Equal(MemorySamples.ImportGroups, RoundTrip(MemorySamples.ImportGroups));
+        Assert.Equal(choices, JsonSerializer.Deserialize<List<MemoryImportChoice>>(
+            JsonSerializer.Serialize(choices, ProtocolJson.Options), ProtocolJson.Options));
+        Assert.Equal(MemorySamples.Imported, RoundTrip(MemorySamples.Imported));
+        Assert.Contains("{\"project\":\"acme-site\",\"type\":\"feedback\",\"notes\":3,\"new\":2}", groups,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("\"error\"", JsonSerializer.Serialize(new MemoryImportResult(1, 0, 0), ProtocolJson.Options),
+            StringComparison.Ordinal);
+        Assert.Equal("memory.importPreview", BackendProtocol.MemoryImportPreview);
+        Assert.Equal("memory.import", BackendProtocol.MemoryImport);
+    }
+
     /// <summary>The settings a client of before the shared memory sends back (no <c>sharedMemory</c>) read as off.</summary>
     [Fact]
     public void Settings_without_the_shared_memory_field_read_as_off()

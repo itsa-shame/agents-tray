@@ -130,3 +130,33 @@ computer; a folder kept in step with the server (REM-15).
   neither Codex file names `ai-memory`. The build in `…/memory/<version>/` stays.
 - Step 7: the server's key is not listed any more.
 - A server's subscription with **Connect to common memory** unticked there has no entry in its folder at any point.
+
+## Claude Code's own memory
+
+### MEM-07 · Claude Code's notes are imported by project and type
+`P2` · `config`
+
+**Needs:** MEM-02 done, shared memory on. Claude Code that has written notes for at least one project
+(`<home>\.claude\projects\<project>\memory\*.md` besides `MEMORY.md`), with notes of two types among them.
+
+1. Open **Agents › Memory**. Under **Claude Code's own memory** press **Look for notes**.
+2. Tick one group and press **Import**.
+3. Run `Get-ChildItem -Recurse <data>\memory\data\wiki -Filter *.md | Where-Object FullName -Match 'imported\\claude'`
+   and open one of the files.
+4. Press **Import** with the same group ticked again.
+5. Change the text of one note file of that group, press **Look for notes**, tick the group and press **Import**.
+6. Untick **Shared memory on this computer**.
+
+**Expect:**
+- Step 1: one check box per project and type, none ticked, each reading
+  `<project> · <type> · notes: <n>, new: <n>` with both numbers equal the first time; **Import** is greyed out until
+  a box is ticked. The project is the name the store uses for that working folder (the folder's name, or the
+  repository's `owner-name` when it has a remote), not Claude Code's folder name with dashes.
+- Step 2: a line reads `Imported: written <n>, unchanged 0.`; the group's row now shows `new: 0` and is unticked.
+- Step 3: one page per note under the project's `imported\claude\`, named after the note file; it holds the note's
+  description and text and ends with `Imported from Claude Code's memory (<type>), written <date>.` The note files
+  and `MEMORY.md` under `<home>\.claude\projects` are as they were.
+- Step 4: `Imported: written 0, unchanged <n>.`
+- Step 5: the row shows `new: 1`; the import writes 1 and leaves the others, and the page has the new text.
+- Step 6: the section goes away with the store.
+- Without any note, **Look for notes** answers `Claude Code's folders on this computer hold no notes.`

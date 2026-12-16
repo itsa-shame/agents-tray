@@ -1783,6 +1783,23 @@ have, the instructions added.
 ]
 ```
 
+## `memoryImport`: [MemoryImportGroup](types.md#memoryimportgroup)[] as `memory.importPreview` answers; [MemoryImportResult](types.md#memoryimportresult) of an import the store took all but one note of
+
+```json
+[
+  [
+    { "project": "acme-site", "type": "feedback", "notes": 3, "new": 2 },
+    { "project": "acme-site", "type": "project", "notes": 5, "new": 0 }
+  ],
+  {
+    "written": 2,
+    "unchanged": 3,
+    "failed": 1,
+    "error": "page body exceeds the size limit"
+  }
+]
+```
+
 ## `mutagen`: [MutagenInfo](types.md#mutageninfo): in place with its daemon; a session in step, one receiving on the server, one no mapping owns
 
 ```json

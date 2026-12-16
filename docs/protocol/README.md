@@ -77,7 +77,9 @@ Added to 4 without a version change (skills, rules and MCP servers across agents
 [`subscriptions.transfer`](methods.md#subscriptionstransfer), and the optional `sources` and `sharedMemory` of
 [`subscriptions.addWithFolder`](methods.md#subscriptionsaddwithfolder) (left out, a subscription is added as before).
 Added to 4 without a version change (the shared memory on a server, stage M3): [Machine](types.md#machine)'s
-`memory` ([MachineMemory](types.md#machinememory)), told with `machines.changed`.
+`memory` ([MachineMemory](types.md#machinememory)), told with `machines.changed`. Added to 4 without a version change
+(Claude Code's own notes into the shared memory, stage M4): [`memory.importPreview`](methods.md#memoryimportpreview)
+and [`memory.import`](methods.md#memoryimport).
 Taken out of 4 without a version change: the calls only a
 server answered (`launch.*Command`, `launch.prepareFolder`, the copies' `folders.prepareCopy`, `copyRefs`,
 `moveCopyRefs`, `setAsideInCopy`, `removeCopy`) and the backend's server mode. No client ever called them; a server

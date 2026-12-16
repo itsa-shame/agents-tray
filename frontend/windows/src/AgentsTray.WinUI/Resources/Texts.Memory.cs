@@ -41,6 +41,14 @@ public sealed partial class Texts
     public string MachineMemoryUnreachable => Get();
     public string MachineMemoryOff => Get();
     public string MachineMemoryNone => Get();
+    public string MemoryImportTitle => Get();
+    public string MemoryImportHelp => Get();
+    public string MemoryImportFind => Get();
+    public string MemoryImportGroup => Get();
+    public string MemoryImportNone => Get();
+    public string MemoryImportRun => Get();
+    public string MemoryImportDone => Get();
+    public string MemoryImportFailed => Get();
 
     /// <summary>What keeps the store from running, in a sentence; empty for a failure without a kind.</summary>
     public string MemoryProblemText(MemoryProblem? problem)

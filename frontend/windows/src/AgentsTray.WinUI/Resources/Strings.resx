@@ -2727,4 +2727,28 @@
   <data name="MachineMemoryNone" xml:space="preserve">
     <value>not set up</value>
   </data>
+  <data name="MemoryImportTitle" xml:space="preserve">
+    <value>Claude Code's own memory</value>
+  </data>
+  <data name="MemoryImportHelp" xml:space="preserve">
+    <value>Claude Code keeps notes of its own for each project. The ticked ones are copied into the shared memory as pages of their project, where every connected agent finds them. The note files stay as they are, and a note imported before is written again only when it changed.</value>
+  </data>
+  <data name="MemoryImportFind" xml:space="preserve">
+    <value>Look for notes</value>
+  </data>
+  <data name="MemoryImportGroup" xml:space="preserve">
+    <value>{0} · {1} · notes: {2}, new: {3}</value>
+  </data>
+  <data name="MemoryImportNone" xml:space="preserve">
+    <value>Claude Code's folders on this computer hold no notes.</value>
+  </data>
+  <data name="MemoryImportRun" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="MemoryImportDone" xml:space="preserve">
+    <value>Imported: written {0}, unchanged {1}.</value>
+  </data>
+  <data name="MemoryImportFailed" xml:space="preserve">
+    <value>The store did not take {0}: {1}</value>
+  </data>
 </root>

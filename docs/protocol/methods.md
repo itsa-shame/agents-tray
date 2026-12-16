@@ -907,6 +907,30 @@ its build and its data. A screenshot run refuses as `unsupported`; a setting tha
 
 Result: [MemoryInfo](types.md#memoryinfo).
 
+### `memory.importPreview`
+
+What Claude Code's own memory on this computer holds: the notes in `projects/<project>/memory/*.md` of every Claude
+subscription's folder (the index `MEMORY.md` is not a note), grouped by the store's project and the note's type. The
+project is the one the store gives the working folder the notes belong to, so an imported note lands where an agent
+working in that folder looks. Nothing is written. No parameters. Result:
+[MemoryImportGroup](types.md#memoryimportgroup)[], by project, then by type; empty when there are no notes. Needs the
+running store (`failed` otherwise); a screenshot run refuses as `unsupported`.
+
+### `memory.import`
+
+Writes the notes of the chosen groups into the store as pages `imported/claude/<note file's name>.md` of their
+project: a `feedback` note as a rule, the others as facts, tagged `claude-memory` and with the type; the page ends
+with a line that says where it is from and when the note was written. The note files are only read. The tray keeps
+what it imported (`<data>/memory/imports.json`: the file and a hash of its page), so a note imported before is
+written again only when it changed, over its page. Needs the running store (`failed` otherwise); a screenshot run
+refuses as `unsupported`.
+
+| Parameter | Type |
+|---|---|
+| `choices` | [MemoryImportChoice](types.md#memoryimportchoice)[] |
+
+Result: [MemoryImportResult](types.md#memoryimportresult).
+
 ## Folders
 
 A folder mapping is a local folder and its copy on a server (`docs/remote-agents/PLAN.md`, Folders): Mutagen keeps the

@@ -115,7 +115,8 @@ public static class SettingsSearch
                 break;
             case SettingsPageId.Memory:
                 yield return new SettingsEntry(page, SettingsKeys.Memory, InEveryLanguage(t =>
-                    $"{t.MemoryHelp} {t.MemoryEnable} {t.MemoryStateField} {t.MemoryDataField} {t.SearchWordsMemory}"));
+                    $"{t.MemoryHelp} {t.MemoryEnable} {t.MemoryStateField} {t.MemoryDataField} {t.MemoryImportTitle} " +
+                    $"{t.MemoryImportFind} {t.MemoryImportRun} {t.SearchWordsMemory}"));
                 break;
             case SettingsPageId.Machines:
                 yield return new SettingsEntry(page, SettingsKeys.Machines, InEveryLanguage(t =>

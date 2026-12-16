@@ -21,6 +21,16 @@ public sealed partial class AgentActions
         return backend.Memory.SetEnabledAsync(enabled);
     }
 
+    public Task<IReadOnlyList<MemoryImportGroup>> MemoryImportPreviewAsync()
+    {
+        return backend.Memory.ImportPreviewAsync();
+    }
+
+    public Task<MemoryImportResult> ImportMemoryAsync(IReadOnlyCollection<MemoryImportChoice> choices)
+    {
+        return backend.Memory.ImportAsync(choices);
+    }
+
     /// <summary>A subscription's own switch; the error text, or null when it is as asked.</summary>
     public async Task<string?> SetSharedMemoryAsync(string? machineId, string id, bool connected)
     {

@@ -2727,4 +2727,28 @@
   <data name="MachineMemoryNone" xml:space="preserve">
     <value>не настроена</value>
   </data>
+  <data name="MemoryImportTitle" xml:space="preserve">
+    <value>Собственная память Claude Code</value>
+  </data>
+  <data name="MemoryImportHelp" xml:space="preserve">
+    <value>Claude Code ведёт собственные заметки по каждому проекту. Отмеченные копируются в общую память как страницы своего проекта, где их найдёт любой подключённый агент. Файлы заметок не меняются, а уже импортированная заметка записывается снова, только если изменилась.</value>
+  </data>
+  <data name="MemoryImportFind" xml:space="preserve">
+    <value>Найти заметки</value>
+  </data>
+  <data name="MemoryImportGroup" xml:space="preserve">
+    <value>{0} · {1} · заметок: {2}, новых: {3}</value>
+  </data>
+  <data name="MemoryImportNone" xml:space="preserve">
+    <value>В папках Claude Code на этом компьютере заметок нет.</value>
+  </data>
+  <data name="MemoryImportRun" xml:space="preserve">
+    <value>Импортировать</value>
+  </data>
+  <data name="MemoryImportDone" xml:space="preserve">
+    <value>Импорт: записано {0}, без изменений {1}.</value>
+  </data>
+  <data name="MemoryImportFailed" xml:space="preserve">
+    <value>Хранилище не приняло {0}: {1}</value>
+  </data>
 </root>
