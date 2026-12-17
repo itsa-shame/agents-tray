@@ -32,6 +32,7 @@ public static class BackendProtocol
     public const string MachinesChanged = "machines.changed";
     public const string FoldersChanged = "folders.changed";
     public const string MemoryChanged = "memory.changed";
+    public const string ToolkitChanged = "toolkit.changed";
 
     // IMachinesApi.
     public const string MachinesList = "machines.list";
@@ -65,6 +66,7 @@ public static class BackendProtocol
     public const string SubscriptionsAddWithFolder = "subscriptions.addWithFolder";
     public const string SubscriptionsSetMaster = "subscriptions.setMaster";
     public const string SubscriptionsSetSharedMemory = "subscriptions.setSharedMemory";
+    public const string SubscriptionsSetSharedToolkit = "subscriptions.setSharedToolkit";
     public const string SubscriptionsSyncPreview = "subscriptions.syncPreview";
     public const string SubscriptionsSync = "subscriptions.sync";
 
@@ -128,6 +130,13 @@ public static class BackendProtocol
     public const string MemoryImportPreview = "memory.importPreview";
     public const string MemoryImport = "memory.import";
     public const string MemoryClear = "memory.clear";
+
+    // The shared toolkit (docs/shared-toolkit/PLAN.md).
+    public const string ToolkitInfo = "toolkit.info";
+    public const string ToolkitMergePreview = "toolkit.mergePreview";
+    public const string ToolkitEnable = "toolkit.enable";
+    public const string ToolkitDisable = "toolkit.disable";
+    public const string ToolkitResolve = "toolkit.resolve";
 
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads

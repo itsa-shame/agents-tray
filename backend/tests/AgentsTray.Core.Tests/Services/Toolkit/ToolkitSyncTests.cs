@@ -1,5 +1,6 @@
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Toolkit.Models;
+using AgentsTray.Domain.Toolkit;
 
 namespace AgentsTray.Core.Tests.Services.Toolkit;
 

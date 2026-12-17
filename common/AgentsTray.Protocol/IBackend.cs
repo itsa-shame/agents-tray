@@ -30,4 +30,6 @@ public interface IBackend
     IBrowsersApi Browsers { get; }
 
     IMemoryApi Memory { get; }
+
+    IToolkitApi Toolkit { get; }
 }

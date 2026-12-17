@@ -195,6 +195,28 @@ stage, local; nothing is pushed until asked.
   folder (K4).
 - Tests: Core 1314, Persistence 113, Backend 159, Protocol 37, WinUI 464, all green; e2e type-checks.
 
+**K4: done on Windows.**
+
+- Backend `Toolkit/`: `ToolkitHost` runs a pass at the backend's first client, when the setting or this computer's
+  subscriptions (or their switches) change, and two seconds after the last change in a connected folder's toolkit
+  paths (`ToolkitWatch`: a watched folder with everything below it, a file in its folder, a path not there yet by
+  its nearest folder for the name it will take); one pass at a time, and one asked during another follows it once.
+  `ToolkitFolders` gives this computer's connected subscriptions' folders (`local/<subscription>`), leaving out a
+  folder that is not there, as the shared memory does. Old backups are pruned at the first client.
+- API (`IToolkitApi`, `docs/protocol/methods.md`, Toolkit): `toolkit.info`, `toolkit.mergePreview` (the first merge
+  while disabled; a subscription joining while enabled), `toolkit.enable` (the first merge with the choices, then the
+  setting; nothing written while a conflict has no choice), `toolkit.disable`, `toolkit.resolve`, the notification
+  `toolkit.changed`; `subscriptions.setSharedToolkit` joins a subscription of this computer as a merge and refuses
+  while a conflict has no choice. A server's subscription is refused as `unsupported` until K5. The models are in
+  `Domain/Toolkit`; `NotHereReason` moved there from Core.
+- Core: each store names what to watch (`Watched`), the preview says what each folder holds (added or replaced) and
+  can run as a first merge on leftover files (`fresh`), `ToolkitTexts` writes a variant's value out for a person,
+  `ISettingsService.SetSharedToolkit`.
+- Tests: the host over scratch Claude Code and Codex folders (the first merge previewed, refused without a choice,
+  enabled with it; an edit of a rule in the Claude folder reaching Codex's `AGENTS.md` through the watch; disabling;
+  a subscription joining once its conflict is chosen and leaving); the protocol's JSON. Core 1314, Backend 162,
+  Protocol 38, WinUI 464, MAUI UI 255, all green.
+
 ## To settle inside the stages
 
 - Codex rewrites `config.toml` as a whole when it saves it: a pass that writes an `[mcp_servers.*]` table at the same

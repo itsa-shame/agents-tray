@@ -26,6 +26,15 @@ public interface ISubscriptionsApi
     Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
         IReadOnlyCollection<SeedItem> items, bool sharedMemory = true);
 
+    /// <summary>
+    ///     Connects the subscription to the shared toolkit or takes it off (docs/shared-toolkit/PLAN.md, U4, U7, K9).
+    ///     Taken off, its folder keeps what it holds. Connected while the toolkit is enabled, its folder joins it as a
+    ///     merge (<c>toolkit.mergePreview</c> with it as the joining one): every conflict needs a choice, or nothing
+    ///     changes and the call is refused.
+    /// </summary>
+    Task<AccountsChange> SetSharedToolkitAsync(string? machineId, string id, bool connected,
+        IReadOnlyDictionary<string, string>? choices = null);
+
     /// <summary>Makes the subscription its agent's master on its machine (a Claude token cannot be).</summary>
     Task<AccountsChange> SetMasterAsync(string? machineId, string id);
 

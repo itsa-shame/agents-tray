@@ -73,6 +73,11 @@ public sealed class JsonServersStore(Func<string, string> fileOf, IServerJsonFor
         SharedFile.WriteAllTextAtomic(fileOf(home), root.ToJsonString(Indented));
     }
 
+    public override IReadOnlyList<string> Watched(string home)
+    {
+        return [fileOf(home)];
+    }
+
     public override void Remove(string home, string name)
     {
         if (Root(home) is not { } root || root[Key] is not JsonObject servers || !servers.Remove(name)) return;

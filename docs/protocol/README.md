@@ -45,7 +45,10 @@ of `BackendProtocol` against the methods served, so a constant without its class
 
 Version now: **5** (5: the copy between agents and a new subscription's sources are gone, replaced by the shared
 toolkit (`docs/shared-toolkit/PLAN.md`, U6): `subscriptions.transferPreview`, `subscriptions.transfer` and the
-`sources` of [`subscriptions.addWithFolder`](methods.md#subscriptionsaddwithfolder); a client of 4 would call them.
+`sources` of [`subscriptions.addWithFolder`](methods.md#subscriptionsaddwithfolder); a client of 4 would call them. New in
+5: the shared toolkit's [`toolkit.*`](methods.md#toolkit) methods, the notification `toolkit.changed`,
+[`subscriptions.setSharedToolkit`](methods.md#subscriptionssetsharedtoolkit), and `sharedToolkit` on
+[Account](types.md#account) and [AppConfig](types.md#appconfig).
 4: a server's data in the answers, [below](#machines): the subscription keys of tile looks,
 launch-method choices, default subscriptions and a scan's usage, `machineId` on pins, `servers` in
 [PublishedState](types.md#publishedstate) and [SessionsSnapshot](types.md#sessionssnapshot), a machine's `connection`

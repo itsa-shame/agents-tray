@@ -1,9 +1,10 @@
 using AgentsTray.Client.Api;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
-using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Memory;
+using AgentsTray.Domain.Toolkit;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 using AgentsTray.Protocol.Models;
@@ -40,6 +41,8 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
 
     public IMemoryApi Memory => _memory;
 
+    public IToolkitApi Toolkit => _toolkit;
+
     /// <summary>Ends when the current connection ends (the backend went, the channel closed, or this was disposed).</summary>
     public Task Completion => _connection.Completion;
 
@@ -49,6 +52,7 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
     private readonly RemoteLaunchApi _launch;
     private readonly RemoteMachinesApi _machines;
     private readonly RemoteMemoryApi _memory;
+    private readonly RemoteToolkitApi _toolkit;
     private readonly ILogger _logger;
     private readonly bool _reconnect;
     private readonly RemoteState _state;
@@ -72,6 +76,7 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
         _folders = new RemoteFoldersApi(this);
         Browsers = new RemoteBrowsersApi(this);
         _memory = new RemoteMemoryApi(this);
+        _toolkit = new RemoteToolkitApi(this);
     }
 
     public async ValueTask DisposeAsync()
@@ -194,6 +199,9 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
                     break;
                 case BackendProtocol.MemoryChanged:
                     _memory.OnChanged(parameters.As<MemoryInfo>());
+                    break;
+                case BackendProtocol.ToolkitChanged:
+                    _toolkit.OnChanged(parameters.As<ToolkitInfo>());
                     break;
             }
         }

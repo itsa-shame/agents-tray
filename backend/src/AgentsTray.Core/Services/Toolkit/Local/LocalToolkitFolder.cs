@@ -28,6 +28,12 @@ public sealed class LocalToolkitFolder(
 
     private readonly IReadOnlyList<IPortableStore> _stores = stores.Where(store => ToolkitKey.Kinds.Contains(store.Kind)).ToList();
 
+    /// <summary>The folders and files whose changes may change the folder's entries, for a watch.</summary>
+    public IReadOnlyList<string> Watched()
+    {
+        return _stores.SelectMany(store => store.Watched(home)).ToList();
+    }
+
     public FolderSnapshot Read()
     {
         var entries = new Dictionary<ToolkitKey, FolderEntry>();

@@ -1,6 +1,7 @@
 using AgentsTray.Core.Services.Toolkit.Abstractions;
 using AgentsTray.Core.Services.Toolkit.Files;
 using AgentsTray.Core.Services.Toolkit.Models;
+using AgentsTray.Domain.Toolkit;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Core.Services.Toolkit;
@@ -20,12 +21,14 @@ public sealed class ToolkitSync(ToolkitFiles files, TimeProvider time, ILogger<T
 
     /// <summary>What a pass would do now, nothing written.</summary>
     /// <exception cref="IOException">The toolkit's own files cannot be read.</exception>
-    public ToolkitPreview Preview(IReadOnlyList<IToolkitFolder> folders, IReadOnlyDictionary<string, string>? choices = null)
+    /// <param name="fresh">As a first merge: the toolkit's files, if any are left, are not read.</param>
+    public ToolkitPreview Preview(IReadOnlyList<IToolkitFolder> folders, IReadOnlyDictionary<string, string>? choices = null,
+        bool fresh = false)
     {
         lock (_gate)
         {
             var (snapshots, unread) = ReadAll(folders);
-            var plan = ToolkitPlanner.Plan(files.Load(), snapshots, choices);
+            var plan = ToolkitPlanner.Plan(fresh ? ToolkitState.Empty : files.Load(), snapshots, choices);
             var notes = new Dictionary<string, IReadOnlyList<EntryNotes>>(StringComparer.Ordinal);
             foreach (var folder in folders.Where(folder => !unread.ContainsKey(folder.Id)))
                 if (plan.Actions.TryGetValue(folder.Id, out var actions) && actions.Writes.Count > 0)
@@ -38,7 +41,9 @@ public sealed class ToolkitSync(ToolkitFiles files, TimeProvider time, ILogger<T
                         unread[folder.Id] = error.Message;
                     }
 
-            return new ToolkitPreview(plan, notes, unread);
+            var held = snapshots.ToDictionary(snapshot => snapshot.FolderId,
+                snapshot => (IReadOnlySet<ToolkitKey>)snapshot.Entries.Keys.ToHashSet(), StringComparer.Ordinal);
+            return new ToolkitPreview(plan, notes, unread, held);
         }
     }
 
@@ -56,7 +61,8 @@ public sealed class ToolkitSync(ToolkitFiles files, TimeProvider time, ILogger<T
             var (snapshots, unread) = ReadAll(folders);
             var state = files.Load();
             var plan = ToolkitPlanner.Plan(state, snapshots, choices);
-            if (merge && plan.Conflicts.Count > 0) return new ToolkitPassResult(false, plan.Conflicts, NoOutcomes, unread);
+            if (merge && plan.Conflicts.Count > 0)
+                return new ToolkitPassResult(false, plan.Conflicts, NoOutcomes, unread) { Counts = CountsOf(state.Set) };
 
             var set = state.Set.ToDictionary();
             foreach (var (key, item) in plan.Set)
@@ -67,7 +73,7 @@ public sealed class ToolkitSync(ToolkitFiles files, TimeProvider time, ILogger<T
             files.Save(state with { Set = set }, plan.Set);
             var outcomes = ApplyAll(folders, plan, unread);
             files.Save(new ToolkitState(set, Ledger(state, plan, outcomes)), new Dictionary<ToolkitKey, ToolkitItem?>());
-            var result = new ToolkitPassResult(true, plan.Conflicts, outcomes, unread);
+            var result = new ToolkitPassResult(true, plan.Conflicts, outcomes, unread) { Counts = CountsOf(set) };
             Log(result);
             return result;
         }
@@ -93,6 +99,11 @@ public sealed class ToolkitSync(ToolkitFiles files, TimeProvider time, ILogger<T
         {
             files.Delete();
         }
+    }
+
+    private static Dictionary<ToolkitKind, int> CountsOf(IReadOnlyDictionary<ToolkitKey, ToolkitItem> set)
+    {
+        return ToolkitKey.Kinds.ToDictionary(kind => kind, kind => set.Keys.Count(key => key.Kind == kind));
     }
 
     private static (List<FolderSnapshot> Snapshots, Dictionary<string, string> Unread) ReadAll(

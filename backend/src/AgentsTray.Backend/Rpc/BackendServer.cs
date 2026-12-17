@@ -1,7 +1,7 @@
-using AgentsTray.Backend.Launch;
-using AgentsTray.MachineHost.Runners;
 using System.Collections.Concurrent;
 using System.Text.Json;
+using AgentsTray.Backend.Launch;
+using AgentsTray.MachineHost.Runners;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Json;
 using AgentsTray.Protocol.Models;
@@ -67,6 +67,7 @@ public sealed class BackendServer : IAsyncDisposable
         backend.Machines.Changed += (_, change) => Broadcast(BackendProtocol.MachinesChanged, change);
         backend.Folders.Changed += (_, change) => Broadcast(BackendProtocol.FoldersChanged, change);
         backend.Memory.Changed += (_, info) => Broadcast(BackendProtocol.MemoryChanged, info);
+        backend.Toolkit.Changed += (_, info) => Broadcast(BackendProtocol.ToolkitChanged, info);
     }
 
     /// <param name=connected>Whether a client is connected.</param>

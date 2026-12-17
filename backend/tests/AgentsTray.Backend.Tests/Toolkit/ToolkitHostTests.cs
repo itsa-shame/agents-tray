@@ -1,0 +1,157 @@
+using AgentsTray.Backend.Toolkit;
+using AgentsTray.Core.Paths;
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Agents.Antigravity;
+using AgentsTray.Core.Services.Agents.Claude;
+using AgentsTray.Core.Services.Agents.Codex;
+using AgentsTray.Core.Services.Agents.Models;
+using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.Settings;
+using AgentsTray.Core.Services.Settings.State;
+using AgentsTray.Core.Services.Subscriptions;
+using AgentsTray.Core.Services.Toolkit;
+using AgentsTray.Core.Services.Toolkit.Files;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Toolkit;
+using AgentsTray.Protocol;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace AgentsTray.Backend.Tests.Toolkit;
+
+/// <summary>The backend's toolkit host over scratch folders of Claude Code and Codex (docs/shared-toolkit/PLAN.md, K4).</summary>
+public sealed class ToolkitHostTests : IDisposable
+{
+    private const string Review = "---\nname: review\ndescription: Проверяет изменения\n---\n\nПрочитай дифф.\n";
+
+    private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(20);
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "att-kit-" + Guid.NewGuid().ToString("N")[..8]);
+    private readonly ToolkitHost _host;
+    private readonly ISettingsService _settings;
+    private readonly SubscriptionsService _subscriptions;
+    private readonly AppState _state;
+
+    public ToolkitHostTests()
+    {
+        _state = new AppState(new AppPaths(Path.Combine(_root, "data")), AppConfig.Defaults(_root),
+            AccountsState.Initial(Now), new UnsavedSettingsStore());
+        var agents = AgentsService.For(AgentMachine.Current(), ClaudePaths.Resolve(null, _root),
+            new CodexPaths(Path.Combine(_root, ".codex")), AntigravityPaths.For(_root));
+        _settings = new SettingsService(_state, NullLogger<SettingsService>.Instance);
+        _subscriptions = new SubscriptionsService(agents, _state, new TrayCli(HostOs.Windows, "agents-tray-cli"),
+            NullLogger<SubscriptionsService>.Instance);
+        var sync = new ToolkitSync(new ToolkitFiles(_state.Paths.ToolkitDir), TimeProvider.System,
+            NullLogger<ToolkitSync>.Instance);
+        _host = new ToolkitHost(_state, _settings, _subscriptions, new ToolkitFolders(_state, agents, HostOs.Windows), sync,
+            TimeProvider.System, NullLogger<ToolkitHost>.Instance);
+    }
+
+    public void Dispose()
+    {
+        _host.Dispose();
+        try
+        {
+            Directory.Delete(_root, true);
+        }
+        catch (IOException)
+        {
+            // A watch let go a moment late; the OS temp cleanup will take the folder.
+        }
+    }
+
+    [Fact]
+    public async Task The_first_merge_is_previewed_enabled_with_its_choice_and_then_an_edit_reaches_the_other_folder()
+    {
+        Write(".claude/skills/review/SKILL.md", Review);
+        Write(".claude/rules/style.md", "Пиши коротко.\n");
+        Write(".codex/skills/review/SKILL.md", Review.Replace("дифф", "весь дифф", StringComparison.Ordinal));
+        _host.Start();
+
+        var preview = _host.Preview(null, null);
+        var refused = await _host.EnableAsync(new Dictionary<string, string>());
+        var conflict = Assert.Single(preview.Conflicts);
+        var claude = conflict.Variants.Single(variant => variant.Folders.Contains("local/main")).Id;
+        var enabled = await _host.EnableAsync(new Dictionary<string, string> { [conflict.Id] = claude });
+
+        Assert.Equal("skills/review", conflict.Id);
+        Assert.Equal(ToolkitKind.Skills, conflict.Kind);
+        Assert.Contains(preview.Changes.Single(change => change.Folder == "local/codex").Changes,
+            change => change is { Kind: ToolkitKind.Rules, Name: "style", Change: ToolkitChangeKind.Added });
+        Assert.False(refused.Done);
+        Assert.True(enabled.Done);
+        Assert.True(_settings.Config.SharedToolkit);
+        Assert.Equal(Review, Read(".codex/skills/review/SKILL.md"));
+        Assert.Contains(new ToolkitCount(ToolkitKind.Rules, 1), _host.Info.Counts);
+
+        Write(".claude/rules/style.md", "Пиши очень коротко.\n");
+        await Until(() => Read(".codex/AGENTS.md").Contains("Пиши очень коротко.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Disabling_forgets_the_toolkit_and_every_folder_keeps_what_it_holds()
+    {
+        Write(".claude/rules/style.md", "Пиши коротко.\n");
+        Directory.CreateDirectory(Path.Combine(_root, ".codex"));
+        _host.Start();
+        await _host.EnableAsync(new Dictionary<string, string>());
+
+        var info = await _host.DisableAsync();
+
+        Assert.False(info.Enabled);
+        Assert.False(_settings.Config.SharedToolkit);
+        Assert.False(Directory.Exists(_state.Paths.ToolkitDir));
+        Assert.Contains("Пиши коротко.", Read(".codex/AGENTS.md"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_subscription_joins_once_its_conflicts_are_chosen_and_leaves_with_its_folder_as_it_is()
+    {
+        Write(".claude/skills/review/SKILL.md", Review);
+        Directory.CreateDirectory(Path.Combine(_root, ".codex"));
+        _host.Start();
+        await _host.EnableAsync(new Dictionary<string, string>());
+        await _subscriptions.AddWithFolderAsync(AgentKind.Claude, "Team", [], sharedToolkit: false);
+        var team = Path.Combine("data", "claude", "team");
+        Write($"{team}/skills/review/SKILL.md", "---\nname: review\ndescription: Своя\n---\n\nСвоё.\n");
+
+        var refused = await Assert.ThrowsAsync<BackendException>(() => _host.SetConnectedAsync("team", true, null));
+        var conflict = Assert.Single(_host.Preview("team", null).Conflicts);
+        var keep = conflict.Variants.Single(variant => variant.Folders.Contains("toolkit")).Id;
+        var joined = await _host.SetConnectedAsync("team", true, new Dictionary<string, string> { [conflict.Id] = keep });
+        var left = await _host.SetConnectedAsync("team", false, null);
+
+        Assert.Equal(BackendErrorCode.InvalidArgument, refused.Code);
+        Assert.True(joined.IsOk);
+        Assert.Equal(Review, Read($"{team}/skills/review/SKILL.md"));
+        Assert.True(left.IsOk);
+        Assert.False(_state.Accounts.Find("team")!.SharedToolkit);
+        Assert.Equal(Review, Read($"{team}/skills/review/SKILL.md"));
+    }
+
+    private void Write(string relativePath, string text)
+    {
+        var file = Path.Combine(_root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, text);
+    }
+
+    private string Read(string relativePath)
+    {
+        var file = Path.Combine(_root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        return File.Exists(file) ? File.ReadAllText(file) : "";
+    }
+
+    private static async Task Until(Func<bool> done)
+    {
+        var deadline = DateTime.UtcNow + Limit;
+        while (!done())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The change did not arrive in time.");
+            await Task.Delay(200);
+        }
+    }
+}

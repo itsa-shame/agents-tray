@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Services.Toolkit.Helpers;
 using AgentsTray.Core.Services.Toolkit.Models;
+using AgentsTray.Domain.Toolkit;
 
 namespace AgentsTray.Core.Services.Toolkit.Files;
 

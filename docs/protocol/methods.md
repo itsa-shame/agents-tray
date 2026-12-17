@@ -379,6 +379,25 @@ new subscription, and a sync with the master. Entries that are not the tray's st
 
 Result: [AccountsChange](types.md#accountschange); `notFound` for an id the machine has not.
 
+### `subscriptions.setSharedToolkit`
+
+Connects the subscription to the shared toolkit or takes it off ([Account](types.md#account)'s `sharedToolkit`;
+`docs/shared-toolkit/PLAN.md`, U4, U7, K9). Taken off, its folder keeps what it holds and the toolkit forgets its
+ledger. Connected while the toolkit is disabled, only the switch changes. Connected while it is enabled, the folder
+joins as a merge first: preview it with [`toolkit.mergePreview`](#toolkitmergepreview) (`joining` = this id), then send
+a choice for every conflict; while one has none nothing changes and the call is refused. A server's subscription is
+refused as `unsupported` until servers take part (stage K5).
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string |
+| `connected` | boolean |
+| `choices` | object (optional): variant ids by conflict id |
+
+Result: [AccountsChange](types.md#accountschange); `notFound` for an id the machine has not; `invalidArgument` while a
+joining folder's conflict has no choice.
+
 ### `subscriptions.syncPreview`
 
 What a sync of the subscription with its agent's master would change: the chosen items of the source mirrored into
@@ -896,6 +915,56 @@ refuses as `unsupported`.
 | `choices` | [MemoryImportChoice](types.md#memoryimportchoice)[] |
 
 Result: [MemoryImportResult](types.md#memoryimportresult).
+
+## Toolkit
+
+The shared toolkit (`docs/shared-toolkit/PLAN.md`): one set of skills, rules, subagents and MCP servers kept in step
+across the connected subscriptions while it is enabled. A pass reads every connected folder, takes what changed there
+since the last one, writes it into the others (with a backup of what it replaces or removes), and leaves an entry
+changed two ways as a conflict until a variant is chosen. Passes run at the backend's first client, when the setting
+or the subscriptions change, and two seconds after a change in a connected folder's toolkit paths. Every pass, and its
+start, comes as `toolkit.changed` ([ToolkitInfo](types.md#toolkitinfo)). A choice names a variant by its id under its
+conflict's id: `{"skills/review": "0a1b2c3d4e5f6a7b"}`. A screenshot run keeps no toolkit and refuses every change as
+`unsupported`.
+
+### `toolkit.info`
+
+The toolkit as the last pass left it. No parameters. Result: [ToolkitInfo](types.md#toolkitinfo).
+
+### `toolkit.mergePreview`
+
+What a merge would do, nothing written: while the toolkit is disabled, its first merge of every connected subscription
+of this computer; while it is enabled, `joining` joining it. Result: [ToolkitPreviewInfo](types.md#toolkitpreviewinfo).
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the joining subscription's machine; absent or null = this computer |
+| `joining` | string (optional): the subscription that would join; absent for the first merge |
+| `choices` | object (optional): variants already chosen, by conflict id; their conflicts are settled in the preview |
+
+### `toolkit.enable`
+
+The first merge with the chosen variants, then the setting ([AppConfig](types.md#appconfig)'s `sharedToolkit`).
+While a conflict has no choice nothing is written, the toolkit stays disabled and the answer lists the conflicts.
+Result: [ToolkitMergeResult](types.md#toolkitmergeresult).
+
+| Parameter | Type |
+|---|---|
+| `choices` | object: variant ids by conflict id |
+
+### `toolkit.disable`
+
+The setting off and the toolkit's set and ledger forgotten; every folder keeps what it holds, and enabling again is a
+new first merge. No parameters. Result: [ToolkitInfo](types.md#toolkitinfo).
+
+### `toolkit.resolve`
+
+A pass with the chosen variants: a conflict whose variant is still one of its options is settled and written
+everywhere; one that changed meanwhile stays open. Result: [ToolkitInfo](types.md#toolkitinfo).
+
+| Parameter | Type |
+|---|---|
+| `choices` | object: variant ids by conflict id |
 
 ## Folders
 

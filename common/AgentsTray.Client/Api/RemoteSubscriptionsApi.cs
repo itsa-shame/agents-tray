@@ -46,6 +46,13 @@ internal sealed class RemoteSubscriptionsApi(RemoteBackend backend) : ISubscript
                 sharedMemory));
     }
 
+    public Task<AccountsChange> SetSharedToolkitAsync(string? machineId, string id, bool connected,
+        IReadOnlyDictionary<string, string>? choices = null)
+    {
+        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsSetSharedToolkit,
+            RpcArgs.Of("machineId", machineId, "id", id, "connected", connected, "choices", choices));
+    }
+
     public Task<AccountsChange> SetMasterAsync(string? machineId, string id)
     {
         return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsSetMaster,

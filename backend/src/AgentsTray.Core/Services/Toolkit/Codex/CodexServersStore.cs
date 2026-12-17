@@ -64,6 +64,11 @@ public sealed class CodexServersStore : PortableStore<PortableServer>
         SharedFile.WriteAllTextAtomic(FileIn(home), Tables(home).With(item.Name, LinesOf(item)));
     }
 
+    public override IReadOnlyList<string> Watched(string home)
+    {
+        return [FileIn(home)];
+    }
+
     public override void Remove(string home, string name)
     {
         var tables = Tables(home);

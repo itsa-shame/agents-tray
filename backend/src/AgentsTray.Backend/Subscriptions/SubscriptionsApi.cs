@@ -1,4 +1,5 @@
 using AgentsTray.Backend.Machines;
+using AgentsTray.Backend.Toolkit;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
@@ -15,8 +16,9 @@ namespace AgentsTray.Backend.Subscriptions;
 /// </summary>
 /// <param name="subscriptions">This computer's subscriptions service, which keeps the default.</param>
 /// <param name="published">The subscriptions as published (this computer's and the connected servers').</param>
+/// <param name="toolkit">The shared toolkit, which a connected subscription of this computer joins; null where there is none.</param>
 internal sealed class SubscriptionsApi(MachineHosts hosts, ISubscriptionsService subscriptions, MachineRouter router,
-    Func<AccountsState> published) : ISubscriptionsApi
+    Func<AccountsState> published, ToolkitHost? toolkit = null) : ISubscriptionsApi
 {
     public Task<AccountsChange> RenameAsync(string? machineId, string id, string name)
     {
@@ -64,6 +66,17 @@ internal sealed class SubscriptionsApi(MachineHosts hosts, ISubscriptionsService
     public Task<AccountsChange> SetSharedMemoryAsync(string? machineId, string id, bool connected)
     {
         return hosts.Subscriptions(machineId).SetSharedMemoryAsync(id, connected);
+    }
+
+    /// <summary>A server's subscriptions join the toolkit with stage K5 (docs/shared-toolkit/PLAN.md).</summary>
+    public Task<AccountsChange> SetSharedToolkitAsync(string? machineId, string id, bool connected,
+        IReadOnlyDictionary<string, string>? choices = null)
+    {
+        if (!MachineRouter.IsLocal(machineId)) return Task.FromException<AccountsChange>(ToolkitApi.ServersLater());
+
+        return toolkit is null
+            ? BackendErrors.Now(() => subscriptions.SetSharedToolkit(id, connected))
+            : BackendErrors.RunAsync(() => Task.Run(() => toolkit.SetConnectedAsync(id, connected, choices)));
     }
 
     public Task<SyncReport> SyncPreviewAsync(string? machineId, string id, SyncDirection direction,

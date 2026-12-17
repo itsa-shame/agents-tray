@@ -70,6 +70,9 @@ public interface ISettingsService
     /// <summary>Shared memory wanted on this computer or not (the backend's memory host starts or stops the store).</summary>
     void SetSharedMemory(bool enabled);
 
+    /// <summary>The shared toolkit enabled on this computer or not (the backend's toolkit host follows it).</summary>
+    void SetSharedToolkit(bool enabled);
+
     /// <summary>The agent's choices on the versions page: the install the tray runs and the version it is frozen at.</summary>
     void SetVersionPref(AgentKind agent, AgentVersionPref pref);
 }

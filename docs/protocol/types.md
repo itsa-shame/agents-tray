@@ -557,6 +557,34 @@ What will not be the same under the target agent, for a client to word.
 | `unsupported` | The target agent cannot have it (an SSE server outside Claude Code). |  |
 | `protected` | The target has an entry of that name that a copy does not replace (a skill its account syncs from claude.ai). |  |
 
+### `ToolkitVariantKind`
+
+What choosing a conflict's variant does.
+
+| Value | Meaning |
+|---|---|
+| `value` | The entry takes this value everywhere. |
+| `removed` | The entry is removed everywhere. |
+| `restore` | After a folder lost many entries at once: they are put back into that folder. |
+
+### `ToolkitChangeKind`
+
+| Value | Meaning |
+|---|---|
+| `added` | The folder gets an entry it has not got. |
+| `replaced` | The folder's entry of that name is replaced (a backup is kept). |
+| `removed` | The folder's entry is taken out (a backup is kept). |
+
+### `NotHereReason`
+
+Why a folder does not hold an entry of the toolkit.
+
+| Value | Meaning |
+|---|---|
+| `unsupported` | The folder's agent cannot have it (an SSE server for Codex). |
+| `protected` | The folder keeps an entry of that name that is not the toolkit's to replace (a skill synced from claude.ai). |
+| `otherOs` | It would not run on the folder's machine (a program named by a Windows path, on Linux). |
+
 ## Closed hierarchies
 
 ### `FolderMapOutcome`
@@ -620,6 +648,7 @@ A subscription of Claude, Codex or Antigravity. The main one of each agent is it
 | `agent` | [AgentKind](#agentkind) |  |  |
 | `isMaster` | boolean |  | The agent's master on its machine: a new subscription copies its folder's items from it, the sync compares with it (`subscriptions.setMaster`). One per agent and machine; a client that finds none of an agent marked (a server of an earlier version) treats the main one as the master. |
 | `sharedMemory` | boolean |  | Connected to the shared memory (`subscriptions.setSharedMemory`): while shared memory is enabled on its machine, the store's entries are kept in its folder. True until it is switched off, and when left out. |
+| `sharedToolkit` | boolean |  | Connected to the shared toolkit (`subscriptions.setSharedToolkit`): while the toolkit is enabled, its folder's skills, rules, subagents and MCP servers are kept in step with the other connected folders. True until it is switched off, and when left out. |
 | `machineId` | string | yes | The machine the subscription belongs to; left out for this computer. Ids are unique within a machine. |
 
 ### AccountUsage
@@ -758,6 +787,7 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `launchMethods` | [LaunchMethods](#launchmethods) |  | Where agents start: the default launch method and each subscription's own. |
 | `stopAction` | [StopAction](#stopaction) |  | What Stop closes besides the agent; `closeTab` by default. |
 | `sharedMemory` | boolean |  | Shared memory is wanted on this computer: the backend runs the store while it is set. Changed by [`memory.setEnabled`](methods.md#memorysetenabled), not by `settings.apply`; false when left out. |
+| `sharedToolkit` | boolean |  | The shared toolkit is enabled on this computer. Changed by [`toolkit.enable`](methods.md#toolkitenable) and [`toolkit.disable`](methods.md#toolkitdisable), not by `settings.apply`; false when left out. |
 | `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] |  | Each subscription's browser profile, by its key. A Claude subscription of this computer with one starts with Claude in Chrome on. |
 
 ### BackendHello
@@ -1319,6 +1349,93 @@ A folder on a server whose sessions belong to a project of the shared memory (`m
 |---|---|---|---|
 | `folder` | string |  | The folder copy on the server, absolute. |
 | `project` | string |  | The project's name in the store, as the local folder has it. |
+
+### ToolkitInfo
+
+The shared toolkit as this computer has it (`toolkit.info`, `toolkit.changed`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `enabled` | boolean |  | The setting. |
+| `busy` | boolean |  | A pass is going on. |
+| `counts` | [ToolkitCount](#toolkitcount)[] |  | The set's entries of each kind. |
+| `folders` | [ToolkitFolderInfo](#toolkitfolderinfo)[] |  | The connected subscriptions' folders the last pass took. |
+| `conflicts` | [ToolkitConflictInfo](#toolkitconflictinfo)[] |  | What waits for a choice. |
+| `lastPass` | string (date-time) | yes | When the last pass ended. |
+| `error` | string | yes | Why the last pass could not run at all (the toolkit's own files). |
+
+### ToolkitCount
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitKind](#toolkitkind) |  |  |
+| `count` | integer |  |  |
+
+### ToolkitFolderInfo
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string |  | The folder's id: `local/<subscription>` on this computer, `<machine>/<subscription>` on a server. |
+| `machineId` | string | yes | The server; null for this computer. |
+| `accountId` | string |  | The subscription. |
+| `unread` | string | yes | Why the last pass left it out. |
+| `failed` | integer |  | Entries it could not write at the last pass; the next one tries again. |
+
+### ToolkitConflictInfo
+
+What a pass cannot decide alone: an entry with different values, a value against its removal, or a folder that lost
+more than five entries (or a whole kind) at once.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | The entry's `kind/name`, or `removed:<folder>`. |
+| `variants` | [ToolkitVariantInfo](#toolkitvariantinfo)[] |  |  |
+| `kind` | [ToolkitKind](#toolkitkind) | yes | The entry's kind; null for a mass removal. |
+| `name` | string | yes | The entry's name; null for a mass removal. |
+| `removedIn` | string | yes | The folder that lost the entries. |
+| `keys` | string[] |  | A mass removal's entries as `kind/name`. |
+
+### ToolkitVariantInfo
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | Names it in a choice; the same while what it holds is the same. |
+| `folders` | string[] |  | The folders that hold or made it; `toolkit` for the set's own value. |
+| `kind` | [ToolkitVariantKind](#toolkitvariantkind) |  |  |
+| `text` | string | yes | The value to read: its own text, or its form written out. |
+
+### ToolkitPreviewInfo
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `conflicts` | [ToolkitConflictInfo](#toolkitconflictinfo)[] |  | What needs a choice before the merge writes anything. |
+| `changes` | [ToolkitFolderChanges](#toolkitfolderchanges)[] |  | What each folder would get. |
+| `unread` | [ToolkitFolderInfo](#toolkitfolderinfo)[] |  | The folders left out, with why. |
+
+### ToolkitFolderChanges
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string |  | The folder's id. |
+| `changes` | [ToolkitChange](#toolkitchange)[] |  | By kind, then by name. |
+
+### ToolkitChange
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitKind](#toolkitkind) |  |  |
+| `name` | string |  |  |
+| `change` | [ToolkitChangeKind](#toolkitchangekind) |  |  |
+| `notHere` | [NotHereReason](#notherereason) | yes | Why it would not be written there after all. |
+| `notes` | [ToolkitNote](#toolkitnote)[] |  | What the folder's agent would not honour of it. |
+
+### ToolkitMergeResult
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `done` | boolean |  | False when a conflict had no choice: nothing was written. |
+| `conflicts` | [ToolkitConflictInfo](#toolkitconflictinfo)[] |  | The conflicts still open. |
+| `info` | [ToolkitInfo](#toolkitinfo) | yes | The toolkit after the merge. |
 
 ### MemoryInfo
 

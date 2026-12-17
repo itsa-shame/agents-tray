@@ -48,6 +48,11 @@ public sealed class AgentFilesStore(string relativePath, IAgentFileFormat format
         SharedFile.WriteAllTextAtomic(entry?.Location ?? NewFile(home, item.Name), TextOf(item, entry?.Text));
     }
 
+    public override IReadOnlyList<string> Watched(string home)
+    {
+        return [RootIn(home)];
+    }
+
     /// <summary>Deletes the agent's file, and the agent's own folder when that leaves it empty.</summary>
     public override void Remove(string home, string name)
     {

@@ -1,3 +1,5 @@
+using AgentsTray.Domain.Toolkit;
+
 namespace AgentsTray.Core.Services.Toolkit.Models;
 
 /// <summary>

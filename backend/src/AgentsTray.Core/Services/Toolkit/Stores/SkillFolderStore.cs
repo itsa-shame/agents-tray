@@ -81,6 +81,11 @@ public sealed class SkillFolderStore(string relativePath, SkillTraits traits, Fu
                 file.Content);
     }
 
+    public override IReadOnlyList<string> Watched(string home)
+    {
+        return [RootIn(home)];
+    }
+
     /// <summary>Deletes the skill's folder; one the folder leaves alone (synced from claude.ai, a link) stays.</summary>
     public override void Remove(string home, string name)
     {

@@ -2,6 +2,7 @@ using AgentsTray.Backend.Folders;
 using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
 using AgentsTray.Backend.Memory;
+using AgentsTray.Backend.Toolkit;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
@@ -22,6 +23,8 @@ using AgentsTray.Core.Services.ServerSetup.Steps;
 using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
+using AgentsTray.Core.Services.Toolkit;
+using AgentsTray.Core.Services.Toolkit.Files;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -64,6 +67,7 @@ internal static class ServerLinkServices
         services.AddSingleton(sp => Folders(sp, options));
         services.AddSingleton<IMemoryConnections>(sp => Connections(sp, options));
         services.AddSingleton(sp => Memory(sp, options));
+        services.AddSingleton(sp => Toolkit(sp, options));
         services.AddSingleton(sp => MemoryOfServers(sp, options));
         services.AddSingleton(sp => new MemoryImports(sp.GetRequiredService<MemoryHost>(),
             StoreFiles(sp.GetRequiredService<AppState>()), sp.GetRequiredService<IAgentsService>(),
@@ -99,6 +103,19 @@ internal static class ServerLinkServices
     /// <summary>
     ///     The shared memory (docs/shared-memory/PLAN.md): the store in the data folder, run while the setting is on.
     /// </summary>
+    /// <summary>The shared toolkit (docs/shared-toolkit/PLAN.md): its files in the data folder, its passes over the folders.</summary>
+    private static ToolkitHost Toolkit(IServiceProvider services, BackendOptions options)
+    {
+        var state = services.GetRequiredService<AppState>();
+        var loggers = services.GetRequiredService<ILoggerFactory>();
+        var sync = new ToolkitSync(new ToolkitFiles(state.Paths.ToolkitDir), options.Time,
+            loggers.CreateLogger<ToolkitSync>());
+        return new ToolkitHost(state, services.GetRequiredService<ISettingsService>(),
+            services.GetRequiredService<ISubscriptionsService>(),
+            new ToolkitFolders(state, services.GetRequiredService<IAgentsService>(), options.Os), sync, options.Time,
+            loggers.CreateLogger<ToolkitHost>());
+    }
+
     private static MemoryHost Memory(IServiceProvider services, BackendOptions options)
     {
         var state = services.GetRequiredService<AppState>();

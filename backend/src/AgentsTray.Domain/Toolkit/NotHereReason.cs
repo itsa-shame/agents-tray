@@ -1,4 +1,4 @@
-namespace AgentsTray.Core.Services.Toolkit.Models;
+namespace AgentsTray.Domain.Toolkit;
 
 /// <summary>Why a folder does not hold an entry of the toolkit (docs/shared-toolkit/PLAN.md, K6); the clients word each.</summary>
 public enum NotHereReason

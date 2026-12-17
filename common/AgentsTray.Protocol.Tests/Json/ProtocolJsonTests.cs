@@ -452,6 +452,47 @@ public class ProtocolJsonTests
     }
 
     [Fact]
+    public void The_shared_toolkit_s_facts_come_back_with_their_kinds_in_camel_case()
+    {
+        var info = new ToolkitInfo
+        {
+            Enabled = true,
+            Counts = [new ToolkitCount(ToolkitKind.Agents, 2)],
+            Folders = [new ToolkitFolderInfo("local/work", null, "work") { Failed = 1 }],
+            Conflicts =
+            [
+                new ToolkitConflictInfo("skills/review",
+                [
+                    new ToolkitVariantInfo("0a1b2c3d4e5f6a7b", ["local/main"]) { Text = "Проверяет изменения" },
+                    new ToolkitVariantInfo("removed", ["local/work"]) { Kind = ToolkitVariantKind.Removed }
+                ]) { Kind = ToolkitKind.Skills, Name = "review" }
+            ]
+        };
+        var preview = new ToolkitPreviewInfo
+        {
+            Changes =
+            [
+                new ToolkitFolderChanges("local/codex",
+                    [new ToolkitChange(ToolkitKind.Servers, "win", ToolkitChangeKind.Added) { NotHere = NotHereReason.OtherOs }])
+            ]
+        };
+
+        var json = JsonSerializer.Serialize(info, ProtocolJson.Options);
+        var back = RoundTrip(info);
+        var previewJson = JsonSerializer.Serialize(preview, ProtocolJson.Options);
+
+        Assert.Contains("{\"kind\":\"agents\",\"count\":2}", json, StringComparison.Ordinal);
+        Assert.Contains("\"kind\":\"removed\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"change\":\"added\",\"notHere\":\"otherOs\"", previewJson, StringComparison.Ordinal);
+        Assert.Equal("Проверяет изменения", back.Conflicts[0].Variants[0].Text);
+        Assert.Equal(["local/main"], back.Conflicts[0].Variants[0].Folders);
+        Assert.Equal(1, back.Folders[0].Failed);
+        Assert.Equal("toolkit.mergePreview", BackendProtocol.ToolkitMergePreview);
+        Assert.Equal("toolkit.changed", BackendProtocol.ToolkitChanged);
+        Assert.Equal("subscriptions.setSharedToolkit", BackendProtocol.SubscriptionsSetSharedToolkit);
+    }
+
+    [Fact]
     public void The_shared_memory_s_facts_come_back_equal_with_their_states_in_camel_case()
     {
         foreach (var info in new[] { MemorySamples.Downloading, MemorySamples.Running, MemorySamples.Failed })

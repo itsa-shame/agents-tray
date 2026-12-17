@@ -111,6 +111,9 @@ public sealed record AppPaths(string DataDir)
     /// </summary>
     public string MemoryDir => Path.Combine(DataDir, "memory");
 
+    /// <summary>The shared toolkit's set and ledger (docs/shared-toolkit/PLAN.md, K1, K2).</summary>
+    public string ToolkitDir => Path.Combine(DataDir, "toolkit");
+
     /// <summary>
     ///     The folder mappings' own files: what a conflict's resolution moved aside (<c>aside/</c>), and an empty folder
     ///     every git of the history exchange takes as its hooks folder (<c>no-hooks/</c>).

@@ -44,4 +44,10 @@ public interface IPortableStore
 
     /// <summary>Takes the entry of that name out; every other entry stays. Nothing happens when there is none.</summary>
     void Remove(string home, string name);
+
+    /// <summary>
+    ///     The folders and files whose changes may change the entries in the folder (a folder's every file below it),
+    ///     for a watch; they need not be there.
+    /// </summary>
+    IReadOnlyList<string> Watched(string home);
 }

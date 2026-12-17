@@ -46,6 +46,11 @@ public sealed class RuleFilesStore(string relativePath, IRuleFileFormat format)
         SharedFile.WriteAllTextAtomic(PathOf(home, item.Name) ?? FileIn(home, item.Name), TextOf(item));
     }
 
+    public override IReadOnlyList<string> Watched(string home)
+    {
+        return [RootIn(home)];
+    }
+
     /// <summary>Deletes the rule's file, and the subfolders that leaves empty.</summary>
     public override void Remove(string home, string name)
     {

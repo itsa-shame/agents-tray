@@ -16,6 +16,8 @@ public abstract class PortableStore<T>(ToolkitKind kind) : IPortableStore where 
 
     public abstract void Remove(string home, string name);
 
+    public abstract IReadOnlyList<string> Watched(string home);
+
     IReadOnlyList<PortableItem> IPortableStore.Read(string home)
     {
         return ReadItems(home);

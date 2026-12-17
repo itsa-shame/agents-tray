@@ -1,3 +1,5 @@
+using AgentsTray.Domain.Toolkit;
+
 namespace AgentsTray.Core.Services.Toolkit.Models;
 
 /// <summary>What a pass did.</summary>
@@ -11,6 +13,9 @@ public sealed record ToolkitPassResult(
     IReadOnlyDictionary<string, IReadOnlyList<ApplyOutcome>> Outcomes,
     IReadOnlyDictionary<string, string> Unread)
 {
+    /// <summary>The set's entries of each kind after the pass.</summary>
+    public IReadOnlyDictionary<ToolkitKind, int> Counts { get; init; } = new Dictionary<ToolkitKind, int>();
+
     /// <summary>How many entries the folders wrote or removed.</summary>
     public int Changed => Outcomes.Values.Sum(outcomes => outcomes.Count(outcome =>
         outcome.Result is ApplyResult.Written or ApplyResult.Removed));

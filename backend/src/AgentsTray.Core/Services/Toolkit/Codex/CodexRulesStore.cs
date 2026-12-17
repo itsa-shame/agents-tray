@@ -48,6 +48,11 @@ public sealed class CodexRulesStore : PortableStore<PortableRule>
         SharedFile.WriteAllTextAtomic(FileIn(home), CodexRulesBlock.With(TextOf(home), item));
     }
 
+    public override IReadOnlyList<string> Watched(string home)
+    {
+        return [FileIn(home)];
+    }
+
     public override void Remove(string home, string name)
     {
         if (TextOf(home) is not { } text || !Has(home, name)) return;
