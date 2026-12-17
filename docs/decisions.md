@@ -264,9 +264,29 @@ The plan with every decision and what was measured: [shared-memory/PLAN.md](shar
 - **A note about no project goes to the store's `_global` project.** A page there is found from every project,
   which is what Codex's handbook and a knowledge item are; a session's summary of Codex names its working folder
   and goes to that folder's project.
-- **A copy between agents adds and replaces after a preview, and never removes**; what it replaces is backed up
-  first. Skills go as they are, rules and MCP servers are rewritten the way the target agent keeps them, and the
-  preview names what that agent will not honour. The store's own MCP server is never copied.
+
+## Shared toolkit
+
+The plan with every decision: [shared-toolkit/PLAN.md](shared-toolkit/PLAN.md).
+
+- **One set kept in step both ways, after a first merge the user settles.** A copy on demand left every folder
+  drifting; once the first merge has a variant chosen for each difference, every later change in a connected folder
+  is carried to the others without asking.
+- **A conflict is A or B, and nothing of it is written until one is chosen.** The same holds for a folder that loses
+  many entries at once: a mistaken delete must not spread to every agent.
+- **Each entry is kept in a form no agent owns and written in each agent's own.** An entry one agent will not honour,
+  or a stdio MCP server whose program belongs to another OS, is simply not there; it is not converted into something
+  else.
+- **Off at first for the computer, on at first for each subscription**, as the shared memory. Turning it off or
+  unticking a subscription leaves the folders as they are: the user's files are never taken back.
+- **Servers take part from the start, each following one computer's toolkit** (the first that links it while its
+  toolkit is on, until that toolkit is turned off): two computers with sets of their own would undo each other's
+  writes. A look before the toolkit is on (the first merge's preview) writes nothing on a server.
+- **Instructions files are not shared, and v1 has no per-entry exclusions.** `CLAUDE.md`, `AGENTS.md` and `GEMINI.md`
+  are a subscription's own; everything else of the four kinds is shared or the subscription is left out.
+- **The toolkit replaces the copy to another agent and a new folder's sources.** With the folders kept in step, a
+  one-time copy had nothing left to do; a master sync and a new folder's copy leave the toolkit's kinds alone in a
+  connected folder, so a mirror from an unconnected master cannot remove what the toolkit carries.
 
 ## Releases and CI
 

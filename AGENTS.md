@@ -118,9 +118,10 @@ Installs, packages, screenshots and remote agents from a Debug run:
 ## State outside the repository
 
 `<data>` is `%LOCALAPPDATA%\AgentsTray`, `~/Library/Application Support/AgentsTray` or `~/.local/share/AgentsTray`:
-the settings database, logs, subscription folders, status records, the shared memory's store. The app also writes the
-agents' settings (status line, update freezes, the shared memory's MCP server and hooks) and, on a server it set up, a
-service user and a root helper. A test must never reach the real agent folders: an in-process backend takes scratch
+the settings database, logs, subscription folders, status records, the shared memory's store, the shared toolkit's set
+and backups. The app also writes the agents' settings (status line, update freezes, the shared memory's MCP server and
+hooks), the connected subscriptions' skills, rules, subagents and MCP servers while the shared toolkit is on, and, on
+a server it set up, a service user and a root helper. A test must never reach the real agent folders: an in-process backend takes scratch
 ones through `BackendOptions.Agents`. Never commit any of it; never
 reset it without asking. Full list: [data-flow.md](docs/architecture/data-flow.md#files-outside-the-repository).
 

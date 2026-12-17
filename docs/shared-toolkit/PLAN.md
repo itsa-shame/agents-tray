@@ -289,6 +289,27 @@ stage, local; nothing is pushed until asked.
   no set order). The macOS manual plan has area 14; SUB-47 and SUB-48 are gone from it. The screenshots render the
   page and the sheet from a debug bundle (a test bundle has no backend of its own and would start the installed one).
 
+**L: done on Linux.**
+
+- The Python client at protocol 5 (`protocol/models/toolkit.py`, `ToolkitApi`, `toolkit_changed`, the two flags,
+  `shared_toolkit` on `seed_choices` and `add_with_folder`); the transfer, its sheet, its editor and a new folder's
+  sources gone. The fixtures (`tests/fixtures/protocol.json`) carry the new flag and the toolkit's samples as the
+  macOS ones hold them.
+- `presentation/toolkit` (`ToolkitViewModel`, `ToolkitMergeSheet`, `ToolkitActions`), the settings' `ToolkitPart`
+  with the folders' names and the tree's dot, the Add subscription window's switch that asks the master's items
+  again, `text_toolkit.py` and the texts from the Windows resx; the GTK page (`pages_toolkit.py`) and sheet
+  (`toolkit_sheet.py`). The memory switch's help, which the transfer's part held, has a part of its own.
+- Checks on the App Sandbox Ubuntu VM: pytest 1574 passed, pyright 0 errors, ruff check and format clean; e2e areas
+  04, 06 and 14 there: 23 passed, 2 skipped as before (SUB-46, SET-42). The Linux manual plan has area 14; SUB-47 and
+  SUB-48 are gone from it.
+
+**D: done.**
+
+- README (the feature list and agents on a server), AGENTS.md (the toolkit's files and what the tray writes),
+  `docs/architecture/README.md` (a section of its own) and `data-flow.md` (`<data>/toolkit`, the backups, the agents'
+  folders), `docs/decisions.md` (a Shared toolkit section; the copy between agents gone), CHANGELOG (Unreleased: the
+  shared toolkit in place of the copy, which never shipped), the three manual plans and their index.
+
 ## To settle inside the stages
 
 - Codex rewrites `config.toml` as a whole when it saves it: a pass that writes an `[mcp_servers.*]` table at the same

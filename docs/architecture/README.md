@@ -66,3 +66,14 @@ session goes on, and what the hooks recorded waits in a local queue until the li
 and MCP servers are not the store's: they are files of each agent's folder, which the shared toolkit keeps in step
 across the connected subscriptions, each written the way its agent keeps it
 ([docs/shared-toolkit](../shared-toolkit/PLAN.md)).
+
+## Shared toolkit
+
+One set of skills, rules, subagents and MCP servers for every connected subscription ([the plan](../shared-toolkit/PLAN.md)
+has the decisions). It is optional and off at first.
+
+| Part | What it is |
+|---|---|
+| The set | In `<data>/toolkit`: each entry in a form no agent owns, by kind and name, with what each folder held at the last pass. The backend's `ToolkitHost` runs a pass two seconds after a connected folder changes (a watch on the toolkit's paths only), when a subscription or the setting changes, at a server's link and every minute while one is linked |
+| A pass | Reads every connected folder, plans with the set what each needs (`ToolkitPlanner`, pure), backs up what it will replace or remove, writes each entry in its agent's own form, then records what each folder holds. An entry changed differently in two folders, or a folder that lost many entries at once, becomes a conflict: nothing of it is written until a variant is chosen |
+| A server | Its folders take part through the machine contract (`machine.toolkit.*`, [relay.md](../protocol/relay.md)): read and written by its own server part, with its OS deciding what fits. It follows one computer's toolkit, whose install id it keeps; another computer's toolkit leaves it alone |
