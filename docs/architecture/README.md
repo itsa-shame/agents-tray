@@ -34,8 +34,9 @@ In development: [the plan](../remote-agents/PLAN.md) has the decisions, the stag
 ![This computer and a server joined by SSH over three channels; only the agent on the server talks to the providers](remote.svg)
 
 The agent's CLI, its sign-in and its traffic are on the server. This computer shows the session, steers it and keeps
-the project's files in step with a copy there. Nothing but SSH runs between the two, and no port is opened on either
-side.
+the project's files in step with a copy there. Nothing but SSH runs between the two, and neither side opens a port to
+the network: the one port there is, the shared memory's on a server, listens on loopback only
+([below](#shared-memory)).
 
 | Channel | What moves |
 |---|---|
@@ -48,3 +49,20 @@ through `ssh` (the root steps elevated with the login's password, which never le
 `sudo`), installs the server part it carries and the agents under a dedicated user, then checks the relay. Updates and
 cleaning go through a root helper the service user may run without a password; a clean removes everything the setup
 added. The clients only ask the local backend and show its steps ([methods](../protocol/methods.md#adding-updating-and-cleaning-a-server)).
+
+## Shared memory
+
+One memory for every subscription and agent ([the plan](../shared-memory/PLAN.md) has the decisions and what was
+measured). It is optional and off at first.
+
+| Part | What it is |
+|---|---|
+| Store | [ai-memory](https://github.com/akitaonrails/ai-memory), a program of its own: a Markdown wiki with a full-text index in SQLite. The tray downloads its pinned build when shared memory is first turned on (checked against a SHA-256) and the backend runs it as a child on a loopback port, from its first client until it ends. Its build and data are in `<data>/memory` |
+| A connected subscription | Its agent folder carries two entries the tray writes with editors of its own: an MCP server (the store's stdio bridge) and hooks (the store's program, called at a session's start, end and steps). Both name the program and the data folder, never an address or a token. **Connect to common memory** is set per subscription; unticked, the entries are taken out |
+| A server | Runs the store's Linux build as a client only. The relay's `ssh` carries a forward (`-R`) from a loopback port of the server to the store's loopback port here; the server's data folder holds that address and a key of its own, which the backend issues for the machine and revokes when shared memory is turned off or the server is removed. A folder's copy on the server is filed under the project its local folder has, through routes in the service user's `~/.ai-memory.toml` |
+
+The store is reachable only while the link is up: on a server an agent's tool call then fails within seconds, the
+session goes on, and what the hooks recorded waits in a local queue until the link is back. Skills, rules, MCP servers
+and instructions are not the store's: they are files of each agent's folder, which the tray can copy from one agent's
+subscription into another's, each written the way the target agent keeps it
+([methods](../protocol/methods.md#subscriptionstransfer)).

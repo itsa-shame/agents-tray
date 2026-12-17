@@ -3,19 +3,18 @@ half; the loading half is vm_version_data.py).
 
 A select picks the machine once a server is stored (this computer, or a server: its installs, version lists and plans
 are that server's, and its choices are written there), a select picks the agent, the table lists its installs found by
-the scan (the radio drafts the one the tray runs), the select under it picks a version for the selected install and
-"Switch…" opens a terminal doing it; "Freeze updates" is drafted like every choice and written by OK / Apply. An agent
-without installs offers its install methods instead.
+the scan (the radio drafts the one the tray runs); Install…, Switch version… and Uninstall… over it open their sheets
+(vm_version_sheets.py), which pick the method or the version and run a terminal; "Freeze updates" is drafted like
+every choice and written by OK / Apply.
 """
 
 from __future__ import annotations
-
-import logging
 
 from agents_tray.domain import agents, installations, version_choices, version_prefs
 from agents_tray.presentation.settings import versions_page
 from agents_tray.presentation.settings.rows import InstallRow
 from agents_tray.presentation.settings.select_option import SelectOption
+from agents_tray.presentation.settings.sheets.versions_sheet import VersionsSheet
 from agents_tray.presentation.settings.versions_models import (
     EMPTY_VIEW,
     NO_FEED,
@@ -24,11 +23,8 @@ from agents_tray.presentation.settings.versions_models import (
     VersionsPageView,
 )
 from agents_tray.presentation.settings.vm_base import AGENT_ORDER
-from agents_tray.presentation.settings.vm_support import start
 from agents_tray.presentation.settings.vm_version_data import VersionDataPart
 from agents_tray.protocol.models import LOCAL_MACHINE_ID, AgentKind, InstallMethod
-
-_log = logging.getLogger(__name__)
 
 
 class VersionsPart(VersionDataPart):
@@ -139,14 +135,8 @@ class VersionsPart(VersionDataPart):
         self._install_method = method
         self._update_versions()
 
-    def uninstall_agent(self) -> None:
-        """ "Uninstall…": after a question, a terminal removes the selected install; the next scans show the result."""
-        model = self._versions_model
-        if model is not None and model.selected is not None and model.view.can_uninstall:
-            start(self._actions.uninstall(model.selected), _log, "uninstalling an agent")
-
     def install_agent(self) -> None:
-        """ "Install…": a terminal installs the agent with the picked method; the next scans show the result."""
+        """The install's sheet: a terminal installs the agent with the picked method; the next scans show the result."""
         model = self._versions_model
         if model is not None and model.install_method is not None and model.view.can_install:
             self._actions.install_agent(self._shown_version_machine, self._shown_version_agent, model.install_method)
@@ -160,12 +150,6 @@ class VersionsPart(VersionDataPart):
         """The version select."""
         self._target_version = version
         self._update_versions()
-
-    def switch_version(self) -> None:
-        """ "Switch…": a terminal moves the selected install to the picked version."""
-        model = self._versions_model
-        if model is not None and model.selected is not None and model.target is not None and model.view.can_switch:
-            self._actions.switch_version(model.selected, model.target)
 
     def toggle_freeze(self) -> None:
         """ "Freeze updates", drafted."""
@@ -290,7 +274,12 @@ class VersionsPart(VersionDataPart):
             "versions_machine_note",
             "has_versions_machine_note",
             "installs_field_text",
+            "can_open_install",
+            "can_open_install_actions",
         )
+        sheet = self.sheet
+        if isinstance(sheet, VersionsSheet):
+            sheet.refresh()
 
     def _forget_version_picks(self) -> None:
         """The settings closed: the picks go, the scan and the lists stay for the next opening."""

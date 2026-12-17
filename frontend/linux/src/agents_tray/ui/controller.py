@@ -157,6 +157,8 @@ class TrayController:
         folders = FolderMappings(backend)
         self.folders = folders
         folders.changed.connect(self._on_folders_changed)
+        # The shared memory's store: a download's progress, a start, a stop, a failure (Settings › Memory).
+        backend.memory_changed.connect(settings.show_memory)
         self.machines.start()
         backend.state.changed.connect(self._on_state_changed)
         self.shell.tray_activated.connect(self._toggle_card)

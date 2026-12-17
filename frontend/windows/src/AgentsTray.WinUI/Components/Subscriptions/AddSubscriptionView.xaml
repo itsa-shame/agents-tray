@@ -116,6 +116,41 @@
                         <TextBlock Text="{x:Bind ViewModel.Folder.NothingText, Mode=OneWay}"
                                    Visibility="{x:Bind ViewModel.Folder.HasNoChoices, Mode=OneWay}"
                                    Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                        <!-- The machine's other subscriptions, of any agent: skills, rules and MCP servers from the ticked ones. -->
+                        <StackPanel Visibility="{x:Bind ViewModel.Folder.HasSources, Mode=OneWay}"
+                                    AutomationProperties.AutomationId="add-subscription-sources">
+                            <TextBlock Text="{x:Bind ViewModel.T.AddSourcesField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                       Margin="{StaticResource SettingsFieldLabelMargin}" />
+                            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Folder.Sources), Mode=OneWay}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="editors:SourceChoice">
+                                        <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
+                                                           AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.SourceId(Id)}"
+                                                           IsChecked="{x:Bind IsChecked, Mode=OneWay}" Run="{x:Bind ToggleCommand}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{x:Bind ViewModel.T.AddSourcesHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                       Margin="{StaticResource TableHelpMargin}" />
+                            <TextBlock Text="{x:Bind ViewModel.T.AddSourcesPreviewField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                       Visibility="{x:Bind ViewModel.Folder.HasSourcesPreview, Mode=OneWay}"
+                                       Margin="{StaticResource SettingsFieldLabelMargin}" />
+                            <TextBlock Text="{x:Bind ViewModel.Folder.SourcesPreview, Mode=OneWay}"
+                                       Visibility="{x:Bind ViewModel.Folder.HasSourcesPreview, Mode=OneWay}"
+                                       AutomationProperties.AutomationId="add-subscription-sources-preview"
+                                       Style="{StaticResource OutputText}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            <TextBlock Text="{x:Bind ViewModel.T.AddSourcesNothing, Mode=OneWay}"
+                                       Visibility="{x:Bind ViewModel.Folder.ShowSourcesNothing, Mode=OneWay}"
+                                       AutomationProperties.AutomationId="add-subscription-sources-nothing"
+                                       Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                        </StackPanel>
+                        <!-- The common memory's switch of the new subscription (this computer's only). -->
+                        <controls:RadioRow IsCheckBox="True" AutomationProperties.AutomationId="add-subscription-memory"
+                                           Visibility="{x:Bind ViewModel.Folder.ShowMemory, Mode=OneWay}"
+                                           Margin="{StaticResource SettingsFieldLabelMargin}"
+                                           Text="{x:Bind ViewModel.T.MemoryConnect, Mode=OneWay}"
+                                           IsChecked="{x:Bind ViewModel.Folder.ConnectMemory, Mode=OneWay}"
+                                           Run="{x:Bind ViewModel.Folder.ToggleMemoryCommand}" />
                         <TextBlock Text="{x:Bind ViewModel.Folder.Error, Mode=OneWay}"
                                    Visibility="{x:Bind ViewModel.Folder.HasError, Mode=OneWay}"
                                    AutomationProperties.AutomationId="add-subscription-folder-error"

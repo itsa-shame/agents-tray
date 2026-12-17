@@ -90,6 +90,13 @@ export function account(sandbox: Sandbox, accountId: string): AccountRow | undef
     accountId)[0];
 }
 
+/** Whether a subscription is connected to the shared memory (accounts.shared_memory); undefined while it is not saved. */
+export function sharedMemory(sandbox: Sandbox, accountId: string): boolean | undefined {
+  const row = querySettings<{ shared_memory: number }>(sandbox,
+    'select a.shared_memory from accounts a where a.account_id = ?', accountId)[0];
+  return row === undefined ? undefined : row.shared_memory === 1;
+}
+
 /** A subscription of this computer's browser profile (browser_profiles), or undefined when it has none. */
 export function browserProfile(sandbox: Sandbox, accountId: string): { browser: string; folder: string } | undefined {
   return querySettings<{ browser: string; folder: string }>(sandbox,

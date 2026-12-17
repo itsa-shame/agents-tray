@@ -58,7 +58,8 @@ public sealed class ClaudeSubscriptions(ClaudePaths main) : FolderSubscriptions
             existing => ClaudeSettingsEditor.WithStatusLine(existing, command));
     }
 
-    private static bool IsSyncedSkill(FileSystemInfo child)
+    /// <summary>A skill folder the account's own sync with claude.ai keeps.</summary>
+    public static bool IsSyncedSkill(FileSystemInfo child)
     {
         return child is DirectoryInfo skill && skill.EnumerateFiles(SyncedSkillMarker).Any();
     }

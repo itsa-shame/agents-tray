@@ -73,6 +73,7 @@ def test_each_property_reads_its_own_text(language: Language) -> None:
 
 @pytest.mark.parametrize("language", list(Language))
 def test_every_text_formats_as_dotnet_would(language: Language) -> None:
-    # No text holds a format the port cannot render: a specifier, a stray brace, an index past {2}.
+    # No text holds a format the port cannot render: a specifier, a stray brace, an index past {4} (the import's
+    # group line names five things).
     for key, text in TABLES[language].items():
-        assert format_invariant(text, "a", "b", "c").count("{") == text.count("{{"), key
+        assert format_invariant(text, "a", "b", "c", "d", "e").count("{") == text.count("{{"), key

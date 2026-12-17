@@ -36,6 +36,7 @@ internal sealed partial class TrayController
         _backend.Machines.Progress += (_, progress) => Dispatcher.TryEnqueue(() => _actions.ReportProgress(progress));
         _actions.OpenAddMachineWindow = OpenAddMachineWindow;
         _actions.OpenCleanWindow = OpenCleanWindow;
+        _actions.OpenAddSubscriptionWindow = (machine, agent) => OpenAddSubscriptionWindow(agent, machine);
         _actions.ReviewFolder = ReviewFolderAsync;
         _actions.NameOfMachine = id => _machines.FirstOrDefault(machine => machine.Id == id)?.Name ?? id ?? "";
         _viewModel.FolderRequested += (_, folder) =>

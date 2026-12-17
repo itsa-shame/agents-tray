@@ -295,6 +295,35 @@ How the local backend's link to a server stands ([MachineConnection](#machinecon
 
 `connecting` (`ssh … relay` and the hello, the first time or again after a loss), `connected` (its data is in the answers), `unreachable` (it could not be reached or refused the login: `problem` says why, `retryAt` when it is tried again), `needsUpdate` (its server part is of another build or protocol: `machines.update`, after which it connects again).
 
+### `MemoryProblem`
+
+Why the shared memory's store is not running ([MemoryInfo](#memoryinfo)).
+
+| Value |
+|---|
+| `unsupported` |
+| `download` |
+| `hashMismatch` |
+| `install` |
+| `setup` |
+| `start` |
+
+`unsupported` (the store publishes no build for this system), `download` (the download failed or was cut short; the part kept goes on at the next try), `hashMismatch` (what came is not the pinned archive and was thrown away), `install` (the archive could not be unpacked), `setup` (the store's data folder could not be made or configured), `start` (the store did not start, does not answer, or stopped by itself).
+
+### `MemoryState`
+
+Where the shared memory's store stands ([MemoryInfo](#memoryinfo)).
+
+| Value |
+|---|
+| `off` |
+| `downloading` |
+| `starting` |
+| `running` |
+| `failed` |
+
+`off` (shared memory is not enabled), `downloading` (the pinned build is on its way: `downloadedBytes` of `downloadBytes`), `starting` (the data folder is prepared and the store is starting), `running` (it answers at `url`), `failed` (enabled, but not running: `problem` and `error` say why).
+
 ### `RootAccess`
 
 How the setup login reaches root on the server, as the probe found it.
@@ -501,6 +530,33 @@ How the subscriptions are drawn above the selected one's details; the block keep
 | `twoRows` |
 | `list` |
 
+### `TransferKind`
+
+A kind of entries a copy between agents carries (`subscriptions.transfer`); a transfer takes them in this order.
+
+| Value | Meaning |
+|---|---|
+| `skills` | Skill folders (the Agent Skills format all three agents read). |
+| `rules` | Rules: a file each for Claude Code and Antigravity, a block of `AGENTS.md` for Codex. |
+| `servers` | MCP servers. |
+| `instructions` | The instructions for every project: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`. |
+
+### `TransferNoteKind`
+
+What will not be the same under the target agent, for a client to word.
+
+| Value | Meaning | `detail` |
+|---|---|---|
+| `agentOnlyFields` | A skill's frontmatter, or an MCP server's entry, has settings only its own agent reads; they are not carried. | their names, separated by `, ` |
+| `shellInjection` | A skill runs a shell command as it loads (Claude Code's `` !`…` ``); another agent gets the text. |  |
+| `agentVariables` | A skill takes arguments Claude Code's way (`$ARGUMENTS`, `${CLAUDE_…}`). |  |
+| `codexMetadata` | A skill carries Codex's `agents/openai.yaml`, which only Codex reads. |  |
+| `scopeLost` | A rule will be read more often than where it comes from: one for some files in Codex's one file (its files named in a line), one Antigravity loads on demand anywhere else. |  |
+| `tooLarge` | Longer than the target agent reads: a rule file for Antigravity, `AGENTS.md` for Codex from this entry on. | the limit in bytes |
+| `shadowed` | An earlier source has an entry of the same name, and that one is taken. | that source's subscription id |
+| `unsupported` | The target agent cannot have it (an SSE server outside Claude Code). |  |
+| `protected` | The target has an entry of that name that a copy does not replace (a skill its account syncs from claude.ai). |  |
+
 ## Closed hierarchies
 
 ### `FolderMapOutcome`
@@ -563,6 +619,7 @@ A subscription of Claude, Codex or Antigravity. The main one of each agent is it
 | `createdAt` | date-time |  |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
 | `isMaster` | boolean |  | The agent's master on its machine: a new subscription copies its folder's items from it, the sync compares with it (`subscriptions.setMaster`). One per agent and machine; a client that finds none of an agent marked (a server of an earlier version) treats the main one as the master. |
+| `sharedMemory` | boolean |  | Connected to the shared memory (`subscriptions.setSharedMemory`): while shared memory is enabled on its machine, the store's entries are kept in its folder. True until it is switched off, and when left out. |
 | `machineId` | string | yes | The machine the subscription belongs to; left out for this computer. Ids are unique within a machine. |
 
 ### AccountUsage
@@ -700,6 +757,7 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `launchConfigs` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; |  |  |
 | `launchMethods` | [LaunchMethods](#launchmethods) |  | Where agents start: the default launch method and each subscription's own. |
 | `stopAction` | [StopAction](#stopaction) |  | What Stop closes besides the agent; `closeTab` by default. |
+| `sharedMemory` | boolean |  | Shared memory is wanted on this computer: the backend runs the store while it is set. Changed by [`memory.setEnabled`](methods.md#memorysetenabled), not by `settings.apply`; false when left out. |
 | `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] |  | Each subscription's browser profile, by its key. A Claude subscription of this computer with one starts with Claude in Chrome on. |
 
 ### BackendHello
@@ -1234,6 +1292,88 @@ A machine agents run on: this computer (`id` `local`, always there, never stored
 | `endpoint` | [SshEndpoint](#sshendpoint) | yes | How the tray reaches the server; left out for this computer. |
 | `knownBuild` | string | yes | The build of the server part last found there (`<Version>+<commit>`); left out while none is known, and for this computer. |
 | `connection` | [MachineConnection](#machineconnection) | yes | How the local backend's link to the server stands now; left out for this computer, before the backend's first client, and never stored. |
+| `memory` | [MachineMemory](#machinememory) | yes | The server's part of the shared memory as it last answered; left out for this computer, before a server's first answer and while it is not connected, and never stored. |
+
+### MachineMemory
+
+What a server has of the shared memory ([relay.md](relay.md#the-shared-memory-on-a-server)): its agents are clients
+of the store on the local computer.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `version` | string | yes | The store's build unpacked on the server; left out for none. |
+| `connected` | boolean |  | The server holds the store's address and its own key. |
+| `reachable` | boolean |  | The store answered through the link's port when the server was last asked. |
+| `archive` | string | yes | The release archive of the server's system, by its file name (`ai-memory-linux-x86_64.tar.gz`); left out where the store publishes none for it. |
+| `error` | string | yes | Why the last step for this server failed (an upload, a key, the link), as raw text; left out when none did. |
+
+A client words it in a line: connected with the build, linked while the store does not answer there, not connected
+(the build is there, the link is not), or nothing of it there.
+
+### MemoryRoute
+
+A folder on a server whose sessions belong to a project of the shared memory (`machine.memory.connect`,
+`machine.memory.setRoutes`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string |  | The folder copy on the server, absolute. |
+| `project` | string |  | The project's name in the store, as the local folder has it. |
+
+### MemoryInfo
+
+The shared memory's store as this computer has it (`memory.info`, `memory.setEnabled`, `memory.changed`): one store
+for every connected subscription, downloaded when shared memory is first enabled and run by the backend in the tray's
+own data folder.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `version` | string |  | The store's version the tray uses. |
+| `enabled` | boolean |  | The setting: shared memory is wanted on this computer. |
+| `state` | [MemoryState](#memorystate) |  |  |
+| `installed` | boolean |  | Whether that version is downloaded and unpacked here. |
+| `executable` | string |  | Where its program is (or will be); empty where the store has no build for this system. |
+| `dataFolder` | string |  | Its data folder: the pages, the index, the token. |
+| `url` | string | yes | The store's address on this computer while it runs (loopback only). |
+| `downloadedBytes` | integer | yes | The download's bytes so far, while `downloading`. |
+| `downloadBytes` | integer | yes | The download's size, while `downloading`. |
+| `dataBytes` | integer | yes | The data folder's size; only `memory.info` measures it. |
+| `problem` | [MemoryProblem](#memoryproblem) | yes | Why it is `failed`. |
+| `error` | string | yes | The store's or the system's own words for the failure. |
+
+### MemoryImportGroup
+
+Notes of an agent's own memory that can be imported into the shared memory (`memory.importPreview`): the notes of
+one type that one agent keeps for one project, counted.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `agent` | [AgentKind](#agentkind) |  | Whose notes they are. |
+| `project` | string |  | The store's project the notes would go to: the one the store gives their working folder; `_global` for notes that are about no project (a page there is found from every project). |
+| `type` | string |  | The agent's type of the notes. Claude Code: `user`, `feedback`, `project`, `reference`; Codex: `summary`, `handbook`, `session`; Antigravity: `knowledge`; `other` for notes that name none. |
+| `notes` | integer |  | How many notes there are. |
+| `new` | integer |  | How many of them were not imported yet, or changed since they were. |
+
+### MemoryImportChoice
+
+A group chosen for `memory.import`, as [MemoryImportGroup](#memoryimportgroup) names it.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `project` | string |  |  |
+| `type` | string |  |  |
+
+### MemoryImportResult
+
+What `memory.import` did.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `written` | integer |  | Pages written into the store. |
+| `unchanged` | integer |  | Notes left alone: imported before, and the same since. |
+| `failed` | integer |  | Notes the store did not take. |
+| `error` | string | yes | What the store said about the first note it did not take. |
 
 ### MutagenInfo
 
@@ -1693,6 +1833,36 @@ How one subscription's tile looks: hidden from the card or shown, and its backgr
 |---|---|---|---|
 | `hidden` | boolean |  |  |
 | `color` | [TileColor](#tilecolor) |  |  |
+
+### TransferChange
+
+One entry a copy between agents writes into the target folder, or leaves out.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [TransferKind](#transferkind) |  |  |
+| `name` | string |  | The skill's, rule's or server's name; empty for the instructions. |
+| `change` | [SyncChangeKind](#syncchangekind) |  | `added` or `replaced` (never `removed`); `added` for a skipped entry. |
+| `sourceId` | string |  | The subscription the entry comes from. |
+| `skipped` | boolean |  | Not written: a note says why (`shadowed`, `unsupported`, `protected`). |
+| `notes` | [TransferNote](#transfernote)[] |  | What the target agent will not honour of it; empty for none. |
+
+### TransferNote
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [TransferNoteKind](#transfernotekind) |  |  |
+| `detail` | string | yes | What the kind names: see [TransferNoteKind](#transfernotekind). |
+
+### TransferReport
+
+What a copy between agents changes (`subscriptions.transferPreview`) or changed (`subscriptions.transfer`). An entry
+the target already has as it would be written is not listed.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `changes` | [TransferChange](#transferchange)[] |  | By kind, then by source in the order asked, then by name. |
+| `backupFolder` | string | yes | Where the replaced entries were copied first; left out for a preview and when nothing was replaced. |
 
 ### UsageWindow
 

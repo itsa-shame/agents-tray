@@ -111,8 +111,9 @@ public class AppDatabaseTests
 
         database.Migrate();
 
-        // Schema 8 dropped a column, which SQLite does by making the table again: its columns in name order.
-        Assert.Equal(["account_id", "agent", "created_at", "is_main", "is_master", "name", "position"],
+        // Schema 8 dropped a column, which SQLite does by making the table again: its columns in name order; schema 11
+        // added shared_memory after them.
+        Assert.Equal(["account_id", "agent", "created_at", "is_main", "is_master", "name", "position", "shared_memory"],
             SqliteProbe.Strings(database.FilePath, "select name from pragma_table_info('accounts') order by cid"));
         Assert.Equal(["id", "position", "flag", "value", "agent", "config_id"],
             SqliteProbe.Strings(database.FilePath,

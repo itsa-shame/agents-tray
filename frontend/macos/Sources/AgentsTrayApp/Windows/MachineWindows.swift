@@ -46,11 +46,15 @@ final class MachineWindows {
     /// The Add subscription window is open: the scans come as often as for an open card (its waits end on a scan).
     var isAddingSubscription: Bool { subscriptionWindow != nil }
 
-    /// Add subscription for `agent`, opened or brought forward. The same agent's request brings it forward; another's
-    /// replaces it unless a new server's setup runs there. Closing it ends a new server's unused setup session.
-    func showAddSubscription(_ agent: AgentKind) {
+    /// Add subscription for `agent`, opened or brought forward, with `machine` offered first where given (the
+    /// Subscriptions page's machine). The same agent's request brings it forward; another's replaces it unless a new
+    /// server's setup runs there. Closing it ends a new server's unused setup session.
+    func showAddSubscription(_ agent: AgentKind, machine: String? = nil) {
         if let subscriptionWindow, let subscriptionModel {
-            if subscriptionModel.agent == agent || subscriptionModel.isRunning { return subscriptionWindow.present() }
+            if subscriptionModel.agent == agent || subscriptionModel.isRunning {
+                if let machine { subscriptionModel.prefer(machine) }
+                return subscriptionWindow.present()
+            }
             subscriptionWindow.close()
         }
         let password = PasswordHolder()
@@ -65,6 +69,7 @@ final class MachineWindows {
             },
             defaultFolder: { backend.state.config.defaultFolder })
         model.show(facts)
+        if let machine { model.prefer(machine) }
         let instance = UUID().uuidString
         let window = PanelWindow(name: "add-subscription", instance: instance, title: model.title,
                                  size: AddSubscriptionView.size,

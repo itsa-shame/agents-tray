@@ -2529,4 +2529,400 @@
     <data name="UnmapConfirm" xml:space="preserve">
         <value>Прекратить</value>
     </data>
+  <data name="SettingsMemory" xml:space="preserve">
+    <value>Память</value>
+  </data>
+  <data name="SearchWordsMemory" xml:space="preserve">
+    <value>память общая хранилище ai-memory запоминать контекст</value>
+  </data>
+  <data name="MemoryHelp" xml:space="preserve">
+    <value>Одна память на все подписки и агентов: что агент узнал в одной сессии, другой найдёт в следующей. Трей скачивает хранилище (ai-memory) при первом включении и запускает его на этом компьютере с отдельной папкой данных. Какие подписки ей пользуются, задаётся у каждой на странице «Подписки».</value>
+  </data>
+  <data name="MemoryEnable" xml:space="preserve">
+    <value>Общая память на этом компьютере</value>
+  </data>
+  <data name="MemoryStateField" xml:space="preserve">
+    <value>Состояние:</value>
+  </data>
+  <data name="MemoryStateOff" xml:space="preserve">
+    <value>выключена</value>
+  </data>
+  <data name="MemoryStateDownloading" xml:space="preserve">
+    <value>скачивается</value>
+  </data>
+  <data name="MemoryStateDownloadingOf" xml:space="preserve">
+    <value>скачивается, {0} из {1}</value>
+  </data>
+  <data name="MemoryStateStarting" xml:space="preserve">
+    <value>запускается</value>
+  </data>
+  <data name="MemoryStateRunning" xml:space="preserve">
+    <value>работает</value>
+  </data>
+  <data name="MemoryStateFailed" xml:space="preserve">
+    <value>не работает</value>
+  </data>
+  <data name="MemoryVersionField" xml:space="preserve">
+    <value>Версия:</value>
+  </data>
+  <data name="MemoryNotDownloaded" xml:space="preserve">
+    <value>{0} (скачается при включении общей памяти)</value>
+  </data>
+  <data name="MemoryProgramField" xml:space="preserve">
+    <value>Программа:</value>
+  </data>
+  <data name="MemoryDataField" xml:space="preserve">
+    <value>Папка данных:</value>
+  </data>
+  <data name="MemorySizeField" xml:space="preserve">
+    <value>Размер:</value>
+  </data>
+  <data name="MemoryAddressField" xml:space="preserve">
+    <value>Адрес:</value>
+  </data>
+  <data name="MemoryRetry" xml:space="preserve">
+    <value>Повторить</value>
+  </data>
+  <data name="MemoryProblemUnsupported" xml:space="preserve">
+    <value>Для этого компьютера нет сборки хранилища.</value>
+  </data>
+  <data name="MemoryProblemDownload" xml:space="preserve">
+    <value>Скачать не удалось; скачанная часть сохранена, следующая попытка продолжит с неё.</value>
+  </data>
+  <data name="MemoryProblemHashMismatch" xml:space="preserve">
+    <value>Скачан не тот файл, он удалён.</value>
+  </data>
+  <data name="MemoryProblemInstall" xml:space="preserve">
+    <value>Не удалось распаковать хранилище.</value>
+  </data>
+  <data name="MemoryProblemSetup" xml:space="preserve">
+    <value>Не удалось подготовить папку данных хранилища.</value>
+  </data>
+  <data name="MemoryProblemStart" xml:space="preserve">
+    <value>Хранилище не запустилось или остановилось само.</value>
+  </data>
+  <data name="MemoryConnect" xml:space="preserve">
+    <value>Подключить к общей памяти</value>
+  </data>
+  <data name="MemoryConnectHelp" xml:space="preserve">
+    <value>Пока общая память включена, трей держит в папке этой подписки MCP-сервер хранилища и его хуки и убирает их, когда флажок снят.</value>
+  </data>
+  <data name="MemoryConnectOff" xml:space="preserve">
+    <value>Общая память на этом компьютере выключена (Агенты › Память): пока её не включат, в папку ничего не пишется.</value>
+  </data>
+  <data name="MemoryConnectCodex" xml:space="preserve">
+    <value>Codex один раз просит проверить новые хуки: выполните /hooks в сессии Codex этой подписки и подтвердите их.</value>
+  </data>
+  <data name="TransferButton" xml:space="preserve">
+    <value>Скопировать другому агенту…</value>
+  </data>
+  <data name="TransferTitle" xml:space="preserve">
+    <value>Из {0} в подписку другого агента</value>
+  </data>
+  <data name="TransferHelp" xml:space="preserve">
+    <value>Отмеченные виды копируются из {0}: чего нет в {1}, добавится; что называется так же, заменится после копии в резервную папку. Своё в {1} не удаляется. Skills копируются как есть; rules и MCP-серверы переписываются так, как их хранит {2}.</value>
+  </data>
+  <data name="TransferTargetField" xml:space="preserve">
+    <value>Куда копировать:</value>
+  </data>
+  <data name="TransferKindsField" xml:space="preserve">
+    <value>Что копировать:</value>
+  </data>
+  <data name="TransferKindSkills" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="TransferKindRules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="TransferKindServers" xml:space="preserve">
+    <value>MCP-серверы</value>
+  </data>
+  <data name="TransferKindInstructions" xml:space="preserve">
+    <value>Инструкции для всех проектов ({0})</value>
+  </data>
+  <data name="TransferApply" xml:space="preserve">
+    <value>Скопировать</value>
+  </data>
+  <data name="TransferNoTargets" xml:space="preserve">
+    <value>На этой машине нет подписки другого агента, в которую можно копировать.</value>
+  </data>
+  <data name="TransferSkipped" xml:space="preserve">
+    <value>не копируется</value>
+  </data>
+  <data name="TransferEntrySkill" xml:space="preserve">
+    <value>skill {0}</value>
+  </data>
+  <data name="TransferEntryRule" xml:space="preserve">
+    <value>rule {0}</value>
+  </data>
+  <data name="TransferEntryServer" xml:space="preserve">
+    <value>MCP-сервер {0}</value>
+  </data>
+  <data name="TransferEntryInstructions" xml:space="preserve">
+    <value>инструкции</value>
+  </data>
+  <data name="TransferFrom" xml:space="preserve">
+    <value>{0}, из {1}</value>
+  </data>
+  <data name="TransferNoteAgentOnlyFields" xml:space="preserve">
+    <value>{0} не читает: {1}</value>
+  </data>
+  <data name="TransferNoteShellInjection" xml:space="preserve">
+    <value>при загрузке запускает команду оболочки (!`…`), это умеет только Claude Code; {0} получит команду как текст</value>
+  </data>
+  <data name="TransferNoteAgentVariables" xml:space="preserve">
+    <value>принимает аргументы по правилам Claude Code ($ARGUMENTS), {0} их не подставляет</value>
+  </data>
+  <data name="TransferNoteCodexMetadata" xml:space="preserve">
+    <value>содержит agents/openai.yaml, его читает только Codex</value>
+  </data>
+  <data name="TransferNoteScopeLost" xml:space="preserve">
+    <value>{0} будет читать его в каждой сессии: привязать к файлам или загружать по запросу там нельзя</value>
+  </data>
+  <data name="TransferNoteTooLarge" xml:space="preserve">
+    <value>длиннее, чем читает {0} ({1} байт): конец будет обрезан</value>
+  </data>
+  <data name="TransferNoteShadowed" xml:space="preserve">
+    <value>в {0} есть запись с тем же именем, берётся она</value>
+  </data>
+  <data name="TransferNoteUnsupported" xml:space="preserve">
+    <value>{0} не подключается к серверам такого типа (HTTP + SSE)</value>
+  </data>
+  <data name="TransferDone" xml:space="preserve">
+    <value>Готово: скопировано {0}. Резервная копия: {1}</value>
+  </data>
+  <data name="TransferDoneNoBackup" xml:space="preserve">
+    <value>Готово: скопировано {0}.</value>
+  </data>
+  <data name="AddSourcesField" xml:space="preserve">
+    <value>Skills, rules и MCP-серверы из других подписок:</value>
+  </data>
+  <data name="AddSourcesHelp" xml:space="preserve">
+    <value>Берутся после пунктов выше, в порядке списка: запись, которая к этому моменту уже есть в новой папке, остаётся.</value>
+  </data>
+  <data name="AddSourcesPreviewField" xml:space="preserve">
+    <value>Будет скопировано:</value>
+  </data>
+  <data name="AddSourcesNothing" xml:space="preserve">
+    <value>В отмеченных подписках копировать нечего.</value>
+  </data>
+  <data name="AddSourceName" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="TransferNoteProtected" xml:space="preserve">
+    <value>skill с таким именем там синхронизируется с claude.ai; он остаётся как есть</value>
+  </data>
+  <data name="MachineMemoryField" xml:space="preserve">
+    <value>Общая память</value>
+  </data>
+  <data name="MachineMemoryConnected" xml:space="preserve">
+    <value>подключена (хранилище {0})</value>
+  </data>
+  <data name="MachineMemoryUnreachable" xml:space="preserve">
+    <value>связь настроена, но хранилище через соединение не отвечает</value>
+  </data>
+  <data name="MachineMemoryOff" xml:space="preserve">
+    <value>не подключена</value>
+  </data>
+  <data name="MachineMemoryNone" xml:space="preserve">
+    <value>не настроена</value>
+  </data>
+  <data name="MemoryClean" xml:space="preserve">
+    <value>Очистить всё…</value>
+  </data>
+  <data name="MemoryCleanTitle" xml:space="preserve">
+    <value>Очистить общую память?</value>
+  </data>
+  <data name="MemoryCleanText" xml:space="preserve">
+    <value>Будут удалены все страницы, сессии и наблюдения всех агентов и проектов, в том числе для серверов, которые пользуются этой памятью. Собственные файлы агентов останутся. Отменить это нельзя.</value>
+  </data>
+  <data name="MemoryCleanAccept" xml:space="preserve">
+    <value>Очистить всё</value>
+  </data>
+  <data name="MemoryCleaned" xml:space="preserve">
+    <value>Общая память пуста.</value>
+  </data>
+  <data name="MemoryImportTitle" xml:space="preserve">
+    <value>Встроенная память агентов</value>
+  </data>
+  <data name="MemoryImportHelp" xml:space="preserve">
+    <value>Копирует в общую память то, что агенты запомнили сами. Их файлы не меняются.</value>
+  </data>
+  <data name="MemoryImportFind" xml:space="preserve">
+    <value>Найти встроенную память агентов…</value>
+  </data>
+  <data name="MemoryImportGroup" xml:space="preserve">
+    <value>{0} · {1} · {2} · заметок: {3}, новых: {4}</value>
+  </data>
+  <data name="MemoryImportAllProjects" xml:space="preserve">
+    <value>все проекты</value>
+  </data>
+  <data name="MemoryImportFilter" xml:space="preserve">
+    <value>Фильтр по агенту, проекту или типу</value>
+  </data>
+  <data name="MemoryImportSelectAll" xml:space="preserve">
+    <value>Выбрать все</value>
+  </data>
+  <data name="MemoryImportClear" xml:space="preserve">
+    <value>Снять выбор</value>
+  </data>
+  <data name="MemoryImportTicked" xml:space="preserve">
+    <value>Отмечено: {0} из {1}</value>
+  </data>
+  <data name="MemoryImportNoMatch" xml:space="preserve">
+    <value>Под фильтр не подходит ни одна строка.</value>
+  </data>
+  <data name="MemoryImportScanning" xml:space="preserve">
+    <value>Ищу память агентов…</value>
+  </data>
+  <data name="MemoryImportWorking" xml:space="preserve">
+    <value>Импортирую отмеченные заметки… Это может занять несколько минут.</value>
+  </data>
+  <data name="MemoryImportNone" xml:space="preserve">
+    <value>Встроенной памяти агентов на этом компьютере не найдено.</value>
+  </data>
+  <data name="MemoryImportRun" xml:space="preserve">
+    <value>Импортировать</value>
+  </data>
+  <data name="MemoryImportDone" xml:space="preserve">
+    <value>Импорт: записано {0}, без изменений {1}.</value>
+  </data>
+  <data name="MemoryImportFailed" xml:space="preserve">
+    <value>Хранилище не приняло {0}: {1}</value>
+  </data>
+  <data name="MemoryImportStepFind" xml:space="preserve">
+    <value>Поиск</value>
+  </data>
+  <data name="MemoryImportStepChoose" xml:space="preserve">
+    <value>Выбор</value>
+  </data>
+  <data name="MemoryImportStepImport" xml:space="preserve">
+    <value>Импорт</value>
+  </data>
+  <data name="SheetStepChoose" xml:space="preserve">
+    <value>Выбор</value>
+  </data>
+  <data name="SheetStepReview" xml:space="preserve">
+    <value>Проверка</value>
+  </data>
+  <data name="SheetStepDone" xml:space="preserve">
+    <value>Итог</value>
+  </data>
+  <data name="SheetStepTarget" xml:space="preserve">
+    <value>Куда</value>
+  </data>
+  <data name="SheetReading" xml:space="preserve">
+    <value>Смотрю, что изменится…</value>
+  </data>
+  <data name="SheetWorking" xml:space="preserve">
+    <value>Записываю…</value>
+  </data>
+  <data name="SubscriptionSheetTitle" xml:space="preserve">
+    <value>Подписка {0} ({1})</value>
+  </data>
+  <data name="EditSubscription" xml:space="preserve">
+    <value>Изменить подписку…</value>
+  </data>
+  <data name="NewConfigurationTitle" xml:space="preserve">
+    <value>Новая конфигурация</value>
+  </data>
+  <data name="EditConfigurationTitle" xml:space="preserve">
+    <value>Конфигурация {0}</value>
+  </data>
+  <data name="EditConfiguration" xml:space="preserve">
+    <value>Изменить конфигурацию</value>
+  </data>
+  <data name="ConfigStepStart" xml:space="preserve">
+    <value>Начало</value>
+  </data>
+  <data name="ConfigStepName" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="ConfigStepFlags" xml:space="preserve">
+    <value>Флаги</value>
+  </data>
+  <data name="ConfigStepVariables" xml:space="preserve">
+    <value>Переменные</value>
+  </data>
+  <data name="ConfigStepCheck" xml:space="preserve">
+    <value>Проверка</value>
+  </data>
+  <data name="ConfigStartField" xml:space="preserve">
+    <value>Начать с:</value>
+  </data>
+  <data name="ConfigAdd" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="ConfigDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="SwitchVersionButton" xml:space="preserve">
+    <value>Сменить версию…</value>
+  </data>
+  <data name="InstallSheetTitle" xml:space="preserve">
+    <value>Установка {0}</value>
+  </data>
+  <data name="SwitchSheetTitle" xml:space="preserve">
+    <value>Смена версии {0}</value>
+  </data>
+  <data name="VersionsStepMethod" xml:space="preserve">
+    <value>Способ</value>
+  </data>
+  <data name="VersionsStepInstall" xml:space="preserve">
+    <value>Установка</value>
+  </data>
+  <data name="VersionsStepVersion" xml:space="preserve">
+    <value>Версия</value>
+  </data>
+  <data name="VersionsStepSwitch" xml:space="preserve">
+    <value>Переключение</value>
+  </data>
+  <data name="VersionsStepCheck" xml:space="preserve">
+    <value>Проверка</value>
+  </data>
+  <data name="VersionsStepUninstall" xml:space="preserve">
+    <value>Удаление</value>
+  </data>
+  <data name="VersionsInstallRun" xml:space="preserve">
+    <value>Установить</value>
+  </data>
+  <data name="VersionsSwitchRun" xml:space="preserve">
+    <value>Переключить</value>
+  </data>
+  <data name="VersionsWaitInstall" xml:space="preserve">
+    <value>Установка идёт в терминале. Таблица покажет её, когда скан её найдёт.</value>
+  </data>
+  <data name="VersionsWaitSwitch" xml:space="preserve">
+    <value>Переключение идёт в терминале. Таблица покажет версию, когда скан её найдёт.</value>
+  </data>
+  <data name="VersionsWaitUninstall" xml:space="preserve">
+    <value>Удаление идёт в терминале. Таблица уберёт установку, когда скан её больше не найдёт.</value>
+  </data>
+  <data name="VersionsInstalled" xml:space="preserve">
+    <value>{0} {1} установлен.</value>
+  </data>
+  <data name="VersionsSwitched" xml:space="preserve">
+    <value>{0} теперь в версии {1}.</value>
+  </data>
+  <data name="VersionsUninstalled" xml:space="preserve">
+    <value>{0} в {1} удалён.</value>
+  </data>
+  <data name="UpdateMachineOpen" xml:space="preserve">
+    <value>Обновить…</value>
+  </data>
+  <data name="UpdateSheetTitle" xml:space="preserve">
+    <value>Обновление {0}</value>
+  </data>
+  <data name="UpdateSheetHelp" xml:space="preserve">
+    <value>«Обновить» ставит на сервер серверную часть той же сборки, что у трея, по ключу, с которым сервер добавлен.</value>
+  </data>
+  <data name="IgnoresCount" xml:space="preserve">
+    <value>Свои шаблоны: {0}</value>
+  </data>
+  <data name="OpenIgnores" xml:space="preserve">
+    <value>Свои шаблоны…</value>
+  </data>
+  <data name="PatternsSheetTitle" xml:space="preserve">
+    <value>Свои шаблоны для {0}</value>
+  </data>
 </root>

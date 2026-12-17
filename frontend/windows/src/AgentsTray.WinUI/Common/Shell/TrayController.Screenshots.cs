@@ -2,6 +2,7 @@ using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
 using AgentsTray.WinUI.Common.Platform;
+using AgentsTray.WinUI.Common.Shell.Demo;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Design;
 using Microsoft.Extensions.Logging;
@@ -53,10 +54,24 @@ internal sealed partial class TrayController
                 await Task.Delay(LayoutDelay);
                 _viewModel.Settings.ChooseTargetVersionCommand.Execute("2.1.330");
                 await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-versions-{name}.png"));
+                _viewModel.Settings.OpenSwitchCommand.Execute(null);
+                await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-switch-sheet-{name}.png"));
+                _viewModel.Settings.Sheet?.Close();
                 SelectSettingsPage(SettingsPageId.Configurations);
                 await Task.Delay(LayoutDelay);
                 _viewModel.Settings.ConfigRows.FirstOrDefault(row => row.Id == "plan")?.Select.Execute("plan");
                 await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-configurations-{name}.png"));
+                // The configuration's sheet on its flags.
+                _viewModel.Settings.EditConfigCommand.Execute(null);
+                _viewModel.Settings.Sheet?.PrimaryCommand.Execute(null);
+                await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-configuration-sheet-{name}.png"));
+                _viewModel.Settings.Sheet?.Close();
+                SelectSettingsPage(SettingsPageId.Memory);
+                // After the page's own read of the demo backend, which keeps no store.
+                await _viewModel.Settings.Memory.ReadAsync();
+                _viewModel.Settings.Memory.Show(DemoMemory.Running(_state.Info.DataDir));
+                await Task.Delay(LayoutDelay);
+                await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-memory-{name}.png"));
                 _viewModel.Settings.Query = "folder";
                 await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-search-{name}.png"));
                 _viewModel.CloseSettings();

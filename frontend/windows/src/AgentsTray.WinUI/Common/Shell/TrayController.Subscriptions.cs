@@ -21,6 +21,15 @@ internal sealed partial class TrayController
 
     private void OpenAddSubscriptionWindow(AgentKind agent)
     {
+        OpenAddSubscriptionWindow(agent, null);
+    }
+
+    /// <param name="machine">
+    ///     The machine offered first (Settings › Subscriptions: the page's machine; null: this computer, or the first
+    ///     with the agent).
+    /// </param>
+    private void OpenAddSubscriptionWindow(AgentKind agent, string? machine)
+    {
         if (_addSubscriptionWindow is not null && _addSubscription is { } open)
         {
             if (open.Agent == agent || open.IsRunning)
@@ -35,6 +44,7 @@ internal sealed partial class TrayController
         var viewModel = new AddSubscriptionViewModel(agent, _actions, _state.Texts,
             embedding => new AddMachineViewModel(_actions, _state.Texts, _last?.Installed ?? [], embedding));
         viewModel.Show(MachineFactsNow());
+        if (machine is not null) viewModel.Prefer(machine);
         var window = OpenPanel("add-subscription", new AddSubscriptionView(viewModel), viewModel.Title,
             AddSubscriptionView.WindowSize);
         viewModel.CloseRequested += (_, _) => window.Close();

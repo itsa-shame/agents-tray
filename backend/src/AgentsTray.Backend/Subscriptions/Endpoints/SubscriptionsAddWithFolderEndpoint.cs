@@ -15,6 +15,7 @@ internal sealed class SubscriptionsAddWithFolderEndpoint(ISubscriptionsApi subsc
     protected override Task<AccountsChange> ExecuteAsync(RpcParams parameters, CancellationToken cancel)
     {
         return subscriptions.AddWithFolderAsync(MachineParameter.Of(parameters), parameters.Get<AgentKind>("agent"),
-            parameters.Get<string>("name"), parameters.Get<List<SeedItem>>("items"));
+            parameters.Get<string>("name"), parameters.Get<List<SeedItem>>("items"),
+            parameters.Optional<List<string>>("sources"), parameters.Optional<bool?>("sharedMemory") ?? true);
     }
 }

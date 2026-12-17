@@ -20,10 +20,13 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 
 **Expect:**
 - **Configurations:** is a table with **Default** (a radio), **Name**, **Arguments**; its first row is **No configuration**.
-- Over it: a **New configuration…** select (tooltip **Add a configuration**), − (**Remove the configuration**) and the copy
-  button (**Copy the configuration**), both greyed out while **No configuration** is selected.
+- Over it: "+" (**Add a configuration**), − (**Remove the configuration**), the copy button (**Copy the configuration**)
+  and ✎ (**Edit the configuration**); the last three are greyed out while **No configuration** is selected.
 - Under it the help ("The radio marks the agent's default… no tokens here."), **Subscriptions:** with a row per subscription
-  of the agent, and **Set by the tray:**.
+  of the agent, and **Telemetry:**. Nothing on the page needs scrolling at the window's first size.
+- A configuration is edited in its sheet over the settings (✎ or a double click on its row): the steps **Name**,
+  **Flags**, **Variables**, **Check**, each of them a click away; **Done** closes it, **Cancel** and Esc take back
+  what it changed.
 
 ### CFG-02 · Ready-made configurations, none of them the default
 `P1` · `safe`
@@ -63,22 +66,28 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-05 · A new empty configuration
 `P2` · `config`
 
-1. Open **New configuration…**, choose **Empty configuration**.
+1. Click "+". Read the sheet; press **Cancel**.
+2. Click "+" again, keep **Empty configuration** and press **Next** until **Check**, then **Add**.
 
 **Expect:**
-- A row `Configuration <n>` is added and selected; under the table: **Name:**, **Arguments:** (empty), **Environment
-  variables:** (empty) and `Starts: claude` (or `codex`, `agy`).
+- A sheet **New configuration** opens with the steps **Start**, **Flags**, **Variables**, **Check**, walked with
+  **Back** and **Next**. **Start** lists **Empty configuration** (checked) and the agent's presets, and **Name:**
+  holds `Configuration <n>`. **Flags** and **Variables** are empty tables; **Check** reads `Starts: claude` (or
+  `codex`, `agy`) and lists what the tray sets itself (CFG-23).
+- After **Cancel** the table is as it was and **Apply** stays greyed out.
+- After **Add** the sheet closes; a row `Configuration <n>` is added and selected.
 - Apply is enabled; **OK** writes it to `launch_configs` (`agent`, `config_id` made from the name: `configuration-<n>`, `position`, `name`).
 
 ### CFG-06 · A copy of a preset
 `P2` · `config`
 
-1. Open **New configuration…** and read the list. Choose the **Plan** entry twice.
+1. Click "+" and read **Start**. Pick **Plan**, press **Next** to **Flags**, then go to **Check** and press **Add**.
+2. Do it again.
 
 **Expect:**
-- The list holds **Empty configuration**, then each preset as `<name>  ·  <its arguments>`.
-- The first choice adds `Plan` (or `Plan (2)` when a Plan exists), the second `Plan (2)` / `Plan (3)`, each with
-  `--permission-mode plan`.
+- **Start** lists **Empty configuration**, then each preset as `<name>  ·  <its arguments>`.
+- Picking **Plan** names it `Plan` (or `Plan (2)` when a Plan exists) and **Flags** holds `--permission-mode plan`;
+  the second time it is `Plan (2)` / `Plan (3)`.
 
 ### CFG-07 · Copy and remove
 `P2` · `config`
@@ -94,10 +103,11 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-08 · Renaming in place
 `P2` · `config`
 
-1. Select a configuration. Type into **Name:** a new name, letter by letter; try to type more than 40 characters.
+1. Double-click a configuration's row. Type into **Name:** a new name, letter by letter; try to type more than 40
+   characters. Press **Done**.
 
 **Expect:**
-- The row's name follows each letter and the caret stays in the box (typing never rebuilds the row).
+- The sheet's title and the row's name under it follow each letter, and the caret stays in the box.
 - The box takes 40 characters at most. OK saves the name; the id stays as it was.
 
 ### CFG-09 · The agent's default
@@ -128,7 +138,8 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-11 · Known flags with their descriptions
 `P2` · `config`
 
-1. Select a configuration. Open **Add flag…** for each agent and read it. Add `--model`, then open the list again.
+1. Open a configuration's sheet (✎) on **Flags**. Open **Add flag…** for each agent and read it. Add `--model`, then
+   open the list again.
 
 **Expect:**
 - Each entry is `<flag>  ·  <what it does>`: 23 for Claude, 15 for Codex, 12 for Antigravity, then **Other flag…**.
@@ -137,8 +148,9 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-12 · How each kind of flag takes its value
 `P2` · `config`
 
-1. Add (Claude) `--verbose`, `--permission-mode`, `--model`, `--remote-control`. Pick `acceptEdits` for the first choice,
-   type `sonnet` for `--model`. Leave `--remote-control` empty, read **Starts:**, then type `review` into it.
+1. On **Flags** add (Claude) `--verbose`, `--permission-mode`, `--model`, `--remote-control`. Pick `acceptEdits` for the
+   first choice, type `sonnet` for `--model`. Leave `--remote-control` empty and read **Starts:** on **Check**; back
+   on **Flags** type `review` into it and read **Check** again.
 
 **Expect:**
 - `--verbose` shows "—" (no value); `--permission-mode` a select of `acceptEdits`, `auto`, `bypassPermissions`, `manual`,
@@ -149,8 +161,8 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-13 · Flags that turn safety checks off are marked
 `P2` · `safe`
 
-1. Copy the preset **Skip permissions (sandbox)** (Claude) and select it; rest the pointer on its flag. Do the same with Codex's
-   **Full access (sandboxed machine)**.
+1. Copy the preset **Skip permissions (sandbox)** (Claude), open the copy's sheet on **Flags** and rest the pointer on its
+   flag. Do the same with Codex's **Full access (sandboxed machine)**.
 
 **Expect:**
 - `--dangerously-skip-permissions` and `--dangerously-bypass-approvals-and-sandbox` are drawn in the caution colour; the tip
@@ -159,16 +171,18 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-14 · Order and removal of flags
 `P3` · `config`
 
-1. With no flag row selected, look at − ↑ ↓ next to **Add flag…**. Select the second flag of a configuration, click ↑, then −.
+1. On a configuration's **Flags** with no flag row selected, look at − ↑ ↓ next to **Add flag…**. Select the second
+   flag, click ↑, then −.
 
 **Expect:**
 - The three are greyed out without a selected row.
-- ↑ moves the flag first and **Starts:** follows; − removes only that row.
+- ↑ moves the flag first and **Starts:** on **Check** follows; − removes only that row.
 
 ### CFG-15 · Any other flag
 `P2` · `config`
 
-1. Choose **Other flag…**. Read the problems. Type `--foo` into its flag box, then `bar` into its value.
+1. On **Flags** choose **Other flag…**. Read the problems on **Check**. Back on **Flags** type `--foo` into its flag
+   box, then `bar` into its value; read **Check** again.
 
 **Expect:**
 - A row with an editable flag `--` appears, and the problem line says `--: not a flag (it starts with - or --).`
@@ -179,8 +193,9 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-16 · Documented and other variables
 `P2` · `config`
 
-1. Select a Claude configuration, open **Add variable…**, add `MCP_TIMEOUT` with `30000`. Open the list for a Codex and an
-   Antigravity configuration. Choose **Other variable…**, type `MY_TOOL_FLAG` = `1`; then select a variable row and click −.
+1. Open a Claude configuration's sheet on **Variables**, open **Add variable…**, add `MCP_TIMEOUT` with `30000`. Open
+   the list for a Codex and an Antigravity configuration. Choose **Other variable…**, type `MY_TOOL_FLAG` = `1`; then
+   select a variable row and click −.
 
 **Expect:**
 - Claude offers `ANTHROPIC_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, `MAX_THINKING_TOKENS`,
@@ -195,17 +210,17 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 
 **Needs:** Claude configurations `Plan` and one more.
 
-1. Clear **Name:** of the second one. Then type `plan`.
+1. Open the second one's sheet and clear **Name:**; click **Check**. Then type `plan` on **Name** and click **Check**.
 
 **Expect:**
-- An empty name shows "Give the configuration a name."; `plan` shows "Another configuration of this agent has this name."
-  (case does not matter).
+- With the name empty **Next** is greyed out, and **Check** shows "Give the configuration a name."; `plan` shows
+  "Another configuration of this agent has this name." (case does not matter).
 
 ### CFG-18 · Flags the tray sets itself
 `P2` · `safe`
 
-1. Add **Other flag…** rows with: Claude `--resume`, `-p`, `--continue`; Codex `--cd`, `--image`;
-   Antigravity `--conversation`, `--gemini_dir`, `--prompt`.
+1. On **Flags** add **Other flag…** rows with: Claude `--resume`, `-p`, `--continue`; Codex `--cd`, `--image`;
+   Antigravity `--conversation`, `--gemini_dir`, `--prompt`. Read **Check**.
 
 **Expect:**
 - Each shows `<flag>: the tray sets this itself.` (`--resume=abc` would show `not a flag`: `=` is not part of a flag.)
@@ -213,7 +228,8 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-19 · Values a terminal would read
 `P2` · `safe`
 
-1. Give `--model` (Claude) in turn the values `a"b`, `a&b`, `a|b`, `a<b`, `a>b`, `a^b`, `a%b`, `a!b`. Then clear it.
+1. Give `--model` (Claude) in turn the values `a"b`, `a&b`, `a|b`, `a<b`, `a>b`, `a^b`, `a%b`, `a!b`, reading
+   **Check** after each. Then clear it.
 
 **Expect:**
 - Each shows `--model: the value has a line break or a character the terminal reads itself (" & | < > ^ % !).`
@@ -222,8 +238,9 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-20 · Variable names and values
 `P2` · `safe`
 
-1. Add **Other variable…** rows named `1BAD`, `MY-VAR`, `path`, `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_HOME`, `SSH_CONNECTION`,
-   `DISABLE_AUTOUPDATER`. Give `MY_VALUE` a value of 1100 characters, and another `A_AND_B` the value `a&b`.
+1. On **Variables** add **Other variable…** rows named `1BAD`, `MY-VAR`, `path`, `CLAUDE_CODE_OAUTH_TOKEN`,
+   `CODEX_HOME`, `SSH_CONNECTION`, `DISABLE_AUTOUPDATER`. Give `MY_VALUE` a value of 1100 characters, and another
+   `A_AND_B` the value `a&b`. Read **Check**.
 
 **Expect:**
 - `1BAD` and `MY-VAR`: `<name>: not a variable name.`
@@ -233,10 +250,11 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-21 · Problems do not stop saving
 `P2` · `config`
 
-1. Give a configuration the value `a&b` for `--model`, click **OK**.
+1. Give a configuration the value `a&b` for `--model`, press **Done** in its sheet, click **OK**.
 
 **Expect:**
-- The settings close and `launch_arguments.value` holds the value as typed; the launch refuses it (CFG-31).
+- **Done** is not held back by the problem; the settings close and `launch_arguments.value` holds the value as typed;
+  the launch refuses it (CFG-31).
 
 ## Subscriptions and the tray's own variables
 
@@ -255,7 +273,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-23 · What the tray sets itself
 `P2` · `safe`
 
-1. Read **Set by the tray:** for each agent; rest the pointer on a row.
+1. Open a configuration's sheet of each agent, click **Check** and read **Set by the tray:**; rest the pointer on a row.
 
 **Expect:**
 - Every row is read-only, tagged **session only, removed after**, with a help that ends in when it is set:

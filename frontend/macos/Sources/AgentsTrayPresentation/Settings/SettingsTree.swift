@@ -17,7 +17,7 @@ public enum SettingsTree {
         (.appearance, nil, true), (.language, .appearance, false), (.tiles, .appearance, false),
         (.system, .appearance, false),
         (.agents, nil, true), (.subscriptions, .agents, false), (.versions, .agents, false),
-        (.configurations, .agents, false),
+        (.configurations, .agents, false), (.memory, .agents, false),
         (.machines, nil, false), (.folderSync, .machines, false), (.mutagen, .machines, false),
         (.launch, nil, true), (.method, .launch, false), (.folders, .launch, false),
         (.history, nil, false), (.shortcuts, nil, false)
@@ -60,6 +60,7 @@ public enum SettingsTree {
         case .subscriptions: t.subscriptions
         case .versions: t.settingsVersions
         case .configurations: t.settingsConfigurations
+        case .memory: t.settingsMemory
         case .machines: t.settingsMachines
         case .folderSync: t.settingsFolderSync
         case .mutagen: t.settingsMutagen
@@ -89,6 +90,7 @@ public enum SettingsKey {
     public static let machines = "machines"
     public static let folderSync = "folderSync"
     public static let mutagen = "mutagen"
+    public static let memory = "memory"
 
     public static func agent(_ id: String) -> String { "agent:" + id }
     public static func tile(_ id: String) -> String { "tile:" + id }
@@ -164,6 +166,10 @@ public enum SettingsSearch {
         case .configurations:
             add(SettingsKey.configurations) {
                 "\($0.configurationsField) \($0.configurationsHelp) \($0.argumentsField) \($0.environmentField) \($0.addFlag) \($0.searchWordsConfigurations)"
+            }
+        case .memory:
+            add(SettingsKey.memory) {
+                "\($0.memoryHelp) \($0.memoryEnable) \($0.memoryStateField) \($0.memoryDataField) \($0.memoryImportTitle) \($0.memoryImportFind) \($0.memoryImportRun) \($0.searchWordsMemory)"
             }
         case .machines:
             add(SettingsKey.machines) {

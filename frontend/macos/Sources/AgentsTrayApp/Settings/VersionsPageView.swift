@@ -2,8 +2,8 @@ import AgentsTrayPresentation
 import AgentsTrayProtocol
 import SwiftUI
 
-/// The Installations page: the agent, its installs (the tray's radio, method, version, path), uninstall, install for
-/// an agent without installs, switch to a version, and the updates' freeze with a drift warning.
+/// The Installations page: the agent, its installs (the tray's radio, method, version, path) with Install… /
+/// Switch version… / Uninstall… (each a sheet, VersionsSheetView), and the updates' freeze with a drift warning.
 struct VersionsPageView: View {
     let model: SettingsModel
 
@@ -26,16 +26,19 @@ struct VersionsPageView: View {
                 }
                 ToolbarButton(id: "versions-rescan", symbol: "arrow.clockwise", tip: texts.rescanTip) { model.rescan() }
             }
+            HStack(spacing: 12) {
+                SheetLink(id: "versions-install", text: texts.installButton, enabled: model.canOpenInstall) {
+                    model.openInstall()
+                }
+                SheetLink(id: "versions-switch", text: texts.switchVersionButton, enabled: model.canOpenInstallActions) {
+                    model.openSwitch()
+                }
+                SheetLink(id: "versions-uninstall", text: texts.uninstallButton, enabled: model.canOpenInstallActions) {
+                    model.openUninstall()
+                }
+            }
             installsTable(page, texts)
             HelpText(id: "versions-installs-help", text: texts.installsHelp)
-            if page.hasInstalls {
-                if !page.uninstallHelp.isEmpty { HelpText(id: "versions-uninstall-help", text: page.uninstallHelp) }
-                Button(texts.uninstallButton) { model.uninstall() }.disabled(!page.canUninstall)
-                    .control("versions-uninstall", text: texts.uninstallButton, enabled: page.canUninstall, actions: ControlActions(click: { model.uninstall() }))
-                switchBlock(page, texts)
-            } else {
-                installBlock(page, texts)
-            }
             Divider().padding(.vertical, 4)
             PageHeading(text: texts.updatesTitle, id: "versions-updates-title", isMatch: model.isHit(SettingsKey.freeze))
             CheckChoice(id: "versions-freeze", text: texts.freezeUpdates, isChecked: page.freezeChecked,
@@ -94,41 +97,6 @@ struct VersionsPageView: View {
         .control("versions-installs")
     }
 
-    private func switchBlock(_ page: VersionsPageModel, _ texts: Texts) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(texts.switchField)
-            HStack {
-                ChoiceSelect(id: "versions-target", options: page.choices.map { ($0.version, $0.text) },
-                             selected: page.target) { model.chooseTarget($0) }
-                Button(texts.switchButton) { model.switchVersion() }.disabled(!page.canSwitch)
-                    .control("versions-switch", text: texts.switchButton, enabled: page.canSwitch, actions: ControlActions(click: { model.switchVersion() }))
-            }
-            if !page.feedStatus.isEmpty {
-                HelpText(id: "versions-feed-status", text: page.feedStatus, color: page.isFeedError ? .red : .secondary)
-            }
-            if !page.switchHelp.isEmpty { HelpText(id: "versions-switch-help", text: page.switchHelp) }
-            if page.showStillUpdating { HelpText(id: "versions-still-updating", text: texts.switchStillUpdating, color: .orange) }
-        }
-    }
-
-    private func installBlock(_ page: VersionsPageModel, _ texts: Texts) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(texts.installField)
-            HStack {
-                ChoiceSelect(id: "versions-install-method",
-                             options: page.installOptions.map { (wireName($0.method.rawValue), $0.text) },
-                             selected: page.installMethod.map { wireName($0.rawValue) }) { value in
-                    if let method = InstallMethod.allCases.first(where: { wireName($0.rawValue) == value }) {
-                        model.chooseInstallMethod(method)
-                    }
-                }
-                Button(texts.installButton) { model.installAgent() }.disabled(!page.canInstall)
-                    .control("versions-install", text: texts.installButton, enabled: page.canInstall, actions: ControlActions(click: { model.installAgent() }))
-            }
-            if !page.installHelp.isEmpty { HelpText(id: "versions-install-help", text: page.installHelp) }
-        }
-    }
-
     private func drift(_ page: VersionsPageModel) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HelpText(id: "versions-drift-text", text: page.driftText, color: .orange)
@@ -142,5 +110,18 @@ struct VersionsPageView: View {
         .padding(8)
         .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
         .control("versions-drift")
+    }
+}
+
+/// A table toolbar's text button that opens a sheet: link-styled, greyed while it cannot.
+struct SheetLink: View {
+    let id: String
+    let text: String
+    var enabled = true
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(text, action: action).buttonStyle(.link).disabled(!enabled)
+            .control(id, text: text, enabled: enabled, actions: ControlActions(click: action))
     }
 }

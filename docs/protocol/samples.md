@@ -308,6 +308,7 @@ a change to a sample changes them by hand, in the same change.
     ]
   },
   "stopAction": "closeWindow",
+  "sharedMemory": false,
   "browsers": [
     {
       "accountId": "work",
@@ -369,7 +370,8 @@ a change to a sample changes them by hand, in the same change.
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
-      "isMaster": true
+      "isMaster": true,
+      "sharedMemory": true
     },
     {
       "id": "work",
@@ -377,7 +379,8 @@ a change to a sample changes them by hand, in the same change.
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
-      "isMaster": false
+      "isMaster": false,
+      "sharedMemory": true
     },
     {
       "id": "codex",
@@ -385,7 +388,8 @@ a change to a sample changes them by hand, in the same change.
       "isMain": true,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "codex",
-      "isMaster": true
+      "isMaster": true,
+      "sharedMemory": true
     },
     {
       "id": "codex-team",
@@ -393,7 +397,8 @@ a change to a sample changes them by hand, in the same change.
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
-      "isMaster": false
+      "isMaster": false,
+      "sharedMemory": true
     },
     {
       "id": "main",
@@ -402,6 +407,7 @@ a change to a sample changes them by hand, in the same change.
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
       "isMaster": true,
+      "sharedMemory": true,
       "machineId": "build-server"
     },
     {
@@ -411,6 +417,7 @@ a change to a sample changes them by hand, in the same change.
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "codex",
       "isMaster": true,
+      "sharedMemory": true,
       "machineId": "build-server"
     }
   ],
@@ -443,6 +450,78 @@ a change to a sample changes them by hand, in the same change.
   ],
   "backupFolder": "/home/user/.local/share/AgentsTray/sync-backups/20261215-120000-claude-work",
   "items": []
+}
+```
+
+## `transfer`: [TransferReport](types.md#transferreport): from a Claude Code and a Codex subscription into an Antigravity one
+
+A skill replaced, a rule added with a note, a second skill of the same name left out, a server the target cannot
+have, the instructions added.
+
+```json
+{
+  "changes": [
+    {
+      "kind": "skills",
+      "name": "review",
+      "change": "replaced",
+      "sourceId": "main",
+      "skipped": false,
+      "notes": [
+        {
+          "kind": "agentOnlyFields",
+          "detail": "allowed-tools, context"
+        }
+      ]
+    },
+    {
+      "kind": "rules",
+      "name": "api",
+      "change": "added",
+      "sourceId": "main",
+      "skipped": false,
+      "notes": [
+        {
+          "kind": "tooLarge",
+          "detail": "24000"
+        }
+      ]
+    },
+    {
+      "kind": "skills",
+      "name": "review",
+      "change": "added",
+      "sourceId": "codex",
+      "skipped": true,
+      "notes": [
+        {
+          "kind": "shadowed",
+          "detail": "main"
+        }
+      ]
+    },
+    {
+      "kind": "servers",
+      "name": "feed",
+      "change": "added",
+      "sourceId": "main",
+      "skipped": true,
+      "notes": [
+        {
+          "kind": "unsupported"
+        }
+      ]
+    },
+    {
+      "kind": "instructions",
+      "name": "",
+      "change": "added",
+      "sourceId": "main",
+      "skipped": false,
+      "notes": []
+    }
+  ],
+  "backupFolder": "/home/user/.local/share/AgentsTray/sync-backups/20261216-120000-antigravity-work"
 }
 ```
 
@@ -1389,6 +1468,7 @@ a change to a sample changes them by hand, in the same change.
       ]
     },
     "stopAction": "closeWindow",
+    "sharedMemory": false,
     "browsers": [
       {
         "accountId": "work",
@@ -1407,7 +1487,8 @@ a change to a sample changes them by hand, in the same change.
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": true
+        "isMaster": true,
+        "sharedMemory": true
       },
       {
         "id": "work",
@@ -1415,7 +1496,8 @@ a change to a sample changes them by hand, in the same change.
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": false
+        "isMaster": false,
+        "sharedMemory": true
       },
       {
         "id": "codex",
@@ -1423,7 +1505,8 @@ a change to a sample changes them by hand, in the same change.
         "isMain": true,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
-        "isMaster": true
+        "isMaster": true,
+        "sharedMemory": true
       },
       {
         "id": "codex-team",
@@ -1431,7 +1514,8 @@ a change to a sample changes them by hand, in the same change.
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
-        "isMaster": false
+        "isMaster": false,
+        "sharedMemory": true
       },
       {
         "id": "main",
@@ -1440,6 +1524,7 @@ a change to a sample changes them by hand, in the same change.
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude",
         "isMaster": true,
+        "sharedMemory": true,
         "machineId": "build-server"
       },
       {
@@ -1449,6 +1534,7 @@ a change to a sample changes them by hand, in the same change.
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "codex",
         "isMaster": true,
+        "sharedMemory": true,
         "machineId": "build-server"
       }
     ],
@@ -1670,6 +1756,72 @@ a change to a sample changes them by hand, in the same change.
     "ignores": [],
     "lineEndings": "none",
     "repository": true
+  }
+]
+```
+
+## `memory`: [MemoryInfo](types.md#memoryinfo): the download under way; running, as `memory.info` measured it; failed
+
+```json
+[
+  {
+    "version": "3.7.5",
+    "enabled": true,
+    "state": "downloading",
+    "installed": false,
+    "executable": "C:\\Users\\user\\AppData\\Local\\AgentsTray\\memory\\3.7.5\\ai-memory.exe",
+    "dataFolder": "C:\\Users\\user\\AppData\\Local\\AgentsTray\\memory\\data",
+    "downloadedBytes": 12582912,
+    "downloadBytes": 30041099
+  },
+  {
+    "version": "3.7.5",
+    "enabled": true,
+    "state": "running",
+    "installed": true,
+    "executable": "/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
+    "dataFolder": "/home/user/.local/share/AgentsTray/memory/data",
+    "url": "http://127.0.0.1:49374",
+    "dataBytes": 1048576
+  },
+  {
+    "version": "3.7.5",
+    "enabled": true,
+    "state": "failed",
+    "installed": false,
+    "executable": "/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
+    "dataFolder": "/home/user/.local/share/AgentsTray/memory/data",
+    "problem": "hashMismatch",
+    "error": "ai-memory-linux-x86_64.tar.gz.part has SHA-256 00ff, not the pinned e957"
+  }
+]
+```
+
+## `machineMemory`: [MachineMemory](types.md#machinememory): a server with the build and the link, the store answering there
+
+```json
+{
+  "version": "3.7.5",
+  "connected": true,
+  "reachable": true,
+  "archive": "ai-memory-linux-x86_64.tar.gz"
+}
+```
+
+## `memoryImport`: [MemoryImportGroup](types.md#memoryimportgroup)[] as `memory.importPreview` answers; [MemoryImportResult](types.md#memoryimportresult) of an import the store took all but one note of
+
+```json
+[
+  [
+    { "agent": "claude", "project": "acme-site", "type": "feedback", "notes": 3, "new": 2 },
+    { "agent": "claude", "project": "acme-site", "type": "project", "notes": 5, "new": 0 },
+    { "agent": "codex", "project": "_global", "type": "handbook", "notes": 1, "new": 1 }
+  ],
+  {
+    "written": 2,
+    "unchanged": 3,
+    "failed": 1,
+    "error": "page body exceeds the size limit"
   }
 ]
 ```

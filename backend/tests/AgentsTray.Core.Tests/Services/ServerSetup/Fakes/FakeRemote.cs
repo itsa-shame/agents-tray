@@ -37,7 +37,7 @@ internal sealed class FakeRemote : IRemoteService
         return new SshTarget(ConfigFile, "agents-tray-" + server.Id);
     }
 
-    public SshProcess StartRelay(Machine server)
+    public SshProcess StartRelay(Machine server, RelayForward? forward = null)
     {
         throw new NotSupportedException();
     }

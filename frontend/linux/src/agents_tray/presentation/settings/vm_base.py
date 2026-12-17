@@ -27,6 +27,7 @@ from agents_tray.presentation.settings import settings_search, settings_tree
 from agents_tray.presentation.settings.models import NO_MATCH, SettingsHighlight, SettingsMatch, highlight_from
 from agents_tray.presentation.settings.page_ids import SettingsPageId, TerminalSetting
 from agents_tray.presentation.settings.vm_support import NotifyingModel
+from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
 from agents_tray.presentation.shell.actions import SettingsActions
 from agents_tray.presentation.texts import Texts
 from agents_tray.protocol.models import (
@@ -239,6 +240,57 @@ class SettingsBase(NotifyingModel):
 
     def _show_master_texts(self) -> None:
         """The language changed: the sync form's texts (master)."""
+        raise NotImplementedError
+
+    def _set_subscriptions_error(self, error: str | None) -> None:
+        """What a change of the subscriptions answered: the error under the table, or None (master)."""
+        raise NotImplementedError
+
+    @property
+    def _shown_subscriptions_machine(self) -> str | None:
+        """The machine the Subscriptions page shows; None for this computer (subscriptions)."""
+        raise NotImplementedError
+
+    def _cancel_transfer(self) -> None:
+        """The copy to another agent closes (transfer)."""
+        raise NotImplementedError
+
+    def _raise_transfer(self) -> None:
+        """The copy's button and form and the memory switch follow the selection (transfer)."""
+        raise NotImplementedError
+
+    def _show_transfer_texts(self) -> None:
+        """The language changed: the copy form's texts (transfer)."""
+        raise NotImplementedError
+
+    @property
+    def sheet(self) -> SheetViewModel | None:
+        """The sheet open over the window (sheets)."""
+        raise NotImplementedError
+
+    @property
+    def has_sheet(self) -> bool:
+        """A sheet is open over the window (sheets)."""
+        raise NotImplementedError
+
+    def _memory_connection_help(self, tile: AccountRow, connected: bool) -> str:
+        """The memory switch's help with the switch as ticked (transfer)."""
+        raise NotImplementedError
+
+    def _open_sheet(self, sheet: SheetViewModel) -> None:
+        """Opens a sheet over the window, closing the one open (sheets)."""
+        raise NotImplementedError
+
+    def _close_sheet(self) -> None:
+        """The open sheet closes as Cancel would close it (sheets)."""
+        raise NotImplementedError
+
+    def _show_memory_texts(self, texts: Texts) -> None:
+        """The language changed: the Memory page's texts (memory)."""
+        raise NotImplementedError
+
+    def _read_memory(self) -> None:
+        """The Memory page shows: the store's facts are read (memory)."""
         raise NotImplementedError
 
     def _update_browser(self) -> None:

@@ -18,8 +18,8 @@ public struct MachineRow: Sendable, Hashable, Identifiable {
 
 /// Settings › Machines (docs/remote-agents/ui.md), like an IDE's table settings: the machines table (this computer
 /// first, each server with its address and state; "+ − ✎" add, remove and rename a server), then the selected server's
-/// details — its connection with the problem worded and when it is tried again, address, key and build, Update (inline,
-/// its steps under it) and Clean…, and links to its subscriptions, agents' CLIs and folders on their pages. Machines
+/// details — its connection with the problem worded and when it is tried again, address, key and build, Update… (a
+/// sheet with the run's steps, UpdateSheet) and Clean…, and links to its subscriptions, agents' CLIs and folders on their pages. Machines
 /// come from the backend's notifications through the app (the Windows client's MachinesViewModel).
 @MainActor
 @Observable
@@ -41,6 +41,8 @@ public final class MachinesPageModel {
     /// Opens another settings page with a machine chosen on it (Subscriptions, Installations, Folder sync; set by the
     /// settings).
     @ObservationIgnored public var showPage: (SettingsPage, String?) -> Void = { _, _ in }
+    /// Opens a sheet over the settings window (set by the settings).
+    @ObservationIgnored public var openSheet: ((any SettingsSheet) -> Void)?
 
     public init(actions: any MachinesActions, texts: Texts) {
         self.actions = actions
@@ -73,6 +75,8 @@ public final class MachinesPageModel {
     public var addressText: String { MachineStates.address(selected.endpoint) }
     public var keyText: String { selected.endpoint?.identityFile ?? texts.machineKeyAgent }
     public var buildText: String { selected.knownBuild ?? selected.connection?.build ?? texts.machineBuildUnknown }
+    /// The server's part of the shared memory, in a line.
+    public var memoryText: String { MachineStates.memoryText(selected, texts) }
 
     /// The server part is of another build: what Update does about it; "" otherwise.
     public var updateHelp: String {
@@ -88,6 +92,9 @@ public final class MachinesPageModel {
         isServerSelected && !updateRun.isRunning
             && (selected.connection?.state == .connected || selected.connection?.state == .needsUpdate)
     }
+
+    /// Update… : the update can run, or the selected server's update ran in this opening (the sheet shows it).
+    public var canOpenUpdate: Bool { canUpdate || (isServerSelected && showsUpdate) }
 
     public var canClean: Bool { isServerSelected && !updateRun.isRunning }
     /// The selected server's update ran in this opening: its steps show under the details.
@@ -128,6 +135,12 @@ public final class MachinesPageModel {
         if canClean { actions.openClean(selected) }
     }
 
+    /// Update… : the update's sheet for the selected server.
+    public func openUpdate() {
+        guard canOpenUpdate else { return }
+        openSheet?(UpdateSheet(page: self))
+    }
+
     public func openSubscriptions() { showPage(.subscriptions, selected.id) }
 
     public func openInstalls() { showPage(.versions, selected.id) }
@@ -142,7 +155,7 @@ public final class MachinesPageModel {
         return editing
     }
 
-    /// Update: this tray's build on the server with the key; its steps under the details.
+    /// Update in its sheet: this tray's build on the server with the key; its steps in the sheet.
     public func update() async {
         guard canUpdate else { return }
         let machine = selected

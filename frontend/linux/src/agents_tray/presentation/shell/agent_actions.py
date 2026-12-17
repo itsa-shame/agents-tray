@@ -233,13 +233,22 @@ class AgentActions(BrowserActions):
             return ()
 
     async def add_folder_account(
-        self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
+        self,
+        machine_id: str | None,
+        agent: AgentKind,
+        name: str,
+        items: Sequence[SeedItem],
+        sources: Sequence[str] = (),
+        shared_memory: bool = True,
     ) -> str | None:
         """Adds a subscription with a folder of its own: creates the folder with the chosen items copied from the
-        master (and the status line), saves it, then opens its sign-in there (`claude auth login`, `codex login`; `agy`,
-        which asks on start). Returns the error text, or None when it was added."""
+        master (and the status line) and, after them, the skills, rules and MCP servers of the `sources`; saves it
+        (`shared_memory`: Connect to common memory), then opens its sign-in there (`claude auth login`, `codex login`;
+        `agy`, which asks on start). Returns the error text, or None when it was added."""
         try:
-            result = await self._backend.subscriptions.add_with_folder(machine_id, agent, name, tuple(items))
+            result = await self._backend.subscriptions.add_with_folder(
+                machine_id, agent, name, tuple(items), tuple(sources), shared_memory
+            )
         except BackendError as error:
             _log.exception("accounts: could not set up the %s folder", agents.code(agent))
             return f"{self._texts.action_error}: {error.message}"

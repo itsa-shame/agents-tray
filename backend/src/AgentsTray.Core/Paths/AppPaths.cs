@@ -105,6 +105,13 @@ public sealed record AppPaths(string DataDir)
     public string MutagenDir => Path.Combine(DataDir, "mutagen");
 
     /// <summary>
+    ///     The shared memory's store (docs/shared-memory/PLAN.md, decision 1), downloaded when shared memory is first
+    ///     enabled: its pinned build in <c>&lt;version&gt;/</c>, its data folder <c>data/</c> (the pages, the index, the
+    ///     token), the folder it takes for the home folder <c>home/</c>, the download in <c>staging/</c>.
+    /// </summary>
+    public string MemoryDir => Path.Combine(DataDir, "memory");
+
+    /// <summary>
     ///     The folder mappings' own files: what a conflict's resolution moved aside (<c>aside/</c>), and an empty folder
     ///     every git of the history exchange takes as its hooks folder (<c>no-hooks/</c>).
     /// </summary>

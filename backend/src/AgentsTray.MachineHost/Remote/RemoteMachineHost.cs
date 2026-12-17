@@ -29,6 +29,8 @@ public sealed class RemoteMachineHost : IMachineHost, IAsyncDisposable
 
     public IMachineCopies Copies { get; }
 
+    public IMachineMemory Memory { get; }
+
     /// <summary>The machine protocol the other end speaks.</summary>
     public int Protocol { get; }
 
@@ -54,6 +56,7 @@ public sealed class RemoteMachineHost : IMachineHost, IAsyncDisposable
         Settings = new RemoteMachineSettings(connection);
         Commands = new RemoteMachineCommands(connection);
         Copies = new RemoteMachineCopies(connection);
+        Memory = new RemoteMachineMemory(connection);
     }
 
     public ValueTask DisposeAsync()

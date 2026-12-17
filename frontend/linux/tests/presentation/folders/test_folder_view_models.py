@@ -198,14 +198,19 @@ def test_typed_patterns_survive_an_update_and_a_save_checks_them_first() -> None
         assert details.ignores == ".env\n*.tmp"
         assert details.ignores_changed
 
+        assert details.ignores_summary == "Own patterns: 1"
         details.ignores = "[x"
-        details.save_ignores()
+        assert not await details.save_ignores_async()
         assert details.ignores_error == "Not a pattern: [x"
         assert actions.saved == []
 
         details.ignores = ".env\n*.tmp"
-        details.save_ignores()
+        assert await details.save_ignores_async()
         assert actions.saved == [(".env", "*.tmp")]
+
+        details.ignores = "dist/"
+        details.reset_ignores()
+        assert details.ignores == ".env" and details.ignores_error is None
 
     asyncio.run(scenario())
 

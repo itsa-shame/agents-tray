@@ -1,10 +1,9 @@
 """The agent versions page, "Installations" (UI/Components/Settings/SettingsView.xaml, Agent versions).
 
 The agent select, a table of its installs found by the scan (the radio drafts the one the tray runs, PATH marks what a
-terminal runs, a tap selects the row a switch or an uninstall acts on), under it what removing the selected install
-does with "Uninstall…"; for an agent without installs the install method select with "Install…"; the version select
-with "Switch…" (a terminal), the feed's state and what a switch runs; then the freeze (drafted), what it writes, who
-else updates the install, and a frozen agent that moved on.
+terminal runs, a tap selects the row a switch or an uninstall acts on) with Install… (an agent without installs),
+Switch version… and Uninstall… over it, each a sheet (versions_sheet.py); then the freeze (drafted), what it writes,
+who else updates the install, and a frozen agent that moved on.
 """
 
 from __future__ import annotations
@@ -21,7 +20,6 @@ from agents_tray.ui.settings.layout import (
     EDITOR_MARGIN,
     FORM_BUTTON_SPACING,
     FORM_BUTTONS_MARGIN,
-    FORM_LABEL_SPACING,
     METHOD_COLUMN,
     SELECT_WIDTH,
     SHOWN_COLUMN,
@@ -33,7 +31,6 @@ from agents_tray.ui.settings.layout import (
     cell_label,
     empty_note,
     field_row,
-    form_button,
     match_caption,
     match_label,
     row,
@@ -42,7 +39,7 @@ from agents_tray.ui.settings.layout import (
     spaced,
     table,
     table_line,
-    toggle_class,
+    toolbar,
 )
 from agents_tray.ui.settings.machine_select import MachineSelect
 from agents_tray.ui.widgets import fill, hbox, label, vbox
@@ -79,14 +76,23 @@ class VersionsPage(Gtk.Box):
         self._rows.set_name("versions-installs")
         self._not_installed = empty_note("versions-not-installed")
         self._installs_help = match_caption(TABLE_HELP_MARGIN, "versions-installs-help")
+        self._install = CardButton(ButtonKind.TEXT, on_click=model.open_install, name="versions-install")
+        self._switch = CardButton(ButtonKind.TEXT, on_click=model.open_switch, name="versions-switch")
+        self._uninstall = CardButton(ButtonKind.TEXT, on_click=model.open_uninstall, name="versions-uninstall")
         self.append(self._machine.widget)
         self.append(field_row(self._agent_field, self._agent.widget))
         self.append(hbox(0, self._installs_label, self._rescan))
-        self.append(table(self._header.widget, self._header_line, self._rows, self._not_installed))
+        self.append(
+            table(
+                toolbar(self._install, self._switch, self._uninstall),
+                table_line(),
+                self._header.widget,
+                self._header_line,
+                self._rows,
+                self._not_installed,
+            )
+        )
         self.append(self._installs_help)
-        self.append(self._build_uninstall())
-        self.append(self._build_install())
-        self.append(self._build_switch())
         self.append(self._build_updates())
         binder.watch(model, "t", self._texts)
         binder.watch(model, ("machine_options", "selected_version_machine"), self._machine.refresh)
@@ -97,65 +103,10 @@ class VersionsPage(Gtk.Box):
         )
         binder.watch(model, "installs_field_text", lambda: self._installs_label.set_label(model.installs_field_text))
         binder.watch(model, ("version_agent_options", "selected_version_agent"), self._agent.refresh)
-        binder.watch(model, ("install_method_options", "selected_install_method"), self._method.refresh)
-        binder.watch(model, ("target_version_options", "selected_target_version"), self._target.refresh)
         binder.watch(model, "install_rows", self._rebuild)
         binder.watch(model, ("versions_view", "has_no_install_rows"), self._show_view)
+        binder.watch(model, ("can_open_install", "can_open_install_actions"), self._show_actions)
         binder.watch(model, "highlight", self._marks)
-
-    def _build_uninstall(self) -> Gtk.Widget:
-        """The selected install: what removing it runs or removes (or why it cannot), and "Uninstall…"."""
-        self._uninstall_help = label("", "at-caption", wrap=True, name="versions-uninstall-help")
-        self._uninstall_help.set_hexpand(True)
-        self._uninstall_help.set_valign(Gtk.Align.CENTER)
-        self._uninstall = form_button(ButtonKind.STANDARD, self._model.uninstall_agent, "versions-uninstall")
-        self._uninstall.set_valign(Gtk.Align.CENTER)
-        self._uninstall_line = spaced(hbox(FORM_LABEL_SPACING, self._uninstall_help, self._uninstall), EDITOR_MARGIN)
-        return self._uninstall_line
-
-    def _build_install(self) -> Gtk.Widget:
-        """Not installed: the methods to install the agent with, and the command the picked one runs in a terminal."""
-        model = self._model
-        self._install_title = section_title()
-        self._install_field = label("", "at-body")
-        self._method = Select(
-            lambda: model.install_method_options,
-            lambda: model.selected_install_method,
-            model.choose_install_method,
-            name="versions-install-method",
-            width=SELECT_WIDTH,
-        )
-        self._install = form_button(ButtonKind.ACCENT, model.install_agent, "versions-install")
-        line = field_row(self._install_field, self._method.widget)
-        line.set_margin_top(0)
-        line.append(self._install)
-        self._install_help = caption(EDITOR_MARGIN, name="versions-install-help")
-        self._install_block = vbox(0, self._install_title, line, self._install_help)
-        return self._install_block
-
-    def _build_switch(self) -> Gtk.Widget:
-        """Installed: the version the selected install moves to, the feed's state, what a switch runs."""
-        model = self._model
-        self._version_title = section_title()
-        self._switch_field = label("", "at-body")
-        self._target = Select(
-            lambda: model.target_version_options,
-            lambda: model.selected_target_version,
-            model.choose_target_version,
-            name="versions-target",
-            width=SELECT_WIDTH,
-        )
-        self._switch = form_button(ButtonKind.ACCENT, model.switch_version, "versions-switch")
-        line = field_row(self._switch_field, self._target.widget)
-        line.set_margin_top(0)
-        line.append(self._switch)
-        self._feed_status = caption(TABLE_HELP_MARGIN, name="versions-feed-status")
-        self._switch_help = caption(EDITOR_MARGIN, name="versions-switch-help")
-        self._still_updating = caption(EDITOR_MARGIN, "at-caution", name="versions-still-updating")
-        self._switch_block = vbox(
-            0, self._version_title, line, self._feed_status, self._switch_help, self._still_updating
-        )
-        return self._switch_block
 
     def _build_updates(self) -> Gtk.Widget:
         """The freeze (drafted), what it writes, who else updates the install, a frozen agent that moved on."""
@@ -182,14 +133,9 @@ class VersionsPage(Gtk.Box):
         self._header.set_texts(t.column_tray, t.column_method, t.column_version, t.column_path)
         self._not_installed.set_label(t.agent_not_installed)
         self._installs_help.set_label(t.installs_help)
-        self._uninstall.set_text(t.uninstall_button)
-        self._install_title.set_label(t.install_title)
-        self._install_field.set_label(t.install_field)
         self._install.set_text(t.install_button)
-        self._version_title.set_label(t.version_title)
-        self._switch_field.set_label(t.switch_field)
-        self._switch.set_text(t.switch_button)
-        self._still_updating.set_label(t.switch_still_updating)
+        self._switch.set_text(t.switch_version_button)
+        self._uninstall.set_text(t.uninstall_button)
         self._updates_title.set_label(t.updates_title)
         self._freeze.set_label(t.freeze_updates)
 
@@ -199,21 +145,6 @@ class VersionsPage(Gtk.Box):
         self._header.widget.set_visible(installed)
         self._header_line.set_visible(installed)
         self._not_installed.set_visible(self._model.has_no_install_rows)
-        self._uninstall_line.set_visible(installed)
-        self._uninstall_help.set_label(view.uninstall_help)
-        self._uninstall.set_sensitive(view.can_uninstall)
-        self._install_block.set_visible(self._model.has_no_install_rows)
-        self._install.set_sensitive(view.can_install)
-        self._install_help.set_label(view.install_help)
-        self._install_help.set_visible(view.has_install_help)
-        self._switch_block.set_visible(installed)
-        self._switch.set_sensitive(view.can_switch)
-        self._feed_status.set_label(view.feed_status)
-        self._feed_status.set_visible(view.has_feed_status)
-        toggle_class(self._feed_status, "at-critical", view.is_feed_error)
-        self._switch_help.set_label(view.switch_help)
-        self._switch_help.set_visible(view.has_switch_help)
-        self._still_updating.set_visible(view.show_still_updating)
         self._freeze_check.refresh()
         self._freeze.set_sensitive(view.can_freeze)
         self._freeze_help.set_label(view.freeze_help)
@@ -225,6 +156,11 @@ class VersionsPage(Gtk.Box):
         self._switch_back.set_text(view.switch_back_text)
         self._switch_back.set_sensitive(view.can_switch_back)
         self._keep.set_text(view.keep_text)
+
+    def _show_actions(self) -> None:
+        self._install.set_sensitive(self._model.can_open_install)
+        self._switch.set_sensitive(self._model.can_open_install_actions)
+        self._uninstall.set_sensitive(self._model.can_open_install_actions)
 
     def _marks(self) -> None:
         highlight = self._model.highlight

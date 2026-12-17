@@ -38,6 +38,19 @@ public class SettingsServiceTests
     }
 
     [Fact]
+    public void Shared_memory_is_off_at_first_and_saved_when_switched()
+    {
+        var (service, _, store) = Make();
+
+        Assert.False(service.Config.SharedMemory);
+        service.SetSharedMemory(true);
+        service.SetSharedMemory(true);
+
+        Assert.True(service.Config.SharedMemory);
+        Assert.Equal(1, store.Saves);
+    }
+
+    [Fact]
     public void A_change_that_cannot_be_saved_is_thrown_and_the_settings_stay()
     {
         var (service, state, _) = Make(true);

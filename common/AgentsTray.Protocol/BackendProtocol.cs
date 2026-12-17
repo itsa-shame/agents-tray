@@ -31,6 +31,7 @@ public static class BackendProtocol
     public const string MachinesProgress = "machines.progress";
     public const string MachinesChanged = "machines.changed";
     public const string FoldersChanged = "folders.changed";
+    public const string MemoryChanged = "memory.changed";
 
     // IMachinesApi.
     public const string MachinesList = "machines.list";
@@ -63,8 +64,11 @@ public static class BackendProtocol
     public const string SubscriptionsSeedChoices = "subscriptions.seedChoices";
     public const string SubscriptionsAddWithFolder = "subscriptions.addWithFolder";
     public const string SubscriptionsSetMaster = "subscriptions.setMaster";
+    public const string SubscriptionsSetSharedMemory = "subscriptions.setSharedMemory";
     public const string SubscriptionsSyncPreview = "subscriptions.syncPreview";
     public const string SubscriptionsSync = "subscriptions.sync";
+    public const string SubscriptionsTransferPreview = "subscriptions.transferPreview";
+    public const string SubscriptionsTransfer = "subscriptions.transfer";
 
     // ISettingsApi.
     public const string SettingsApply = "settings.apply";
@@ -119,6 +123,13 @@ public static class BackendProtocol
     public const string FoldersResolve = "folders.resolve";
     public const string FoldersExchange = "folders.exchange";
     public const string FoldersMutagen = "folders.mutagen";
+
+    // The shared memory's store on this computer (docs/shared-memory/PLAN.md).
+    public const string MemoryInfo = "memory.info";
+    public const string MemorySetEnabled = "memory.setEnabled";
+    public const string MemoryImportPreview = "memory.importPreview";
+    public const string MemoryImport = "memory.import";
+    public const string MemoryClear = "memory.clear";
 
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads

@@ -18,6 +18,7 @@ LINUX_PAGES = [
     SettingsPageId.SUBSCRIPTIONS,
     SettingsPageId.VERSIONS,
     SettingsPageId.CONFIGURATIONS,
+    SettingsPageId.MEMORY,
     SettingsPageId.MACHINES,
     SettingsPageId.LAUNCH,
     SettingsPageId.METHOD,
@@ -109,6 +110,7 @@ def test_a_section_s_page_links_to_the_pages_under_it() -> None:
             SettingsPageId.SUBSCRIPTIONS,
             SettingsPageId.VERSIONS,
             SettingsPageId.CONFIGURATIONS,
+            SettingsPageId.MEMORY,
         ]
 
     run(scenario)

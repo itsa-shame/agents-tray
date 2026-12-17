@@ -1,21 +1,26 @@
-"""The launch configurations page's controls: the agent select, the table's radio and toolbar (+ from a preset, −, ⧉),
-the subscriptions' selects, and the flags' and variables' toolbars (UI/Components/Settings/ViewModels/
-SettingsViewModel.Configurations.cs, its commands)."""
+"""The launch configurations page's controls: the agent select, the table's radio and toolbar ("+", −, ⧉, ✎: a new or
+the selected configuration in its sheet, docs/settings-sheets/PLAN.md), the subscriptions' selects, and the flags' and
+variables' toolbars in the sheet (UI/Components/Settings/ViewModels/SettingsViewModel.Configurations.cs, its commands).
+The sheet drafts as the page did; its Cancel takes the draft back to what it was when it opened."""
 
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from agents_tray.domain import known_flags, launch, launch_presets
 from agents_tray.domain.text import fold
+from agents_tray.presentation.settings.sheets.configuration_sheet import ConfigurationSheet
 from agents_tray.presentation.settings.vm_configurations import (
     CHOICE_SEPARATOR,
+    EMPTY_OPTION,
     INHERIT_OPTION,
     OTHER_OPTION,
     ConfigurationsPart,
 )
 from agents_tray.protocol.models import AgentKind, AgentLaunchConfigs, LaunchConfig
+
+_Snapshot = tuple[Mapping[AgentKind, AgentLaunchConfigs] | None, str | None]
 
 
 class ConfigCommandsPart(ConfigurationsPart):
@@ -31,9 +36,56 @@ class ConfigCommandsPart(ConfigurationsPart):
         self._change_launch(launch.with_default(self._shown_agent_configs, config_id))
 
     def select_config(self, config_id: str | None) -> None:
-        """A tap on a row: its configuration is edited under the table."""
+        """A tap on a row: the toolbar acts on its configuration."""
         self._selected_config_id = config_id
         self._update_configurations()
+
+    def add_config(self) -> None:
+        """ "+": a new configuration in its sheet, empty until another start is picked there."""
+        snapshot = self._keep_configs()
+        self.add_config_from(EMPTY_OPTION)
+        self._open_config_sheet(snapshot, EMPTY_OPTION)
+
+    def edit_config(self, config_id: str | None = None) -> None:
+        """✎ and a double click on a row: the configuration in its sheet ("No configuration" has none)."""
+        target = config_id if config_id is not None else self._selected_config_id
+        if target is None or launch.find(self._shown_agent_configs, target) is None:
+            return
+        self._selected_config_id = target
+        snapshot = self._keep_configs()
+        self._update_configurations()
+        self._open_config_sheet(snapshot, None)
+
+    def _keep_configs(self) -> _Snapshot:
+        """What a configuration's sheet takes the page back to on Cancel: the drafted configurations, the selection."""
+        self._close_sheet()
+        return self._draft.launch, self._selected_config_id
+
+    def _open_config_sheet(self, snapshot: _Snapshot, start: str | None) -> None:
+        """`start`: a new configuration's start (it is drafted already); None for one that is edited."""
+
+        def start_from(choice: str) -> None:
+            self._restore_configs(snapshot)
+            self.add_config_from(choice)
+
+        self._open_sheet(
+            ConfigurationSheet(
+                self._t,
+                self.new_config_options if start is not None else (),
+                start,
+                start_from,
+                lambda: self._restore_configs(snapshot),
+                lambda: self.config_name,
+            )
+        )
+
+    def _restore_configs(self, snapshot: _Snapshot) -> None:
+        drafted, selected = snapshot
+        self._selected_config_id = selected
+        if self._draft.launch != drafted:
+            self._change(self._with_draft(launch=drafted))
+        else:
+            self._update_configurations()
 
     def add_config_from(self, choice: str) -> None:
         """The "new configuration" picker: EMPTY_OPTION, or a preset's id."""

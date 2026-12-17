@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from .._wire import BOOL, DATETIME, FLOAT, STR, Field, enum_of, list_of, obj, opt, register
+from .._wire import BOOL, BOOL_TRUE, DATETIME, FLOAT, STR, Field, enum_of, list_of, obj, opt, register
 from .enums import AccountError, AgentKind, LimitWindow, SyncChangeKind
 from .machines import is_local_machine
 
@@ -27,6 +27,9 @@ class Account:
     agent: AgentKind
     is_master: bool = False
     """The agent's master on its machine (none marked: the main one is)."""
+    shared_memory: bool = True
+    """Connect to common memory: its folder carries the shared memory's entries while shared memory is enabled on its
+    machine. On unless it was switched off."""
     machine_id: str | None = None
 
     @property
@@ -108,6 +111,7 @@ register(
         Field("created_at", "createdAt", DATETIME),
         Field("agent", "agent", enum_of(AgentKind)),
         Field("is_master", "isMaster", BOOL),
+        Field("shared_memory", "sharedMemory", BOOL_TRUE),
         Field("machine_id", "machineId", opt(STR)),
     ),
 )

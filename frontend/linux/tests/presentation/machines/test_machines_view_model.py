@@ -6,7 +6,9 @@ from __future__ import annotations
 import asyncio
 
 from agents_tray.presentation.machines.machines_view_model import MachinesViewModel
+from agents_tray.presentation.machines.update_sheet import UpdateSheet
 from agents_tray.presentation.settings.page_ids import SettingsPageId
+from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
 from agents_tray.presentation.state_level import StateLevel
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
@@ -121,17 +123,28 @@ def test_a_rename_checks_the_name_before_it_asks_and_shows_the_backend_s_refusal
     asyncio.run(scenario())
 
 
-def test_an_update_runs_inline_and_says_when_it_is_done() -> None:
+def test_update_opens_its_sheet_which_runs_it_and_says_when_it_is_done() -> None:
     async def scenario() -> None:
         actions = FakeMachineActions()
         actions.run = asyncio.get_running_loop().create_future()
         model = page(actions)
+        opened: list[SheetViewModel] = []
+        model.open_sheet = opened.append
         model.select("build-box")
+        assert model.can_open_update
 
-        model.update()
-        assert model.shows_update
+        model.open_update()
+        sheet = opened[0]
+        assert isinstance(sheet, UpdateSheet) and sheet.card_id == "update-sheet"
+        assert sheet.primary_id == "machine-update-run" and sheet.primary_text == model.t.update_machine
+        sheet.primary()
+        await turn()
+        assert model.shows_update and sheet.primary_text is None and sheet.close_text == model.t.close
         assert not model.can_update
         assert not model.can_remove
+        # Closed while it runs: the run goes on, and Update… opens on it again.
+        sheet.close()
+        assert model.can_open_update
 
         actions.run.set_result(MachineRunOutcome(machine=BUILD, kept_packages=()))
         await turn()

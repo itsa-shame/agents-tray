@@ -71,6 +71,25 @@ public static class MachineStates
         return ProblemText(server, texts, zone) is { } problem ? $"{note}. {problem}" : note;
     }
 
+    /// <summary>
+    ///     A server's part of the shared memory in a line (docs/protocol/types.md, MachineMemory): connected with the
+    ///     store's build, linked while the store does not answer there, not connected, or nothing of it there; with
+    ///     why the last step failed when one did. A dash for this computer and before the server's first answer.
+    /// </summary>
+    public static string MemoryText(Machine machine, Texts texts)
+    {
+        if (machine.IsLocal || machine.Memory is not { } memory) return None;
+
+        var text = memory switch
+        {
+            { Connected: true, Reachable: true } => Texts.Fill(texts.MachineMemoryConnected, memory.Version ?? "?"),
+            { Connected: true } => texts.MachineMemoryUnreachable,
+            { Version: not null } => texts.MachineMemoryOff,
+            _ => texts.MachineMemoryNone
+        };
+        return memory.Error is { Length: > 0 } error ? $"{text}. {error}" : text;
+    }
+
     /// <summary>The address as ssh names it: <c>user@host</c>, with <c>:port</c> when it is not 22; empty for none.</summary>
     public static string Address(SshEndpoint? endpoint)
     {

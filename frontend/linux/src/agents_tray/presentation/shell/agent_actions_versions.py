@@ -60,15 +60,9 @@ class VersionActions(AgentActionsCore):
         return await self._backend.installations.plan_uninstall(install)
 
     async def uninstall(self, install: AgentInstall) -> None:
-        """After a question, a terminal removing the install: the CLI scans again and removes only what it finds."""
-        texts = self._texts
-        name = agents.display_name(install.agent)
-        if await self._confirm(
-            texts.format_with(texts.uninstall_title, name),
-            texts.format_with(texts.uninstall_text, name, install.executable),
-            texts.uninstall_confirm,
-        ):
-            await self._tell(self._backend.launch.uninstall(install), self._texts.launch_error)
+        """A terminal removing the install (its sheet was the question): the CLI scans again and removes only what it
+        finds."""
+        await self._tell(self._backend.launch.uninstall(install), self._texts.launch_error)
 
     def switch_version(self, install: AgentInstall, version: str) -> None:
         """A terminal moving the install to the version; a pinned version follows it once the terminal opened."""

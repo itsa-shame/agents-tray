@@ -3,7 +3,7 @@
 <!--
   Settings › Machines (MachinesViewModel; docs/remote-agents/ui.md), like an IDE's table settings: the help, the machines
   table ("+ − ✎"; this computer first, each server with its address and state, a double click renames a server), then the
-  selected server's details (connection with the problem worded, address, key, build; Update with its steps under it,
+  selected server's details (connection with the problem worded, address, key, build; Update… opening its sheet with the run's steps,
   Clean…; links to its subscriptions, agents' CLIs and folders on their pages).
 -->
 <UserControl x:Class="AgentsTray.WinUI.Components.Machines.MachinesPage"
@@ -130,6 +130,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock Text="{x:Bind ViewModel.T.MachineConnectionField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
                 <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.ConnectionText, Mode=OneWay}" Style="{StaticResource TypeBody}"
@@ -146,6 +147,9 @@
                 <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.T.MachineBuildField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
                 <TextBlock Grid.Row="4" Grid.Column="1" Text="{x:Bind ViewModel.BuildText, Mode=OneWay}" Style="{StaticResource TypeBody}"
                            AutomationProperties.AutomationId="machine-build" />
+                <TextBlock Grid.Row="5" Text="{x:Bind ViewModel.T.MachineMemoryField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+                <TextBlock Grid.Row="5" Grid.Column="1" Text="{x:Bind ViewModel.MemoryText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                           AutomationProperties.AutomationId="machine-memory" />
             </Grid>
             <TextBlock Text="{x:Bind ViewModel.UpdateHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                        Foreground="{StaticResource CautionBrush}" Visibility="{x:Bind ViewModel.HasUpdateHelp, Mode=OneWay}"
@@ -153,20 +157,14 @@
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="{StaticResource SettingsEditorMargin}">
                 <controls:CardButton Kind="{x:Bind machines:MachinesUi.UpdateKind(ViewModel.HasUpdateHelp), Mode=OneWay}"
                                      AutomationProperties.AutomationId="machine-update"
-                                     Text="{x:Bind ViewModel.T.UpdateMachine, Mode=OneWay}" Command="{x:Bind ViewModel.UpdateCommand}"
-                                     IsEnabled="{x:Bind ViewModel.CanUpdate, Mode=OneWay}" MinWidth="{StaticResource FormButtonWidth}" />
+                                     Text="{x:Bind ViewModel.T.UpdateMachineOpen, Mode=OneWay}" Command="{x:Bind ViewModel.UpdateCommand}"
+                                     IsEnabled="{x:Bind ViewModel.CanOpenUpdate, Mode=OneWay}" MinWidth="{StaticResource FormButtonWidth}" />
                 <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="machine-clean"
                                      Text="{x:Bind ViewModel.T.CleanMachine, Mode=OneWay}" Command="{x:Bind ViewModel.CleanCommand}"
                                      IsEnabled="{x:Bind ViewModel.CanClean, Mode=OneWay}" MinWidth="{StaticResource FormButtonWidth}" />
             </StackPanel>
             <TextBlock Text="{x:Bind ViewModel.T.CleanHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                        Margin="{StaticResource TableHelpMargin}" />
-            <StackPanel Visibility="{x:Bind ViewModel.ShowsUpdate, Mode=OneWay}" Margin="{StaticResource SettingsEditorMargin}">
-                <machines:RunStepsView x:Name="UpdateSteps" />
-                <TextBlock Text="{x:Bind ViewModel.UpdateDoneText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                           Foreground="{StaticResource SuccessBrush}" Visibility="{x:Bind ViewModel.HasUpdateDone, Mode=OneWay}"
-                           AutomationProperties.AutomationId="machine-update-done" />
-            </StackPanel>
             <controls:CardButton Kind="Text" HorizontalAlignment="Left" Margin="{StaticResource LinkMargin}"
                                  AutomationProperties.AutomationId="machine-subscriptions"
                                  Text="{x:Bind ViewModel.SubscriptionsLink, Mode=OneWay}" Command="{x:Bind ViewModel.SubscriptionsCommand}" />

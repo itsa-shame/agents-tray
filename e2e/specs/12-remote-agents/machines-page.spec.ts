@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { querySettings } from '../../helpers/db';
+import { CLIENT } from '../../services/clients';
 import { addMachine, type FolderInfo, mapFolder, waitForFolder } from '../../services/remote/remote-api';
 import { workFolder } from '../../services/sandbox/sandbox';
 
@@ -20,11 +21,11 @@ test.describe('Remote agents: Settings › Machines', () => {
     cases('REM-01'), async ({ machines, settings, subscriptions, installations }) => {
       await machines.open();
 
-      await test.step('Machines is a top-level page right after the Agents section', async () => {
+      await test.step('Machines is a top-level page right after the Agents section, whose last page it follows', async () => {
         const rows = await settings.treeRows();
         const at = rows.findIndex((row) => row.page === 'Machines');
         expect(rows[at]).toMatchObject({ depth: 0, selected: true });
-        expect(rows[at - 1].page).toBe('Configurations');
+        expect(rows[at - 1].page).toBe(CLIENT.settingsPages.includes('Memory') ? 'Memory' : 'Configurations');
         // Where the client has them, the folders' pages are listed under Machines; the next section is Launch.
         const under = rows.slice(at + 1, rows.findIndex((row, index) => index > at && row.depth === 0));
         expect([[], ['FolderSync', 'Mutagen']]).toContainEqual(under.map((row) => row.page));
@@ -133,8 +134,8 @@ test.describe('Remote agents: Settings › Machines', () => {
         expect(update?.kind).toBe('Accent');
       });
 
-      await test.step('Update: look, upload, record, check under the details; updated, then connected', async () => {
-        await machines.update.click();
+      await test.step('Update: look, upload, record, check in its sheet; updated, then connected', async () => {
+        await machines.runUpdate();
         await machines.updateDone.waitFor({ state: 'visible', text: `${NAME} is updated.`, timeoutMs: 120_000 });
         const steps = await machines.updateRun.steps();
         expect(steps.map((step) => [step.Key, step.State])).toEqual([['probe', 'Done'], ['upload', 'Done'],
@@ -143,6 +144,7 @@ test.describe('Remote agents: Settings › Machines', () => {
         expect(server.state().build).toBe(thisBuild);
         expect(server.calls('ssh', 'upload')).toHaveLength(2);
         expect(server.calls('ssh', 'helper').map((call) => call.words)).toContain('update');
+        await machines.settings.sheet.dismiss('update');
         const update = await machines.update.query();
         expect(update?.kind).toBe('Standard');
       });

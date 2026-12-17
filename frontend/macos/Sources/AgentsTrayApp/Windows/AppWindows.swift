@@ -17,6 +17,8 @@ final class AppWindows {
     var lastSnapshot: () -> SessionsSnapshot? = { nil }
 
     private let backend: RemoteBackend
+    /// The settings' sheet, a sheet of the settings window.
+    private let sheets: SettingsSheetPresenter
     private var historyWindow: PanelWindow?
     private var settingsWindow: PanelWindow?
     private var historyRequest = 0
@@ -24,7 +26,8 @@ final class AppWindows {
     init(backend: RemoteBackend, actions: AppActions) {
         self.backend = backend
         history = HistoryModel(actions: actions)
-        settings = SettingsModel(actions: actions, api: backend.api, machines: actions, folders: actions)
+        settings = SettingsModel(actions: actions, api: backend.api, machines: actions, folders: actions, memory: actions)
+        sheets = SettingsSheetPresenter(settings: settings)
         machines = MachineWindows(backend: backend, actions: actions)
     }
 
@@ -78,12 +81,14 @@ final class AppWindows {
         let window = PanelWindow(name: "settings", instance: instance, title: settings.texts.settings,
                                  size: Self.settingsSize, content: SettingsView(instance: instance, model: settings))
         window.onClose = { [weak self] in
+            self?.sheets.detach()
             self?.settings.closed()
             self?.settingsWindow = nil
         }
         settings.close = { [weak window] in window?.close() }
         settingsWindow = window
         window.present()
+        sheets.attach(window)
     }
 
     /// The settings on `page` with `machineId` chosen there (Subscriptions, Installations, Machines).

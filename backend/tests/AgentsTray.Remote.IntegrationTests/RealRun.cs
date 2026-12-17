@@ -126,10 +126,14 @@ internal sealed partial class RealRun
                 SetupStep.Upload, .. _agents.Length > 0 ? new[] { SetupStep.Agent } : [], SetupStep.Record, SetupStep.Verify],
             _backend.StepsOf(_driver.LastRun, StepState.Done));
         Assert.DoesNotContain(_server.Password, string.Join("\n", _backend.Progress.Select(item => item.Output)));
-        // Root jobs run as transient system units, outside every login session (audit session unset).
-        Assert.Contains(seen, line => line.StartsWith("job ", StringComparison.Ordinal) &&
+        // Root jobs run as transient system units, outside every login session (audit session unset). The cut setup
+        // holds its packages job on dpkg's lock, so the watch sees it run; an uncut one may run its root jobs between
+        // two looks (a few seconds when the packages are cached), and then there is nothing to look at.
+        var caught = seen.Any(line => line.StartsWith("job ", StringComparison.Ordinal) &&
                                       line.Contains("cgroup=/system.slice/agents-tray-", StringComparison.Ordinal) &&
                                       line.Contains("sessionid=4294967295", StringComparison.Ordinal));
+        if (cut) Assert.True(caught, "no root job was seen running as a system unit outside the login sessions");
+        else if (!caught) _log.Line("no root job was caught running between the watch's looks");
         _log.Line("user jobs seen: " + string.Join(" || ", seen.Where(line => line.StartsWith("job agent-", StringComparison.Ordinal))));
 
         _uids.Add(await RealServerChecks.ServiceUidAsync(_server));

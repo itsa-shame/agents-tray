@@ -120,6 +120,22 @@ public sealed class ServerConnection : IAsyncDisposable
         Wake();
     }
 
+    /// <summary>
+    ///     Ends the link there is, so the next one is made with what changed meanwhile outside the stored server (the
+    ///     port its relay forwards for the shared memory). Without a link it only wakes a waiting try.
+    /// </summary>
+    public void Reconnect()
+    {
+        ServerLink? current;
+        lock (_gate)
+        {
+            current = _link;
+        }
+
+        if (current is not null) _ = current.DisposeAsync().AsTask();
+        Wake();
+    }
+
     /// <summary>Tries at once instead of after the pause (an update was made, a client asked).</summary>
     public void Wake()
     {

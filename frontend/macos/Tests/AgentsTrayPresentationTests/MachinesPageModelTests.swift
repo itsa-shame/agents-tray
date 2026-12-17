@@ -81,27 +81,42 @@ struct MachinesPageModelTests {
         #expect(page.renamingId == nil)
     }
 
-    @Test func anUpdateRunsInlineAndSaysWhenItIsDone() async {
+    @Test func updateOpensItsSheetWhichRunsItAndSaysWhenItIsDone() async throws {
         let gate = RunGate()
         actions.gate = gate
         let (page, _) = page()
+        var opened: (any SettingsSheet)?
+        page.openSheet = { opened = $0 }
         page.select("build-box")
+        #expect(page.canOpenUpdate)
 
-        let running = Task { await page.update() }
+        page.openUpdate()
+        let sheet = try #require(opened as? UpdateSheet)
+        #expect(sheet.cardId == "update-sheet" && sheet.primaryId == "machine-update-run")
+        #expect(sheet.title == Texts.format(Texts.english.updateSheetTitle, "build box"))
+        #expect(sheet.primaryText == Texts.english.updateMachine && sheet.closeText == Texts.english.cancel)
+
+        sheet.primary()
         await gate.asked()
-        #expect(page.showsUpdate)
-        #expect(!page.canUpdate)
-        #expect(!page.canRemove)
+        #expect(page.showsUpdate && sheet.primaryText == nil && sheet.closeText == Texts.english.close)
+        #expect(!page.canUpdate && !page.canRemove)
+
+        // Closed while it runs: the run goes on, and Update… opens on it again.
+        sheet.close()
+        #expect(page.canOpenUpdate)
 
         gate.answer(MachineRunOutcome(machine: MachineSamples.build))
-        await running.value
+        for _ in 0..<200 where !page.hasUpdateDone {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
         #expect(page.updateDoneText == "build box is updated.")
+        page.openUpdate()
+        #expect((opened as? UpdateSheet)?.primaryText == nil)
         page.showTexts(.russian)
         #expect(page.updateDoneText == Texts.format(Texts.russian.updateDone, "build box"))
         page.select("lab")
         #expect(!page.showsUpdate)
     }
-
 
     @Test func anOlderServerPartAsksForAnUpdateNamingBothBuilds() {
         let (page, _) = page()

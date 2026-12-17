@@ -2,6 +2,7 @@ using AgentsTray.MachineHost.Errors;
 using AgentsTray.Core.Services.ServerSetup;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Machines;
+using AgentsTray.Domain.Memory;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 
@@ -24,18 +25,21 @@ public sealed class MachinesApi : IMachinesApi
     private readonly MachineLinks? _links;
     private readonly string _localName;
     private readonly Func<StoredMachines> _machines;
+    private readonly Func<string, MachineMemory?>? _memory;
     private readonly IServerSetupService? _setup;
 
     /// <param name="setup">The setup service; null where servers are not set up (a server's backend, a screenshot run).</param>
     /// <param name="watch">Tells when the stored servers changed; null where they never do.</param>
     /// <param name="links">The servers' links; null where there are none.</param>
+    /// <param name="memory">A server's part of the shared memory as it last answered, by its id; null where none is followed.</param>
     public MachinesApi(string localName, Func<StoredMachines> machines, IServerSetupService? setup, MachinesWatch? watch,
-        MachineLinks? links = null)
+        MachineLinks? links = null, Func<string, MachineMemory?>? memory = null)
     {
         _localName = localName;
         _machines = machines;
         _setup = setup;
         _links = links;
+        _memory = memory;
         if (setup is not null) setup.Progress += (_, progress) => Progress?.Invoke(this, progress);
         if (watch is not null) watch.Changed += (_, _) => Changed?.Invoke(this, new MachinesChange(List()));
         if (links is not null) links.StateChanged += (_, _) => Changed?.Invoke(this, new MachinesChange(List()));
@@ -52,8 +56,17 @@ public sealed class MachinesApi : IMachinesApi
         return
         [
             Machine.Local(_localName),
-            .. _machines().Items.Select(server => server with { Connection = _links?.Find(server.Id)?.State })
+            .. _machines().Items.Select(server => server with
+            {
+                Connection = _links?.Find(server.Id)?.State, Memory = _memory?.Invoke(server.Id)
+            })
         ];
+    }
+
+    /// <summary>Something outside the stored servers and their links changed what the list says (a server's memory part).</summary>
+    public void Tell()
+    {
+        Changed?.Invoke(this, new MachinesChange(List()));
     }
 
     public Task<HostKeyOffer> HostKeyAsync(string address, int port, CancellationToken cancel = default)

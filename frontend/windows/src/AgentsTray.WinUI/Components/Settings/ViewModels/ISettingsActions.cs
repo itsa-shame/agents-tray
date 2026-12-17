@@ -5,9 +5,11 @@ using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Transfer;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
+using AgentsTray.WinUI.Components.Memory.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
@@ -17,7 +19,7 @@ namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 ///     asynchronous: the backend answers it. A subscription's or an install's call names its machine (null = this
 ///     computer); the Machines page's calls are the machines' and folders' own.
 /// </summary>
-public interface ISettingsActions : IMachinesActions, IFoldersActions
+public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryActions
 {
     /// <summary>OK / Apply: saves the drafted changes (language, default subscription, folder, terminal, shortcuts) at once.</summary>
     void ApplySettings(SettingsDraft draft);
@@ -31,14 +33,17 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions
     /// <summary>Removes a subscription after asking (one with a folder of its own: keep or delete the folder).</summary>
     Task RemoveAccountAsync(AccountRow row);
 
-    /// <summary>What the agent's master has to copy into a new subscription's folder.</summary>
-    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
-
     /// <summary>The name of the agent's master on the machine; empty when the machine lists none.</summary>
     string MasterName(string? machineId, AgentKind agent);
 
     /// <summary>Makes the subscription its agent's master; returns the error text, or null when it is.</summary>
     Task<string?> SetMasterAsync(string? machineId, string id);
+
+    /// <summary>
+    ///     Connects the subscription to the shared memory or takes it off; returns the error text, or null when its
+    ///     switch is as asked.
+    /// </summary>
+    Task<string?> SetSharedMemoryAsync(string? machineId, string id, bool connected);
 
     /// <summary>Chrome and Edge on this computer with their profiles; none when the backend cannot tell.</summary>
     Task<BrowserInventory> ListBrowsersAsync();
@@ -58,14 +63,18 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions
         IReadOnlyCollection<SeedItem> items);
 
     /// <summary>
-    ///     Adds a subscription in a folder of its own with the chosen items of the master copied, then opens its sign-in;
-    ///     returns the error text, or null when it was added.
+    ///     What copying the kinds from the machine's subscriptions <paramref name="sources" /> would change in the
+    ///     subscription (null: a new one of <paramref name="agent" />).
     /// </summary>
-    Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items);
+    Task<TransferAnswer> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
+        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds);
 
-    /// <summary>Signs Codex or Antigravity in on the machine, in a terminal.</summary>
-    void SignIn(string? machineId, AgentKind agent);
+    /// <summary>Copies the kinds from the machine's subscriptions <paramref name="sources" /> into the subscription.</summary>
+    Task<TransferAnswer> TransferAsync(string? machineId, string id, IReadOnlyList<string> sources,
+        IReadOnlyCollection<TransferKind> kinds);
+
+    /// <summary>"+": the Add subscription window for the agent, the machine offered first (null: this computer).</summary>
+    void OpenAddSubscription(string? machineId, AgentKind agent);
 
     void OpenDataFolder();
 
@@ -116,7 +125,7 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions
     /// <summary>What removing the install runs or removes (the page shows it, or why it cannot).</summary>
     Task<SwitchPlan> PlanUninstallAsync(AgentInstall install);
 
-    /// <summary>Asks, then opens a terminal removing the install (<c>agents-tray-cli uninstall</c>).</summary>
+    /// <summary>Opens a terminal removing the install (<c>agents-tray-cli uninstall</c>); its sheet asked already.</summary>
     Task UninstallAsync(AgentInstall install);
 
     /// <summary>OK / Apply: writes the drafted freezes (off the UI thread) and keeps the versions they froze at.</summary>

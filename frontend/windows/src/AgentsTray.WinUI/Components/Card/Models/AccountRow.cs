@@ -36,6 +36,9 @@ public sealed record AccountRow(
     /// <summary>Its agent's master on its machine (<see cref="Domain.Accounts.Account.IsMaster" />).</summary>
     public bool IsMaster { get; init; }
 
+    /// <summary>Connected to the shared memory (<see cref="Domain.Accounts.Account.SharedMemory" />).</summary>
+    public bool SharedMemory { get; init; } = true;
+
     /// <summary>The machine of the subscription; null = this computer. Calls about it name it.</summary>
     public string? MachineId { get; init; }
 

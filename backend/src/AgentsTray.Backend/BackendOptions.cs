@@ -43,6 +43,22 @@ public sealed record BackendOptions(HostOs Os, string CliPath, bool Demo = false
             : null;
 
     /// <summary>
+    ///     A folder holding the shared memory store's pinned archive instead of the download (tests, offline use; the hash
+    ///     is checked all the same): <c>AGENTS_TRAY_MEMORY_ARCHIVES</c> by default; null: the download.
+    /// </summary>
+    public string? MemoryArchives { get; init; } =
+        Environment.GetEnvironmentVariable(Core.Services.Memory.Store.MemoryVariables.ArchivesOverride) is { Length: > 0 } folder
+            ? folder
+            : null;
+
+    /// <summary>
+    ///     The agents with their own folders; null: the user's (<c>~/.claude</c>, <c>~/.codex</c>, <c>~/.gemini</c>). A
+    ///     test that runs a backend in its own process gives scratch folders here: the backend writes into the agents'
+    ///     folders (the status line, the shared memory's entries), and a test must never reach the real ones.
+    /// </summary>
+    public Core.Services.Agents.IAgentsService? Agents { get; init; }
+
+    /// <summary>
     ///     Variables set for every ssh a setup runs, and so for the askpass CLI it starts (tests: a scratch home, so that CLI
     ///     logs there); empty in the product.
     /// </summary>

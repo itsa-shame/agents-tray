@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The pages of the sync with the master (SyncSheetViewModel): Choose has what the sync does and the items to tick;
+  Review lists what the ticked ones change, or that nothing would; Done says what the sync did and lists it. A
+  refusal shows on any page. The ids are the page form's.
+-->
+<UserControl x:Class="AgentsTray.WinUI.Components.Settings.Sheets.SyncSheet"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:AgentsTray.WinUI.Common.Controls"
+             xmlns:editors="using:AgentsTray.WinUI.Components.Settings.ViewModels.Editors"
+             xmlns:settings="using:AgentsTray.WinUI.Components.Settings">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="8" AutomationProperties.AutomationId="sync-form">
+            <StackPanel Visibility="{x:Bind ViewModel.IsChooseStep, Mode=OneWay}" Spacing="8">
+                <TextBlock Text="{x:Bind ViewModel.Sync.Help, Mode=OneWay}" Style="{StaticResource TypeWrap}" />
+                <TextBlock Text="{x:Bind ViewModel.T.SyncItemsField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Sync.Choices), Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editors:SeedChoice">
+                            <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
+                                               AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.SeedId(Item.Key)}"
+                                               IsChecked="{x:Bind IsChecked, Mode=OneWay}"
+                                               Run="{x:Bind ToggleCommand}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Visibility="{x:Bind controls:Ui.Collapsed(ViewModel.IsChooseStep), Mode=OneWay}" Spacing="8">
+                <TextBlock Text="{x:Bind ViewModel.T.SyncChangesField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                           Visibility="{x:Bind ViewModel.Sync.HasChanges, Mode=OneWay}" />
+                <TextBlock Text="{x:Bind ViewModel.Sync.ChangesText, Mode=OneWay}"
+                           Visibility="{x:Bind ViewModel.Sync.HasChanges, Mode=OneWay}"
+                           AutomationProperties.AutomationId="sync-form-changes"
+                           Style="{StaticResource OutputText}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <TextBlock Text="{x:Bind ViewModel.T.SyncNothing, Mode=OneWay}"
+                           Visibility="{x:Bind ViewModel.Sync.ShowNothing, Mode=OneWay}"
+                           AutomationProperties.AutomationId="sync-form-nothing" Style="{StaticResource TypeWrap}" />
+                <TextBlock Text="{x:Bind ViewModel.Sync.Done, Mode=OneWay}"
+                           Visibility="{x:Bind ViewModel.Sync.HasDone, Mode=OneWay}"
+                           AutomationProperties.AutomationId="sync-form-done"
+                           Style="{StaticResource TypeWrap}" Foreground="{StaticResource SuccessBrush}"
+                           IsTextSelectionEnabled="True" />
+            </StackPanel>
+
+            <TextBlock Text="{x:Bind ViewModel.Sync.Error, Mode=OneWay}"
+                       Visibility="{x:Bind ViewModel.Sync.HasError, Mode=OneWay}"
+                       AutomationProperties.AutomationId="sync-form-error"
+                       Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}" IsTextSelectionEnabled="True" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

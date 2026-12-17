@@ -59,13 +59,13 @@ public sealed partial class AgentActions
         return backend.Installations.PlanUninstallAsync(install);
     }
 
-    /// <summary>After a question, a terminal removing the install: the CLI scans again and removes only what it finds.</summary>
+    /// <summary>
+    ///     A terminal removing the install (the Uninstall sheet asked already): the CLI scans again and removes only what
+    ///     it finds.
+    /// </summary>
     public async Task UninstallAsync(AgentInstall install)
     {
-        var name = AgentKinds.DisplayName(install.Agent);
-        if (await ConfirmAsync(T.FormatWith(T.UninstallTitle, name),
-                T.FormatWith(T.UninstallText, name, install.Executable), T.UninstallConfirm))
-            await TellAsync(backend.Launch.UninstallAsync(install), T.LaunchError);
+        await TellAsync(backend.Launch.UninstallAsync(install), T.LaunchError);
     }
 
     /// <summary>A terminal moving the install to the version; a pinned version follows it once the terminal opened.</summary>

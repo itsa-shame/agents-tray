@@ -94,6 +94,7 @@ extension AddSubscriptionModel {
         folderError = nil
         seeds = []
         seedsRead = false
+        extras.reset(agent: agent)
         signInStarted = false
         signedIn = false
         signInName = ""
@@ -132,15 +133,45 @@ extension AddSubscriptionModel {
             let items = (try? await api.subscriptions.seedChoices(machineId: machine, agent: agent)) ?? []
             guard isSubscriptionStep, machine == target, form == .folder else { return }
             seeds = items.map { (item: $0, text: texts.seedName($0), chosen: SeedRules.tickedAtFirst($0)) }
+            extras.reset(agent: agent, sources: sources(on: machine), showsMemory: MachineIds.isLocal(machine))
             seedsRead = true
+        }
+    }
+
+    /// The machine's subscriptions a new one can take skills, rules and MCP servers from: "Work (Codex)".
+    private func sources(on machine: String?) -> [(id: String, text: String)] {
+        (facts.accounts?.accounts ?? []).filter { SubscriptionKeys.sameMachine($0.machineId, machine) }
+            .map { ($0.id, sourceText($0)) }
+    }
+
+    private func sourceText(_ account: Account) -> String {
+        Texts.format(texts.addSourceName, texts.accountName(account), account.agent.displayName)
+    }
+
+    /// What the ticked sources would copy into the new folder, in lines; nil when the backend refused.
+    func previewSources(_ agent: AgentKind, _ sources: [String]) async -> [String]? {
+        let machine = target
+        guard let report = try? await api.subscriptions.transferPreview(
+            machineId: machine, id: nil, agent: agent, sources: sources, kinds: [.skills, .rules, .servers])
+        else { return nil }
+        let texts = texts
+        let accounts = (facts.accounts?.accounts ?? []).filter { SubscriptionKeys.sameMachine($0.machineId, machine) }
+        let name: (String) -> String = { id in
+            accounts.first { $0.id == id }.map {
+                Texts.format(texts.addSourceName, texts.accountName($0), $0.agent.displayName)
+            } ?? id
+        }
+        return report.changes.flatMap {
+            texts.transferLines($0, target: agent, sourceName: name, namesSource: sources.count > 1)
         }
     }
 
     /// A new folder subscription is added, then signed in on its machine at once (as the settings' form does).
     private func addFolder(_ machine: String?) async {
         do {
-            let change = try await api.subscriptions.addWithFolder(machineId: machine, agent: agent, name: folderName,
-                                                                   items: seeds.filter(\.chosen).map(\.item))
+            let change = try await api.subscriptions.addWithFolder(
+                machineId: machine, agent: agent, name: folderName, items: seeds.filter(\.chosen).map(\.item),
+                sources: extras.chosenSources, sharedMemory: extras.connectMemory)
             if let refused = change.error {
                 folderError = texts.errorText(refused)
                 return

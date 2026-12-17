@@ -49,6 +49,10 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("position");
 
+                    b.Property<bool>("SharedMemory")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("shared_memory");
+
                     b.HasKey("AccountId")
                         .HasName("pk_accounts");
 
@@ -395,6 +399,10 @@ namespace AgentsTray.Persistence.Migrations
                     b.Property<string>("PinnedFolder")
                         .HasColumnType("TEXT")
                         .HasColumnName("pinned_folder");
+
+                    b.Property<bool>("SharedMemory")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("shared_memory");
 
                     b.Property<string>("StopAction")
                         .HasColumnType("TEXT")

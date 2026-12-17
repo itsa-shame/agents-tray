@@ -2,6 +2,9 @@ using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
+using AgentsTray.Domain.Transfer;
+using AgentsTray.WinUI.Components.Settings.Models;
+using AgentsTray.WinUI.Components.Subscriptions.Models;
 
 namespace AgentsTray.WinUI.Components.Subscriptions.ViewModels;
 
@@ -28,8 +31,20 @@ public interface IAddSubscriptionActions
     string MasterName(string? machineId, AgentKind agent);
 
     /// <summary>A subscription with a folder of its own (any agent), then its sign-in; the error text, or null.</summary>
+    /// <param name="sources">Subscriptions there whose skills, rules and MCP servers the folder takes too.</param>
+    /// <param name="sharedMemory">Whether it is connected to the common memory.</param>
     Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items);
+        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true);
+
+    /// <summary>The subscriptions there, of every agent: what a new one can take skills, rules and MCP servers from.</summary>
+    IReadOnlyList<SubscriptionSource> SubscriptionsOn(string? machineId);
+
+    /// <summary>
+    ///     What copying the kinds from the subscriptions <paramref name="sources" /> there would change in the
+    ///     subscription (null: a new one of <paramref name="agent" />).
+    /// </summary>
+    Task<TransferAnswer> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
+        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds);
 
     Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(string? machineId, AgentKind agent);
 

@@ -114,6 +114,7 @@ public static class CardRows
             MachineId = account.MachineId,
             HasFolder = account.HasFolder,
             IsMaster = account.IsMaster,
+            SharedMemory = account.SharedMemory,
             PlanName = plan,
             MachineName = machineName,
             MachineTip = machineName.Length > 0 ? Texts.Fill(texts.MachineTip, machineName) : ""

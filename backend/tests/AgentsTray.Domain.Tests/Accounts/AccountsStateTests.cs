@@ -146,6 +146,32 @@ public class AccountsStateTests
     }
 
     [Fact]
+    public void Every_subscription_is_connected_to_the_shared_memory_until_it_is_switched_off()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
+
+        Assert.All(state.Accounts, account => Assert.True(account.SharedMemory));
+
+        var off = state.SetSharedMemory("work", false).Value!;
+
+        Assert.False(off.Find("work")!.SharedMemory);
+        Assert.True(off.Find("codex")!.SharedMemory);
+        Assert.True(off.Rename("work", "Office").Value!.SetSharedMemory("work", true).Value!.Find("work")!.SharedMemory);
+        Assert.True(off.Find("main")!.SharedMemory);
+        Assert.Equal(AccountError.NotFound, state.SetSharedMemory("nobody", false).Error);
+    }
+
+    [Fact]
+    public void A_server_s_subscription_is_not_switched_from_this_computers_state()
+    {
+        var server = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Team", Now).Value!;
+        var merged = AccountsState.Initial(Now).WithServer("box", server.Accounts);
+
+        Assert.Equal(AccountError.NotFound, merged.SetSharedMemory("team", false).Error);
+        Assert.True(merged.Find("box", "team")!.SharedMemory);
+    }
+
+    [Fact]
     public void A_server_s_masters_stay_its_own()
     {
         var server = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Team", Now).Value!

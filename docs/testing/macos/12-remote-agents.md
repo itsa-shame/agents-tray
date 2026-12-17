@@ -382,12 +382,15 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 
 **Needs:** REM-15's mapping.
 
-1. Add `*.log` to the folder's patterns, **Save patterns**. Type `[broken` on a new line, Save.
+1. Under the folder's facts read **Own patterns: 0** and click **Own patterns…**. Add `*.log`, **Save patterns**. Open the
+   sheet again, type `[broken` on a new line, **Save patterns**, then **Cancel**.
 2. Click **−** above the folders table; in the alert click **Keep the copy**. Map the folder again from **+** (the open
    panel, then **Copy** in the review), then **−** with **Delete the copy**.
 
 **Expect:**
-- Saving `*.log` makes a new `.log` file here stay here; `[broken` is refused with **Not a pattern: [broken**.
+- The sheet holds the patterns one a line, how they read and, for a repository, git's rules. Saving `*.log` closes
+  it, the line reads **Own patterns: 1**, and a new `.log` file here stays here; `[broken` is refused with **Not a
+  pattern: [broken** and the sheet stays open; **Cancel** drops it.
 - The alert offers **Delete the copy**, **Keep the copy** and **Cancel**.
 - Keep the copy: the row goes, the copy stays on the server; Delete the copy: the copy is gone; the local folder is
   untouched both times.
@@ -416,11 +419,15 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 **Needs:** set-up server whose server part is another build (an older tray's, or the record and `current` changed as in
 REM-09).
 
-1. Settings › Machines › build box.
+1. Settings › Machines › build box. Click **Update…**, then **Update** in its sheet.
+2. Close the sheet while the steps run; click **Update…** again. Click **Update…**, then **Update** in its sheet.
+2. Close the sheet while the steps run; click **Update…** again.
 
 **Expect:**
-- The state reads **needs update**; the text names both builds; **Update** is the accent button.
-- Update runs four steps under the details and ends "build box is updated."; the state returns to **connected**.
+- The state reads **needs update**; the text names both builds; **Update…** is the accent button.
+- The sheet "Update build box" says what Update does and why it is needed, then runs four steps and ends "build box is
+  updated."; the state returns to **connected**.
+- Step 2: the run goes on without the sheet; **Update…** opens it again on the same run.
 
 ### REM-22 · Rename a server
 `P3` · `config`

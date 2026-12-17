@@ -5,6 +5,11 @@ using AgentsTray.Backend.Rpc;
 using AgentsTray.Cli.Tests;
 using AgentsTray.Client;
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Agents.Antigravity;
+using AgentsTray.Core.Services.Agents.Claude;
+using AgentsTray.Core.Services.Agents.Codex;
+using AgentsTray.Core.Services.Agents.Models;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Processes;
@@ -97,8 +102,9 @@ internal sealed class TestBackend : IAsyncDisposable
     ///     The channel's folder in the data folder: a backend started again in this process takes another one (the
     ///     first one's pipe may linger a while on Windows).
     /// </param>
+    /// <param name="memoryArchives">A folder holding the shared memory store's archives; null: it is never enabled here.</param>
     public static async Task<TestBackend> StartAsync(TempDir local, string archives, ILoggerFactory loggers,
-        string channel = "backend")
+        string channel = "backend", string? memoryArchives = null)
     {
         var home = local.Combine("home");
         // Where the tray's CLI started on this home looks: %LOCALAPPDATA%\AgentsTray, its backend channel in backend\.
@@ -121,6 +127,11 @@ internal sealed class TestBackend : IAsyncDisposable
             SshUserFiles = user,
             SshKeyFolder = local.Combine("keys"),
             ServerArchives = archives,
+            MemoryArchives = memoryArchives,
+            // The agents' folders of the scratch home: this backend writes into them (the shared memory's entries),
+            // and must never reach the ones of whoever runs the tests.
+            Agents = AgentsService.For(AgentMachine.Current(), ClaudePaths.Resolve(null, home),
+                new CodexPaths(Path.Combine(home, ".codex")), new AntigravityPaths(Path.Combine(home, ".gemini"))),
             SetupEnvironment = new Dictionary<string, string?>(StringComparer.Ordinal)
             {
                 ["USERPROFILE"] = home, ["HOME"] = home, ["XDG_DATA_HOME"] = Path.Combine(home, ".local", "share")

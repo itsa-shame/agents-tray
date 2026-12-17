@@ -14,6 +14,8 @@
     <SolidColorBrush x:Key="SurfaceFillBrush" Color="#F0202020" />
     <SolidColorBrush x:Key="SurfaceStrokeBrush" Color="#33FFFFFF" />
     <SolidColorBrush x:Key="SurfaceSolidBrush" Color="#FF202020" />
+    <!-- Over a window while a sheet is open: the window under it dims and takes no click. -->
+    <SolidColorBrush x:Key="ScrimBrush" Color="#66000000" />
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#C5FFFFFF" />
     <SolidColorBrush x:Key="TextTertiaryBrush" Color="#87FFFFFF" />
@@ -215,6 +217,8 @@
     <Thickness x:Key="TreeTitlePadding">0,5,8,5</Thickness>
     <Thickness x:Key="SettingsPagePadding">0,0,16,0</Thickness>
     <Thickness x:Key="SettingsEditorMargin">0,8,0,0</Thickness>
+    <!-- A progress bar under the line it belongs to (the Memory page's download). -->
+    <Thickness x:Key="MeterMargin">0,4,0,4</Thickness>
     <Thickness x:Key="SettingsFieldLabelMargin">0,12,0,4</Thickness>
     <Thickness x:Key="SettingsFormButtonsMargin">0,16,0,0</Thickness>
     <x:Double x:Key="FormButtonWidth">96</x:Double>
@@ -267,6 +271,8 @@
     <GridLength x:Key="RunMarkColumn">16</GridLength>
     <x:Double x:Key="RunMarkSize">14</x:Double>
     <x:Double x:Key="OutputHeight">160</x:Double>
+    <!-- The import's rows on the Memory page: a box that scrolls on its own, about seven rows high. -->
+    <x:Double x:Key="ImportListHeight">232</x:Double>
     <GridLength x:Key="TableAddressColumn">190</GridLength>
     <GridLength x:Key="TableStateColumn">140</GridLength>
     <!-- A folder's last synchronization ("2026-11-17 14:03, from this computer"); Mutagen's sessions: the server,
@@ -282,6 +288,13 @@
     <x:Double x:Key="PatternsHeight">120</x:Double>
     <x:Double x:Key="StepHeaderSpacing">18</x:Double>
     <Thickness x:Key="WizardPadding">24,16,24,8</Thickness>
+    <!-- A sheet over the settings window (docs/settings-sheets/PLAN.md): a card at most this big, this far from the edges. -->
+    <x:Double x:Key="SheetMaxWidth">640</x:Double>
+    <x:Double x:Key="SheetMaxHeight">488</x:Double>
+    <Thickness x:Key="SheetMargin">24</Thickness>
+    <Thickness x:Key="SheetTitlePadding">24,16,24,0</Thickness>
+    <Thickness x:Key="SheetStepsPadding">24,10,24,0</Thickness>
+    <Thickness x:Key="SheetBodyPadding">24,12,24,8</Thickness>
     <Thickness x:Key="FormRowMargin">0,6,0,0</Thickness>
 
     <Style x:Key="OutputBox" TargetType="Border">
@@ -321,6 +334,17 @@
     <Style x:Key="TableLine" TargetType="Rectangle">
         <Setter Property="Height" Value="1" />
         <Setter Property="Fill" Value="{StaticResource DividerBrush}" />
+    </Style>
+
+    <!-- A sheet's card: opaque, a hairline, rounder than a table. -->
+    <Style x:Key="SheetCard" TargetType="Border">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{StaticResource SurfaceStrokeBrush}" />
+        <Setter Property="Background" Value="{StaticResource SurfaceSolidBrush}" />
+        <Setter Property="MaxWidth" Value="{StaticResource SheetMaxWidth}" />
+        <Setter Property="MaxHeight" Value="{StaticResource SheetMaxHeight}" />
+        <Setter Property="Margin" Value="{StaticResource SheetMargin}" />
     </Style>
 
     <!-- A form under a settings table (a new subscription): a control-filled box with a hairline. -->

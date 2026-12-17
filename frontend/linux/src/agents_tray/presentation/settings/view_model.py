@@ -39,12 +39,13 @@ computer (docs/chrome-profiles/PLAN.md): `show_browser`, `browser_options` (Sele
 none), `selected_browser_option`, `browser_help`, `has_no_browsers`, `can_open_browser`, `can_create_browser_profile`;
 choose_browser_profile(key), open_browser(), new_browser_profile(). `agent_type_options` (SelectOption[AgentKind]),
 `selected_agent_type`, `rows` (SubscriptionRow, id = the subscription key, `machine/id` on a server:
-choose_default(id), select_row(id), start_rename(id); the row being renamed has `editor`, a RenameEditor: `name`,
-`error`, `has_error`, save(), cancel()), `has_rows`, `has_no_rows`, `empty_text`, `can_add_row`, `add_tip`,
-`can_remove_row`, `can_rename_row`, `show_folder_add_form`; choose_agent_type(agent), add_row(), remove_row(),
-rename_row(). `add_folder` (AddFolderEditor: `title`, `help`, `warning`,
-`has_warning`, `copy_field`, `nothing_text`, `name`, `choices` (SeedChoice: `text`, `is_checked`, toggle()),
-`has_choices`, `has_no_choices`, `error`, `has_error`, `busy`, `can_confirm`; confirm(), cancel()).
+choose_default(id), select_row(id), open_subscription(id)), `has_rows`, `has_no_rows`, `empty_text`, `add_tip`,
+`can_remove_row`, `can_edit_row`; choose_agent_type(agent), add_row() (the Add subscription window), remove_row(),
+edit_row() (the subscription's sheet).
+
+Sheets (docs/settings-sheets/PLAN.md): `sheet` (a SheetViewModel over the window, or None) and `has_sheet`; the
+subscription's, the sync's, the copy's, a configuration's, an install's, a switch's, an uninstall's, the memory
+import's, a server's update and a folder's patterns. A page's form opens in one; the settings closing close it.
 
 Versions: `selected_version_machine`, `versions_machine_note`, `has_versions_machine_note`, `installs_field_text`;
 choose_version_machine(id). `version_agent_options`, `selected_version_agent`, `install_rows` (InstallRow:
@@ -54,13 +55,15 @@ select_install(executable)), `has_no_install_rows`, `target_version_options` (Se
 `versions_view` (VersionsPageView: has_installs, feed_status, has_feed_status, is_feed_error, can_switch,
 switch_help, has_switch_help, show_still_updating, freeze_checked, can_freeze, freeze_help, freeze_places,
 updates_note, has_updates_note, drift_text, has_drift, switch_back_text, keep_text, can_switch_back, can_install,
-install_help, has_install_help, can_uninstall, uninstall_help, has_uninstall_help); choose_version_agent(agent),
-choose_target_version(version), choose_install_method(method), switch_version(), install_agent(), uninstall_agent(),
+install_help, has_install_help, can_uninstall, uninstall_help, has_uninstall_help), `can_open_install`,
+`can_open_install_actions`; choose_version_agent(agent), choose_target_version(version), choose_install_method(method),
+open_install(), open_switch(), open_uninstall() (their sheets, which run install_agent() and the switch or the removal),
 rescan(), toggle_freeze(), switch_back(), keep_version().
 
 Configurations: `launch_agent_options`, `selected_launch_agent`, `config_rows` (LaunchConfigRow: choose_config(id),
-select_config(id)), `new_config_options` (SelectOption[str]: add_config_from(value)), `can_remove_config`,
-`has_config_editor`, `config_name` (two-way), `flag_rows` (FlagRowEditor: `flag` and `value` two-way, `is_custom`,
+select_config(id)), `can_remove_config`, `can_edit_config`; add_config() and edit_config(id) open the configuration's
+sheet, whose start picks among `new_config_options` (SelectOption[str]: add_config_from(value)); the sheet edits
+`config_name` (two-way), `flag_rows` (FlagRowEditor: `flag` and `value` two-way, `is_custom`,
 `is_known`, `is_switch`, `is_choice`, `is_text`, `is_dangerous`, `help`, `tip`, `choices`, `selected_choice`,
 `is_selected`; choose_value(choice), select()), `has_flag_rows`, `flag_options` (add_flag(value)), `can_remove_flag`,
 `env_rows` (EnvRowEditor: `name` and `value` two-way, `is_known`, `is_custom`, `help`, `is_selected`; select()),
@@ -114,12 +117,15 @@ from agents_tray.presentation.settings.vm_hotkeys import NO_PROBLEMS, HotkeysPar
 from agents_tray.presentation.settings.vm_launch_folders import LaunchFoldersPart
 from agents_tray.presentation.settings.vm_machines import MachinesPart
 from agents_tray.presentation.settings.vm_master import MasterPart
+from agents_tray.presentation.settings.vm_memory import MemoryPart
 from agents_tray.presentation.settings.vm_methods import MethodsPart
 from agents_tray.presentation.settings.vm_navigation import NavigationPart
+from agents_tray.presentation.settings.vm_sheets import SheetsPart
 from agents_tray.presentation.settings.vm_subscriptions import SubscriptionsPart
 from agents_tray.presentation.settings.vm_support import start
 from agents_tray.presentation.settings.vm_tiles import TilesPart
-from agents_tray.presentation.settings.vm_versions import VersionsPart
+from agents_tray.presentation.settings.vm_transfer import TransferPart
+from agents_tray.presentation.settings.vm_version_sheets import VersionSheetsPart
 from agents_tray.presentation.shell.actions import SettingsActions
 from agents_tray.presentation.texts import Texts, texts_for
 from agents_tray.protocol.models import FolderPin, Language, SessionsSnapshot, TerminalTarget
@@ -131,15 +137,18 @@ class SettingsViewModel(
     NavigationPart,
     SubscriptionsPart,
     MasterPart,
+    TransferPart,
     BrowsersPart,
     TilesPart,
     HistoryPart,
     LaunchFoldersPart,
     HotkeysPart,
-    VersionsPart,
+    VersionSheetsPart,
     ConfigCommandsPart,
     MethodsPart,
     MachinesPart,
+    MemoryPart,
+    SheetsPart,
 ):
     def __init__(
         self,
@@ -164,9 +173,11 @@ class SettingsViewModel(
         self._language_options = tuple(
             SelectOption(language, texts_for(language).language_name) for language in ALL_LANGUAGES
         )
+        self._init_sheets()
         self._init_navigation()
         self._init_subscriptions()
         self._init_master()
+        self._init_transfer()
         self._init_browsers()
         self._init_tiles()
         self._init_history()
@@ -176,6 +187,9 @@ class SettingsViewModel(
         self._init_configurations()
         self._init_methods()
         self._init_machines()
+        self._init_memory()
+        self._memory_model.open_sheet = self._open_sheet
+        self._machines_model.open_sheet = self._open_sheet
         self._update_search()
 
     @property
@@ -248,8 +262,12 @@ class SettingsViewModel(
         self._signed_in = tuple(scan.signed_in)
         texts = texts_for(state.config.language)
         if texts is not self._t:
+            # A sheet is worded in the language it opened in: it closes, as Cancel would close it.
+            self._close_sheet()
             self._machines_model.show_texts(texts)
             self._show_master_texts()
+            self._show_transfer_texts()
+            self._show_memory_texts(texts)
         self._set("t", texts)
         self._set("data_folder", state.info.data_dir)
         self._draft = drafts.against(self._draft, state.config, self._saved_default_id)

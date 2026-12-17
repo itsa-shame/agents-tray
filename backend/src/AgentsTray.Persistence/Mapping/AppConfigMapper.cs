@@ -36,6 +36,7 @@ public static class AppConfigMapper
             Hotkeys = ReadHotkeys(work.Hotkeys.FindAll()),
             SubscriptionView = general.SubscriptionView,
             StopAction = general.StopAction,
+            SharedMemory = general.SharedMemory,
             Tiles = ReadTiles(work.TileLooks.FindAll()),
             History = ReadHistory(work.HistoryFolders.FindAll()),
             HiddenFolders = new HiddenFolders(work.HiddenFolders.FindAll().Select(hidden => hidden.Folder)),

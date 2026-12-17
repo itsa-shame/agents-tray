@@ -35,6 +35,10 @@ public final class SettingsModel {
     public var hasResults: Bool { !match.pages.isEmpty }
     /// Closes the window (set by the app).
     public var close: (() -> Void)?
+    /// The sheet over the window (SettingsModel+Sheets); nil while none is open.
+    public internal(set) var sheet: (any SettingsSheet)?
+    /// "+" on Subscriptions: the Add subscription window for an agent, a machine offered first (set by the app).
+    public var openAddSubscription: ((AgentKind, String?) -> Void)?
 
     // The state the pages show.
     public private(set) var config: AppConfig?
@@ -57,15 +61,11 @@ public final class SettingsModel {
     // Subscriptions.
     public internal(set) var agentType: AgentKind?
     public internal(set) var selectedRowId: String? { didSet { loadBrowsersIfNeeded() } }
-    public internal(set) var renamingId: String?
-    public var renameText = ""
-    public internal(set) var renameError: String?
-    public internal(set) var addBusy = false
-    public internal(set) var folderForm: AgentKind?
-    public var folderName = ""
-    public internal(set) var folderError: String?
-    public internal(set) var seeds: [(item: SeedItem, text: String, chosen: Bool)] = []
-    /// The sync with the master under the table: the subscription's key while it is open.
+    /// The copy to another agent in its sheet: the source subscription's key while it is open, then the target's.
+    public internal(set) var transferKey: String?
+    var transferTarget: String?
+    public let transfer = TransferFormModel()
+    /// The sync with the master in its sheet: the subscription's key while it is open.
     public internal(set) var syncKey: String?
     var syncDirection = SyncDirection.fromMaster
     public internal(set) var syncTitle = ""
@@ -131,6 +131,8 @@ public final class SettingsModel {
     public let folderSync: FolderSyncModel
     /// Settings › Machines › Mutagen.
     public let mutagen: MutagenModel
+    /// Settings › Agents › Memory.
+    public let memory: MemoryModel
     /// This computer, then each stored server, as `machines.list` / `machines.changed` gave them.
     public internal(set) var allMachines: [Machine] = []
     /// The server the Subscriptions page shows; nil for this computer.
@@ -148,7 +150,8 @@ public final class SettingsModel {
     let nodes: [SettingsNode]
 
     public init(actions: any CardActions, api: BackendAPI, machines: any MachinesActions, folders: any FoldersActions,
-                shortcuts: Bool = false) {
+                memory: any MemoryActions, shortcuts: Bool = false) {
+        self.memory = MemoryModel(actions: memory, texts: .english)
         self.actions = actions
         self.api = api
         nodes = SettingsTree.nodes(shortcuts: shortcuts)
@@ -158,6 +161,9 @@ public final class SettingsModel {
         mutagen = MutagenModel(actions: folders, texts: .english)
         machinesPage.showPage = { [weak self] page, machineId in self?.showPage(page, machineId: machineId) }
         folderSync.openMachines = { [weak self] in self?.select(.machines) }
+        self.memory.openSheet = { [weak self] sheet in self?.openSheet(sheet) }
+        machinesPage.openSheet = { [weak self] sheet in self?.openSheet(sheet) }
+        folderSync.openSheet = { [weak self] sheet in self?.openSheet(sheet) }
         updateSearch()
     }
 
@@ -170,6 +176,7 @@ public final class SettingsModel {
             machinesPage.showTexts(shownTexts)
             folderSync.showTexts(shownTexts)
             mutagen.showTexts(shownTexts)
+            memory.showTexts(shownTexts)
         }
         texts = shownTexts
         dataFolder = info.dataDir
@@ -198,6 +205,7 @@ public final class SettingsModel {
 
     /// The window closed: the draft and everything picked on the pages go.
     public func closed() {
+        closeSheet()
         draft = .none
         serverVersions = [:]
         selectedRowId = nil
@@ -231,6 +239,7 @@ public final class SettingsModel {
         if page == .method { refreshLaunchApps(fresh: true) }
         if page == .folderSync { folderSync.refresh() }
         if page == .mutagen { Task { await mutagen.read() } }
+        if page == .memory { Task { await memory.read() } }
     }
 
     func updateNav() {
@@ -370,10 +379,10 @@ public final class SettingsModel {
 
 extension SettingsDraft {
     func with(language: Language? = nil, folder: FolderPin? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil,
-              history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs? = nil,
+              history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs?? = .none,
               defaultChoice: DefaultChoice? = nil, methods: LaunchMethods? = nil,
               stop: StopAction? = nil, hidden: [String]? = nil, telemetry: [String]? = nil,
-              browsers: [SubscriptionBrowser]? = nil) -> SettingsDraft
+              browsers: [SubscriptionBrowser]?? = .none) -> SettingsDraft
     {
         SettingsDraft(language: language ?? self.language, default: defaultChoice ?? self.default,
                       folder: folder ?? self.folder, terminal: terminal, hotkeys: hotkeys, view: view ?? self.view,

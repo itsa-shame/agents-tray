@@ -13,4 +13,11 @@ public sealed record LocalMachineOptions(HostOs Os, string CliPath)
     ///     <c>~/.local/bin</c> first, as its host set it); nothing on a desktop.
     /// </summary>
     public IReadOnlyDictionary<string, string?> TerminalEnvironment { get; init; } = ProcessStartSpec.NoEnvironment;
+
+    /// <summary>
+    ///     The machine reaches the shared memory's store of another computer (a server): it keeps the store's build as a
+    ///     client, the link and the routes (<see cref="LocalMachineMemory" />), and its subscriptions' folders follow
+    ///     that link. False on the computer that runs the store.
+    /// </summary>
+    public bool MemoryClient { get; init; }
 }

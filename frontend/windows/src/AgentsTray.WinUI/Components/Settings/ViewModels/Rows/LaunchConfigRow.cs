@@ -3,8 +3,8 @@ using System.Windows.Input;
 namespace AgentsTray.WinUI.Components.Settings.ViewModels.Rows;
 
 /// <summary>
-///     A row of the configurations table: the "none" row or a configuration, with the default's radio and the
-///     selection.
+///     A row of the configurations table: the "none" row or a configuration, with the default's radio, the
+///     selection and, for a configuration, a double click that opens its sheet.
 /// </summary>
 public sealed record LaunchConfigRow(
     string? Id,
@@ -13,7 +13,8 @@ public sealed record LaunchConfigRow(
     bool IsDefault,
     bool IsSelected,
     ICommand Choose,
-    ICommand Select)
+    ICommand Select,
+    ICommand Edit)
 {
     public bool IsNone => Id is null;
 

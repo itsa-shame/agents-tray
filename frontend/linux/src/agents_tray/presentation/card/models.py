@@ -111,6 +111,8 @@ class AccountRow:
     """A folder of its own (Account.has_folder): its removal asks about the folder."""
     is_master: bool = False
     """Its agent's master on its machine."""
+    shared_memory: bool = True
+    """Connected to the common memory (Account.shared_memory)."""
 
     @property
     def key(self) -> str:

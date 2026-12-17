@@ -20,7 +20,9 @@ from agents_tray.presentation.text_base import Text
 from agents_tray.presentation.text_configurations import ConfigurationTexts
 from agents_tray.presentation.text_folders import FolderTexts
 from agents_tray.presentation.text_machines import MachineTexts
+from agents_tray.presentation.text_memory import MemoryTexts
 from agents_tray.presentation.text_methods import MethodTexts
+from agents_tray.presentation.text_sheets import SheetTexts
 from agents_tray.presentation.text_subscriptions import SubscriptionTexts
 from agents_tray.presentation.text_versions import VersionTexts
 from agents_tray.protocol.models import (
@@ -68,7 +70,9 @@ class FolderFormTexts(NamedTuple):
     nothing: str
 
 
-class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderTexts, SubscriptionTexts):
+class Texts(
+    ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderTexts, SubscriptionTexts, MemoryTexts, SheetTexts
+):
     __slots__ = ()
 
     # The language's name in itself ("English", "Русский"), as language menus show it.

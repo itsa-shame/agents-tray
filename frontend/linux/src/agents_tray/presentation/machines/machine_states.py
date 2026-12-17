@@ -25,6 +25,24 @@ def is_available(machine: Machine | None) -> bool:
     return machine is None or machine.is_local or (machine.connection is not None and machine.connection.is_connected)
 
 
+def memory_text(machine: Machine, texts: Texts) -> str:
+    """A server's part of the shared memory in a line (docs/shared-memory/PLAN.md, stage M3): connected with the
+    store's build, linked while the store does not answer there, not connected, or nothing of it there; with why the
+    last step failed when one did. A dash for this computer and before the server's first answer."""
+    memory = machine.memory
+    if machine.is_local or memory is None:
+        return _NONE
+    if memory.connected and memory.reachable:
+        text = texts.format_with(texts.machine_memory_connected, memory.version or "?")
+    elif memory.connected:
+        text = texts.machine_memory_unreachable
+    elif memory.version is not None:
+        text = texts.machine_memory_off
+    else:
+        text = texts.machine_memory_none
+    return f"{text}. {memory.error}" if memory.error else text
+
+
 def needs_update(machine: Machine) -> bool:
     """The server part is of another build or protocol: Update is what helps."""
     return machine.connection is not None and machine.connection.state == MachineConnectionState.NEEDS_UPDATE

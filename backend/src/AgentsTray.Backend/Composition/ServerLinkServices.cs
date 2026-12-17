@@ -1,11 +1,15 @@
 using AgentsTray.Backend.Folders;
 using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
+using AgentsTray.Backend.Memory;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Ide;
+using AgentsTray.Core.Services.Memory;
+using AgentsTray.Core.Services.Memory.Servers;
+using AgentsTray.Core.Services.Memory.Store;
 using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.Remote.Ssh;
 using AgentsTray.Core.Services.ServerSetup;
@@ -15,7 +19,9 @@ using AgentsTray.Core.Services.ServerSetup.Keys;
 using AgentsTray.Core.Services.ServerSetup.Records;
 using AgentsTray.Core.Services.ServerSetup.Sessions;
 using AgentsTray.Core.Services.ServerSetup.Steps;
+using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Settings.State;
+using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -33,9 +39,18 @@ internal static class ServerLinkServices
     /// <summary>How long ssh-keygen may take to make a pair.</summary>
     private static readonly TimeSpan KeyMakeTimeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long a shared memory store that ended by itself is left before it is started again.</summary>
+    private static readonly TimeSpan MemoryRestartDelay = TimeSpan.FromSeconds(5);
+
     public static void AddServerLinks(this IServiceCollection services, BackendOptions options)
     {
-        services.AddSingleton<IServerConnector, ServerConnector>();
+        services.AddSingleton(sp => new MemoryServersFile(
+            Path.Combine(sp.GetRequiredService<AppState>().Paths.MemoryDir, MemoryServersFile.FileName)));
+        services.AddSingleton(sp => new MemoryForwards(sp.GetRequiredService<AppState>(),
+            StoreFiles(sp.GetRequiredService<AppState>()), sp.GetRequiredService<MemoryServersFile>()));
+        // Each link is made with the port its relay forwards to this computer's shared memory store, if any.
+        services.AddSingleton<IServerConnector>(sp => new ServerConnector(sp.GetRequiredService<IRemoteService>(),
+            sp.GetRequiredService<ILoggerFactory>(), server => sp.GetRequiredService<MemoryForwards>().For(server.Id)));
         services.AddSingleton(sp => new MachineLinks(sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<IServerConnector>(), options.Time, sp.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<SshConfigSync>();
@@ -47,6 +62,12 @@ internal static class ServerLinkServices
                 () => [ServerMachine.Local(Environment.MachineName), .. state.Config.Machines.Items]);
         });
         services.AddSingleton(sp => Folders(sp, options));
+        services.AddSingleton<IMemoryConnections>(sp => Connections(sp, options));
+        services.AddSingleton(sp => Memory(sp, options));
+        services.AddSingleton(sp => MemoryOfServers(sp, options));
+        services.AddSingleton(sp => new MemoryImports(sp.GetRequiredService<MemoryHost>(),
+            StoreFiles(sp.GetRequiredService<AppState>()), sp.GetRequiredService<IAgentsService>(),
+            sp.GetRequiredService<ISubscriptionsService>(), sp.GetRequiredService<ILogger<MemoryImports>>()));
         services.AddSingleton(sp => new ServerLaunches(sp.GetRequiredService<MachineRouter>(),
             sp.GetRequiredService<MachineLinks>(), sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<ILaunchService>(), sp.GetRequiredService<IdeLaunchPasses>(),
@@ -73,6 +94,51 @@ internal static class ServerLinkServices
             kind => agents.Find(kind).Installation.Installer, new SetupSessions(TimeProvider.System), logger);
         return new ServerSetupService(context, keys,
             new KeyMaker(keys, new ProcessCommandRunner(KeyMakeTimeout), () => SshExecutable.Find("ssh-keygen")));
+    }
+
+    /// <summary>
+    ///     The shared memory (docs/shared-memory/PLAN.md): the store in the data folder, run while the setting is on.
+    /// </summary>
+    private static MemoryHost Memory(IServiceProvider services, BackendOptions options)
+    {
+        var state = services.GetRequiredService<AppState>();
+        var loggers = services.GetRequiredService<ILoggerFactory>();
+        var store = new MemoryStore(state.Paths.MemoryDir, MemoryRelease.ForThisComputer(), options.Os,
+            options.MemoryArchives, loggers);
+        return new MemoryHost(store, services.GetRequiredService<ISettingsService>(), MemoryRestartDelay,
+            loggers.CreateLogger<MemoryHost>(), services.GetRequiredService<IMemoryConnections>());
+    }
+
+    /// <summary>The store's entries in the folders of this computer's subscriptions (decision 5).</summary>
+    private static MemoryConnections Connections(IServiceProvider services, BackendOptions options)
+    {
+        var state = services.GetRequiredService<AppState>();
+        return new MemoryConnections(state, services.GetRequiredService<IAgentsService>(), StoreFiles(state),
+            options.Os, services.GetRequiredService<ILogger<MemoryConnections>>());
+    }
+
+    /// <summary>
+    ///     The servers' part of the shared memory (stage M3): followed through their links, the store's state here and
+    ///     the folder mappings.
+    /// </summary>
+    private static MemoryServers MemoryOfServers(IServiceProvider services, BackendOptions options)
+    {
+        var state = services.GetRequiredService<AppState>();
+        var folders = services.GetRequiredService<FolderSync>();
+        var logger = services.GetRequiredService<ILogger<MemoryServers>>();
+        var servers = new MemoryServers(services.GetRequiredService<MemoryHost>(),
+            services.GetRequiredService<MachineLinks>(), services.GetRequiredService<MemoryForwards>(),
+            services.GetRequiredService<MemoryServersFile>(), StoreFiles(state),
+            services.GetRequiredService<IRemoteService>(), new SshProcessRunner(logger, options.SetupEnvironment),
+            () => folders.States, options.MemoryArchives, logger);
+        folders.Changed += (_, _) => servers.FoldersChanged();
+        return servers;
+    }
+
+    /// <summary>The store's files on this computer; null where the store has no build for it.</summary>
+    private static MemoryFiles? StoreFiles(AppState state)
+    {
+        return MemoryRelease.ForThisComputer() is { } archive ? new MemoryFiles(state.Paths.MemoryDir, archive) : null;
     }
 
     /// <summary>

@@ -23,6 +23,17 @@ public class CommandRunnerTests
     }
 
     [Fact]
+    public void The_input_reaches_the_command_as_utf_8_whatever_the_system_s_code_page()
+    {
+        const string text = "Привет — ё · naïve → 日本";
+
+        var result = new ProcessCommandRunner().Run(Echo, text + "\n");
+
+        Assert.True(result.Succeeded);
+        Assert.Contains(text, result.Output);
+    }
+
+    [Fact]
     public void Passes_input_through_stdin()
     {
         var result = new ProcessCommandRunner().Run(Echo, "through stdin\n");

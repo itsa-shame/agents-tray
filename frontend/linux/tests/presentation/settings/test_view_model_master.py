@@ -3,7 +3,9 @@ the master in the form under the table."""
 
 from __future__ import annotations
 
-from agents_tray.protocol.models import AgentKind, SeedItem, SyncChange, SyncChangeKind, SyncDirection, SyncReport
+from agents_tray.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
+from agents_tray.presentation.settings.sheets.sync_sheet import SyncSheet, SyncStep
+from agents_tray.protocol.models import SeedItem, SyncChange, SyncChangeKind, SyncDirection, SyncReport
 from presentation.settings.settings_fakes import MAIN, FakeSettingsActions, open_settings, run, settle, show, tile
 
 RULES = SeedItem(key="claude-rules", relative_path="rules", is_folder=True)
@@ -58,7 +60,9 @@ def test_take_from_master_lists_the_ticked_items_changes_then_syncs_them_and_say
         await settle()
         sync = view_model.sync
         t = view_model.t
-        assert view_model.show_sync_form and not view_model.can_make_master
+        sheet = view_model.sheet
+        assert isinstance(sheet, SyncSheet) and not view_model.can_make_master
+        assert sheet.card_id == "sync-sheet" and sheet.step == SyncStep.CHOOSE and sheet.can_primary
         assert sync.title == t.format_with(t.sync_title_from, "Main", "Team")
         assert actions.named("sync_preview") == [(None, "team", SyncDirection.FROM_MASTER, None)]
         # Rules are ticked at first, settings not: only the rules' change is listed.
@@ -68,16 +72,22 @@ def test_take_from_master_lists_the_ticked_items_changes_then_syncs_them_and_say
         assert sync.show_nothing and not sync.can_apply
         sync.choices[0].toggle()
         assert sync.changes == (f"{t.sync_replaced} · settings.json",) and sync.can_apply
+        sheet.primary()
+        assert sheet.step == SyncStep.REVIEW and sheet.primary_id == "sync-form-apply" and sheet.can_primary
+        sheet.back()
+        assert sheet.step == SyncStep.CHOOSE
+        sheet.primary()
 
         actions.sync_report = SyncReport(changes=PREVIEW.changes[1:], backup_folder="/data/sync-backups/1")
-        sync.apply()
+        sheet.primary()
         await settle()
+        assert sheet.step == SyncStep.DONE and sheet.primary_text is None
         assert actions.named("sync") == [(None, "team", SyncDirection.FROM_MASTER, (SETTINGS,))]
         assert sync.done == t.format_with(t.sync_done, 1, "/data/sync-backups/1")
         assert sync.close_text == t.close and not sync.can_apply
 
-        sync.cancel()
-        assert not view_model.show_sync_form and view_model.can_sync
+        sheet.close()
+        assert not view_model.has_sheet and view_model.can_sync
 
     run(scenario)
 
@@ -96,10 +106,8 @@ def test_give_to_master_names_the_master_as_the_target_and_a_failed_preview_is_t
         assert view_model.sync.title == t.format_with(t.sync_title_to, "Team", "Main")
         assert view_model.sync.help == t.format_with(t.sync_help, "Main", "Team")
         assert view_model.sync.error == "That didn't work: no folder" and not view_model.sync.can_apply
-        # "+" closes the sync and opens the folder form.
-        view_model.add_row()
-        await settle()
-        assert not view_model.show_sync_form and view_model.show_folder_add_form
-        assert view_model.add_folder.agent == AgentKind.CLAUDE
+        # A subscription's sheet takes the sync's place.
+        view_model.open_subscription("main")
+        assert isinstance(view_model.sheet, SubscriptionSheet)
 
     run(scenario)

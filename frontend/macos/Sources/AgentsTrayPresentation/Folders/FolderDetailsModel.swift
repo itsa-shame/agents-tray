@@ -34,8 +34,8 @@ public struct ProblemRow: Sendable, Hashable, Identifiable {
 /// The selected mapping on Settings › Machines › Folder sync: its state and progress; its facts (the copy's path, when
 /// the files were last synchronized and from which side, when the git history last moved and from which side, the line
 /// endings); its conflicts and diverged branches with "keep this computer's" / "keep the server's"; its problems
-/// worded with their raw detail; its own patterns, editable and saved with `folders.setIgnores`, and git's rules shown;
-/// Sync now. Rebuilt from each `folders.changed`; what is being typed is kept until it is saved (the Windows client's
+/// worded with their raw detail; how many own patterns it has, edited in their sheet (PatternsSheet) and saved with
+/// `folders.setIgnores`, with git's rules shown there; Sync now. Rebuilt from each `folders.changed`; what is being typed is kept until it is saved (the Windows client's
 /// FolderDetailsViewModel).
 @MainActor
 @Observable
@@ -81,6 +81,9 @@ public final class FolderDetailsModel {
 
     public var hasGitRules: Bool { folder?.repository == true }
 
+    /// "3 own patterns", under the facts beside "Own patterns…".
+    public var ignoresSummary: String { Texts.format(texts.ignoresCount, folder?.ignores.count ?? 0) }
+
     /// The mapping as last told (nil: none selected); typed patterns stay while they differ from the saved ones.
     public func show(_ next: FolderState?, texts: Texts, now: Date, zone: TimeZone = .current) {
         let typed = next.map { incoming in
@@ -120,14 +123,23 @@ public final class FolderDetailsModel {
 
     public func keepServer(_ row: ConflictRow) async { await resolve(row, .server) }
 
-    public func saveIgnores() async {
-        guard let folder else { return }
+    /// The sheet's Save: the typed patterns checked, then saved; false with the reason in `ignoresError`.
+    @discardableResult
+    public func saveIgnores() async -> Bool {
+        guard let folder else { return false }
         let patterns = IgnoreLines.patterns(ignores)
         if let invalid = IgnoreLines.firstInvalid(patterns) {
             ignoresError = Texts.format(texts.ignoreInvalid, invalid)
-            return
+            return false
         }
         ignoresError = await actions.setIgnores(folder, patterns)
+        return ignoresError == nil
+    }
+
+    /// Cancel in the patterns' sheet: what was typed goes, the saved patterns show again.
+    public func resetIgnores() {
+        ignores = folder.map { IgnoreLines.text($0.ignores) } ?? ""
+        ignoresError = nil
     }
 
     public func exchange() async {

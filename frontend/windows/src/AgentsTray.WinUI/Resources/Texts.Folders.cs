@@ -106,6 +106,9 @@ public sealed partial class Texts
     public string IgnoresHelp => Get();
     public string SaveIgnores => Get();
     public string IgnoreInvalid => Get();
+    public string IgnoresCount => Get();
+    public string OpenIgnores => Get();
+    public string PatternsSheetTitle => Get();
     public string GitRulesField => Get();
     public string GitRulesNone => Get();
     public string UnmapTitle => Get();

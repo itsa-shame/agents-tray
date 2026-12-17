@@ -191,6 +191,17 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
         });
     }
 
+    /// <summary>Connects this computer's subscription to the shared memory, or takes it off (<see cref="Account.SharedMemory" />).</summary>
+    public AccountsChange SetSharedMemory(string id, bool connected)
+    {
+        if (Find(id) is null) return AccountsChange.Fail(AccountError.NotFound);
+
+        return AccountsChange.Ok(this with
+        {
+            Accounts = Accounts.Select(a => a.IsLocal && a.Id == id ? a with { SharedMemory = connected } : a).ToList()
+        });
+    }
+
     /// <summary>
     ///     A main subscription stays; a removed default gives way to its agent's main one, and so does a removed master.
     /// </summary>

@@ -153,6 +153,7 @@ def account(
         machine_tip=texts.format_with(texts.machine_tip, machine_name) if machine_name else "",
         has_folder=subscription.has_folder,
         is_master=subscription.is_master,
+        shared_memory=subscription.shared_memory,
     )
 
 

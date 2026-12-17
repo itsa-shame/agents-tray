@@ -22,14 +22,18 @@ public struct Machine: WireModel {
     public let knownBuild: String?
     /// How the local backend's link to the server stands now; nil for this computer (and never stored).
     public let connection: MachineConnection?
+    /// The server's part of the shared memory as it last answered; nil for this computer and before a server's first
+    /// answer (never stored).
+    public let memory: MachineMemory?
 
     public init(id: String, name: String, endpoint: SshEndpoint? = nil, knownBuild: String? = nil,
-                connection: MachineConnection? = nil) {
+                connection: MachineConnection? = nil, memory: MachineMemory? = nil) {
         self.id = id
         self.name = name
         self.endpoint = endpoint
         self.knownBuild = knownBuild
         self.connection = connection
+        self.memory = memory
     }
 
     /// Whether it is this computer (not written: the id says it).
@@ -41,6 +45,7 @@ public struct Machine: WireModel {
         case endpoint
         case knownBuild
         case connection
+        case memory
     }
 
     public init(from decoder: any Decoder) throws {
@@ -50,6 +55,7 @@ public struct Machine: WireModel {
         endpoint = try container.decodeIfPresent(SshEndpoint.self, forKey: .endpoint)
         knownBuild = try container.decodeIfPresent(String.self, forKey: .knownBuild)
         connection = try container.decodeIfPresent(MachineConnection.self, forKey: .connection)
+        memory = try container.decodeIfPresent(MachineMemory.self, forKey: .memory)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -59,6 +65,7 @@ public struct Machine: WireModel {
         try container.encodeIfPresent(endpoint, forKey: .endpoint)
         try container.encodeIfPresent(knownBuild, forKey: .knownBuild)
         try container.encodeIfPresent(connection, forKey: .connection)
+        try container.encodeIfPresent(memory, forKey: .memory)
     }
 }
 

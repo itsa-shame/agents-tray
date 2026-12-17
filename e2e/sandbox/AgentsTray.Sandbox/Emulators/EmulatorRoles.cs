@@ -13,7 +13,8 @@ namespace AgentsTray.Sandbox.Emulators;
 ///     drives around them: the terminals (<c>wt</c> on Windows, <c>xdg-terminal-exec</c> on Linux, <c>osascript</c> for
 ///     Terminal.app on macOS) and <c>winget</c>.
 ///     For remote agents (docs/testing/harness/remote.md): <c>ssh</c> and <c>ssh-keygen</c> reaching the sandbox's fake
-///     servers, <c>tmux</c> on a fake server, <c>mutagen</c> keeping a folder and its copy in step.
+///     servers, <c>tmux</c> on a fake server, <c>mutagen</c> keeping a folder and its copy in step. For the shared
+///     memory (docs/shared-memory/PLAN.md): <c>ai-memory</c>, its store.
 /// </summary>
 public static class EmulatorRoles
 {
@@ -32,6 +33,7 @@ public static class EmulatorRoles
         Tool(SshKeygenEmulator.Name, context => new SshKeygenEmulator(context)),
         Tool(TmuxEmulator.Name, context => new TmuxEmulator(context)),
         Tool(MutagenEmulator.Name, context => new MutagenEmulator(context)),
+        Tool(MemoryStoreEmulator.Name, context => new MemoryStoreEmulator(context)),
         Tool(BrowserEmulator.Name, context => new BrowserEmulator(context))
     ];
 

@@ -343,8 +343,11 @@ freeze.
 | `agent` | [AgentKind](types.md#agentkind) |
 | `name` | string |
 | `items` | [SeedItem](types.md#seeditem)[] |
+| `sources` | string[] (optional): subscriptions of that machine, of any agent, by id. After the master's items the folder takes their skills, rules and MCP servers, in this order, as [`subscriptions.transfer`](#subscriptionstransfer) writes them; an entry the folder has by then stays |
+| `sharedMemory` | boolean (optional): whether the new subscription is connected to the shared memory; absent or null = true |
 
-Result: [AccountsChange](types.md#accountschange).
+Result: [AccountsChange](types.md#accountschange). Errors: `invalidArgument` for a source the machine has not (nothing
+is added).
 
 ### `subscriptions.setMaster`
 
@@ -358,6 +361,25 @@ the agent's main one until another is made the master, and again when the master
 | `id` | string |
 
 Result: [AccountsChange](types.md#accountschange).
+
+### `subscriptions.setSharedMemory`
+
+Connects the subscription to the shared memory or takes it off ([Account](types.md#account)'s `sharedMemory`;
+`docs/shared-memory/PLAN.md`). While shared memory is enabled on this computer and the store's build is in place
+([Memory](#memory)), the backend keeps the store's entries in the folder of every connected subscription of this
+computer: its MCP server (a stdio bridge that reads the store's address and token from the store's data folder, so
+neither is written into an agent's file) and its lifecycle hooks; for Antigravity also the permission for the
+server's tools. A change of the switch writes or removes them at once; so do enabling and disabling shared memory, a
+new subscription, and a sync with the master. Entries that are not the tray's stay: a folder with an MCP server
+`ai-memory` of the user's own is left as it is. A server's subscription keeps its switch on the server.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string |
+| `connected` | boolean |
+
+Result: [AccountsChange](types.md#accountschange); `notFound` for an id the machine has not.
 
 ### `subscriptions.syncPreview`
 
@@ -385,6 +407,58 @@ claude.ai, Claude's `skills/.trash` and Codex's `skills/.system` are never compa
 
 Parameters: as `subscriptions.syncPreview`. Result: [SyncReport](types.md#syncreport). Errors: as
 `subscriptions.syncPreview`; `storage` when a write fails (what was written before stays, the backup holds the rest).
+
+### `subscriptions.transferPreview`
+
+What copying skills, rules, MCP servers or the instructions from other subscriptions of the machine would change in a
+subscription, whatever the agents (`docs/shared-memory/PLAN.md`, T1 to T7). Unlike the sync with the master this is
+no mirror: an entry the target lacks is added, an entry of the same name is replaced, and nothing of the target's
+own is removed. Nothing is written.
+
+Each agent keeps the kinds its own way, and an entry is rewritten for the target:
+
+| Kind | Claude Code | Codex | Antigravity |
+|---|---|---|---|
+| `skills` | `skills/<name>/` | `skills/<name>/` | `config/skills/<name>/` |
+| `rules` | `rules/**/*.md`, `paths` in the frontmatter | one block between marker lines in `AGENTS.md`, a part per rule | `config/rules/*.md`, `trigger` (and `globs`) in the frontmatter |
+| `servers` | `mcpServers` of `.claude.json` | the `[mcp_servers.<name>]` tables of `config.toml` | `mcpServers` of `config/mcp_config.json` |
+| `instructions` | `CLAUDE.md` | `AGENTS.md` without that block | `GEMINI.md` |
+
+A skill is its folder, copied whole and unchanged (the folder of that name in the target is replaced). A rule keeps
+its name, text and files. An MCP server keeps its program, arguments and variables, or its address and headers; a
+copy between two subscriptions of one agent carries every entry as it is. Skills synced from claude.ai, folders that
+start with a dot and an MCP server named `ai-memory` (the shared memory's own entry) are never copied. The
+instructions carry the text a person wrote: the blocks a program keeps in the file stay where they are.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string (optional): the subscription written to; absent or null = a subscription that is not added yet, of `agent` (an empty folder: every entry is `added`) |
+| `agent` | [AgentKind](types.md#agentkind): read only without an `id` |
+| `sources` | string[]: the subscriptions read, by id, of the same machine. In this order: of two entries of one name, the first source's is taken and the other is listed as skipped |
+| `kinds` | [TransferKind](types.md#transferkind)[] |
+
+Result: [TransferReport](types.md#transferreport) without a `backupFolder`. Errors: `invalidArgument` for an unknown
+id or a source that is the target; `storage` when a folder cannot be read (a file that is not JSON, an MCP server's
+table in `config.toml` that is not understood) or its skills hold more than 5000 files or 200 MB.
+
+### `subscriptions.transfer`
+
+Copies what `subscriptions.transferPreview` lists. Each entry about to be replaced is copied first into a new folder
+under the data folder's `sync-backups/`, named as a sync's: a skill's folder, a rule's file, an MCP server's entry
+(`<file>.mcpServers.<name>.json`, `config.toml.mcp_servers.<name>.toml`), the whole `AGENTS.md` for Codex's rules
+and anyone's instructions. Then the target takes the agent's update freeze, and the shared memory's entries are put
+back where the subscription is connected.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string: the subscription written to |
+| `sources` | string[] |
+| `kinds` | [TransferKind](types.md#transferkind)[] |
+
+Result: [TransferReport](types.md#transferreport). Errors: as `subscriptions.transferPreview`; `storage` when a
+write fails (what was written before stays, the backup holds what was replaced).
 
 ## Settings
 
@@ -804,6 +878,78 @@ A new profile for a subscription: the browser started on a new folder `AgentsTra
 for Claude with the extension's store page open. The client then drafts it as the subscription's profile. Parameters:
 `browser` ([BrowserKind](types.md#browserkind)), `agent` ([AgentKind](types.md#agentkind)), `accountId` (string).
 Result: [NewBrowserProfile](types.md#newbrowserprofile).
+
+## Memory
+
+The shared memory (`docs/shared-memory/PLAN.md`) is one store on this computer for every connected subscription and
+agent: ai-memory in `<data>/memory`, downloaded when shared memory is first enabled (a pinned version, its SHA-256
+checked) and run by the backend on a loopback port while the setting is on, from the backend's first client until the
+backend ends. Its state comes as `memory.changed` ([MemoryInfo](types.md#memoryinfo), without `dataBytes`): a
+download's progress (four times a second at most), a start, a stop, a failure. A store that ends by itself is started
+again up to three times, five seconds apart, then left `failed` until it is enabled again.
+
+### `memory.info`
+
+The store as it stands, for a settings page, with its data folder's size (`dataBytes`: a walk of the folder). Nothing
+is started, downloaded or changed. No parameters. Result: [MemoryInfo](types.md#memoryinfo). A screenshot run answers
+the version alone.
+
+### `memory.setEnabled`
+
+Saves the setting ([AppConfig](types.md#appconfig)'s `sharedMemory`), then starts or stops the store. Enabling answers
+at once, with the state the store is in then (`downloading` or `starting`); the rest follows as `memory.changed`.
+Enabling a store that failed tries again; enabling one that runs changes nothing. Disabling stops the store and keeps
+its build and its data. A screenshot run refuses as `unsupported`; a setting that cannot be saved is `storage`.
+
+| Parameter | Type |
+|---|---|
+| `enabled` | boolean |
+
+Result: [MemoryInfo](types.md#memoryinfo).
+
+### `memory.clear`
+
+Removes everything the store holds, by the store's own program: every page with its history, the sessions and
+the observations of every agent and project, the servers' keys, and what its hooks still had queued; the tray
+forgets what it imported (`<data>/memory/imports.json`) and the servers' key ids, so each connected server gets a
+new key. The store is stopped for it and started again when shared memory is enabled; its configuration, its
+port and its root token stay, and so do the agents' own files and their entries. No parameters. Result:
+[MemoryInfo](types.md#memoryinfo) once that is done, with `dataBytes`. `failed` where the store is not installed
+or its data could not be removed (the store is then started again as it was); a screenshot run refuses as
+`unsupported`.
+
+### `memory.importPreview`
+
+What the agents' own memory on this computer holds, read from every subscription's folder by the agent's own reader
+and grouped by agent, the store's project and the note's type:
+
+- Claude Code: the notes in `projects/<project>/memory/*.md` (the index `MEMORY.md` is not a note).
+- Codex: what its memory feature generates in `memories/` or `memories_v2/`: the handbook and the summary, and a
+  summary per session in `rollout_summaries/`, which names its working folder in its first lines.
+- Antigravity: the knowledge items its clients keep (`<client>/knowledge/<topic>/` with `metadata.json` and
+  `artifacts/*.md`).
+
+The project is the one the store gives the working folder the notes belong to, so an imported note lands where an
+agent working in that folder looks; notes that are about no project have `_global`. Nothing is written. No
+parameters. Result: [MemoryImportGroup](types.md#memoryimportgroup)[], by agent, then `_global` and the projects by
+name, then by type; empty when there are no notes. Needs the
+running store (`failed` otherwise); a screenshot run refuses as `unsupported`.
+
+### `memory.import`
+
+Writes the notes of the chosen groups into the store as pages `imported/<agent>/<note's name>.md` of their project
+(`_global` for notes that are about no project): Claude Code's `feedback` notes as rules, everything else as
+facts, tagged `<agent>-memory` and with the type; the page ends with a line that says where it is from and when
+the note was written. The agents' files are only read. The tray keeps what it imported
+(`<data>/memory/imports.json`: the note's file or folder and a hash of its page), so a note imported before is
+written again only when it changed, over its page. Needs the running store (`failed` otherwise); a screenshot run
+refuses as `unsupported`.
+
+| Parameter | Type |
+|---|---|
+| `choices` | [MemoryImportChoice](types.md#memoryimportchoice)[] |
+
+Result: [MemoryImportResult](types.md#memoryimportresult).
 
 ## Folders
 

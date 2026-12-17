@@ -8,7 +8,9 @@ using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Machines;
+using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
+using AgentsTray.Domain.Transfer;
 using AgentsTray.Protocol.Json;
 using AgentsTray.Protocol.Models;
 
@@ -424,6 +426,110 @@ public class ProtocolJsonTests
         Assert.StartsWith("{\"kind\":\"folderNotMapped\"",
             JsonSerializer.Serialize<LaunchOutcome>(new LaunchOutcome.FolderNotMapped(FolderSamples.Review),
                 ProtocolJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_server_s_part_of_the_shared_memory_comes_back_equal()
+    {
+        var linked = new MachineMemory("3.7.5", true, false)
+        {
+            Archive = "ai-memory-linux-x86_64.tar.gz", Error = "The store does not answer."
+        };
+        var server = Machine.Server("build-box", "build box", new SshEndpoint("203.0.113.10", 22, "agents-tray", null))
+            with { Memory = linked };
+        IReadOnlyList<MemoryRoute> routes = [new("/home/agents-tray/projects/site-0a1b2c3d", "acme-site")];
+
+        Assert.Equal(linked, RoundTrip(linked));
+        Assert.Equal(MachineMemory.None, RoundTrip(MachineMemory.None));
+        Assert.Equal(linked, RoundTrip(server).Memory);
+        Assert.Equal("{\"connected\":false,\"reachable\":false}",
+            JsonSerializer.Serialize(MachineMemory.None, ProtocolJson.Options));
+        Assert.Equal("[{\"folder\":\"/home/agents-tray/projects/site-0a1b2c3d\",\"project\":\"acme-site\"}]",
+            JsonSerializer.Serialize(routes, ProtocolJson.Options));
+        Assert.Equal(routes, RoundTrip(routes));
+        Assert.Equal("machine.memory.connect", MachineProtocol.MemoryConnect);
+    }
+
+    [Fact]
+    public void A_transfer_report_comes_back_equal_with_its_kinds_in_camel_case()
+    {
+        var back = RoundTrip(TransferSamples.Report);
+        var json = JsonSerializer.Serialize(TransferSamples.Report, ProtocolJson.Options);
+
+        Assert.Equal(TransferSamples.Report.Changes, back.Changes);
+        Assert.Equal(TransferSamples.Report.BackupFolder, back.BackupFolder);
+        Assert.Contains(
+            "{\"kind\":\"skills\",\"name\":\"review\",\"change\":\"replaced\",\"sourceId\":\"main\",\"skipped\":false," +
+            "\"notes\":[{\"kind\":\"agentOnlyFields\",\"detail\":\"allowed-tools, context\"}]}", json,
+            StringComparison.Ordinal);
+        Assert.Contains("\"skipped\":true,\"notes\":[{\"kind\":\"unsupported\"}]", json, StringComparison.Ordinal);
+        Assert.Contains("{\"kind\":\"instructions\",\"name\":\"\",\"change\":\"added\"", json, StringComparison.Ordinal);
+        Assert.Equal("[\"skills\",\"rules\",\"servers\"]",
+            JsonSerializer.Serialize<IReadOnlyCollection<TransferKind>>(
+                [TransferKind.Skills, TransferKind.Rules, TransferKind.Servers], ProtocolJson.Options));
+        Assert.Equal("subscriptions.transferPreview", BackendProtocol.SubscriptionsTransferPreview);
+        Assert.Equal("subscriptions.transfer", BackendProtocol.SubscriptionsTransfer);
+        Assert.Equal("machine.subscriptions.transferPreview", MachineProtocol.SubscriptionsTransferPreview);
+        Assert.Equal("machine.subscriptions.transfer", MachineProtocol.SubscriptionsTransfer);
+    }
+
+    [Fact]
+    public void The_shared_memory_s_facts_come_back_equal_with_their_states_in_camel_case()
+    {
+        foreach (var info in new[] { MemorySamples.Downloading, MemorySamples.Running, MemorySamples.Failed })
+            Assert.Equal(info, RoundTrip(info));
+        var off = JsonSerializer.Serialize(new MemoryInfo("3.7.5"), ProtocolJson.Options);
+        var failed = JsonSerializer.Serialize(MemorySamples.Failed, ProtocolJson.Options);
+
+        Assert.Contains("\"state\":\"off\"", off, StringComparison.Ordinal);
+        Assert.Contains("\"enabled\":false", off, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"url\"", off, StringComparison.Ordinal);
+        Assert.Contains("\"state\":\"failed\"", failed, StringComparison.Ordinal);
+        Assert.Contains("\"problem\":\"hashMismatch\"", failed, StringComparison.Ordinal);
+        Assert.Contains("\"downloadedBytes\":12582912",
+            JsonSerializer.Serialize(MemorySamples.Downloading, ProtocolJson.Options), StringComparison.Ordinal);
+        Assert.Contains("\"sharedMemory\":true",
+            JsonSerializer.Serialize(AppConfig.Defaults("/home/user") with { SharedMemory = true }, ProtocolJson.Options),
+            StringComparison.Ordinal);
+        Assert.Equal("memory.info", BackendProtocol.MemoryInfo);
+        Assert.Equal("memory.setEnabled", BackendProtocol.MemorySetEnabled);
+        Assert.Equal("memory.changed", BackendProtocol.MemoryChanged);
+    }
+
+    [Fact]
+    public void An_import_of_the_agents_own_notes_comes_back_equal()
+    {
+        // As the client sends them and as the endpoint reads them.
+        IReadOnlyCollection<MemoryImportChoice> choices =
+            [new(AgentKind.Claude, "acme-site", "feedback"), new(AgentKind.Codex, MemoryImportGroup.AllProjects, "handbook")];
+        var groups = JsonSerializer.Serialize(MemorySamples.ImportGroups, ProtocolJson.Options);
+
+        Assert.Equal(MemorySamples.Linked, RoundTrip(MemorySamples.Linked));
+        Assert.Equal(MemorySamples.ImportGroups, RoundTrip(MemorySamples.ImportGroups));
+        Assert.Equal(choices, JsonSerializer.Deserialize<List<MemoryImportChoice>>(
+            JsonSerializer.Serialize(choices, ProtocolJson.Options), ProtocolJson.Options));
+        Assert.Equal(MemorySamples.Imported, RoundTrip(MemorySamples.Imported));
+        Assert.Contains("{\"agent\":\"claude\",\"project\":\"acme-site\",\"type\":\"feedback\",\"notes\":3,\"new\":2}",
+            groups, StringComparison.Ordinal);
+        Assert.Contains("{\"agent\":\"codex\",\"project\":\"_global\",\"type\":\"handbook\",\"notes\":1,\"new\":1}",
+            groups, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"error\"", JsonSerializer.Serialize(new MemoryImportResult(1, 0, 0), ProtocolJson.Options),
+            StringComparison.Ordinal);
+        Assert.Equal("memory.importPreview", BackendProtocol.MemoryImportPreview);
+        Assert.Equal("memory.import", BackendProtocol.MemoryImport);
+        Assert.Equal("memory.clear", BackendProtocol.MemoryClear);
+    }
+
+    /// <summary>The settings a client of before the shared memory sends back (no <c>sharedMemory</c>) read as off.</summary>
+    [Fact]
+    public void Settings_without_the_shared_memory_field_read_as_off()
+    {
+        var json = JsonSerializer.Serialize(AppConfig.Defaults("/home/user"), ProtocolJson.Options)
+            .Replace("\"sharedMemory\":false,", "", StringComparison.Ordinal)
+            .Replace(",\"sharedMemory\":false", "", StringComparison.Ordinal);
+
+        Assert.DoesNotContain("sharedMemory", json, StringComparison.Ordinal);
+        Assert.False(JsonSerializer.Deserialize<AppConfig>(json, ProtocolJson.Options)!.SharedMemory);
     }
 
     [Fact]

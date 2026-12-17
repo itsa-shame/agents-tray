@@ -28,8 +28,11 @@ public static class MachineProtocol
     public const string SubscriptionsSeedChoices = "machine.subscriptions.seedChoices";
     public const string SubscriptionsAddWithFolder = "machine.subscriptions.addWithFolder";
     public const string SubscriptionsSetMaster = "machine.subscriptions.setMaster";
+    public const string SubscriptionsSetSharedMemory = "machine.subscriptions.setSharedMemory";
     public const string SubscriptionsSyncPreview = "machine.subscriptions.syncPreview";
     public const string SubscriptionsSync = "machine.subscriptions.sync";
+    public const string SubscriptionsTransferPreview = "machine.subscriptions.transferPreview";
+    public const string SubscriptionsTransfer = "machine.subscriptions.transfer";
 
     public const string InstallationsSnapshot = "machine.installations.snapshot";
     public const string InstallationsScan = "machine.installations.scan";
@@ -54,4 +57,10 @@ public static class MachineProtocol
     public const string CopiesMoveRefs = "machine.copies.moveRefs";
     public const string CopiesSetAside = "machine.copies.setAside";
     public const string CopiesRemove = "machine.copies.remove";
+
+    public const string MemoryState = "machine.memory.state";
+    public const string MemoryInstall = "machine.memory.install";
+    public const string MemoryConnect = "machine.memory.connect";
+    public const string MemorySetRoutes = "machine.memory.setRoutes";
+    public const string MemoryDisconnect = "machine.memory.disconnect";
 }

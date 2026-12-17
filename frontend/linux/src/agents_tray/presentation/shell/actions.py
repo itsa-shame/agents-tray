@@ -16,8 +16,9 @@ from agents_tray.domain.hotkeys import KeyChord
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
 from agents_tray.presentation.folders.actions import FoldersActions
 from agents_tray.presentation.machines.actions import MachinesActions
-from agents_tray.presentation.shell.agent_actions_master import SyncAnswer
+from agents_tray.presentation.shell.agent_actions_master import SyncAnswer, TransferAnswer
 from agents_tray.protocol.models import (
+    Account,
     AgentFeed,
     AgentInstall,
     AgentKind,
@@ -28,12 +29,17 @@ from agents_tray.protocol.models import (
     HistoryFolders,
     InstallMethod,
     LaunchAppsSnapshot,
+    MemoryImportChoice,
+    MemoryImportGroup,
+    MemoryImportResult,
+    MemoryInfo,
     SeedItem,
     SettingsDraft,
     SwitchPlan,
     SyncDirection,
     TileLook,
     TileMode,
+    TransferKind,
     VersionChoices,
     VersionsSnapshot,
 )
@@ -61,7 +67,13 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         ...
 
     async def add_folder_account(
-        self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
+        self,
+        machine_id: str | None,
+        agent: AgentKind,
+        name: str,
+        items: Sequence[SeedItem],
+        sources: Sequence[str] = (),
+        shared_memory: bool = True,
     ) -> str | None:
         """Adds a subscription with a folder of its own, then opens its sign-in; the error text, or None when added."""
         ...
@@ -86,6 +98,52 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         """Mirrors the chosen items between the subscription and the master, files replaced or removed backed up."""
         ...
 
+    async def set_shared_memory(self, machine_id: str | None, account_id: str, connected: bool) -> str | None:
+        """A subscription's Connect to common memory; the error text, or None when it is as asked."""
+        ...
+
+    async def transfer_preview(
+        self,
+        machine_id: str | None,
+        account_id: str | None,
+        agent: AgentKind,
+        sources: Sequence[str],
+        kinds: Sequence[TransferKind],
+    ) -> TransferAnswer:
+        """What a copy from the sources would write into the subscription, or into a new folder of `agent` when
+        `account_id` is None."""
+        ...
+
+    async def transfer(
+        self, machine_id: str | None, account_id: str, sources: Sequence[str], kinds: Sequence[TransferKind]
+    ) -> TransferAnswer:
+        """Copies the kinds from the sources into the subscription: added and replaced, what was replaced backed up."""
+        ...
+
+    def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
+        """The machine's subscriptions (None: this computer's), as the backend last published them."""
+        ...
+
+    async def memory_info(self) -> MemoryInfo:
+        """The shared memory's store as it stands, with its data folder's size; raises BackendError on a refusal."""
+        ...
+
+    async def set_memory_enabled(self, enabled: bool) -> MemoryInfo:
+        """The setting saved and the store started or stopped; raises BackendError on a refusal."""
+        ...
+
+    async def clean_memory(self) -> MemoryInfo | None:
+        """Asks first, then removes everything the store holds; None for a no; raises BackendError on a refusal."""
+        ...
+
+    async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
+        """What the agents' own memory here holds, by project and type; raises BackendError on a refusal."""
+        ...
+
+    async def import_memory(self, choices: Sequence[MemoryImportChoice]) -> MemoryImportResult:
+        """The notes of the chosen groups written into the store; raises BackendError on a refusal."""
+        ...
+
     async def list_browsers(self) -> BrowserInventory:
         """The browsers installed here and their profiles; none when the backend could not say."""
         ...
@@ -102,6 +160,10 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
 
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
         """Signs Codex or Antigravity in on the machine, in a terminal."""
+        ...
+
+    def open_add_subscription(self, machine_id: str | None, agent: AgentKind) -> None:
+        """The Add subscription window for the agent, the machine offered first (the Subscriptions page's "+")."""
         ...
 
     def open_data_folder(self) -> None: ...

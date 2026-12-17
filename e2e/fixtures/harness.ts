@@ -7,6 +7,7 @@ import { Hub } from '../services/hub/hub';
 import { installSources } from '../services/hub/net/sources';
 import { createSandbox, removeRunFolder, type Sandbox } from '../services/sandbox/sandbox';
 import { installTools, type ToolName } from '../services/sandbox/tools';
+import { installMemoryStore } from '../services/memory/memory-tools';
 import { installRemoteTools } from '../services/remote/remote-tools';
 import { attachAppArtifacts, saveHubRecords, saveTrees } from './artifacts';
 
@@ -23,6 +24,11 @@ export interface HarnessOptions {
   signedOut: AgentName[];
   /** Remote agents' stand-ins in the sandbox (ssh, ssh-keygen, Mutagen, the server part's archives): `test.use({ remote: true })`. */
   remote: boolean;
+  /**
+   * The shared memory's store in the sandbox as the installed pinned build (a stand-in): `test.use({ memoryStore: true })`.
+   * Without it enabling shared memory tries the download, which the sandbox blocks.
+   */
+  memoryStore: boolean;
 }
 
 export interface HarnessFixtures {
@@ -45,6 +51,7 @@ export const harnessTest = base.extend<HarnessFixtures & HarnessOptions>({
   tools: [[], { option: true }],
   signedOut: [[], { option: true }],
   remote: [false, { option: true }],
+  memoryStore: [false, { option: true }],
 
   // eslint-disable-next-line no-empty-pattern
   hub: async ({}, use, testInfo) => {
@@ -58,10 +65,11 @@ export const harnessTest = base.extend<HarnessFixtures & HarnessOptions>({
     }
   },
 
-  sandbox: async ({ hub, agents, tools, signedOut, remote }, use) => {
+  sandbox: async ({ hub, agents, tools, signedOut, remote, memoryStore }, use) => {
     const sandbox = createSandbox({ hubUrl: hub.url, tools: [...tools, ...toolsFor(agents)], remote });
     CLIENT.prepare(sandbox);
     if (remote) installRemoteTools(sandbox);
+    if (memoryStore) installMemoryStore(sandbox.dataDir);
     installTools(sandbox);
     await installAgents(sandbox, hub, agents, signedOut);
     try {

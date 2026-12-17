@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from agents_tray.presentation.settings.page_ids import SettingsPageId
+from agents_tray.presentation.settings.sheets.versions_sheet import VersionsSheet
 from agents_tray.protocol.models import (
     AgentFeed,
     AgentInstall,
@@ -121,7 +122,15 @@ def test_switching_a_selected_install_to_another_version_opens_its_terminal() ->
         await settle()
         assert view_model.versions_view.can_switch
         assert view_model.versions_view.switch_help == f"Opens a terminal running: {NATIVE_EXE} install 2.1.330"
-        view_model.switch_version()
+        assert view_model.can_open_install_actions and not view_model.can_open_install
+        view_model.open_switch()
+        sheet = view_model.sheet
+        assert isinstance(sheet, VersionsSheet) and sheet.card_id == "switch-sheet"
+        assert sheet.primary_id == "versions-switch-run" and sheet.subject == NATIVE_EXE and sheet.can_primary
+        sheet.primary()
+        sheet.primary()
+        assert not sheet.is_choice_step and sheet.busy_text == view_model.t.versions_wait_switch
+        sheet.close()
 
         view_model.select_install(NPM_EXE)
         await settle()
@@ -188,26 +197,37 @@ def test_an_agent_without_installs_offers_its_install_methods() -> None:
             InstallMethod.NPM,
         ]
         assert view_model.selected_install_method == InstallMethod.STANDALONE
-        assert view_model.versions_view.can_install
+        assert view_model.versions_view.can_install and view_model.can_open_install
+        view_model.open_install()
+        sheet = view_model.sheet
+        assert isinstance(sheet, VersionsSheet) and sheet.steps[0].key == "Method"
         view_model.choose_install_method(InstallMethod.NPM)
         await settle()
-        view_model.install_agent()
+        sheet.primary()
         assert opened.actions.named("install_agent") == [(None, AgentKind.CODEX, InstallMethod.NPM)]
+        assert sheet.close_text == view_model.t.close and sheet.done_text is None
 
     run(scenario)
 
 
-def test_the_selected_install_is_uninstalled_after_the_backend_asks() -> None:
+def test_the_selected_install_is_uninstalled_from_its_sheet_which_is_the_question() -> None:
     async def scenario() -> None:
         fake = actions()
         fake.uninstall_plan = plans.run("/usr/bin/npm", "uninstall", "--global", "@anthropic-ai/claude-code")
         opened = await versions_page(fake)
+        view_model = opened.view_model
 
-        opened.view_model.uninstall_agent()
+        view_model.open_uninstall()
+        sheet = view_model.sheet
+        assert isinstance(sheet, VersionsSheet) and sheet.card_id == "uninstall-sheet"
+        assert sheet.primary_text == view_model.t.uninstall_confirm and sheet.primary_id == "versions-uninstall-run"
+        await settle()
+        assert view_model.versions_view.can_uninstall and sheet.can_primary
+        sheet.primary()
         await settle()
 
-        assert opened.view_model.versions_view.can_uninstall
         assert opened.actions.named("uninstall") == [(NATIVE,)]
+        assert not sheet.is_choice_step
 
     run(scenario)
 

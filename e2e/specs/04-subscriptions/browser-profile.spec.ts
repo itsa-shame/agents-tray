@@ -28,10 +28,10 @@ test.describe('Subscriptions: a browser profile per subscription', () => {
       await api.call('subscriptions.addWithFolder', { agent: 'claude', name: 'Work', items: [] });
       await subscriptions.open();
       await subscriptions.chooseAgent('Claude');
-      const browser = subscriptions.browser;
+      const browser = subscriptions.subscription.browser;
 
-      await test.step('the selected subscription has no profile yet; the help names Claude in Chrome', async () => {
-        await subscriptions.selectRow('work');
+      await test.step('the subscription\'s sheet has no profile yet; the help names Claude in Chrome', async () => {
+        await subscriptions.openSubscription('work');
         await browser.section.waitFor({ state: 'visible' });
         await browser.profile.waitFor({ match: { selectedValue: '' } });
         await browser.open.waitFor({ state: 'disabled' });
@@ -42,6 +42,7 @@ test.describe('Subscriptions: a browser profile per subscription', () => {
       await test.step('choosing the Work profile is drafted and OK saves it', async () => {
         await browser.choose('chrome/Profile 2');
         await browser.open.waitFor({ state: 'enabled' });
+        await subscriptions.subscription.saveAndClose();
         await subscriptions.ok.click();
         await expect.poll(() => browserProfile(sandbox, 'work')).toEqual({ browser: 'chrome', folder: 'Profile 2' });
       });
@@ -49,7 +50,7 @@ test.describe('Subscriptions: a browser profile per subscription', () => {
       await test.step('Open browser starts Chrome on the profile', async () => {
         await subscriptions.open();
         await subscriptions.chooseAgent('Claude');
-        await subscriptions.selectRow('work');
+        await subscriptions.openSubscription('work');
         await browser.profile.waitFor({ match: { selectedValue: 'chrome/Profile 2' } });
         await browser.open.click();
         await expect.poll(() => browserArgs(hub), { timeout: SINK_TIMEOUT_MS })
@@ -63,6 +64,7 @@ test.describe('Subscriptions: a browser profile per subscription', () => {
           '--profile-directory=AgentsTray-work', `https://chromewebstore.google.com/detail/${CLAUDE_EXTENSION}`,
         ]);
         await browser.profile.waitFor({ match: { selectedValue: 'chrome/AgentsTray-work' } });
+        await subscriptions.sheet.dismiss('subscription');
         await subscriptions.settings.cancel.click();
         expect(browserProfile(sandbox, 'work')).toEqual({ browser: 'chrome', folder: 'Profile 2' });
       });

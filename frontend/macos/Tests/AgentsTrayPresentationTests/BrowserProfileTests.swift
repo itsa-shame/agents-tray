@@ -100,7 +100,7 @@ struct BrowserProfileTests {
             Account(id: "team", name: "Team", isMain: false, createdAt: Self.now, agent: .claude)
         ], defaultAccountId: "main", defaultCodexAccountId: "codex", defaultAntigravityAccountId: "antigravity")
         let model = SettingsModel(actions: actions, api: BackendAPI(rpc: rpc), machines: FakeMachineActions(),
-                                  folders: FakeFolderActions())
+                                  folders: FakeFolderActions(), memory: FakeMemoryActions())
         model.apply(PublishedState(config: config(browsers: browsers), accounts: accounts, servers: []),
                     info: BackendInfo(dataDir: "/Users/user/data", savesChanges: true),
                     snapshot: SessionsSnapshot(detailed: false, now: Self.now, installed: [.claude], signedIn: [.claude]))

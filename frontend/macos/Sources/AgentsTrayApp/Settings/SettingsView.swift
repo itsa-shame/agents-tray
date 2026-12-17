@@ -3,7 +3,7 @@ import AgentsTrayProtocol
 import SwiftUI
 
 /// The settings window, like an IDE's: on the left the search and the tree of pages, on the right the breadcrumbs and
-/// the page, under it OK, Cancel and Apply.
+/// the page, under it OK, Cancel and Apply. A page's form opens in a sheet of the window (SettingsSheetPresenter).
 struct SettingsView: View {
     private static let pagePadding: CGFloat = 16
 
@@ -74,6 +74,7 @@ struct SettingsView: View {
             case .machines: MachinesPageView(model: model.machinesPage)
             case .folderSync: FolderSyncPageView(model: model.folderSync)
             case .mutagen: MutagenPageView(model: model.mutagen)
+            case .memory: MemoryPageView(model: model.memory)
             case .method: MethodPage(model: model)
             case .folders: FoldersPage(model: model)
             case .history: HistoryFoldersPage(model: model)

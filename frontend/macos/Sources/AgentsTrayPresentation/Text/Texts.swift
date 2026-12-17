@@ -8,7 +8,11 @@ import AgentsTrayProtocol
 public struct Texts: Sendable {
     /// Every English text: the app's, then remote agents' (RemoteTexts.swift).
     private static let englishTable = englishTexts.merging(remoteEnglishTexts) { own, _ in own }
+        .merging(memoryEnglishTexts) { own, _ in own }
+        .merging(sheetEnglishTexts) { own, _ in own }
     private static let russianTable = russianTexts.merging(remoteRussianTexts) { own, _ in own }
+        .merging(memoryRussianTexts) { own, _ in own }
+        .merging(sheetRussianTexts) { own, _ in own }
 
     public static let english = Texts(language: .en, table: englishTable)
     public static let russian = Texts(language: .ru, table: russianTable)

@@ -45,14 +45,30 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
   hex digits.
 - **A named pipe lingers after its server in the same process**: a test that starts a second backend on the same
   folder gives it another channel.
+- **A `Process` raises `Exited` under a lock of its own**, and `WaitForExit` and `Dispose` take that lock too. A handler
+  that takes the lock the stopping code holds while it waits never returns: the stop of the shared memory's store hung
+  until `MemoryServer` took the process out under its lock and ended it outside.
+- **ai-memory's wiki is a git repository**: its objects are read-only files, so a folder holding a store's data is not
+  deleted before their attributes are cleared (Windows).
 - **.NET's console on macOS and Linux** writes the terminal's keypad_xmit before its first output: printing commands
   write to the raw descriptors (`PlainConsole`).
+
+- **A child's standard input is in the console's code page on Windows** unless `StandardInputEncoding` says UTF-8:
+  text written there loses every character outside that code page, and the program may refuse the bytes as no
+  UTF-8. `ProcessCommandRunner` sets it; a test with a fake runner or with ASCII text does not see the difference.
 
 ## SSH and servers
 
 - **Windows OpenSSH (9.5) crashes now and then at exit** (0xC0000005, 0xC0000374) after the output arrived, and the
   exit code is lost. Commands whose result matters print it as their last line (`RemoteCommand.Reporting`), and every
-  ssh child is killed after a timeout.
+  ssh child is killed after a timeout. Seen once: it printed its closing message and did not exit at all, so the call
+  waited its whole limit.
+- **The exit line must start a line.** A command whose output ends without a line break (`cat` of a key file, of a
+  JSON file) takes the exit line into its last line, and the run counts as one that reported no exit. End such
+  output with `echo`.
+- **`pkill -f` matches the shell that runs it** when the pattern, or another word of the same command line, spells
+  the name out. Write the pattern so that it does not match itself (`rela[y]`), and keep the name out of the rest of
+  the line.
 - **Windows ssh-keyscan (9.5) gets no key from current servers** (an unsupported key exchange); host keys are read
   through ssh (`HostKeyScanner`).
 - **A backend started by `relay` must not inherit relay's standard streams** (`DetachStdio`): they are the SSH channel,
@@ -161,6 +177,10 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
 - **SwiftUI in a window that is not drawn** holds back updates: the test engine lays out every listed window before it
   reads the registry.
 - **A control registers again only when its snapshot changes**: whatever the engine reads must be in the snapshot.
+- **SwiftUI's `.sheet` on the settings window outlived its binding**: after the model dropped the sheet, its view stayed
+  alive and its controls stayed registered (the e2e waited in vain for `<name>-sheet` to hide). The settings present
+  their sheet with AppKit's `beginSheet` / `endSheet` (`SettingsSheetPresenter`), and a sheet's frame draws nothing
+  once the model no longer holds it.
 - **"Click wallpaper to reveal desktop"** sweeps a `Transient` window off-screen and leaves it there: the card is
   `Stationary`.
 - **The runtime pack's files come out of NuGet 0755**, and macOS's bash is 3.2 (no `mapfile`; empty arrays need
@@ -172,6 +192,15 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
   as null (coalesce it in `init`), and removing a property from the type info unbinds the constructor: `WireOmissions`
   switches it off instead.
 - **C# raw interpolated strings**: n `$` allow at most n-1 consecutive literal braces.
+- **A backend opened in a test's own process uses the real agents' folders** (`~/.claude`, `~/.codex`, `~/.gemini`):
+  a scratch data folder redirects only the tray's own files. A test that makes the backend write into an agent's
+  folder (the shared memory's entries, a status line) gives `BackendOptions.Agents` scratch folders and checks that
+  the entries landed there. The e2e sandbox is another matter: its backend is a process of its own with another home.
+- **A failed assertion hidden by the cleanup**: a `using` whose `Dispose` throws (a scratch folder that holds a
+  store's read-only files) replaces the test's own failure. Make the folder deletable in a `finally` first.
+- **ai-memory scopes an MCP call by the session's project**: a tool call made before any session of that folder
+  exists goes to the fallback project (`scratch`), and the same call after a session start is about the folder's
+  project. A check that writes and queries through the bridge sends a session-start hook first, as an agent does.
 - **Tests with Windows paths in their data** fail on Linux and macOS: they carry `[Trait("Paths", "Windows")]`.
 - **Git Bash**: GNU tar reads `C:/…` as `host:path` (give it `/c/…`); an argument that starts with `/` is converted for
   a Windows program (`MSYS_NO_PATHCONV=1`); file modes follow the name (every `.dll` executable, an ELF file not), so

@@ -19,7 +19,6 @@ public sealed partial class MachinesPage : UserControl
         set
         {
             _viewModel = value;
-            UpdateSteps.ViewModel = value.UpdateRun;
             Bindings.Update();
         }
     }

@@ -15,9 +15,10 @@ test.describe('Subscriptions: the settings page', () => {
       expect(selectOptions(agent).map((option) => option.value)).toEqual(['Claude', 'Codex']);
       await subscriptions.chooseAgent('Claude');
 
-      await test.step('SUB-36: a second Claude subscription through the form under the table', async () => {
+      await test.step('SUB-36: a second Claude subscription through the Add subscription window', async () => {
         expect((await subscriptions.add.query())?.tooltip).toBe('Add Claude subscription');
         await subscriptions.add.click();
+        await subscriptions.folderForm.open();
         await subscriptions.folderForm.add('Work');
         await subscriptions.row('work').waitFor({ state: 'visible', timeoutMs: 15_000 });
       });
@@ -37,7 +38,7 @@ test.describe('Subscriptions: the settings page', () => {
         expect(await subscriptions.remove.query()).toMatchObject({ enabled: false, tooltip: 'Remove' });
         await subscriptions.selectRow('work');
         await subscriptions.remove.waitFor({ state: 'enabled' });
-        expect((await subscriptions.rename.query())?.tooltip).toBe('Rename');
+        expect((await subscriptions.edit.query())?.tooltip).toBe('Edit subscription…');
 
         await subscriptions.chooseAgent('Codex');
         await subscriptions.row('codex').waitFor({ state: 'visible' });

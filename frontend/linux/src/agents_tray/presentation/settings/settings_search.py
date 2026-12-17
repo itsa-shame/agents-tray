@@ -38,6 +38,8 @@ def title(t: Texts, page: SettingsPageId) -> str:
             return t.settings_versions
         case SettingsPageId.CONFIGURATIONS:
             return t.settings_configurations
+        case SettingsPageId.MEMORY:
+            return t.settings_memory
         case SettingsPageId.MACHINES:
             return t.settings_machines
         case SettingsPageId.LAUNCH:
@@ -165,6 +167,15 @@ def _entries(page: SettingsPageId, agents: Sequence[tuple[str, str]], hotkeys: H
                 lambda t: (
                     f"{t.configurations_field} {t.configurations_help} {t.arguments_field} "
                     f"{t.environment_field} {t.add_flag} {t.search_words_configurations}"
+                ),
+            )
+        case SettingsPageId.MEMORY:
+            yield _entry(
+                page,
+                keys.MEMORY,
+                lambda t: (
+                    f"{t.memory_help} {t.memory_enable} {t.memory_state_field} {t.memory_data_field} "
+                    f"{t.memory_import_title} {t.memory_import_find} {t.memory_import_run} {t.search_words_memory}"
                 ),
             )
         case SettingsPageId.MACHINES:

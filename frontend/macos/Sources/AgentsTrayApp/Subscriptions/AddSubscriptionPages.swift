@@ -127,6 +127,7 @@ struct SubscriptionPage: View {
                     model.toggleSeed(seed.item.key)
                 }
             }
+            NewFolderExtrasView(prefix: "add-subscription", extras: model.extras, texts: texts)
             if let error = model.folderError { HelpText(id: "add-subscription-folder-error", text: error, color: .red) }
         }
     }

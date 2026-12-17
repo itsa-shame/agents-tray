@@ -6,6 +6,7 @@ using AgentsTray.Backend.Ide;
 using AgentsTray.Backend.Installations;
 using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
+using AgentsTray.Backend.Memory;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Backend.Settings;
 using AgentsTray.Backend.State;
@@ -69,6 +70,8 @@ internal static class BackendServices
 
         // A runner's window and IDE are the launch service's here.
         services.AddSingleton<IRunnerDesktop>(sp => sp.GetRequiredService<ILaunchService>());
+        // A test's scratch agent folders, before the machine's own default (the user's).
+        if (options.Agents is { } agents) services.AddSingleton(agents);
         services.AddLocalMachine(new LocalMachineOptions(options.Os, options.CliPath));
         services.AddLaunch(options);
         services.AddSingleton<IRemoteService>(sp =>
@@ -129,8 +132,12 @@ internal static class BackendServices
         services.AddSingleton<IMachinesApi>(sp =>
         {
             var state = sp.GetRequiredService<AppState>();
-            return new MachinesApi(localName, () => state.Config.Machines, sp.GetService<ServerSetupService>(),
-                sp.GetService<MachinesWatch>(), sp.GetService<MachineLinks>());
+            var memory = sp.GetService<MemoryServers>();
+            var api = new MachinesApi(localName, () => state.Config.Machines, sp.GetService<ServerSetupService>(),
+                sp.GetService<MachinesWatch>(), sp.GetService<MachineLinks>(), memory is null ? null : memory.StateOf);
+            // A server's part of the shared memory is part of what the list says about it.
+            if (memory is not null) memory.Changed += (_, _) => api.Tell();
+            return api;
         });
         services.AddSingleton<ISessionsApi>(sp => new SessionsApi(sp.GetRequiredService<ISessionSource>(),
             sp.GetRequiredService<RunnerRegistry>(), sp.GetRequiredService<RunnerActions>(),
@@ -156,5 +163,7 @@ internal static class BackendServices
             Machine.Current.ReadsRegistry ? Environment.GetEnvironmentVariable("ProgramFiles(x86)") : null,
             Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")));
         services.AddSingleton<IBrowsersApi, BrowsersApi>();
+        services.AddSingleton<IMemoryApi>(sp => new MemoryApi(sp.GetService<MemoryHost>(), sp.GetService<MemoryImports>(),
+            sp.GetService<MemoryServers>()));
     }
 }

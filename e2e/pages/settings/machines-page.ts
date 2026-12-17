@@ -45,8 +45,8 @@ const ROW_TIMEOUT_MS = 30_000;
 
 /**
  * Settings › Machines (MachinesPage; docs/remote-agents/ui.md): the machines table (`machine:<id>` rows, "+ − ✎", the
- * rename editor), the selected server's details (connection, problem, address, key, build, Update with its run, Clean…,
- * the links to its pages) and its folders (`folder:<local folder>` rows, "+ −") with the selected mapping's details.
+ * rename editor), the selected server's details (connection, problem, address, key, build, Update… opening its sheet
+ * with the run, Clean…, the links to its pages) and its folders (`folder:<local folder>` rows, "+ −") with the selected mapping's details.
  * The folders are on a page of their own, Machines › Folder sync, where the client has it (Windows, macOS): `openFolders` gets
  * there through the server's "Folders on …" link, and stays on Machines where the folders are under the details.
  */
@@ -64,7 +64,10 @@ export class MachinesPage {
   readonly address: Locator;
   readonly key: Locator;
   readonly build: Locator;
+  /** Update…: the update's sheet. */
   readonly update: Locator;
+  /** The update sheet's Update: the run starts. */
+  readonly updateRunButton: Locator;
   readonly updateHelp: Locator;
   readonly updateDone: Locator;
   readonly clean: Locator;
@@ -79,7 +82,7 @@ export class MachinesPage {
   readonly mutagenVersion: Locator;
   readonly mutagenDaemon: Locator;
   readonly mutagenRefresh: Locator;
-  /** An update's steps under the details. */
+  /** An update's steps in its sheet. */
   readonly updateRun: RunSteps;
   private readonly window: AppWindow;
 
@@ -100,6 +103,7 @@ export class MachinesPage {
     this.key = id('machine-key');
     this.build = id('machine-build');
     this.update = id('machine-update');
+    this.updateRunButton = id('machine-update-run');
     this.updateHelp = id('machine-update-help');
     this.updateDone = id('machine-update-done');
     this.clean = id('machine-clean');
@@ -113,7 +117,14 @@ export class MachinesPage {
     this.mutagenVersion = id('mutagen-version');
     this.mutagenDaemon = id('mutagen-daemon');
     this.mutagenRefresh = id('mutagen-refresh');
-    this.updateRun = new RunSteps(this.details);
+    this.updateRun = new RunSteps(id('update-sheet'));
+  }
+
+  /** Update…, then the sheet's Update: the run starts (the sheet stays open on it). */
+  async runUpdate(): Promise<void> {
+    await this.update.click();
+    await this.settings.sheet.waitOpen('update');
+    await this.updateRunButton.click();
   }
 
   /** Settings… in the tray menu, then Machines. */

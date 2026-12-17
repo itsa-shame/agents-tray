@@ -287,12 +287,12 @@ no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field 
 
 **Needs:** a Claude subscription besides the main one.
 
-1. On **Agents › Subscriptions** rename the subscription (✎, type a new name, **Save**).
+1. On **Agents › Subscriptions** rename the subscription (✎, type a new name in its sheet, **Save**).
 2. On **Tiles** check another view (Apply enabled). Click **Cancel**.
 
 **Expect:**
 - The new name is kept after Cancel (`accounts.name` in `<data>/agents-tray.db` and the card show it): adding, renaming, removing and signing in
-  act at once, like **Switch…**, **Switch back** and **Keep** on Installations.
+  act at once, like **Switch version…**, **Switch back** and **Keep** on Installations.
 - The view change is gone. Drafted are: language, the default subscription, the folder,
   the view, the tiles, the history folders, the Installations choices (install, freeze) and the configurations.
 

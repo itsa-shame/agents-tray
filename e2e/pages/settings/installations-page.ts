@@ -2,6 +2,7 @@ import type { TrayClient } from '../../services/clients';
 import type { AppWindow, Locator } from '../../services/engine/locator';
 import { eventually } from '../../helpers/wait';
 import { byTop, type SelectOption, selectOptions, SettingsWindow } from './settings-window';
+import type { Sheet, SheetName } from './sheet';
 
 /** An agent as the page's Agent select names it (AgentKind). */
 export type AgentChoice = 'Claude' | 'Codex' | 'Antigravity';
@@ -22,8 +23,9 @@ const POLL_MS = 250;
 
 /**
  * Settings › Agents › Installations, driven by the ids in docs/testing/harness/ui-ids.md: the agent select, the installs
- * table (`install:<executable>` rows), the install, switch and uninstall lines and buttons, the freeze and the drift
- * warning of a frozen agent that moved on.
+ * table (`install:<executable>` rows) with Install…, Switch version… and Uninstall… over it, each opening its sheet
+ * (docs/settings-sheets/PLAN.md: the method or the version with the command it runs, then the wait for the scan), the
+ * freeze and the drift warning of a frozen agent that moved on.
  */
 export class InstallationsPage {
   readonly settings: SettingsWindow;
@@ -37,15 +39,32 @@ export class InstallationsPage {
   readonly rescan: Locator;
   readonly notInstalled: Locator;
   readonly installsHelp: Locator;
+  /** In the Uninstall sheet. */
   readonly uninstallHelp: Locator;
+  /** Uninstall… over the table: its sheet for the selected install. */
   readonly uninstall: Locator;
+  /** The Uninstall sheet's Uninstall: the terminal starts. */
+  readonly uninstallRun: Locator;
+  /** In the Install sheet. */
   readonly installMethod: Locator;
+  /** Install… over the table, while the agent has no install: its sheet. */
   readonly install: Locator;
+  /** The Install sheet's Install: the terminal starts. */
+  readonly installRun: Locator;
+  /** In the Install sheet. */
   readonly installHelp: Locator;
+  /** In the Switch version sheet. */
   readonly target: Locator;
+  /** Switch version… over the table: its sheet for the selected install. */
   readonly switchButton: Locator;
+  /** The Switch version sheet's Switch: the terminal starts. */
+  readonly switchRun: Locator;
+  /** In the Switch version sheet. */
   readonly feedStatus: Locator;
+  /** In the Switch version sheet. */
   readonly switchHelp: Locator;
+  /** A sheet's result once the scan shows it ("Codex 0.172.0 is installed."). */
+  readonly sheetDone: Locator;
   /** The Updates title (`isMatch` while a settings search hits it). */
   readonly updatesTitle: Locator;
   readonly freeze: Locator;
@@ -71,11 +90,15 @@ export class InstallationsPage {
     this.installsHelp = id('versions-installs-help');
     this.uninstallHelp = id('versions-uninstall-help');
     this.uninstall = id('versions-uninstall');
+    this.uninstallRun = id('versions-uninstall-run');
     this.installMethod = id('versions-install-method');
     this.install = id('versions-install');
+    this.installRun = id('versions-install-run');
     this.installHelp = id('versions-install-help');
     this.target = id('versions-target');
     this.switchButton = id('versions-switch');
+    this.switchRun = id('versions-switch-run');
+    this.sheetDone = id('versions-sheet-done');
     this.feedStatus = id('versions-feed-status');
     this.switchHelp = id('versions-switch-help');
     this.updatesTitle = id('versions-updates-title');
@@ -91,6 +114,7 @@ export class InstallationsPage {
   get ok(): Locator { return this.settings.ok; }
   get apply(): Locator { return this.settings.apply; }
   get cancel(): Locator { return this.settings.cancel; }
+  get sheet(): Sheet { return this.settings.sheet; }
 
   /** Opens the settings from the tray menu and goes to Agents › Installations. */
   async open(): Promise<this> {
@@ -162,12 +186,46 @@ export class InstallationsPage {
     return props?.text ?? '';
   }
 
-  /** Selects the install, picks the version, checks the command the line names, clicks Switch… (no wait after). */
+  /** Install…: its sheet, with the methods and the command the picked one runs. */
+  async openInstall(): Promise<void> {
+    await this.openSheet(this.install, 'install');
+  }
+
+  /** Switch version… for the selected install: its sheet, with the versions and the feed's state. */
+  async openSwitch(): Promise<void> {
+    await this.openSheet(this.switchButton, 'switch');
+  }
+
+  /** Uninstall… for the selected install: its sheet, with what removing it does. */
+  async openUninstall(): Promise<void> {
+    await this.openSheet(this.uninstall, 'uninstall');
+  }
+
+  /** Cancel or Close on whichever sheet is open; nothing when none is. */
+  async closeSheet(): Promise<void> {
+    for (const name of ['install', 'switch', 'uninstall'] as const) {
+      if ((await this.sheet.card(name).query())?.visible) {
+        await this.sheet.dismiss(name);
+        return;
+      }
+    }
+  }
+
+  /** Selects the install, opens Switch version…, picks the version, checks the command, clicks Switch (no wait after). */
   async startSwitch(executable: string, version: string, expected: { text?: string; contains?: string }): Promise<void> {
+    await this.closeSheet();
     await this.selectRow(executable);
+    await this.openSwitch();
     await this.selectTarget(version);
     await this.switchHelp.waitFor({ state: 'visible', ...expected });
-    await this.switchButton.click();
+    await this.switchRun.click();
+  }
+
+  private async openSheet(button: Locator, name: SheetName): Promise<void> {
+    await this.closeSheet();
+    await button.waitFor({ state: 'enabled' });
+    await button.click();
+    await this.sheet.waitOpen(name);
   }
 
   /** Ticks or unticks Freeze updates (drafted: Apply turns on), then OK. */

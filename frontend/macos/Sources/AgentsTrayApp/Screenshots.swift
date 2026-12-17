@@ -54,7 +54,7 @@ enum Screenshots {
                    to: folder.appendingPathComponent("history-dark.png"))
 
         let none = NoActions()
-        let settings = SettingsModel(actions: none, api: backend.api, machines: none, folders: none)
+        let settings = SettingsModel(actions: none, api: backend.api, machines: none, folders: none, memory: none)
         settings.apply(backend.state, info: backend.info, snapshot: snapshot)
         settings.showLaunchApps(apps)
         for page in [SettingsPage.subscriptions, .versions, .configurations, .tiles, .method] {
@@ -123,7 +123,7 @@ enum Screenshots {
 
 /// The screenshots' card and windows: their buttons do nothing.
 @MainActor
-final class NoActions: CardActions, MachinesActions, FoldersActions {
+final class NoActions: CardActions, MachinesActions, FoldersActions, MemoryActions {
     func newAgent(_ tile: AccountRow, folder: String?) {}
     func cancelLaunches(_ ids: [String]) {}
     func setHiddenFolders(_ folders: [String]) {}
@@ -164,6 +164,15 @@ final class NoActions: CardActions, MachinesActions, FoldersActions {
 
     // The folders' screens: the Mutagen page reads nothing here (its screenshot shows made-up facts).
     func mutagen() async throws -> MutagenInfo { MutagenInfo(version: "") }
+
+    // The Memory page: nothing is read or switched here.
+    func memoryInfo() async throws -> MemoryInfo { MemoryInfo(version: "") }
+    func setMemoryEnabled(_ enabled: Bool) async throws -> MemoryInfo { MemoryInfo(version: "") }
+    func cleanMemory() async throws -> MemoryInfo? { nil }
+    func memoryImportPreview() async throws -> [MemoryImportGroup] { [] }
+    func importMemory(_ choices: [MemoryImportChoice]) async throws -> MemoryImportResult {
+        MemoryImportResult(written: 0, unchanged: 0, failed: 0)
+    }
 
     // The machines' screens.
     let progress = RunProgressFeed()

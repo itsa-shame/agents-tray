@@ -48,7 +48,7 @@ public class FolderSyncViewModelTests
 
     private FolderSyncViewModel Page(params Machine[] servers)
     {
-        var page = new FolderSyncViewModel(_actions, En, () => _machinesShown++, new FixedTime(Now));
+        var page = new FolderSyncViewModel(_actions, En, () => _machinesShown++, _ => { }, new FixedTime(Now));
         page.ShowMachines([Machine.Local("workstation"), .. servers]);
         page.ShowFolders(Folders);
         return page;

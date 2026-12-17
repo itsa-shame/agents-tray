@@ -2,6 +2,7 @@ using System.Windows.Input;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
+using AgentsTray.WinUI.Components.Settings.ViewModels.Sheets;
 using AgentsTray.WinUI.Resources;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
@@ -9,7 +10,7 @@ namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 /// <summary>
 ///     The agents page's master subscription: each agent's master on the machine shown is marked in the table; the
 ///     toolbar makes the selected subscription the master, or syncs it with the master either way (Take from / Give to)
-///     in the form under the table, which lists what the ticked items change before anything is written.
+///     in its sheet (docs/settings-sheets/PLAN.md), which lists what the ticked items change before anything is written.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
@@ -22,9 +23,7 @@ public sealed partial class SettingsViewModel
 
     public bool CanSync => CanMakeMaster;
 
-    public bool ShowSyncForm => _syncKey is not null;
-
-    /// <summary>The sync with the master under the table.</summary>
+    /// <summary>The sync with the master, worked in its sheet.</summary>
     public SyncEditor Sync { get; }
 
     /// <summary>Why the last master change was refused; null otherwise.</summary>
@@ -55,6 +54,7 @@ public sealed partial class SettingsViewModel
     {
         if (SelectedTile is not { IsMaster: false } tile) return;
 
+        CloseSheet();
         StopSubscriptionEdits();
         SubscriptionsError = null;
         _syncKey = tile.Key;
@@ -67,6 +67,7 @@ public sealed partial class SettingsViewModel
                 : Texts.Fill(T.SyncTitleTo, tile.Name, master),
             Texts.Fill(T.SyncHelp, target, source));
         UpdateSubscriptions();
+        OpenSheet(new SyncSheetViewModel(Sync, T));
         _ = PreviewSyncAsync(tile.Key);
     }
 
@@ -125,6 +126,5 @@ public sealed partial class SettingsViewModel
     {
         Raise(nameof(CanMakeMaster));
         Raise(nameof(CanSync));
-        Raise(nameof(ShowSyncForm));
     }
 }

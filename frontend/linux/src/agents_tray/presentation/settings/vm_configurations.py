@@ -26,6 +26,7 @@ from agents_tray.presentation.settings.rows import (
     TrayVariableRow,
 )
 from agents_tray.presentation.settings.select_option import SelectOption
+from agents_tray.presentation.settings.sheets.configuration_sheet import ConfigurationSheet
 from agents_tray.presentation.settings.vm_base import SettingsBase
 from agents_tray.protocol.models import AgentKind, AgentLaunchConfigs, LaunchConfig, SettingsDraft
 
@@ -173,6 +174,11 @@ class ConfigurationsPart(SettingsBase):
     @property
     def has_env_rows(self) -> bool:
         return len(self._env_rows) > 0
+
+    @property
+    def can_edit_config(self) -> bool:
+        """✎: a configuration is selected ("No configuration" has no sheet)."""
+        return self._selected_config is not None
 
     @property
     def can_remove_config(self) -> bool:
@@ -452,4 +458,8 @@ class ConfigurationsPart(SettingsBase):
             "has_telemetry_rows",
             "has_telemetry_note",
             "telemetry_note",
+            "can_edit_config",
         )
+        sheet = self.sheet
+        if isinstance(sheet, ConfigurationSheet):
+            sheet.refresh()

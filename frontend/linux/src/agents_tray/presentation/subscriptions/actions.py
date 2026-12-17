@@ -7,7 +7,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
+from agents_tray.presentation.shell.agent_actions_master import TransferAnswer
 from agents_tray.protocol.models import (
+    Account,
     AgentKind,
     BrowserInventory,
     BrowserKind,
@@ -15,6 +17,7 @@ from agents_tray.protocol.models import (
     InstallMethod,
     SeedItem,
     SwitchPlan,
+    TransferKind,
 )
 
 
@@ -33,13 +36,34 @@ class AddSubscriptionActions(Protocol):
         ...
 
     async def add_folder_account(
-        self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
+        self,
+        machine_id: str | None,
+        agent: AgentKind,
+        name: str,
+        items: Sequence[SeedItem],
+        sources: Sequence[str] = (),
+        shared_memory: bool = True,
     ) -> str | None:
         """A subscription with a folder of its own, then its sign-in; the error text, or None."""
         ...
 
     def master_name(self, machine_id: str | None, agent: AgentKind) -> str:
         """The agent's master there, as the form's copy line names it; "" when none is listed."""
+        ...
+
+    def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
+        """The machine's subscriptions: what a new one can take skills, rules and MCP servers from."""
+        ...
+
+    async def transfer_preview(
+        self,
+        machine_id: str | None,
+        account_id: str | None,
+        agent: AgentKind,
+        sources: Sequence[str],
+        kinds: Sequence[TransferKind],
+    ) -> TransferAnswer:
+        """What the sources would copy into a new folder of `agent` there (`account_id` None); nothing is written."""
         ...
 
     async def install_methods(self, machine_id: str | None, agent: AgentKind) -> tuple[InstallMethod, ...]: ...

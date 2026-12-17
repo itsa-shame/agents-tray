@@ -90,6 +90,7 @@ public sealed partial class SettingsViewModel
                 if (value == SettingsPageId.Subscriptions) RefreshBrowsers();
                 if (value == SettingsPageId.FolderSync) FolderSync.Refresh();
                 if (value == SettingsPageId.Mutagen) Mutagen.Refresh();
+                if (value == SettingsPageId.Memory) Memory.Refresh();
             }
         }
     }
@@ -104,6 +105,7 @@ public sealed partial class SettingsViewModel
     public bool IsMachinesPage => IsShown(SelectedPage == SettingsPageId.Machines);
     public bool IsFolderSyncPage => IsShown(SelectedPage == SettingsPageId.FolderSync);
     public bool IsMutagenPage => IsShown(SelectedPage == SettingsPageId.Mutagen);
+    public bool IsMemoryPage => IsShown(SelectedPage == SettingsPageId.Memory);
     public bool IsMethodPage => IsShown(SelectedPage == SettingsPageId.Method);
     public bool IsFoldersPage => IsShown(SelectedPage == SettingsPageId.Folders);
     public bool IsTerminalPage => IsShown(SelectedPage == SettingsPageId.Terminal);
@@ -192,6 +194,7 @@ public sealed partial class SettingsViewModel
         Raise(nameof(IsMachinesPage));
         Raise(nameof(IsFolderSyncPage));
         Raise(nameof(IsMutagenPage));
+        Raise(nameof(IsMemoryPage));
         Raise(nameof(IsMethodPage));
         Raise(nameof(IsFoldersPage));
         Raise(nameof(IsTerminalPage));

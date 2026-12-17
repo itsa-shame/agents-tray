@@ -24,8 +24,9 @@ test.describe('Installations: installing and removing from the tray', () => {
       const codex = ownExecutable(sandbox, 'codex');
       await page.open();
       await page.chooseAgent('Codex');
+      await page.openInstall();
       await page.installMethod.waitFor({ state: 'visible', match: { selectedValue: 'Standalone' } });
-      await page.install.click();
+      await page.installRun.click();
 
       await test.step('the terminal runs the CLI\'s install, which shows and runs the agent\'s own installer', async () => {
         await expect.poll(() => hub.terminalRequests().length).toBe(1);
@@ -44,11 +45,13 @@ test.describe('Installations: installing and removing from the tray', () => {
         ]));
       });
 
-      await test.step('without closing the settings: the install shows, Version replaces Install', async () => {
+      await test.step('without closing the settings: the sheet says it is installed, the table shows it', async () => {
+        await page.sheetDone.waitFor({ text: 'Codex 0.172.0 is installed.', timeoutMs: RESCAN_TIMEOUT_MS });
+        await page.closeSheet();
         await page.waitForRow({ Executable: codex, Method: 'standalone installer', Version: '0.172.0' }, RESCAN_TIMEOUT_MS);
         expect((await page.agentOptions()).find((option) => option.value === 'Codex')?.text).toBe('Codex');
-        await page.target.waitFor({ state: 'visible' });
-        await page.installMethod.waitFor({ state: 'hidden' });
+        await page.switchButton.waitFor({ state: 'enabled' });
+        await page.install.waitFor({ state: 'disabled' });
       });
 
       await test.step('the card offers the agent within a minute', async () => {
@@ -62,31 +65,28 @@ test.describe('Installations: installing and removing from the tray', () => {
   test.describe('Claude installed natively', () => {
     test.use({ agents: ['claude'] });
 
-    test('VER-40 · Uninstall… asks first, then removes the install in a terminal; settings and sign-in stay',
-      cases('VER-40'), async ({ app, hub, installations: page, sandbox }) => {
+    test('VER-40 · Uninstall… asks in its sheet, then removes the install in a terminal; settings and sign-in stay',
+      cases('VER-40'), async ({ hub, installations: page, sandbox }) => {
         const native = nativeClaude(sandbox);
         const versions = claudeVersionsFolder(sandbox);
         await page.open();
         await page.selectRow(native);
-        await page.uninstallHelp.waitFor({ text: `Uninstalling the selected install removes: ${native}, ${versions}` });
 
-        await test.step('Step 1: the question, and Cancel starts nothing', async () => {
-          await page.uninstall.click();
-          expect(await app.dialogs.waitFor()).toMatchObject({
-            dialog: 'confirm',
-            title: 'Uninstall Claude?',
-            message: `Claude at ${native} is removed in a terminal. Its settings, sign-ins and sessions stay.`,
-            buttons: ['Uninstall', 'Cancel'],
-          });
-          await app.dialogs.answer('Cancel');
+        await test.step('Step 1: the sheet is the question, and Cancel starts nothing', async () => {
+          await page.openUninstall();
+          await page.sheet.title.waitFor({ text: 'Uninstall Claude?' });
+          await page.settings.byId('versions-sheet-subject')
+            .waitFor({ text: `Claude at ${native} is removed in a terminal. Its settings, sign-ins and sessions stay.` });
+          await page.uninstallHelp.waitFor({ text: `Uninstalling the selected install removes: ${native}, ${versions}` });
+          await page.uninstallRun.waitFor({ text: 'Uninstall', state: 'enabled' });
+          await page.closeSheet();
           await sleep(NOTHING_STARTS_MS);
           expect(hub.terminalRequests()).toHaveLength(0);
         });
 
         await test.step('Step 2: Uninstall runs the CLI\'s uninstall, which removes exactly the installer\'s files', async () => {
-          await page.uninstall.click();
-          await app.dialogs.waitFor();
-          await app.dialogs.answer('Uninstall');
+          await page.openUninstall();
+          await page.uninstallRun.click();
           await expect.poll(() => hub.terminalRequests().length).toBe(1);
           expect(hub.terminalRequests()[0].arguments).toEqual(['uninstall', '--agent', 'claude', '--install', native]);
           await waitForLog(sandbox, 'backend', `uninstall: claude Native ${native}`);
@@ -97,8 +97,11 @@ test.describe('Installations: installing and removing from the tray', () => {
         });
 
         await test.step('Step 4: the page shows the agent missing again; its settings folder stays', async () => {
+          await page.sheetDone.waitFor({ text: `Claude at ${native} is removed.`, timeoutMs: RESCAN_TIMEOUT_MS });
+          await page.closeSheet();
           await page.notInstalled.waitFor({ state: 'visible', timeoutMs: RESCAN_TIMEOUT_MS });
           expect((await page.agentOptions()).find((option) => option.value === 'Claude')?.text).toBe('Claude (not installed)');
+          await page.openInstall();
           await page.installMethod.waitFor({ state: 'visible', match: { selectedValue: 'Native' } });
           expect(fs.existsSync(native)).toBe(false);
           expect(fs.existsSync(versions)).toBe(false);
@@ -113,15 +116,16 @@ test.describe('Installations: installing and removing from the tray', () => {
     test.use({ tools: isWindows ? ['winget'] : [] });
 
     test('VER-38 · with WinGet: the tray installs and removes a WinGet package through winget', cases('VER-38', 'VER-40'),
-      async ({ app, hub, installations: page, sandbox }) => {
+      async ({ hub, installations: page, sandbox }) => {
         const winget = wingetExecutable(sandbox);
         await page.open();
         await page.chooseAgent('Antigravity');
+        await page.openInstall();
         await page.installMethod.select('WinGet');
         await page.installHelp.waitFor({ text: `Opens a terminal running: ${winget} install --id Google.AntigravityCLI --exact` });
 
         const executable = await test.step('VER-38: Install… runs winget, which reads its source and downloads', async () => {
-          await page.install.click();
+          await page.installRun.click();
           await expect.poll(() => hub.terminalRequests().length).toBe(1);
           expect(hub.terminalRequests()[0].arguments).toEqual(['install', '--agent', 'antigravity', '--method', 'winget']);
           await waitForLog(sandbox, 'cli', `> ${winget} install --id Google.AntigravityCLI --exact`);
@@ -136,13 +140,13 @@ test.describe('Installations: installing and removing from the tray', () => {
         });
 
         await test.step('VER-40: Uninstall… runs winget uninstall; the agent is missing again', async () => {
+          await page.closeSheet();
           await page.selectRow(executable);
+          await page.openUninstall();
           await page.uninstallHelp.waitFor({
             text: `Uninstalling the selected install opens a terminal running: ${winget} uninstall --id Google.AntigravityCLI --exact`,
           });
-          await page.uninstall.click();
-          await app.dialogs.waitFor();
-          await app.dialogs.answer('Uninstall');
+          await page.uninstallRun.click();
           await expect.poll(() => hub.terminalRequests().length).toBe(2);
           expect(hub.terminalRequests()[1].arguments).toEqual(['uninstall', '--agent', 'antigravity', '--install', executable]);
           await waitForLog(sandbox, 'cli', `> ${winget} uninstall --id Google.AntigravityCLI --exact`);

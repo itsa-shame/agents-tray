@@ -9,6 +9,7 @@ using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
+using AgentsTray.WinUI.Components.Memory.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
@@ -146,11 +147,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         _nodes = SettingsTree.For(terminal, showHotkeys);
         _hasTerminalApp = terminal == TerminalSetting.Emulator;
         _selectedPage = SettingsTree.FirstPage(_nodes);
-        Machines = new MachinesViewModel(actions, texts, ShowPage);
-        FolderSync = new FolderSyncViewModel(actions, texts, () => SelectPage(SettingsPageId.Machines));
+        Machines = new MachinesViewModel(actions, texts, ShowPage, OpenSheet);
+        FolderSync = new FolderSyncViewModel(actions, texts, () => SelectPage(SettingsPageId.Machines), OpenSheet);
         Mutagen = new MutagenViewModel(actions, texts);
+        Memory = new MemoryViewModel(actions, texts, OpenSheet);
         _choose = new RelayCommand<string>(Choose);
-        _rename = new RelayCommand<string>(StartRename);
+        _edit = new RelayCommand<string>(OpenSubscription);
         _selectRow = new RelayCommand<string>(SelectRow);
         ChooseAgentTypeCommand = new RelayCommand<AgentKind>(ChooseAgentType);
         ChooseBrowserProfileCommand = new RelayCommand<string>(ChooseBrowserProfile);
@@ -159,10 +161,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         ChooseSubscriptionsMachineCommand = new RelayCommand<string>(ChooseSubscriptionsMachine);
         AddRowCommand = new RelayCommand(AddRow);
         RemoveRowCommand = new RelayCommand(RemoveRow);
-        RenameRowCommand = new RelayCommand(RenameRow);
-        _renameEditor = new RenameEditor(SaveRename, CancelRename);
-        AddFolder = new AddFolderEditor(ConfirmAddFolderAsync, CancelAddFolder);
+        EditRowCommand = new RelayCommand(EditRow);
         Sync = new SyncEditor(texts, ConfirmSyncAsync, CancelSync);
+        Transfer = new TransferEditor(texts, ConfirmTransferAsync, CancelTransfer, ChooseTransferTarget);
+        TransferCommand = new RelayCommand(StartTransfer);
         MakeMasterCommand = new RelayCommand(() => _ = MakeMasterAsync());
         TakeFromMasterCommand = new RelayCommand(() => StartSync(SyncDirection.FromMaster));
         GiveToMasterCommand = new RelayCommand(() => StartSync(SyncDirection.ToMaster));
@@ -219,6 +221,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             Machines.ShowTexts(state.Texts);
             FolderSync.ShowTexts(state.Texts);
             Mutagen.ShowTexts(state.Texts);
+            Memory.ShowTexts(state.Texts);
+            Sheet?.ShowTexts(state.Texts);
         }
 
         T = state.Texts;
@@ -235,6 +239,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// </summary>
     public void Closed()
     {
+        CloseSheet();
         StopRecording();
         _problems = new Dictionary<HotkeyAction, string>();
         _draft = SettingsDraft.None;

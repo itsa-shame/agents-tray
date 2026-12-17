@@ -267,6 +267,7 @@
         ]
       },
       "stopAction": "closeWindow",
+      "sharedMemory": false,
       "hiddenFolders": [
         "/home/user/Downloads"
       ],
@@ -294,7 +295,8 @@
           "isMain": true,
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
-          "isMaster": true
+          "isMaster": true,
+          "sharedMemory": true
         },
         {
           "id": "work",
@@ -302,7 +304,8 @@
           "isMain": false,
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
-          "isMaster": false
+          "isMaster": false,
+          "sharedMemory": true
         },
         {
           "id": "codex",
@@ -310,7 +313,8 @@
           "isMain": true,
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "codex",
-          "isMaster": true
+          "isMaster": true,
+          "sharedMemory": true
         },
         {
           "id": "codex-team",
@@ -318,7 +322,8 @@
           "isMain": false,
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
-          "isMaster": false
+          "isMaster": false,
+          "sharedMemory": true
         },
         {
           "id": "main",
@@ -327,6 +332,7 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
           "isMaster": true,
+          "sharedMemory": true,
           "machineId": "build-server"
         },
         {
@@ -336,6 +342,7 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "codex",
           "isMaster": true,
+          "sharedMemory": true,
           "machineId": "build-server"
         }
       ],
@@ -1321,6 +1328,7 @@
           ]
         },
         "stopAction": "closeWindow",
+        "sharedMemory": false,
         "browsers": [
           {
             "accountId": "work",
@@ -1339,7 +1347,8 @@
             "isMain": true,
             "createdAt": "2026-11-17T12:03:20+00:00",
             "agent": "claude",
-            "isMaster": true
+            "isMaster": true,
+            "sharedMemory": true
           },
           {
             "id": "work",
@@ -1347,7 +1356,8 @@
             "isMain": false,
             "createdAt": "2026-11-17T12:03:20+00:00",
             "agent": "claude",
-            "isMaster": false
+            "isMaster": false,
+            "sharedMemory": true
           },
           {
             "id": "codex",
@@ -1355,7 +1365,8 @@
             "isMain": true,
             "createdAt": "2026-11-17T12:03:20+00:00",
             "agent": "codex",
-            "isMaster": true
+            "isMaster": true,
+            "sharedMemory": true
           },
           {
             "id": "codex-team",
@@ -1363,7 +1374,8 @@
             "isMain": false,
             "createdAt": "2026-11-17T12:03:20+00:00",
             "agent": "claude",
-            "isMaster": false
+            "isMaster": false,
+            "sharedMemory": true
           },
           {
             "id": "main",
@@ -1372,6 +1384,7 @@
             "createdAt": "2026-11-17T12:03:20+00:00",
             "agent": "claude",
             "isMaster": true,
+            "sharedMemory": true,
             "machineId": "build-server"
           },
           {
@@ -1381,6 +1394,7 @@
             "createdAt": "2026-11-17T12:03:20+00:00",
             "agent": "codex",
             "isMaster": true,
+            "sharedMemory": true,
             "machineId": "build-server"
           }
         ],
@@ -1981,6 +1995,152 @@
       "outcome": {
         "kind": "started"
       }
+    }
+  },
+  "memory": {
+    "codec": "list_of(obj(MemoryInfo))",
+    "value": [
+      {
+        "version": "3.7.5",
+        "enabled": true,
+        "state": "downloading",
+        "installed": false,
+        "executable": "C:\\Users\\user\\AppData\\Local\\AgentsTray\\memory\\3.7.5\\ai-memory.exe",
+        "dataFolder": "C:\\Users\\user\\AppData\\Local\\AgentsTray\\memory\\data",
+        "downloadedBytes": 12582912,
+        "downloadBytes": 30041099
+      },
+      {
+        "version": "3.7.5",
+        "enabled": true,
+        "state": "running",
+        "installed": true,
+        "executable": "/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
+        "dataFolder": "/home/user/.local/share/AgentsTray/memory/data",
+        "url": "http://127.0.0.1:49374",
+        "dataBytes": 1048576
+      },
+      {
+        "version": "3.7.5",
+        "enabled": true,
+        "state": "failed",
+        "installed": false,
+        "executable": "/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
+        "dataFolder": "/home/user/.local/share/AgentsTray/memory/data",
+        "problem": "hashMismatch",
+        "error": "ai-memory-linux-x86_64.tar.gz.part has SHA-256 00ff, not the pinned e957"
+      }
+    ]
+  },
+  "machine_memory": {
+    "codec": "obj(MachineMemory)",
+    "value": {
+      "version": "3.7.5",
+      "connected": true,
+      "reachable": true,
+      "archive": "ai-memory-linux-x86_64.tar.gz"
+    }
+  },
+  "memory_import_groups": {
+    "codec": "list_of(obj(MemoryImportGroup))",
+    "value": [
+      {
+        "agent": "claude",
+        "project": "acme-site",
+        "type": "feedback",
+        "notes": 3,
+        "new": 2
+      },
+      {
+        "agent": "claude",
+        "project": "acme-site",
+        "type": "project",
+        "notes": 5,
+        "new": 0
+      },
+      {
+        "agent": "codex",
+        "project": "_global",
+        "type": "handbook",
+        "notes": 1,
+        "new": 1
+      }
+    ]
+  },
+  "memory_import_result": {
+    "codec": "obj(MemoryImportResult)",
+    "value": {
+      "written": 2,
+      "unchanged": 3,
+      "failed": 1,
+      "error": "page body exceeds the size limit"
+    }
+  },
+  "transfer": {
+    "codec": "obj(TransferReport)",
+    "value": {
+      "changes": [
+        {
+          "kind": "skills",
+          "name": "review",
+          "change": "replaced",
+          "sourceId": "main",
+          "skipped": false,
+          "notes": [
+            {
+              "kind": "agentOnlyFields",
+              "detail": "allowed-tools, context"
+            }
+          ]
+        },
+        {
+          "kind": "rules",
+          "name": "api",
+          "change": "added",
+          "sourceId": "main",
+          "skipped": false,
+          "notes": [
+            {
+              "kind": "tooLarge",
+              "detail": "24000"
+            }
+          ]
+        },
+        {
+          "kind": "skills",
+          "name": "review",
+          "change": "added",
+          "sourceId": "codex",
+          "skipped": true,
+          "notes": [
+            {
+              "kind": "shadowed",
+              "detail": "main"
+            }
+          ]
+        },
+        {
+          "kind": "servers",
+          "name": "feed",
+          "change": "added",
+          "sourceId": "main",
+          "skipped": true,
+          "notes": [
+            {
+              "kind": "unsupported"
+            }
+          ]
+        },
+        {
+          "kind": "instructions",
+          "name": "",
+          "change": "added",
+          "sourceId": "main",
+          "skipped": false,
+          "notes": []
+        }
+      ],
+      "backupFolder": "/home/user/.local/share/AgentsTray/sync-backups/20261216-120000-antigravity-work"
     }
   }
 }

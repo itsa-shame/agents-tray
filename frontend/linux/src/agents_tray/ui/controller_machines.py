@@ -26,7 +26,15 @@ from agents_tray.presentation.subscriptions.models import MachineFacts
 from agents_tray.presentation.subscriptions.view_model import AddSubscriptionViewModel
 from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import Texts, state_texts
-from agents_tray.protocol.models import AgentKind, FolderAnswers, FolderReview, FolderState, LaunchRequest, Machine
+from agents_tray.protocol.models import (
+    LOCAL_MACHINE_ID,
+    AgentKind,
+    FolderAnswers,
+    FolderReview,
+    FolderState,
+    LaunchRequest,
+    Machine,
+)
 from agents_tray.protocol.rpc import BackendError
 from agents_tray.ui.folders.review_view import REVIEW_WINDOW_SIZE, FolderReviewView
 from agents_tray.ui.machines.add_machine_view import WINDOW_SIZE, AddMachineView
@@ -70,6 +78,7 @@ class MachinesLink:
         backend.machines_progress.connect(actions.report_progress)
         backend.reconnected.connect(self.reload)
         actions.open_add_machine_window = self.open_add_machine
+        actions.open_add_subscription_window = self.open_add_subscription
         actions.open_clean_window = self.open_clean
         actions.review_folder = self.review_folder
         actions.name_of_machine = self._name_of
@@ -262,13 +271,15 @@ class MachinesLink:
         view.focus_first()
         return await answer
 
-    def open_add_subscription(self, agent: AgentKind) -> None:
-        """Add subscription for `agent`, opened or brought forward. The same agent's request brings it forward;
-        another's replaces it unless a new server's setup runs there. Closing it ends a new server's unused setup
-        session."""
+    def open_add_subscription(self, agent: AgentKind, machine_id: str | None = None) -> None:
+        """Add subscription for `agent`, opened or brought forward, `machine_id` chosen first where given (the
+        Subscriptions page's machine; "local" for this computer). The same agent's request brings it forward; another's
+        replaces it unless a new server's setup runs there. Closing it ends a new server's unused setup session."""
         controller = self._controller
+        machine = machine_id or LOCAL_MACHINE_ID
         if self.subscription_window is not None and self._subscription_model is not None:
             if self._subscription_model.agent == agent or self._subscription_model.is_running:
+                self._subscription_model.prefer(machine)
                 self.subscription_window.present()
                 return
             self.subscription_window.close()
@@ -281,6 +292,8 @@ class MachinesLink:
 
         model = AddSubscriptionViewModel(agent, actions, texts, new_server)
         model.show(self._facts())
+        if machine_id is not None:
+            model.prefer(machine)
         binder = Binder()
         view = AddSubscriptionView(controller.theme, model, binder)
         window = self._panel("add-subscription", model.title, SUBSCRIPTION_WINDOW_SIZE, view)

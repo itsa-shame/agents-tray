@@ -53,6 +53,10 @@ class MachinePart(WizardBase):
         offer = self._offer(self._choice)
         return offer is not None and offer.is_enabled and offer.installed is not None
 
+    def prefer(self, machine_id: str) -> None:
+        """The machine the window was opened for (the Subscriptions page's): chosen as if picked, while it can be."""
+        self.choose_machine(machine_id)
+
     def choose_machine(self, value: str) -> None:
         offer = self._offer(value)
         if not self.is_machine_step or offer is None or not offer.is_enabled:

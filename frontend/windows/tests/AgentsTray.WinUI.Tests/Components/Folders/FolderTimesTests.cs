@@ -65,7 +65,7 @@ public class FolderTimesTests
     [Fact]
     public void The_details_show_the_copy_and_the_line_endings_only_when_the_review_changed_them()
     {
-        var details = new FolderDetailsViewModel(new FakeFolderActions(), En);
+        var details = new FolderDetailsViewModel(new FakeFolderActions(), En, _ => { });
 
         details.Show(Plain with { LineEndings = LineEndingChoice.Lf }, En, Now, Utc);
         Assert.Equal("/home/agents-tray/projects/site-1", details.ServerFolder);

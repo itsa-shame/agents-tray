@@ -4,6 +4,7 @@ using AgentsTray.Domain.Folders;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Common.Mvvm;
+using AgentsTray.WinUI.Common.Sheets;
 using AgentsTray.WinUI.Components.Folders.Helpers;
 using AgentsTray.WinUI.Components.Machines.Helpers;
 using AgentsTray.WinUI.Resources;
@@ -79,12 +80,14 @@ public sealed class FolderSyncViewModel : ObservableObject
     private Texts _texts;
 
     /// <param name="showMachines">Opens the Machines page (where a server is added).</param>
+    /// <param name="openSheet">Opens a sheet over the settings window (the selected folder's own patterns).</param>
     /// <param name="time">The clock and the zone the times show in; the system's by default.</param>
-    public FolderSyncViewModel(IFoldersActions actions, Texts texts, Action showMachines, TimeProvider? time = null)
+    public FolderSyncViewModel(IFoldersActions actions, Texts texts, Action showMachines,
+        Action<SheetViewModel> openSheet, TimeProvider? time = null)
     {
         _texts = texts;
         _time = time ?? TimeProvider.System;
-        Details = new FolderDetailsViewModel(actions, texts);
+        Details = new FolderDetailsViewModel(actions, texts, openSheet);
         _selectFolder = new RelayCommand<string>(SelectFolder);
         ChooseMachineCommand = new RelayCommand<string>(Select);
         AddCommand = new RelayCommand(() =>

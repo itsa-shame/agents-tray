@@ -1,9 +1,11 @@
-"""The agents page: the type select, the table, its toolbar and forms (SettingsViewModel.Subscriptions.cs)."""
+"""The agents page: the type select, the table, its toolbar and the subscription's sheet
+(SettingsViewModel.Subscriptions.cs; docs/settings-sheets/PLAN.md)."""
 
 from __future__ import annotations
 
 from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.protocol.models import AgentKind, DefaultChoice, SeedItem, SettingsDraft
+from agents_tray.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
+from agents_tray.protocol.models import AgentKind, DefaultChoice, SettingsDraft
 from presentation.settings.settings_fakes import (
     CODEX,
     MAIN,
@@ -14,9 +16,6 @@ from presentation.settings.settings_fakes import (
     settle,
     show,
 )
-
-CONFIG_SEED = SeedItem(key="codex-config", relative_path="config.toml", is_folder=False)
-SKILLS_SEED = SeedItem(key="codex-skills", relative_path="skills", is_folder=True)
 
 
 def test_the_table_lists_the_shown_agent_s_subscriptions_with_their_plans() -> None:
@@ -60,10 +59,10 @@ def test_the_toolbar_acts_on_the_selected_row() -> None:
         opened = open_settings()
         show(opened)
         view_model = opened.view_model
-        assert not view_model.can_remove_row and not view_model.can_rename_row
+        assert not view_model.can_remove_row and not view_model.can_edit_row
 
         view_model.select_row("main")
-        assert view_model.can_rename_row and not view_model.can_remove_row
+        assert view_model.can_edit_row and not view_model.can_remove_row
         view_model.select_row("work")
         assert view_model.can_remove_row
         view_model.remove_row()
@@ -74,73 +73,63 @@ def test_the_toolbar_acts_on_the_selected_row() -> None:
     run(scenario)
 
 
-def test_a_new_claude_subscription_is_added_in_the_form_under_the_table() -> None:
+def test_plus_opens_the_add_subscription_window_for_the_agent_and_the_machine_shown() -> None:
     async def scenario() -> None:
-        actions = FakeSettingsActions(add_error="That name is taken")
-        opened = open_settings(actions)
-        show(opened)
+        opened = open_settings()
+        show(opened, tiles=(MAIN, CODEX), installed=(AgentKind.CLAUDE, AgentKind.CODEX))
         view_model = opened.view_model
 
         view_model.add_row()
-        await settle()
-        # "+" opens the folder form, copying from the master.
-        assert view_model.show_folder_add_form and not view_model.can_add_row
-        t = view_model.t
-        assert view_model.add_folder.copy_field == t.format_with(t.claude_copy_field, "Main")
-        view_model.add_folder.name = "Team"
-        view_model.add_folder.confirm()
-        assert view_model.add_folder.busy and not view_model.add_folder.can_confirm
-        await settle()
-        assert view_model.add_folder.error == "That name is taken" and view_model.show_folder_add_form
-        assert not view_model.add_folder.busy
+        view_model.choose_agent_type(AgentKind.CODEX)
+        view_model.add_row()
 
-        actions.add_error = None
-        view_model.add_folder.confirm()
-        await settle()
-        assert not view_model.show_folder_add_form
-        assert actions.named("add_folder_account") == [(None, AgentKind.CLAUDE, "Team", ())] * 2
+        assert opened.actions.named("open_add_subscription") == [(None, AgentKind.CLAUDE), (None, AgentKind.CODEX)]
+        assert not view_model.has_sheet
 
     run(scenario)
 
 
-def test_a_rename_happens_in_the_row_and_closes_once_saved() -> None:
+def test_a_subscription_s_sheet_renames_it_and_keeps_a_refusal_open() -> None:
     async def scenario() -> None:
         actions = FakeSettingsActions(rename_error="Too long")
         opened = open_settings(actions)
         show(opened)
         view_model = opened.view_model
 
-        view_model.start_rename("work")
-        editing = view_model.rows[1]
-        assert editing.is_editing and not editing.is_shown and editing.editor is not None
-        assert view_model.rows[0].editor is None
-        editing.editor.name = "Office"
-        editing.editor.save()
-        await settle()
-        assert editing.editor.error == "Too long" and editing.editor.has_error
+        view_model.open_subscription("work")
+        sheet = view_model.sheet
+        assert isinstance(sheet, SubscriptionSheet)
+        assert sheet.card_id == "subscription-sheet" and sheet.primary_id == "subscription-save"
+        assert [row.is_selected for row in view_model.rows] == [False, True]
+        sheet.name = " "
+        assert not sheet.can_primary
+        sheet.name = "Office"
+        await sheet.save()
+        assert sheet.error == "Too long" and view_model.sheet is sheet
 
         actions.rename_error = None
-        editing.editor.save()
-        await settle()
-        assert not view_model.rows[1].is_editing
+        await sheet.save()
+        assert not view_model.has_sheet
         assert actions.named("rename_account") == [(None, "work", "Office"), (None, "work", "Office")]
+        assert actions.named("set_shared_memory") == []
 
     run(scenario)
 
 
-def test_escape_closes_an_open_form_first() -> None:
+def test_escape_closes_the_open_sheet_first() -> None:
     async def scenario() -> None:
         opened = open_settings()
         show(opened)
         view_model = opened.view_model
 
         assert not view_model.cancel_editing()
-        view_model.rename_row()
+        view_model.edit_row()
+        assert not view_model.has_sheet
         view_model.select_row("work")
-        view_model.rename_row()
-        assert view_model.rows[1].is_editing
+        view_model.edit_row()
+        assert view_model.has_sheet
         assert view_model.cancel_editing()
-        assert not view_model.rows[1].is_editing
+        assert not view_model.has_sheet
 
     run(scenario)
 
@@ -150,52 +139,31 @@ def test_on_this_computer_the_main_codex_tile_counts_as_signed_in_as_before() ->
     test_view_model_machines)."""
 
     async def scenario() -> None:
-        actions = FakeSettingsActions(seeds=(CONFIG_SEED, SKILLS_SEED))
-        opened = open_settings(actions)
+        opened = open_settings()
         show(opened, tiles=(MAIN, CODEX), installed=(AgentKind.CLAUDE, AgentKind.CODEX), signed_in=(AgentKind.CLAUDE,))
         view_model = opened.view_model
 
         view_model.choose_agent_type(AgentKind.CODEX)
 
         assert view_model.add_tip == "Add Codex subscription"
+        assert [row.id for row in view_model.rows] == ["codex"]
 
     run(scenario)
 
 
-def test_codex_signs_in_first_then_adds_subscriptions_in_folders() -> None:
+def test_a_codex_not_signed_in_says_so_and_plus_still_opens_the_window() -> None:
     async def scenario() -> None:
-        actions = FakeSettingsActions(seeds=(CONFIG_SEED, SKILLS_SEED))
+        actions = FakeSettingsActions()
         opened = open_settings(actions)
         show(opened, installed=(AgentKind.CLAUDE, AgentKind.CODEX))
         view_model = opened.view_model
 
         view_model.choose_agent_type(AgentKind.CODEX)
         assert view_model.empty_text == "Not signed in"
-        assert view_model.add_tip == "Sign in"
-        view_model.add_row()
-        assert actions.named("sign_in") == [(None, AgentKind.CODEX)]
-
-        show(opened, tiles=(MAIN, CODEX), installed=(AgentKind.CLAUDE, AgentKind.CODEX), signed_in=(AgentKind.CODEX,))
         assert view_model.add_tip == "Add Codex subscription"
         view_model.add_row()
-        await settle()
-        form = view_model.add_folder
-        assert view_model.show_folder_add_form and not view_model.can_add_row
-        assert [choice.text for choice in form.choices] == [
-            "Settings (config.toml): model, MCP servers, trusted projects",
-            "Skills (skills)",
-        ]
-        # Skills and rules are ticked at first, settings are the person's choice.
-        assert [choice.is_checked for choice in form.choices] == [False, True]
-        assert form.title != "" and not form.has_warning
-        form.choices[0].toggle()
-        form.choices[1].toggle()
-        form.name = "Work"
-        form.confirm()
-        await settle()
-
-        assert actions.named("add_folder_account") == [(None, AgentKind.CODEX, "Work", (CONFIG_SEED,))]
-        assert not view_model.show_folder_add_form
+        assert actions.named("open_add_subscription") == [(None, AgentKind.CODEX)]
+        assert actions.named("sign_in") == []
 
     run(scenario)
 

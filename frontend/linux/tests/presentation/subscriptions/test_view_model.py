@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from agents_tray.presentation.machines.add_machine_view_model import AddMachineViewModel
 from agents_tray.presentation.machines.models import AddMachineEmbedding
+from agents_tray.presentation.shell.agent_actions_master import TransferAnswer
 from agents_tray.presentation.subscriptions.models import (
     NEW_SERVER,
     NO_FACTS,
@@ -19,6 +20,7 @@ from agents_tray.presentation.subscriptions.models import (
 from agents_tray.presentation.subscriptions.view_model import AddSubscriptionViewModel
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
+    Account,
     AgentKind,
     BrowserInventory,
     BrowserKind,
@@ -41,6 +43,8 @@ from agents_tray.protocol.models import (
     SwitchPlan,
     SwitchPlanRun,
     SwitchPlanUnsupported,
+    TransferKind,
+    TransferReport,
 )
 from presentation.machines.fakes import FakeMachineActions, settle, turn
 
@@ -59,6 +63,11 @@ class FakeSubscriptionActions:
         self.methods: tuple[InstallMethod, ...] = (InstallMethod.NATIVE, InstallMethod.NPM)
         self.seeds: tuple[SeedItem, ...] = (SeedItem(key="codex-skills", relative_path="skills", is_folder=True),)
         self.folders: list[tuple[str | None, AgentKind, str, int]] = []
+        self.extras: list[tuple[tuple[str, ...], bool]] = []
+        """The sources and Connect to common memory of each added folder."""
+        self.subscriptions: tuple[Account, ...] = ()
+        self.previews: list[tuple[str | None, str | None, AgentKind, tuple[str, ...], tuple[TransferKind, ...]]] = []
+        self.transfer_report: TransferReport | None = None
         self.sign_ins: list[tuple[str | None, AgentKind]] = []
         self.renames: list[tuple[str | None, AgentKind, str]] = []
         self.rename_error: str | None = None
@@ -88,10 +97,31 @@ class FakeSubscriptionActions:
         return self.seeds
 
     async def add_folder_account(
-        self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
+        self,
+        machine_id: str | None,
+        agent: AgentKind,
+        name: str,
+        items: Sequence[SeedItem],
+        sources: Sequence[str] = (),
+        shared_memory: bool = True,
     ) -> str | None:
         self.folders.append((machine_id, agent, name, len(items)))
+        self.extras.append((tuple(sources), shared_memory))
         return self.add_error
+
+    def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
+        return self.subscriptions
+
+    async def transfer_preview(
+        self,
+        machine_id: str | None,
+        account_id: str | None,
+        agent: AgentKind,
+        sources: Sequence[str],
+        kinds: Sequence[TransferKind],
+    ) -> TransferAnswer:
+        self.previews.append((machine_id, account_id, agent, tuple(sources), tuple(kinds)))
+        return TransferAnswer(self.transfer_report, None if self.transfer_report is not None else "refused")
 
     def master_name(self, machine_id: str | None, agent: AgentKind) -> str:
         return "Main"

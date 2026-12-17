@@ -1,0 +1,93 @@
+using AgentsTray.Core.IO;
+using AgentsTray.Core.Services.Subscriptions.Transfer.Abstractions;
+using AgentsTray.Core.Services.Subscriptions.Transfer.Helpers;
+using AgentsTray.Core.Services.Subscriptions.Transfer.Models;
+using AgentsTray.Domain.Transfer;
+
+namespace AgentsTray.Core.Services.Subscriptions.Transfer.Codex;
+
+/// <summary>
+///     Codex's MCP servers: the <c>[mcp_servers.*]</c> tables of its <c>config.toml</c>
+///     (<see cref="CodexServerTables" />). Codex reaches a server as a program or over Streamable HTTP; the older SSE
+///     transport it has not.
+/// </summary>
+public sealed class CodexServersStore : PortableStore<PortableServer>
+{
+    public const string FileName = "config.toml";
+
+    public CodexServersStore() : base(TransferKind.Servers)
+    {
+    }
+
+    public override IReadOnlyList<PortableServer> ReadItems(string home)
+    {
+        var tables = Tables(home);
+        return tables.Names.Select(name =>
+            {
+                try
+                {
+                    return tables.Server(name);
+                }
+                catch (FormatException error)
+                {
+                    throw new IOException(
+                        $"{FileIn(home)}: the MCP server '{name}' is not understood. {error.Message}", error);
+                }
+            })
+            .ToList();
+    }
+
+    public override bool Has(string home, string name)
+    {
+        return Tables(home).LinesOf(name).Count > 0;
+    }
+
+    public override bool HoldsItem(string home, PortableServer item)
+    {
+        return Tables(home).LinesOf(item.Name).SequenceEqual(LinesOf(item));
+    }
+
+    public override void BackUp(string home, string name, string backupFolder)
+    {
+        var lines = Tables(home).LinesOf(name);
+        if (lines.Count == 0) return;
+
+        Directory.CreateDirectory(backupFolder);
+        File.WriteAllText(Path.Combine(backupFolder, $"{FileName}.mcp_servers.{PortableNames.FileName(name)}.toml"),
+            string.Join('\n', lines) + "\n");
+    }
+
+    public override void WriteItem(string home, PortableServer item)
+    {
+        SharedFile.WriteAllTextAtomic(FileIn(home), Tables(home).With(item.Name, LinesOf(item)));
+    }
+
+    protected override IReadOnlyList<TransferNote> NotesFor(PortableServer item)
+    {
+        if (item.NativeIn(CodexServerTables.Format) is not null) return [];
+        if (item.Kind == PortableServerKind.Sse) return [new TransferNote(TransferNoteKind.Unsupported)];
+
+        return item.Extras.Count > 0
+            ? [new TransferNote(TransferNoteKind.AgentOnlyFields, string.Join(", ", item.Extras))]
+            : [];
+    }
+
+    /// <summary>The server's own tables where it came from a Codex folder, so nothing of it is lost; else composed.</summary>
+    private static IReadOnlyList<string> LinesOf(PortableServer item)
+    {
+        return item.NativeIn(CodexServerTables.Format) is { } native
+            ? native.Split('\n')
+            : CodexServerTables.Compose(item);
+    }
+
+    private static string FileIn(string home)
+    {
+        return Path.Combine(home, FileName);
+    }
+
+    private static CodexServerTables Tables(string home)
+    {
+        var file = FileIn(home);
+        return new CodexServerTables(File.Exists(file) ? SharedFile.ReadAllText(file) : null);
+    }
+}

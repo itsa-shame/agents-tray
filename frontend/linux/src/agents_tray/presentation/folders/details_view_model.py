@@ -1,13 +1,14 @@
 """The selected mapping under Settings › Machines' folders (the Windows client's
 Components/Folders/ViewModels/FolderDetailsViewModel.cs): its state and progress, the line endings and the last history
 sync; its conflicts and diverged branches with "keep this computer's" / "keep the server's"; its problems worded with
-their raw detail; its own patterns, editable and saved with `folders.setIgnores`, and git's rules shown; Sync now.
+their raw detail; how many own patterns it has, edited in their sheet (PatternsSheet) and saved with
+`folders.setIgnores`, with git's rules shown there; Sync now.
 Rebuilt from each `folders.changed`; what is being typed is kept until it is saved.
 
 What a view watches: t, folder, has_folder, status (FolderStatus: text, level), percent, has_percent, facts, conflicts
 (ConflictRow: key, id, name, text, keep_local_text, keep_server_text), has_conflicts, problems (ProblemRow: id, text,
 detail, has_detail), has_problems, ignores (two-way), ignores_changed, ignores_error, has_ignores_error,
-git_rules_text, has_git_rules. Its controls: keep_local(key), keep_server(key), save_ignores(), exchange() (Sync now),
+git_rules_text, has_git_rules, ignores_summary. Its controls: keep_local(key), keep_server(key), exchange() (Sync now),
 unmap(), open_local() (Open folder). The Machines page calls show(folder, texts, now).
 """
 
@@ -170,16 +171,25 @@ class FolderDetailsViewModel(NotifyingModel):
         self._show_rows((*conflicts, *diverged), problems)
         if not typed:
             self._ignores = ignore_lines.text(folder.ignores)
-        self.changed("ignores", "ignores_changed", "git_rules_text")
+        self.changed("ignores", "ignores_changed", "git_rules_text", "ignores_summary")
+
+    @property
+    def ignores_summary(self) -> str:
+        """ "Own patterns: 3", beside "Own patterns…"."""
+        folder = self._folder
+        return self._texts.format_with(self._texts.ignores_count, len(folder.ignores) if folder is not None else 0)
+
+    def reset_ignores(self) -> None:
+        """Cancel in the patterns' sheet: what was typed goes, the saved patterns show again."""
+        folder = self._folder
+        self.ignores = ignore_lines.text(folder.ignores) if folder is not None else ""
+        self._set_ignores_error(None)
 
     def keep_local(self, key: str) -> None:
         start(self._resolve(key, FolderKeep.LOCAL), _log, "folders: keep this computer's")
 
     def keep_server(self, key: str) -> None:
         start(self._resolve(key, FolderKeep.SERVER), _log, "folders: keep the server's")
-
-    def save_ignores(self) -> None:
-        start(self._save_ignores(), _log, "folders: save the patterns")
 
     def exchange(self) -> None:
         folder = self._folder
@@ -251,13 +261,15 @@ class FolderDetailsViewModel(NotifyingModel):
             resolution = FolderResolution(keep=keep, path=key)
         await self._actions.resolve_folder(folder, resolution)
 
-    async def _save_ignores(self) -> None:
+    async def save_ignores_async(self) -> bool:
+        """The sheet's Save: the typed patterns checked, then saved; False with the reason in `ignores_error`."""
         folder = self._folder
         if folder is None:
-            return
+            return False
         patterns = ignore_lines.patterns(self._ignores)
         invalid = ignore_lines.first_invalid(patterns)
         if invalid is not None:
             self._set_ignores_error(self._texts.format_with(self._texts.ignore_invalid, invalid))
-            return
+            return False
         self._set_ignores_error(await self._actions.set_folder_ignores(folder, patterns))
+        return self._ignores_error is None

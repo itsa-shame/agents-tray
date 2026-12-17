@@ -50,7 +50,7 @@ struct FolderSyncPageView: View {
         } else {
             table
         }
-        if model.details.hasFolder { FolderDetailsView(model: model.details) }
+        if model.details.hasFolder { FolderDetailsView(model: model.details, openPatterns: { model.openPatterns() }) }
     }
 
     private var table: some View {

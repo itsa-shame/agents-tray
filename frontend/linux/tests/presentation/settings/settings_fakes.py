@@ -20,9 +20,10 @@ from agents_tray.events import Event
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.view_model import SettingsViewModel
-from agents_tray.presentation.shell.agent_actions_master import SyncAnswer
+from agents_tray.presentation.shell.agent_actions_master import SyncAnswer, TransferAnswer
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
+    Account,
     AccountsState,
     AgentFeed,
     AgentInstall,
@@ -47,6 +48,11 @@ from agents_tray.protocol.models import (
     MachineProbe,
     MachineProgress,
     MachineRunOutcome,
+    MemoryImportChoice,
+    MemoryImportGroup,
+    MemoryImportResult,
+    MemoryInfo,
+    MemoryState,
     PublicKeyFile,
     SeedItem,
     ServerScan,
@@ -60,6 +66,8 @@ from agents_tray.protocol.models import (
     SwitchPlanUnsupported,
     SyncDirection,
     SyncReport,
+    TransferKind,
+    TransferReport,
     VersionChoices,
     VersionsSnapshot,
 )
@@ -155,6 +163,11 @@ def _unknown_plan(_install: AgentInstall, _version: str) -> SwitchPlan:
     return UNKNOWN_PLAN
 
 
+def _memory_switched(enabled: bool) -> MemoryInfo | None:
+    """The store right after its switch: its build on the way when enabled, off otherwise."""
+    return MemoryInfo(version="3.7.5", enabled=enabled, state=MemoryState.DOWNLOADING if enabled else MemoryState.OFF)
+
+
 @dataclass
 class FakeSettingsActions:
     """Records what the settings ask and answers with the values set on it."""
@@ -188,6 +201,24 @@ class FakeSettingsActions:
     master_error: str | None = None
     sync_report: SyncReport | None = None
     sync_error: str | None = None
+    memory_error: str | None = None
+    """What set_shared_memory answers."""
+    transfer_report: TransferReport | None = None
+    transfer_error: str | None = None
+    subscriptions: tuple[Account, ...] = ()
+    """What subscriptions_on answers, for every machine."""
+    memory: MemoryInfo | None = field(default_factory=lambda: MemoryInfo(version="3.7.5"))
+    """What memory_info answers; None: the backend refuses."""
+    memory_answer: Callable[[bool], MemoryInfo | None] = _memory_switched
+    """What set_memory_enabled answers for a value; None: the backend refuses."""
+    cleaned: Callable[[], MemoryInfo | None] = lambda: MemoryInfo(
+        version="3.7.5", enabled=True, state=MemoryState.RUNNING, installed=True, data_bytes=0
+    )
+    """What clean_memory answers: None for a no to the question; raising refuses."""
+    import_groups: tuple[MemoryImportGroup, ...] | None = ()
+    """What memory_import_preview answers; None: the backend refuses."""
+    imported: MemoryImportResult | None = field(default_factory=MemoryImportResult)
+    """What import_memory answers; None: the backend refuses."""
     _chord: asyncio.Future[KeyChord | None] | None = None
     progress: Event[MachineProgress] = field(default_factory=Event[MachineProgress])
     this_build: str = "1.0.0+test"
@@ -228,11 +259,79 @@ class FakeSettingsActions:
         return self.seeds
 
     async def add_folder_account(
-        self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
+        self,
+        machine_id: str | None,
+        agent: AgentKind,
+        name: str,
+        items: Sequence[SeedItem],
+        sources: Sequence[str] = (),
+        shared_memory: bool = True,
     ) -> str | None:
         self.calls.append(("add_folder_account", (machine_id, agent, name, tuple(items))))
+        self.calls.append(("add_folder_extras", (tuple(sources), shared_memory)))
         await asyncio.sleep(0)
         return self.add_error
+
+    async def set_shared_memory(self, machine_id: str | None, account_id: str, connected: bool) -> str | None:
+        self.calls.append(("set_shared_memory", (machine_id, account_id, connected)))
+        await asyncio.sleep(0)
+        return self.memory_error
+
+    async def transfer_preview(
+        self,
+        machine_id: str | None,
+        account_id: str | None,
+        agent: AgentKind,
+        sources: Sequence[str],
+        kinds: Sequence[TransferKind],
+    ) -> TransferAnswer:
+        self.calls.append(("transfer_preview", (machine_id, account_id, agent, tuple(sources), tuple(kinds))))
+        await asyncio.sleep(0)
+        return TransferAnswer(self.transfer_report, self.transfer_error)
+
+    async def transfer(
+        self, machine_id: str | None, account_id: str, sources: Sequence[str], kinds: Sequence[TransferKind]
+    ) -> TransferAnswer:
+        self.calls.append(("transfer", (machine_id, account_id, tuple(sources), tuple(kinds))))
+        await asyncio.sleep(0)
+        return TransferAnswer(self.transfer_report, self.transfer_error)
+
+    def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
+        return self.subscriptions
+
+    async def memory_info(self) -> MemoryInfo:
+        self.calls.append(("memory_info", ()))
+        await asyncio.sleep(0)
+        if self.memory is None:
+            raise BackendError(BackendErrorCode.FAILED, "no answer")
+        return self.memory
+
+    async def set_memory_enabled(self, enabled: bool) -> MemoryInfo:
+        self.calls.append(("set_memory_enabled", (enabled,)))
+        await asyncio.sleep(0)
+        info = self.memory_answer(enabled)
+        if info is None:
+            raise BackendError(BackendErrorCode.STORAGE, "the disk is full")
+        return info
+
+    async def clean_memory(self) -> MemoryInfo | None:
+        self.calls.append(("clean_memory", ()))
+        await asyncio.sleep(0)
+        return self.cleaned()
+
+    async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
+        self.calls.append(("memory_import_preview", ()))
+        await asyncio.sleep(0)
+        if self.import_groups is None:
+            raise BackendError(BackendErrorCode.FAILED, "the folder cannot be read")
+        return self.import_groups
+
+    async def import_memory(self, choices: Sequence[MemoryImportChoice]) -> MemoryImportResult:
+        self.calls.append(("import_memory", (tuple(choices),)))
+        await asyncio.sleep(0)
+        if self.imported is None:
+            raise BackendError(BackendErrorCode.FAILED, "the store is off")
+        return self.imported
 
     def master_name(self, machine_id: str | None, agent: AgentKind) -> str:
         return self.master
@@ -273,6 +372,9 @@ class FakeSettingsActions:
 
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
         self.calls.append(("sign_in", (machine_id, agent)))
+
+    def open_add_subscription(self, machine_id: str | None, agent: AgentKind) -> None:
+        self.calls.append(("open_add_subscription", (machine_id, agent)))
 
     def open_data_folder(self) -> None:
         self.calls.append(("open_data_folder", ()))

@@ -99,6 +99,11 @@ ssh -F <data>/ssh/config -T -o BatchMode=yes agents-tray-<id> -- "exec '.local/l
   Windows client has been seen hanging there).
 - The local backend keeps one such link per stored server from its first client's hello on, merges the server's data into
   its answers and routes calls about it there ([README](README.md#a-servers-data)).
+- While shared memory is enabled on this computer and its store's port is known, the relay's ssh also carries
+  `-o ExitOnForwardFailure=no -R 127.0.0.1:<server port>:127.0.0.1:<store port>` before the host: a loopback port
+  of the server that leads to the store here for as long as the relay lives
+  ([The shared memory on a server](#the-shared-memory-on-a-server)). No other ssh of the tray carries it. A forward
+  the server refuses (its port is taken) does not end the relay.
 - An agent on the server runs in a terminal here whose program is the local runner; its ssh is
   `ssh -F <config> -t -o ServerAliveInterval=5 -o ServerAliveCountMax=3 agents-tray-<id> -- "exec '.local/lib/agents-tray/current/agents-tray-cli' 'attach' …"`
   ([`attach`](#agents-tray-cli-attach), [runner.md](runner.md#a-servers-session)).
@@ -199,10 +204,13 @@ server's id on what it merges and takes it off what it sends.
 | `machine.subscriptions.remove` | `id` | `AccountsChange` |
 | `machine.subscriptions.deleteFolder` | `agent`, `id` | — |
 | `machine.subscriptions.seedChoices` | `agent` | `SeedItem[]` |
-| `machine.subscriptions.addWithFolder` | `agent`, `name`, `items` | `AccountsChange` |
+| `machine.subscriptions.addWithFolder` | `agent`, `name`, `items`, `sources` (optional), `sharedMemory` (optional, true when absent) | `AccountsChange`; the sources are the machine's own subscriptions |
 | `machine.subscriptions.setMaster` | `id` | `AccountsChange` |
+| `machine.subscriptions.setSharedMemory` | `id`, `connected` | `AccountsChange`; the switch is the machine's own (a server writes no entries yet: `docs/shared-memory/PLAN.md`, stage M3) |
 | `machine.subscriptions.syncPreview` | `id`, `direction`, `items` | `SyncReport` |
 | `machine.subscriptions.sync` | `id`, `direction`, `items` | `SyncReport`; the backup folder is the server's |
+| `machine.subscriptions.transferPreview` | `id` (optional), `agent`, `sources`, `kinds` | `TransferReport`; a server's subscriptions are copied on the server, among its own |
+| `machine.subscriptions.transfer` | `id`, `sources`, `kinds` | `TransferReport`; the backup folder is the server's |
 | `machine.installations.snapshot` | | `VersionsSnapshot` |
 | `machine.installations.scan` | `agent` | `AgentInstalls` |
 | `machine.installations.cachedFeed` | `agent` | `AgentFeed` or null |
@@ -223,6 +231,11 @@ server's id on what it merges and takes it off what it sends.
 | `machine.copies.moveRefs` | `name`, `moves` | `RefMovesOutcome` |
 | `machine.copies.setAside` | `name`, `path` | where the path went |
 | `machine.copies.remove` | `name` | — |
+| `machine.memory.state` | | `MachineMemory` |
+| `machine.memory.install` | `stagedFolder` | `MachineMemory` |
+| `machine.memory.connect` | `port`, `key` (optional), `routes` | `MachineMemory` |
+| `machine.memory.setRoutes` | `routes` | — |
+| `machine.memory.disconnect` | | `MachineMemory` |
 
 Errors are the clients' protocol's (`BackendException` with its kind). A runner attaches on the same channel
 (`runner.attach`, [runner.md](runner.md)); it says no hello and is no backend.
@@ -254,6 +267,38 @@ first, the Antigravity CLI's carry its freeze, and Codex signs in through its re
 | `machine.copies.moveRefs` | [RefMovesOutcome](types.md#refmovesoutcome): each ref moved with its old value as a guard (`HEAD` with `symbolic-ref`), `reset --mixed` when the checked-out branch or `HEAD` moved, then the executable bit set on the files git records as executable (Mutagen copies Windows' files without it); every git there without hooks |
 | `machine.copies.setAside` | where the path went, `~/.local/share/AgentsTray/folders/aside/<name>/<time>/<path>` |
 | `machine.copies.remove` | the copy deleted |
+
+### The shared memory on a server
+
+The store runs on the local computer only (`docs/shared-memory/PLAN.md`). A server's agents are its clients, and
+`machine.memory.*` is what the local backend asks of a server's part to make them so. The computer that runs the
+store answers `machine.memory.state` with nothing and refuses the rest (`unsupported`).
+
+| Method | What the server's part does |
+|---|---|
+| `machine.memory.state` | [MachineMemory](types.md#machinememory): the store's build unpacked in `~/.local/share/AgentsTray/memory/<version>/`, whether the link's files are there, whether `/healthz` of the store answers through the link's port (2 s), and the release archive of the server's own system by its file name |
+| `machine.memory.install` | unpacks that archive from `stagedFolder` (where an upload kept it), checking its pinned SHA-256 once more, and removes the uploaded file |
+| `machine.memory.connect` | writes the link into `…/memory/data/`, for the owner alone: `config.toml` with `server_url = "http://127.0.0.1:<port>"`, and the machine's key in `auth-token` and `auth-header`, which the store's hooks and bridge read. Without a `key` only the port changes, and a machine that holds no key refuses (`invalidArgument`). Then the routes as `machine.memory.setRoutes`, and the store's entries in the folders of the server's connected subscriptions, the same ones as on a desktop |
+| `machine.memory.setRoutes` | the service user's `~/.ai-memory.toml`: a `[routes.path."<folder>"]` table with `route_workspace` and `route_project` per [MemoryRoute](types.md#memoryroute), so a folder copy's sessions go to the local folder's project; removed when there are none. A file there that the tray did not write stays |
+| `machine.memory.disconnect` | removes the link's files and the routes and takes the store's entries out of every subscription's folder; the build and what the hooks queued stay |
+
+The local backend follows each connected server while shared memory is enabled and its store runs:
+
+1. A link made before the store's port was known, or with another port than the one wanted now, is made again.
+2. A server without the pinned build gets it: the archive of the server's system is taken from the tray's memory
+   folder (downloaded there once) and sent with an ssh command of the service user, as the server part's own archive
+   goes (`memory-upload.sh`: stdin is the archive, its size and SHA-256 are arguments, the file is kept in
+   `~/.cache/agents-tray/memory/`), then `machine.memory.install`.
+3. A server without the link gets a key of its own: the store's user `agents-tray-<machine id>` and an `aim_…`
+   credential, issued by the store's program here with the root token, which never leaves this computer. The
+   credential's id is kept in `<data>/memory/servers.json` with the server's port; the key itself only on the server.
+4. `machine.memory.connect` with the port, the key and the routes; later syncs send the port and the routes alone.
+5. A server whose store does not answer through the forward gets another port (20000 to 32000, picked at random)
+   with its next link, three times at most per run.
+
+Disabling shared memory disconnects each connected server and revokes its key; a server that was removed or cleaned
+has its key revoked the next time the store runs. `machines.list` carries what a server last answered
+([Machine](types.md#machine) `memory`).
 
 ## The CLI's askpass question
 

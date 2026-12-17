@@ -11,7 +11,9 @@ using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Machines;
+using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
+using AgentsTray.Domain.Transfer;
 using AgentsTray.Protocol.Models;
 
 namespace AgentsTray.Protocol.Json;
@@ -66,12 +68,21 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(FolderState))]
 [JsonSerializable(typeof(MutagenInfo))]
 [JsonSerializable(typeof(MutagenSessionInfo))]
+[JsonSerializable(typeof(MemoryInfo))]
+[JsonSerializable(typeof(IReadOnlyList<MemoryImportGroup>))]
+[JsonSerializable(typeof(MemoryImportResult))]
+[JsonSerializable(typeof(List<MemoryImportChoice>))]
+[JsonSerializable(typeof(IReadOnlyCollection<MemoryImportChoice>))]
+[JsonSerializable(typeof(MachineMemory))]
+[JsonSerializable(typeof(List<MemoryRoute>))]
+[JsonSerializable(typeof(IReadOnlyList<MemoryRoute>))]
 [JsonSerializable(typeof(FolderMapOutcome))]
 [JsonSerializable(typeof(CopyRefs))]
 [JsonSerializable(typeof(RefMovesOutcome))]
 [JsonSerializable(typeof(AccountsChange))]
 [JsonSerializable(typeof(SyncReport))]
 [JsonSerializable(typeof(SyncDirection))]
+[JsonSerializable(typeof(TransferReport))]
 [JsonSerializable(typeof(AgentFeed))]
 [JsonSerializable(typeof(AgentInstalls))]
 [JsonSerializable(typeof(IReadOnlyList<InstallMethod>))]
@@ -114,6 +125,8 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(IReadOnlyCollection<SeedItem>))]
 [JsonSerializable(typeof(List<string>))]
 [JsonSerializable(typeof(IReadOnlyCollection<string>))]
+[JsonSerializable(typeof(List<TransferKind>))]
+[JsonSerializable(typeof(IReadOnlyCollection<TransferKind>))]
 [JsonSerializable(typeof(RecentSession))]
 [JsonSerializable(typeof(SessionStop))]
 [JsonSerializable(typeof(SessionsQuery))]
@@ -122,6 +135,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(TileLook))]
 [JsonSerializable(typeof(TileMode))]
 [JsonSerializable(typeof(bool))]
+[JsonSerializable(typeof(bool?))]
 [JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(string))]
 // The wire shapes of Domain's immutable collections (DomainWire).

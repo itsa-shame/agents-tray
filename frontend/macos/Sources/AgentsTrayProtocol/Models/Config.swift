@@ -58,8 +58,11 @@ public struct AppConfig: WireModel {
     public let telemetry: [String]
     /// Each subscription's browser profile; a Claude subscription of this computer with one starts with Claude in Chrome on.
     public let browsers: [SubscriptionBrowser]
+    /// Shared memory is wanted on this computer: the backend runs the store while it is set. Changed by
+    /// `memory.setEnabled`, not by `settings.apply`.
+    public let sharedMemory: Bool
 
-    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, hiddenFolders: [String] = [], telemetry: [String] = [], browsers: [SubscriptionBrowser] = []) {
+    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, hiddenFolders: [String] = [], telemetry: [String] = [], browsers: [SubscriptionBrowser] = [], sharedMemory: Bool = false) {
         self.language = language
         self.home = home
         self.terminal = terminal
@@ -79,6 +82,7 @@ public struct AppConfig: WireModel {
         self.hiddenFolders = hiddenFolders
         self.telemetry = telemetry
         self.browsers = browsers
+        self.sharedMemory = sharedMemory
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -101,6 +105,7 @@ public struct AppConfig: WireModel {
         case hiddenFolders
         case telemetry
         case browsers
+        case sharedMemory
     }
 
     public init(from decoder: any Decoder) throws {
@@ -124,6 +129,7 @@ public struct AppConfig: WireModel {
         hiddenFolders = try container.decodeIfPresent([String].self, forKey: .hiddenFolders) ?? []
         telemetry = try container.decodeIfPresent([String].self, forKey: .telemetry) ?? []
         browsers = try container.decodeIfPresent([SubscriptionBrowser].self, forKey: .browsers) ?? []
+        sharedMemory = try container.decodeIfPresent(Bool.self, forKey: .sharedMemory) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -147,6 +153,7 @@ public struct AppConfig: WireModel {
         try container.encode(hiddenFolders, forKey: .hiddenFolders)
         try container.encode(telemetry, forKey: .telemetry)
         try container.encode(browsers, forKey: .browsers)
+        try container.encode(sharedMemory, forKey: .sharedMemory)
     }
 }
 

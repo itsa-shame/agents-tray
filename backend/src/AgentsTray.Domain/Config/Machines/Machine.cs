@@ -24,6 +24,12 @@ public sealed record Machine(string Id, string Name)
     /// </summary>
     public Domain.Machines.MachineConnection? Connection { get; init; }
 
+    /// <summary>
+    ///     The server's part of the shared memory as it last answered (<c>machines.list</c>, <c>machines.changed</c>);
+    ///     null for this computer, before a server's first answer, and never stored.
+    /// </summary>
+    public Memory.MachineMemory? Memory { get; init; }
+
     public bool IsLocal => MachineIds.IsLocal(Id);
 
     /// <summary>The longest name a machine may have (the tiles and the settings show it whole).</summary>

@@ -32,8 +32,12 @@ public interface IRemoteService
     ///     <c>ssh … agents-tray-cli relay</c> to the server (the configuration written first, with this server in it),
     ///     never asking anything: its stdin and stdout carry the server backend's protocol.
     /// </summary>
+    /// <param name="forward">
+    ///     A loopback port of the server that leads to one of this computer while the relay lives: the shared memory's
+    ///     store for the server's agents (docs/shared-memory/PLAN.md, decision 7). The terminals' ssh never carries it.
+    /// </param>
     /// <exception cref="SshException">No ssh, or it could not be started.</exception>
-    SshProcess StartRelay(Machine server);
+    SshProcess StartRelay(Machine server, RelayForward? forward = null);
 
     /// <summary>The server's host keys as it presents them now, for confirmation; nothing is trusted yet.</summary>
     HostKeyScan ScanHostKeys(string address, int port);

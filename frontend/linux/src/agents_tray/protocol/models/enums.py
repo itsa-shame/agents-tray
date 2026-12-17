@@ -284,3 +284,49 @@ class SyncChangeKind(enum.StrEnum):
     ADDED = "added"
     REPLACED = "replaced"
     REMOVED = "removed"
+
+
+class MemoryState(enum.StrEnum):
+    """AgentsTray.Domain.Memory.MemoryState: where the shared memory's store stands on this computer."""
+
+    OFF = "off"
+    DOWNLOADING = "downloading"
+    STARTING = "starting"
+    RUNNING = "running"
+    FAILED = "failed"
+
+
+class MemoryProblem(enum.StrEnum):
+    """AgentsTray.Domain.Memory.MemoryProblem: why the shared memory's store is not running; the client words each."""
+
+    UNSUPPORTED = "unsupported"
+    DOWNLOAD = "download"
+    HASH_MISMATCH = "hashMismatch"
+    INSTALL = "install"
+    SETUP = "setup"
+    START = "start"
+
+
+class TransferKind(enum.StrEnum):
+    """AgentsTray.Domain.Transfer.TransferKind: what a subscription's folder can take from a subscription of another
+    agent."""
+
+    SKILLS = "skills"
+    RULES = "rules"
+    SERVERS = "servers"
+    INSTRUCTIONS = "instructions"
+
+
+class TransferNoteKind(enum.StrEnum):
+    """AgentsTray.Domain.Transfer.TransferNoteKind: what a preview tells about an entry that will not be the same under
+    the target agent; the client words each."""
+
+    AGENT_ONLY_FIELDS = "agentOnlyFields"
+    SHELL_INJECTION = "shellInjection"
+    AGENT_VARIABLES = "agentVariables"
+    CODEX_METADATA = "codexMetadata"
+    SCOPE_LOST = "scopeLost"
+    TOO_LARGE = "tooLarge"
+    SHADOWED = "shadowed"
+    UNSUPPORTED = "unsupported"
+    PROTECTED = "protected"
