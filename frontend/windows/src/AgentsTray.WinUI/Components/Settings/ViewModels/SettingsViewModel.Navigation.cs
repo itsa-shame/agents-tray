@@ -91,6 +91,7 @@ public sealed partial class SettingsViewModel
                 if (value == SettingsPageId.FolderSync) FolderSync.Refresh();
                 if (value == SettingsPageId.Mutagen) Mutagen.Refresh();
                 if (value == SettingsPageId.Memory) Memory.Refresh();
+                if (value == SettingsPageId.Toolkit) Toolkit.Refresh();
             }
         }
     }
@@ -106,6 +107,7 @@ public sealed partial class SettingsViewModel
     public bool IsFolderSyncPage => IsShown(SelectedPage == SettingsPageId.FolderSync);
     public bool IsMutagenPage => IsShown(SelectedPage == SettingsPageId.Mutagen);
     public bool IsMemoryPage => IsShown(SelectedPage == SettingsPageId.Memory);
+    public bool IsToolkitPage => IsShown(SelectedPage == SettingsPageId.Toolkit);
     public bool IsMethodPage => IsShown(SelectedPage == SettingsPageId.Method);
     public bool IsFoldersPage => IsShown(SelectedPage == SettingsPageId.Folders);
     public bool IsTerminalPage => IsShown(SelectedPage == SettingsPageId.Terminal);
@@ -195,6 +197,7 @@ public sealed partial class SettingsViewModel
         Raise(nameof(IsFolderSyncPage));
         Raise(nameof(IsMutagenPage));
         Raise(nameof(IsMemoryPage));
+        Raise(nameof(IsToolkitPage));
         Raise(nameof(IsMethodPage));
         Raise(nameof(IsFoldersPage));
         Raise(nameof(IsTerminalPage));
@@ -233,6 +236,9 @@ public sealed partial class SettingsViewModel
         return new SettingsNavItem(
             node.Page, SettingsSearch.Title(T, node.Page), node.Depth, node.IsGroup, hasPages, isExpanded,
             node.Page == SelectedPage,
-            _select, hasPages ? _toggleSection : _select);
+            _select, hasPages ? _toggleSection : _select)
+        {
+            HasMark = IsMarked(node.Page, isExpanded)
+        };
     }
 }

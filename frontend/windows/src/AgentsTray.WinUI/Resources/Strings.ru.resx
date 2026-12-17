@@ -2826,4 +2826,166 @@
   <data name="PatternsSheetTitle" xml:space="preserve">
     <value>Свои шаблоны для {0}</value>
   </data>
+  <data name="SettingsToolkit" xml:space="preserve">
+    <value>Общий инструментарий</value>
+  </data>
+  <data name="ToolkitHelp" xml:space="preserve">
+    <value>Один набор skills, rules, агентов и MCP-серверов для всех подключённых подписок.</value>
+  </data>
+  <data name="ToolkitEnable" xml:space="preserve">
+    <value>Общие skills, rules, агенты и MCP-серверы</value>
+  </data>
+  <data name="ToolkitEntriesField" xml:space="preserve">
+    <value>В наборе</value>
+  </data>
+  <data name="ToolkitCounts" xml:space="preserve">
+    <value>skills: {0} · rules: {1} · агенты: {2} · MCP-серверы: {3}</value>
+  </data>
+  <data name="ToolkitLastPassField" xml:space="preserve">
+    <value>Последняя проверка</value>
+  </data>
+  <data name="ToolkitBusy" xml:space="preserve">
+    <value>Синхронизирую папки…</value>
+  </data>
+  <data name="ToolkitNever" xml:space="preserve">
+    <value>ещё не было</value>
+  </data>
+  <data name="ToolkitSubscriptionsField" xml:space="preserve">
+    <value>Подключённые подписки</value>
+  </data>
+  <data name="ToolkitUnread" xml:space="preserve">
+    <value>Пропущена при последней проверке: {0}</value>
+  </data>
+  <data name="ToolkitFailed" xml:space="preserve">
+    <value>Не записано записей: {0}; следующая проверка повторит</value>
+  </data>
+  <data name="ToolkitForeign" xml:space="preserve">
+    <value>Следует общему инструментарию другого компьютера: отсюда не синхронизируется</value>
+  </data>
+  <data name="ToolkitFolderName" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="ToolkitFolderOnServer" xml:space="preserve">
+    <value>{0} ({1}) · {2}</value>
+  </data>
+  <data name="ToolkitConflictsTitle" xml:space="preserve">
+    <value>Конфликты</value>
+  </data>
+  <data name="ToolkitConflictsHelp" xml:space="preserve">
+    <value>Эти записи различаются в подписках и ждут вашего выбора.</value>
+  </data>
+  <data name="ToolkitResolve" xml:space="preserve">
+    <value>Разрешить…</value>
+  </data>
+  <data name="ToolkitMassRemoval" xml:space="preserve">
+    <value>В {0} разом пропало записей: {1}</value>
+  </data>
+  <data name="ToolkitKindSkill" xml:space="preserve">
+    <value>skill</value>
+  </data>
+  <data name="ToolkitKindRule" xml:space="preserve">
+    <value>rule</value>
+  </data>
+  <data name="ToolkitKindAgent" xml:space="preserve">
+    <value>агент</value>
+  </data>
+  <data name="ToolkitKindServer" xml:space="preserve">
+    <value>MCP-сервер</value>
+  </data>
+  <data name="ToolkitEnableTitle" xml:space="preserve">
+    <value>Включение общего инструментария</value>
+  </data>
+  <data name="ToolkitJoinTitle" xml:space="preserve">
+    <value>Подключение {0}</value>
+  </data>
+  <data name="ToolkitResolveTitle" xml:space="preserve">
+    <value>Разрешение конфликтов</value>
+  </data>
+  <data name="ToolkitStepConflicts" xml:space="preserve">
+    <value>Конфликты</value>
+  </data>
+  <data name="ToolkitStepChanges" xml:space="preserve">
+    <value>Изменения</value>
+  </data>
+  <data name="ToolkitChooseHelp" xml:space="preserve">
+    <value>Выберите, какое значение оставить для каждой записи. Остальные попадут в резервную копию и будут заменены.</value>
+  </data>
+  <data name="ToolkitNoConflicts" xml:space="preserve">
+    <value>Расхождений нет: у каждой записи одно значение.</value>
+  </data>
+  <data name="ToolkitNoChanges" xml:space="preserve">
+    <value>В папках уже одно и то же.</value>
+  </data>
+  <data name="ToolkitVariantFrom" xml:space="preserve">
+    <value>Из {0}</value>
+  </data>
+  <data name="ToolkitVariantToolkit" xml:space="preserve">
+    <value>Как в наборе</value>
+  </data>
+  <data name="ToolkitVariantRemoved" xml:space="preserve">
+    <value>Удалить везде</value>
+  </data>
+  <data name="ToolkitVariantRemoveAll" xml:space="preserve">
+    <value>Удалить их везде</value>
+  </data>
+  <data name="ToolkitVariantRestore" xml:space="preserve">
+    <value>Вернуть их в {0}</value>
+  </data>
+  <data name="ToolkitChangeAdded" xml:space="preserve">
+    <value>добавлено</value>
+  </data>
+  <data name="ToolkitChangeReplaced" xml:space="preserve">
+    <value>заменено</value>
+  </data>
+  <data name="ToolkitChangeRemoved" xml:space="preserve">
+    <value>удалено</value>
+  </data>
+  <data name="ToolkitNotHereUnsupported" xml:space="preserve">
+    <value>не записано: агенту это недоступно</value>
+  </data>
+  <data name="ToolkitNotHereProtected" xml:space="preserve">
+    <value>не записано: в папке своя запись</value>
+  </data>
+  <data name="ToolkitNotHereOtherOs" xml:space="preserve">
+    <value>не записано: не запустится на этой системе</value>
+  </data>
+  <data name="ToolkitNoteOwnSettings" xml:space="preserve">
+    <value>собственные настройки не переносятся: {0}</value>
+  </data>
+  <data name="ToolkitNoteShellInjection" xml:space="preserve">
+    <value>выполняет команду при загрузке; другие агенты покажут текст</value>
+  </data>
+  <data name="ToolkitNoteAgentVariables" xml:space="preserve">
+    <value>использует переменные Claude Code</value>
+  </data>
+  <data name="ToolkitNoteCodexMetadata" xml:space="preserve">
+    <value>содержит agents/openai.yaml только для Codex</value>
+  </data>
+  <data name="ToolkitNoteScopeLost" xml:space="preserve">
+    <value>будет читаться чаще, чем в исходном агенте</value>
+  </data>
+  <data name="ToolkitNoteTooLarge" xml:space="preserve">
+    <value>длиннее, чем читает агент ({0} байт)</value>
+  </data>
+  <data name="ToolkitEnableButton" xml:space="preserve">
+    <value>Включить</value>
+  </data>
+  <data name="ToolkitConnectButton" xml:space="preserve">
+    <value>Подключить</value>
+  </data>
+  <data name="ToolkitApplyButton" xml:space="preserve">
+    <value>Применить</value>
+  </data>
+  <data name="ToolkitReading" xml:space="preserve">
+    <value>Читаю папки…</value>
+  </data>
+  <data name="ToolkitWriting" xml:space="preserve">
+    <value>Записываю…</value>
+  </data>
+  <data name="ToolkitConflictsChanged" xml:space="preserve">
+    <value>Папки изменились: проверьте конфликты ещё раз.</value>
+  </data>
+  <data name="ToolkitConnect" xml:space="preserve">
+    <value>Подключить к общему инструментарию</value>
+  </data>
 </root>

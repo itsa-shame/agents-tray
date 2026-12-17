@@ -18,6 +18,7 @@
              xmlns:folders="using:AgentsTray.WinUI.Components.Folders"
              xmlns:machines="using:AgentsTray.WinUI.Components.Machines"
              xmlns:memory="using:AgentsTray.WinUI.Components.Memory"
+             xmlns:toolkit="using:AgentsTray.WinUI.Components.Toolkit"
              xmlns:rows="using:AgentsTray.WinUI.Components.Settings.ViewModels.Rows"
              xmlns:settings="using:AgentsTray.WinUI.Components.Settings">
     <Grid Background="{StaticResource SurfaceFillBrush}">
@@ -69,8 +70,13 @@
                                                     AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.NavId(Page)}"
                                                     controls:Tap.Command="{x:Bind Select}"
                                                     controls:Tap.Parameter="{x:Bind settings:SettingsUi.EnumName(Page)}">
-                                                <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeBody}"
-                                                           FontWeight="{x:Bind controls:Ui.Strong(IsTopLevel)}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource TreeMarkSpacing}">
+                                                    <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeBody}"
+                                                               FontWeight="{x:Bind controls:Ui.Strong(IsTopLevel)}" />
+                                                    <Ellipse Width="{StaticResource TreeMarkSize}" Height="{StaticResource TreeMarkSize}"
+                                                             Fill="{StaticResource CautionBrush}" VerticalAlignment="Center"
+                                                             Visibility="{x:Bind HasMark}" />
+                                                </StackPanel>
                                             </Border>
                                         </Grid>
                                     </Border>
@@ -1054,6 +1060,9 @@
 
                         <!-- Agents › Memory: the shared memory's switch and its store (MemoryPage). -->
                         <memory:MemoryPage x:Name="Memory" Visibility="{x:Bind ViewModel.IsMemoryPage, Mode=OneWay}" />
+
+                        <!-- Agents › Shared toolkit: its switch, the subscriptions' boxes, the conflicts (ToolkitPage). -->
+                        <toolkit:ToolkitPage x:Name="Toolkit" Visibility="{x:Bind ViewModel.IsToolkitPage, Mode=OneWay}" />
 
                         <!-- Folders: the default one. -->
                         <StackPanel Visibility="{x:Bind ViewModel.IsFoldersPage, Mode=OneWay}">

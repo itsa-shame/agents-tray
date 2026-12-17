@@ -325,11 +325,12 @@ public sealed partial class AgentActions(
     }
 
     /// <summary>What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity).</summary>
-    public async Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
+    public async Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent,
+        bool sharedToolkit = true)
     {
         try
         {
-            return await backend.Subscriptions.SeedChoicesAsync(machineId ?? MachineIds.Local, agent);
+            return await backend.Subscriptions.SeedChoicesAsync(machineId ?? MachineIds.Local, agent, sharedToolkit);
         }
         catch (BackendException error)
         {
@@ -344,13 +345,13 @@ public sealed partial class AgentActions(
     ///     asks on start). Returns the error text, or null when it was added.
     /// </summary>
     public async Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true)
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true)
     {
         AccountsChange result;
         try
         {
             result = await backend.Subscriptions.AddWithFolderAsync(machineId ?? MachineIds.Local, agent, name, items,
-                sharedMemory);
+                sharedMemory, sharedToolkit);
         }
         catch (BackendException error)
         {

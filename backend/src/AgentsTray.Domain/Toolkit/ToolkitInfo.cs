@@ -22,6 +22,12 @@ public sealed record ToolkitInfo
     /// <summary>What the passes cannot decide alone, until a variant is chosen (<c>toolkit.resolve</c>).</summary>
     public IReadOnlyList<ToolkitConflictInfo> Conflicts { get; init; } = [];
 
+    /// <summary>
+    ///     The linked servers, by machine id, whose folders follow another computer's toolkit (K13): the passes here
+    ///     leave them out.
+    /// </summary>
+    public IReadOnlyList<string> Foreign { get; init; } = [];
+
     /// <summary>When the last pass ended; null before the first.</summary>
     public DateTimeOffset? LastPass { get; init; }
 

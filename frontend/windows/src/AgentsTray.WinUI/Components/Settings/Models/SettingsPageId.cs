@@ -12,6 +12,7 @@ public enum SettingsPageId
     Versions,
     Configurations,
     Memory,
+    Toolkit,
     Machines,
     FolderSync,
     Mutagen,

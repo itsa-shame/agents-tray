@@ -29,16 +29,17 @@ internal sealed class ServerMachineSubscriptions(ServerMachineHost server) : IMa
         return server.AskAsync((machine, _) => machine.Subscriptions.DeleteFolderAsync(agent, id));
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent, bool sharedToolkit = true)
     {
-        return server.AskAsync((machine, _) => machine.Subscriptions.SeedChoicesAsync(agent));
+        return server.AskAsync((machine, _) => machine.Subscriptions.SeedChoicesAsync(agent, sharedToolkit));
     }
 
     public async Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true)
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true)
     {
         return Stamped(await server
-            .AskAsync((machine, _) => machine.Subscriptions.AddWithFolderAsync(agent, name, items, sharedMemory))
+            .AskAsync((machine, _) =>
+                machine.Subscriptions.AddWithFolderAsync(agent, name, items, sharedMemory, sharedToolkit))
             .ConfigureAwait(false));
     }
 

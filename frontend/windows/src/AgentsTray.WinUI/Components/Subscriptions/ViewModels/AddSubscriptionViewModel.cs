@@ -136,7 +136,11 @@ public sealed partial class AddSubscriptionViewModel : ObservableObject
         SignInCommand = new RelayCommand(() => _ = SignInAsync());
         ChooseBrowserProfileCommand = new RelayCommand<string>(ChooseBrowserProfile);
         NewBrowserProfileCommand = new RelayCommand(() => _ = NewBrowserProfileAsync());
-        Folder.PropertyChanged += (_, _) => RaiseButtons();
+        Folder.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(AddFolderEditor.ConnectToolkit) && _seedsRead) _ = ReloadSeedsAsync();
+            RaiseButtons();
+        };
         ShowMachines();
         Refresh();
     }

@@ -459,6 +459,7 @@ public class ProtocolJsonTests
             Enabled = true,
             Counts = [new ToolkitCount(ToolkitKind.Agents, 2)],
             Folders = [new ToolkitFolderInfo("local/work", null, "work") { Failed = 1 }],
+            Foreign = ["build-box"],
             Conflicts =
             [
                 new ToolkitConflictInfo("skills/review",
@@ -487,6 +488,7 @@ public class ProtocolJsonTests
         Assert.Equal("Проверяет изменения", back.Conflicts[0].Variants[0].Text);
         Assert.Equal(["local/main"], back.Conflicts[0].Variants[0].Folders);
         Assert.Equal(1, back.Folders[0].Failed);
+        Assert.Equal(["build-box"], back.Foreign);
         Assert.Equal("toolkit.mergePreview", BackendProtocol.ToolkitMergePreview);
         Assert.Equal("toolkit.changed", BackendProtocol.ToolkitChanged);
         Assert.Equal("subscriptions.setSharedToolkit", BackendProtocol.SubscriptionsSetSharedToolkit);

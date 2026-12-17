@@ -45,13 +45,14 @@ needs carries one.
 | add-subscription | `add-subscription-install-intro`, `add-subscription-method:<InstallMethod>`, `add-subscription-install-help`, `add-subscription-install` | Agent: the agent's install where it is missing |
 | add-subscription | `add-subscription-folder-name`, `add-subscription-folder-warning`, `add-subscription-folder-error`, `seed:<item>` | Subscription: a Claude, Codex or Antigravity folder form |
 | add-subscription | `add-subscription-memory` | Subscription, the folder form: Connect to common memory (a subscription of this computer) |
+| add-subscription | `add-subscription-toolkit` | Subscription, the folder form: Connect to shared toolkit (while the toolkit is on) |
 | add-subscription | `add-subscription-sign-in-intro`, `add-subscription-sign-in-name`, `add-subscription-sign-in-name-error`, `add-subscription-sign-in`, `add-subscription-signed-in` | Subscription: the main subscription's sign-in with the name it gets (and why a name was refused), and its result |
 | add-subscription | `add-subscription-browser`, `add-subscription-browser-intro`, `add-subscription-browser-profile`, `add-subscription-new-browser-profile`, `add-subscription-no-browsers`, `add-subscription-browser-help` | Subscription, after one added on this computer: its browser profile (options `browser/folder`, none `""`); Done (`add-subscription-add`) saves it, Close skips it |
 | add-subscription | `add-subscription-add`, `add-subscription-back`, `add-subscription-close`, `add-subscription-busy`, `add-subscription-error` | Add (or Add and sign in), Back, Cancel / Close, the wait or call on its way, the step's problem |
 | add-subscription | the `add-machine-*` ids below, `add-machine-required-agent`, `add-machine-continue` | a new server's steps inside the window: Add machine's own controls, the agent ticked for good, Next after the setup |
 | settings | `settings-close` | close (×) in the header |
 | settings | `settings-search` | search field |
-| settings | `settings-nav:<SettingsPageId>` | a page in the tree (window) or tabs (card) |
+| settings | `settings-nav:<SettingsPageId>` | a page in the tree (window) or tabs (card); `model.HasMark`: the dot after its title (the shared toolkit's conflicts wait: Toolkit, and Agents while closed) |
 | settings | `settings-crumb-section`, `settings-crumb-page` | the breadcrumbs: the section above the page (hidden for a top-level page), the page |
 | settings | `settings-language` | Language › language select |
 | settings | `tiles-view:<TileMode>` | Tiles › how the card shows the subscriptions: `tiles-view:auto` (by their number), `tiles-view:Row`, `tiles-view:TwoRows` (icons), `tiles-view:List` |
@@ -105,6 +106,10 @@ needs carries one.
 | settings | `memory-enable`, `memory-error`, `memory-retry`, `memory-facts`, `memory-state`, `memory-progress`, `memory-version`, `memory-program`, `memory-data`, `memory-size`, `memory-address` | Memory: the shared memory's switch, what keeps its store from running with Try again, and the store's facts |
 | settings | `memory-import`, `memory-clean`, `memory-cleaned`, `memory-import-find` | Memory: Clean all and its line; while the store runs, "Scan for built-in memories…", which opens the import's sheet |
 | settings | `memory-import-sheet`, `memory-import-filter`, `memory-import-select-all`, `memory-import-rows`, `memory-import-no-match`, `memory-import-ticked`, `memory-import-working`, `memory-import:<agent>:<project>:<type>`, `memory-import-none`, `memory-import-error`, `memory-import-done`, `memory-import-run` | the import's sheet: Find (the folders read as it opens; nothing found ends here), Choose (a check box per agent, project and type), Import and what it did |
+| settings | `toolkit-enable`, `toolkit-error`, `toolkit-counts`, `toolkit-last-pass` | Toolkit: the shared toolkit's switch (ticking it opens the first merge's sheet; unticking saves at once), a refusal, what the toolkit holds and when it last checked (shown while it is on) |
+| settings | `toolkit-subscriptions`, `toolkit-subscription:<machine>/<subscription>` | Toolkit: every subscription's box (`local` for this computer; `isChecked`; a tick while the toolkit is on opens that subscription's merge) |
+| settings | `toolkit-conflicts`, `toolkit-conflicts-list`, `toolkit-resolve` | Toolkit: the conflicts that wait (a line each) and Resolve…, which opens them in the sheet |
+| settings | `toolkit-merge-sheet`, `toolkit-conflict:<id>`, `toolkit-variant:<conflict>:<variant>`, `toolkit-merge-no-conflicts`, `toolkit-merge-changes`, `toolkit-merge-no-changes`, `toolkit-merge-error` | the merge's sheet: Conflicts (a radio button per variant, `text` its label), Changes (a folder's name, then a line per entry), the action under `sheet-next` (Turn on, Connect, Apply); resolving has no steps |
 | settings | `mutagen-refresh`, `mutagen-sessions`, `mutagen-session:<name>` with `detail`, `mutagen-empty` | its sessions table (`model`: `Folder`, `Server`, `Status`, `Level`, `Cycles`, `Detail`) |
 | settings | `folder-conflicts`, `conflict:<path>`, `diverged:<ref>` with `keep-local`, `keep-server` | its conflicts and diverged refs |
 | settings | `folder-problems`, `folder-problem:<FolderProblemKind>` | its problems |

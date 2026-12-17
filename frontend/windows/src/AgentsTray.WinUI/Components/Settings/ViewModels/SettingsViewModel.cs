@@ -10,6 +10,7 @@ using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Memory.ViewModels;
+using AgentsTray.WinUI.Components.Toolkit.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
@@ -151,6 +152,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         FolderSync = new FolderSyncViewModel(actions, texts, () => SelectPage(SettingsPageId.Machines), OpenSheet);
         Mutagen = new MutagenViewModel(actions, texts);
         Memory = new MemoryViewModel(actions, texts, OpenSheet);
+        Toolkit = new ToolkitViewModel(actions, texts, OpenSheet, ToolkitFolderName);
+        Toolkit.PropertyChanged += (_, change) => OnToolkitChanged(change.PropertyName);
         _choose = new RelayCommand<string>(Choose);
         _edit = new RelayCommand<string>(OpenSubscription);
         _selectRow = new RelayCommand<string>(SelectRow);
@@ -220,6 +223,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             FolderSync.ShowTexts(state.Texts);
             Mutagen.ShowTexts(state.Texts);
             Memory.ShowTexts(state.Texts);
+            Toolkit.ShowTexts(state.Texts);
             Sheet?.ShowTexts(state.Texts);
         }
 

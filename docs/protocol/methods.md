@@ -322,12 +322,15 @@ Result: `null`.
 
 ### `subscriptions.seedChoices`
 
-What the agent's master (`subscriptions.setMaster`) can copy into a new subscription's folder.
+What the agent's master (`subscriptions.setMaster`) can copy into a new subscription's folder. While the shared
+toolkit is enabled there and the new subscription is to be connected to it, the toolkit's kinds (skills, rules,
+subagents, MCP servers) are left out: the toolkit brings them.
 
 | Parameter | Type |
 |---|---|
 | `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
+| `sharedToolkit` | boolean (optional): whether the new subscription is to be connected to the shared toolkit; absent or null = true |
 
 Result: [SeedItem](types.md#seeditem)[].
 
@@ -344,6 +347,7 @@ freeze.
 | `name` | string |
 | `items` | [SeedItem](types.md#seeditem)[] |
 | `sharedMemory` | boolean (optional): whether the new subscription is connected to the shared memory; absent or null = true |
+| `sharedToolkit` | boolean (optional): whether the new subscription is connected to the shared toolkit; absent or null = true. Connected while the toolkit is enabled, its folder gets the toolkit's entries at a pass right after the copy |
 
 Result: [AccountsChange](types.md#accountschange).
 

@@ -72,6 +72,20 @@ public sealed class AddFolderEditor : ObservableObject
         private set => Set(ref _connectMemory, value);
     }
 
+    /// <summary>The form has the shared toolkit's switch: the toolkit is on.</summary>
+    public bool ShowToolkit
+    {
+        get => _showToolkit;
+        private set => Set(ref _showToolkit, value);
+    }
+
+    /// <summary>The new subscription is connected to the shared toolkit; ticked at first.</summary>
+    public bool ConnectToolkit
+    {
+        get => _connectToolkit;
+        private set => Set(ref _connectToolkit, value);
+    }
+
     public string? Error
     {
         get => _error;
@@ -98,13 +112,17 @@ public sealed class AddFolderEditor : ObservableObject
 
     public ICommand ToggleMemoryCommand { get; }
 
+    public ICommand ToggleToolkitCommand { get; }
+
     private bool _busy;
     private IReadOnlyList<SeedChoice> _choices = [];
     private bool _connectMemory = true;
+    private bool _connectToolkit = true;
     private string? _error;
     private string _master = "";
     private string _name = "";
     private bool _showMemory;
+    private bool _showToolkit;
     private (string Title, string Help, string Warning, string CopyField, string Nothing) _texts = ("", "", "", "", "");
 
     public AddFolderEditor(Func<Task> confirm, Action cancel)
@@ -112,6 +130,7 @@ public sealed class AddFolderEditor : ObservableObject
         ConfirmCommand = new RelayCommand(() => _ = confirm(), () => !Busy);
         CancelCommand = new RelayCommand(cancel);
         ToggleMemoryCommand = new RelayCommand(() => ConnectMemory = !ConnectMemory);
+        ToggleToolkitCommand = new RelayCommand(() => ConnectToolkit = !ConnectToolkit);
     }
 
     /// <summary>
@@ -119,8 +138,9 @@ public sealed class AddFolderEditor : ObservableObject
     ///     master <paramref name="master" /> (its name).
     /// </summary>
     /// <param name="showMemory">The subscription is this computer's: it has the common memory's switch.</param>
+    /// <param name="showToolkit">The shared toolkit is on: the form has its switch.</param>
     public void Reset(AgentKind agent, Texts texts, IReadOnlyList<SeedChoice> choices, string master = "",
-        bool showMemory = false)
+        bool showMemory = false, bool showToolkit = false)
     {
         Agent = agent;
         Name = "";
@@ -128,9 +148,17 @@ public sealed class AddFolderEditor : ObservableObject
         Choices = choices;
         ShowMemory = showMemory;
         ConnectMemory = true;
+        ShowToolkit = showToolkit;
+        ConnectToolkit = true;
         _master = master;
         Raise(nameof(Agent));
         ShowTexts(texts);
+    }
+
+    /// <summary>Other choices for the same form (asked again after its toolkit switch moved); the rest is kept.</summary>
+    public void ShowChoices(IReadOnlyList<SeedChoice> choices)
+    {
+        Choices = choices;
     }
 
     /// <summary>The language changed: the agent's texts in it, the name and the choices kept.</summary>

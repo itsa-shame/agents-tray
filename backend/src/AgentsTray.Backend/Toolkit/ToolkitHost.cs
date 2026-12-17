@@ -283,8 +283,9 @@ internal sealed class ToolkitHost(
         return MachineIds.IsLocal(machineId) ? folders.IdOf(id) : $"{machineId}/{id}";
     }
 
-    private ToolkitInfo Publish(ToolkitInfo info)
+    private ToolkitInfo Publish(ToolkitInfo given)
     {
+        var info = given with { Foreign = servers?.Foreign.Order(StringComparer.Ordinal).ToList() ?? [] };
         lock (_gate)
         {
             _info = info;

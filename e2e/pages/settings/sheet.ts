@@ -1,7 +1,7 @@
 import type { AppWindow, Locator } from '../../services/engine/locator';
 
 /** A sheet's name in ids: its card is `<name>-sheet` (docs/testing/harness/ui-ids.md). */
-export type SheetName = 'memory-import' | 'config' | 'sync' | 'transfer' | 'subscription' | 'install' | 'switch' |
+export type SheetName = 'memory-import' | 'config' | 'sync' | 'toolkit-merge' | 'subscription' | 'install' | 'switch' |
   'uninstall' | 'update' | 'patterns';
 
 /**

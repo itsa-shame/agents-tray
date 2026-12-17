@@ -245,6 +245,7 @@ public sealed partial class SettingsViewModel
             _selectedRowKey = null;
 
         Rows = _tiles.Where(tile => tile.Agent == agent && tile.MachineId == machine).Select(Row).ToList();
+        Toolkit.ShowSubscriptions(_tiles);
         Raise(nameof(SelectedAgentType));
         Raise(nameof(SelectedSubscriptionsMachine));
         Raise(nameof(SubscriptionsMachineNote));

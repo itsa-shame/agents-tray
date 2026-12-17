@@ -4,6 +4,7 @@ using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.Helpers;
 using AgentsTray.WinUI.Components.Memory.ViewModels;
+using AgentsTray.WinUI.Components.Toolkit.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
 
@@ -34,6 +35,9 @@ public sealed partial class SettingsViewModel
 
     /// <summary>Settings › Agents › Memory: the shared memory's switch and store (docs/shared-memory/PLAN.md).</summary>
     public MemoryViewModel Memory { get; }
+
+    /// <summary>Settings › Agents › Shared toolkit: its switch, folders and conflicts (docs/shared-toolkit/PLAN.md).</summary>
+    public ToolkitViewModel Toolkit { get; }
 
     /// <summary>A server is stored: the Subscriptions and Installations pages show the machine select.</summary>
     public bool HasServers => _servers.Count > 0;

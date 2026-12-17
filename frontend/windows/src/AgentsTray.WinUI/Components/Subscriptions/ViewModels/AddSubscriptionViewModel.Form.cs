@@ -161,9 +161,24 @@ public sealed partial class AddSubscriptionViewModel
         if (!IsSubscriptionStep || machine != _target || Form != SubscriptionForm.Folder) return;
 
         Folder.Reset(Agent, T, seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList(),
-            _actions.MasterName(machine, Agent), machine is null);
+            _actions.MasterName(machine, Agent), machine is null, _actions.ToolkitEnabled);
         _seedsRead = true;
         RaiseButtons();
+    }
+
+    /// <summary>
+    ///     Connect to shared toolkit moved: what the toolkit brings is offered for copying only to a folder that is
+    ///     not connected, so the choices are asked again.
+    /// </summary>
+    private async Task ReloadSeedsAsync()
+    {
+        var machine = _target;
+        var connected = Folder.ConnectToolkit;
+        var seeds = await _actions.SeedChoicesAsync(machine, Agent, connected);
+        if (!IsSubscriptionStep || machine != _target || Form != SubscriptionForm.Folder ||
+            connected != Folder.ConnectToolkit) return;
+
+        Folder.ShowChoices(seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList());
     }
 
     private void Add()
@@ -180,7 +195,7 @@ public sealed partial class AddSubscriptionViewModel
         try
         {
             Folder.Error = await _actions.AddFolderAccountAsync(_target, Agent, Folder.Name, Folder.Chosen,
-                Folder.ConnectMemory);
+                Folder.ConnectMemory, !Folder.ShowToolkit || Folder.ConnectToolkit);
         }
         finally
         {

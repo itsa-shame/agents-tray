@@ -198,7 +198,16 @@ public class SettingsSearchTests
         // A page that matched does not bring the pages under it, as a section does.
         Assert.Equal([SettingsPageId.Machines], Find("debian").Hits);
         Assert.Equal([SettingsPageId.Mutagen], Find("mutagen").Hits);
-        Assert.Equal([SettingsPageId.FolderSync], Find("конфликты").Hits);
+        // Folder sync and the shared toolkit both have conflicts of their own.
+        Assert.Equal([SettingsPageId.Toolkit, SettingsPageId.FolderSync], Find("конфликты").Hits);
         Assert.Contains(SettingsPageId.Machines, Find("машины").Hits);
+    }
+
+    [Fact]
+    public void Toolkit_words_find_the_shared_toolkit_page_in_either_language()
+    {
+        Assert.Contains(SettingsPageId.Toolkit, Find("skills").Hits);
+        Assert.Contains(SettingsPageId.Toolkit, Find("mcp servers").Hits);
+        Assert.Contains(SettingsPageId.Toolkit, Find("подключённые подписки").Hits);
     }
 }

@@ -47,15 +47,19 @@ internal sealed class SubscriptionsApi(MachineHosts hosts, ISubscriptionsService
         return hosts.Subscriptions(machineId).DeleteFolderAsync(agent, id);
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent, bool sharedToolkit = true)
     {
-        return hosts.Subscriptions(machineId).SeedChoicesAsync(agent);
+        return hosts.Subscriptions(machineId).SeedChoicesAsync(agent, sharedToolkit);
     }
 
-    public Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true)
+    /// <summary>A connected one is filled by the toolkit's next pass, asked for here.</summary>
+    public async Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true)
     {
-        return hosts.Subscriptions(machineId).AddWithFolderAsync(agent, name, items, sharedMemory);
+        var change = await hosts.Subscriptions(machineId).AddWithFolderAsync(agent, name, items, sharedMemory,
+            sharedToolkit).ConfigureAwait(false);
+        if (change.IsOk && sharedToolkit) toolkit?.RequestPass();
+        return change;
     }
 
     public Task<AccountsChange> SetMasterAsync(string? machineId, string id)

@@ -22,17 +22,18 @@ internal sealed class RemoteMachineSubscriptions(RpcConnection machine) : IMachi
         return machine.CallAsync(MachineProtocol.SubscriptionsDeleteFolder, RpcArgs.Of("agent", agent, "id", id));
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent, bool sharedToolkit = true)
     {
         return machine.CallAsync<IReadOnlyList<SeedItem>>(MachineProtocol.SubscriptionsSeedChoices,
-            RpcArgs.Of("agent", agent));
+            RpcArgs.Of("agent", agent, "sharedToolkit", sharedToolkit));
     }
 
     public Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items,
-        bool sharedMemory = true)
+        bool sharedMemory = true, bool sharedToolkit = true)
     {
         return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsAddWithFolder,
-            RpcArgs.Of("agent", agent, "name", name, "items", items, "sharedMemory", sharedMemory));
+            RpcArgs.Of("agent", agent, "name", name, "items", items, "sharedMemory", sharedMemory,
+                "sharedToolkit", sharedToolkit));
     }
 
     public Task<AccountsChange> SetMasterAsync(string id)

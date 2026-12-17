@@ -32,18 +32,18 @@ internal sealed class RemoteSubscriptionsApi(RemoteBackend backend) : ISubscript
             RpcArgs.Of("machineId", machineId, "agent", agent, "id", id));
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent, bool sharedToolkit = true)
     {
         return backend.CallAsync<IReadOnlyList<SeedItem>>(BackendProtocol.SubscriptionsSeedChoices,
-            RpcArgs.Of("machineId", machineId, "agent", agent));
+            RpcArgs.Of("machineId", machineId, "agent", agent, "sharedToolkit", sharedToolkit));
     }
 
     public Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true)
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true)
     {
         return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsAddWithFolder,
             RpcArgs.Of("machineId", machineId, "agent", agent, "name", name, "items", items, "sharedMemory",
-                sharedMemory));
+                sharedMemory, "sharedToolkit", sharedToolkit));
     }
 
     public Task<AccountsChange> SetSharedToolkitAsync(string? machineId, string id, bool connected,

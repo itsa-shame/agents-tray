@@ -123,6 +123,13 @@
                                            Text="{x:Bind ViewModel.T.MemoryConnect, Mode=OneWay}"
                                            IsChecked="{x:Bind ViewModel.Folder.ConnectMemory, Mode=OneWay}"
                                            Run="{x:Bind ViewModel.Folder.ToggleMemoryCommand}" />
+                        <!-- The shared toolkit's switch of the new subscription (while the toolkit is on). -->
+                        <controls:RadioRow IsCheckBox="True" AutomationProperties.AutomationId="add-subscription-toolkit"
+                                           Visibility="{x:Bind ViewModel.Folder.ShowToolkit, Mode=OneWay}"
+                                           Margin="{StaticResource SettingsFieldLabelMargin}"
+                                           Text="{x:Bind ViewModel.T.ToolkitConnect, Mode=OneWay}"
+                                           IsChecked="{x:Bind ViewModel.Folder.ConnectToolkit, Mode=OneWay}"
+                                           Run="{x:Bind ViewModel.Folder.ToggleToolkitCommand}" />
                         <TextBlock Text="{x:Bind ViewModel.Folder.Error, Mode=OneWay}"
                                    Visibility="{x:Bind ViewModel.Folder.HasError, Mode=OneWay}"
                                    AutomationProperties.AutomationId="add-subscription-folder-error"

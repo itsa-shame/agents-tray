@@ -16,6 +16,6 @@ internal sealed class SubscriptionsAddWithFolderEndpoint(ISubscriptionsApi subsc
     {
         return subscriptions.AddWithFolderAsync(MachineParameter.Of(parameters), parameters.Get<AgentKind>("agent"),
             parameters.Get<string>("name"), parameters.Get<List<SeedItem>>("items"),
-            parameters.Optional<bool?>("sharedMemory") ?? true);
+            parameters.Optional<bool?>("sharedMemory") ?? true, parameters.Optional<bool?>("sharedToolkit") ?? true);
     }
 }

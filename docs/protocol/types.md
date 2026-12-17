@@ -1361,6 +1361,7 @@ The shared toolkit as this computer has it (`toolkit.info`, `toolkit.changed`).
 | `counts` | [ToolkitCount](#toolkitcount)[] |  | The set's entries of each kind. |
 | `folders` | [ToolkitFolderInfo](#toolkitfolderinfo)[] |  | The connected subscriptions' folders the last pass took. |
 | `conflicts` | [ToolkitConflictInfo](#toolkitconflictinfo)[] |  | What waits for a choice. |
+| `foreign` | string[] |  | The linked servers, by machine id, whose folders follow another computer's toolkit: the passes here leave them out. |
 | `lastPass` | string (date-time) | yes | When the last pass ended. |
 | `error` | string | yes | Why the last pass could not run at all (the toolkit's own files). |
 

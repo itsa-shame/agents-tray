@@ -53,7 +53,8 @@ From the agents' documentation, checked 2026-12-17, and confirmed live in K1 (be
 | Antigravity CLI | `<gemini dir>/config/agents/` | `<name>.md` or `<name>/agent.md`, one level deep; YAML frontmatter, the body is the system prompt | `name`, `description` | `tools`, `model` (`inherit`, `flash`, `pro`), `excludeDefaultComponents`, `mainAgent`, `subagent`, `commandExecutionPolicy`, `mcpServers`, `skills`, `rules`… |
 
 Claude Code reads `agents/` recursively, and in all three agents the `name` inside the file names the agent, not the
-file. Codex's `developer_instructions` is a multi-line string. Sources: [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents.md),
+file. Codex's `developer_instructions` is a multi-line string. Sources:
+[Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents.md),
 [Antigravity custom subagents](https://antigravity.google/docs/subagents/), Claude Code's subagents documentation.
 
 ## What the user sees
@@ -239,6 +240,29 @@ stage, local; nothing is pushed until asked.
   and back, a change made while the link is down arriving after it). A server that follows another computer's
   toolkit is only logged; the Windows page shows it in K6.
 
+**K6: done on Windows.**
+
+- Settings › Agents › Shared toolkit (`Components/Toolkit`): the switch (ticking it opens the first merge's sheet;
+  unticking saves at once), what the toolkit holds and when it last checked, every subscription of every machine with
+  its own box and what the last pass found of its folder (not read, entries not written, a server that follows
+  another computer's toolkit: `ToolkitInfo.foreign`), and the open conflicts with **Resolve…**. While conflicts wait,
+  a dot follows **Shared toolkit** in the settings tree, and **Agents** while that section is closed.
+- One sheet for the three merges (`toolkit-merge`): **Conflicts** (a radio button per variant, the chosen one's text
+  under them), **Changes** (per folder, a line per entry with why it is not written there and what its agent will
+  not honour), then **Turn on**, **Connect** or, for the open conflicts alone, **Apply** with no steps. When the
+  folders changed meanwhile, the sheet comes back to **Conflicts** with what is open now.
+- The Add subscription window has **Connect to shared toolkit** (ticked, shown while the toolkit is on); the master's
+  items are asked again when it moves, since a connected folder gets the toolkit's kinds from the toolkit
+  (`subscriptions.seedChoices` with `sharedToolkit`). The new folder joins at a pass right after it is made.
+- Changed from the plan: the subscriptions' boxes live on the Toolkit page instead of each subscription's properties
+  sheet (one place shows them all, a server's included); the first merge's sheet has no Subscriptions step (the boxes
+  are ticked on the page before the switch); **Choose <subscription> for all** is left out of v1.
+- Tests: WinUI 479 (the page, the sheet's three modes, the Add window's switch and its seed list, the tree's order and
+  search), Protocol 38, Backend 165, MAUI UI 255. E2e area `14-shared-toolkit` (KIT-01 to KIT-07) with
+  `04-subscriptions` and `06-settings`: 25 tests green on the win11 VM. The Windows manual plan
+  `14-shared-toolkit.md`; the screenshots `settings-toolkit-dark.png` and `settings-toolkit-sheet-dark.png` (the
+  screenshot run shows made-up facts and ignores `toolkit.changed`).
+
 ## To settle inside the stages
 
 - Codex rewrites `config.toml` as a whole when it saves it: a pass that writes an `[mcp_servers.*]` table at the same
@@ -246,7 +270,8 @@ stage, local; nothing is pushed until asked.
   what is there (a lost write shows as a difference again, not as an edit).
 - Claude Code writes `.claude.json` often (counters, projects): the watch on it must compare the `mcpServers` hash and
   ignore the rest (K4).
-- Where else a new conflict shows (the card?): decided with the Windows page in K6.
+- Where else a new conflict shows: decided in K6, a dot in the settings tree (on Shared toolkit, and on Agents while
+  closed); the card shows nothing.
 - Skills that hold scripts for one OS: copied as they are (U8 has no exclusions); worth a note in the preview if K5
   finds such skills common.
 

@@ -15,6 +15,7 @@ internal sealed class MachineSubscriptionsSeedChoicesEndpoint(IMachineSubscripti
 
     protected override Task<IReadOnlyList<SeedItem>> ExecuteAsync(RpcParams parameters, CancellationToken cancel)
     {
-        return subscriptions.SeedChoicesAsync(parameters.Get<AgentKind>("agent"));
+        return subscriptions.SeedChoicesAsync(parameters.Get<AgentKind>("agent"),
+            parameters.Optional<bool?>("sharedToolkit") ?? true);
     }
 }

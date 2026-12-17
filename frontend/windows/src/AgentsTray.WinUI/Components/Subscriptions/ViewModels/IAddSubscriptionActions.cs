@@ -23,16 +23,23 @@ public interface IAddSubscriptionActions
     /// <summary>The main Codex or Antigravity subscription's sign-in in a terminal there.</summary>
     void SignIn(string? machineId, AgentKind agent);
 
-    /// <summary>What the agent's master there has to copy into a new subscription's folder.</summary>
-    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
+    /// <summary>
+    ///     What the agent's master there has to copy into a new subscription's folder; without what the shared toolkit
+    ///     brings when it is on and the subscription is to be connected (<paramref name="sharedToolkit" />).
+    /// </summary>
+    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent, bool sharedToolkit = true);
 
     /// <summary>The name of the agent's master there (what a new folder copies from); empty when there is none listed.</summary>
     string MasterName(string? machineId, AgentKind agent);
 
     /// <summary>A subscription with a folder of its own (any agent), then its sign-in; the error text, or null.</summary>
     /// <param name="sharedMemory">Whether it is connected to the common memory.</param>
+    /// <param name="sharedToolkit">Whether it is connected to the shared toolkit.</param>
     Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true);
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true);
+
+    /// <summary>The shared toolkit is on here: a new subscription is offered its switch.</summary>
+    bool ToolkitEnabled { get; }
 
     Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(string? machineId, AgentKind agent);
 

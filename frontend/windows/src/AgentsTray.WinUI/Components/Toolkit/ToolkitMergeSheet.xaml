@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The pages of the toolkit's sheet (ToolkitMergeSheetViewModel): Conflicts, a card per conflict with a radio button
+  per variant and the chosen value's text under them (or the line that nothing differs); Changes, what each folder
+  gets, a line each with its notes. The error keeps the page's id.
+-->
+<UserControl x:Class="AgentsTray.WinUI.Components.Toolkit.ToolkitMergeSheet"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:AgentsTray.WinUI.Common.Controls"
+             xmlns:vm="using:AgentsTray.WinUI.Components.Toolkit.ViewModels">
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Visibility="{x:Bind ViewModel.IsConflictsStep, Mode=OneWay}">
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitChooseHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Visibility="{x:Bind ViewModel.HasConflicts, Mode=OneWay}" />
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitNoConflicts, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Visibility="{x:Bind ViewModel.ShowNoConflicts, Mode=OneWay}"
+                       AutomationProperties.AutomationId="toolkit-merge-no-conflicts" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource OutputBox}" Height="Auto">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <ItemsControl Visibility="{x:Bind ViewModel.IsConflictsStep, Mode=OneWay}"
+                                  ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Conflicts), Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ToolkitConflictRow">
+                                <StackPanel Margin="{StaticResource SettingsEditorMargin}"
+                                            AutomationProperties.AutomationId="{x:Bind AutomationId}">
+                                    <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeBodyStrong}" />
+                                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(Variants)}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ToolkitVariantRow">
+                                                <controls:RadioRow Text="{x:Bind Label}"
+                                                                   AutomationProperties.AutomationId="{x:Bind Id}"
+                                                                   IsChecked="{x:Bind IsChecked, Mode=OneWay}"
+                                                                   Run="{x:Bind ChooseCommand}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{x:Bind ChosenText, Mode=OneWay}" Visibility="{x:Bind HasChosenText, Mode=OneWay}"
+                                               Style="{StaticResource OutputText}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{x:Bind ViewModel.ChangesText, Mode=OneWay}"
+                               Visibility="{x:Bind ViewModel.IsChangesStep, Mode=OneWay}"
+                               Style="{StaticResource OutputText}" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                               AutomationProperties.AutomationId="toolkit-merge-changes" />
+                    <TextBlock Text="{x:Bind ViewModel.T.ToolkitNoChanges, Mode=OneWay}"
+                               Visibility="{x:Bind ViewModel.ShowNoChanges, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                               AutomationProperties.AutomationId="toolkit-merge-no-changes" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <TextBlock Grid.Row="2" Text="{x:Bind ViewModel.Error, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                   Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}" IsTextSelectionEnabled="True"
+                   AutomationProperties.AutomationId="toolkit-merge-error" />
+    </Grid>
+</UserControl>

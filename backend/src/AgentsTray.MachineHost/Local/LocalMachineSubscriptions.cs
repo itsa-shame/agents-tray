@@ -23,15 +23,16 @@ public sealed class LocalMachineSubscriptions(ISubscriptionsService subscription
         return BackendErrors.RunAsync(() => subscriptions.DeleteFolderAsync(agent, id));
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent, bool sharedToolkit = true)
     {
-        return BackendErrors.OffThread(() => subscriptions.SeedChoices(agent));
+        return BackendErrors.OffThread(() => subscriptions.SeedChoices(agent, sharedToolkit));
     }
 
     public Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items,
-        bool sharedMemory = true)
+        bool sharedMemory = true, bool sharedToolkit = true)
     {
-        return BackendErrors.RunAsync(() => subscriptions.AddWithFolderAsync(agent, name, items, sharedMemory));
+        return BackendErrors.RunAsync(() =>
+            subscriptions.AddWithFolderAsync(agent, name, items, sharedMemory, sharedToolkit));
     }
 
     public Task<AccountsChange> SetMasterAsync(string id)

@@ -18,13 +18,17 @@ public interface ISubscriptionsApi
     /// <summary>Deletes a removed subscription's folder.</summary>
     Task DeleteFolderAsync(string? machineId, AgentKind agent, string id);
 
-    /// <summary>What the agent's master can copy into a new subscription's folder.</summary>
-    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
+    /// <summary>
+    ///     What the agent's master can copy into a new subscription's folder; without the shared toolkit's kinds when
+    ///     the toolkit is enabled there and the new subscription is to be connected (<paramref name="sharedToolkit" />).
+    /// </summary>
+    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent, bool sharedToolkit = true);
 
     /// <summary>A subscription in a folder of its own (any agent), with the chosen items of the master copied in.</summary>
     /// <param name="sharedMemory">Whether the new subscription is connected to the shared memory.</param>
+    /// <param name="sharedToolkit">Whether it is connected to the shared toolkit, whose next pass fills it.</param>
     Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true);
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true);
 
     /// <summary>
     ///     Connects the subscription to the shared toolkit or takes it off (docs/shared-toolkit/PLAN.md, U4, U7, K9).

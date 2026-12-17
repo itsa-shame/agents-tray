@@ -23,6 +23,7 @@ public static class SettingsKeys
     public const string FolderSync = "folderSync";
     public const string Mutagen = "mutagen";
     public const string Memory = "memory";
+    public const string Toolkit = "toolkit";
 
     public static string Agent(string id)
     {

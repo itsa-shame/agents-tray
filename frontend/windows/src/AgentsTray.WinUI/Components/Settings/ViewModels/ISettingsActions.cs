@@ -9,6 +9,7 @@ using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Memory.ViewModels;
+using AgentsTray.WinUI.Components.Toolkit.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
@@ -18,7 +19,7 @@ namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 ///     asynchronous: the backend answers it. A subscription's or an install's call names its machine (null = this
 ///     computer); the Machines page's calls are the machines' and folders' own.
 /// </summary>
-public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryActions
+public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryActions, IToolkitActions
 {
     /// <summary>OK / Apply: saves the drafted changes (language, default subscription, folder, terminal, shortcuts) at once.</summary>
     void ApplySettings(SettingsDraft draft);

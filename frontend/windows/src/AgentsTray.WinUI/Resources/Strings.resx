@@ -2826,4 +2826,166 @@
   <data name="PatternsSheetTitle" xml:space="preserve">
     <value>Own patterns of {0}</value>
   </data>
+  <data name="SettingsToolkit" xml:space="preserve">
+    <value>Shared toolkit</value>
+  </data>
+  <data name="ToolkitHelp" xml:space="preserve">
+    <value>One set of skills, rules, agents and MCP servers for every subscription connected to it.</value>
+  </data>
+  <data name="ToolkitEnable" xml:space="preserve">
+    <value>Share skills, rules, agents and MCP servers</value>
+  </data>
+  <data name="ToolkitEntriesField" xml:space="preserve">
+    <value>In the toolkit</value>
+  </data>
+  <data name="ToolkitCounts" xml:space="preserve">
+    <value>skills: {0} · rules: {1} · agents: {2} · MCP servers: {3}</value>
+  </data>
+  <data name="ToolkitLastPassField" xml:space="preserve">
+    <value>Last checked</value>
+  </data>
+  <data name="ToolkitBusy" xml:space="preserve">
+    <value>Bringing the folders in step…</value>
+  </data>
+  <data name="ToolkitNever" xml:space="preserve">
+    <value>not yet</value>
+  </data>
+  <data name="ToolkitSubscriptionsField" xml:space="preserve">
+    <value>Connected subscriptions</value>
+  </data>
+  <data name="ToolkitUnread" xml:space="preserve">
+    <value>Left out of the last check: {0}</value>
+  </data>
+  <data name="ToolkitFailed" xml:space="preserve">
+    <value>Entries not written: {0}; the next check tries again</value>
+  </data>
+  <data name="ToolkitForeign" xml:space="preserve">
+    <value>Follows another computer's toolkit: not kept in step from here</value>
+  </data>
+  <data name="ToolkitFolderName" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="ToolkitFolderOnServer" xml:space="preserve">
+    <value>{0} ({1}) · {2}</value>
+  </data>
+  <data name="ToolkitConflictsTitle" xml:space="preserve">
+    <value>Conflicts</value>
+  </data>
+  <data name="ToolkitConflictsHelp" xml:space="preserve">
+    <value>These entries differ between subscriptions and wait for your choice.</value>
+  </data>
+  <data name="ToolkitResolve" xml:space="preserve">
+    <value>Resolve…</value>
+  </data>
+  <data name="ToolkitMassRemoval" xml:space="preserve">
+    <value>{0} lost {1} entries at once</value>
+  </data>
+  <data name="ToolkitKindSkill" xml:space="preserve">
+    <value>skill</value>
+  </data>
+  <data name="ToolkitKindRule" xml:space="preserve">
+    <value>rule</value>
+  </data>
+  <data name="ToolkitKindAgent" xml:space="preserve">
+    <value>agent</value>
+  </data>
+  <data name="ToolkitKindServer" xml:space="preserve">
+    <value>MCP server</value>
+  </data>
+  <data name="ToolkitEnableTitle" xml:space="preserve">
+    <value>Turn on the shared toolkit</value>
+  </data>
+  <data name="ToolkitJoinTitle" xml:space="preserve">
+    <value>Connect {0}</value>
+  </data>
+  <data name="ToolkitResolveTitle" xml:space="preserve">
+    <value>Resolve conflicts</value>
+  </data>
+  <data name="ToolkitStepConflicts" xml:space="preserve">
+    <value>Conflicts</value>
+  </data>
+  <data name="ToolkitStepChanges" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="ToolkitChooseHelp" xml:space="preserve">
+    <value>Choose the value to keep for each entry. The others are backed up, then replaced.</value>
+  </data>
+  <data name="ToolkitNoConflicts" xml:space="preserve">
+    <value>Nothing differs: every entry has one value.</value>
+  </data>
+  <data name="ToolkitNoChanges" xml:space="preserve">
+    <value>The folders already hold the same.</value>
+  </data>
+  <data name="ToolkitVariantFrom" xml:space="preserve">
+    <value>From {0}</value>
+  </data>
+  <data name="ToolkitVariantToolkit" xml:space="preserve">
+    <value>As the toolkit has it</value>
+  </data>
+  <data name="ToolkitVariantRemoved" xml:space="preserve">
+    <value>Remove it everywhere</value>
+  </data>
+  <data name="ToolkitVariantRemoveAll" xml:space="preserve">
+    <value>Remove them everywhere</value>
+  </data>
+  <data name="ToolkitVariantRestore" xml:space="preserve">
+    <value>Put them back into {0}</value>
+  </data>
+  <data name="ToolkitChangeAdded" xml:space="preserve">
+    <value>added</value>
+  </data>
+  <data name="ToolkitChangeReplaced" xml:space="preserve">
+    <value>replaced</value>
+  </data>
+  <data name="ToolkitChangeRemoved" xml:space="preserve">
+    <value>removed</value>
+  </data>
+  <data name="ToolkitNotHereUnsupported" xml:space="preserve">
+    <value>not written: the agent cannot have it</value>
+  </data>
+  <data name="ToolkitNotHereProtected" xml:space="preserve">
+    <value>not written: the folder keeps its own</value>
+  </data>
+  <data name="ToolkitNotHereOtherOs" xml:space="preserve">
+    <value>not written: does not run on that system</value>
+  </data>
+  <data name="ToolkitNoteOwnSettings" xml:space="preserve">
+    <value>its own settings are not carried: {0}</value>
+  </data>
+  <data name="ToolkitNoteShellInjection" xml:space="preserve">
+    <value>runs a command as it loads; other agents show the text</value>
+  </data>
+  <data name="ToolkitNoteAgentVariables" xml:space="preserve">
+    <value>uses Claude Code's variables</value>
+  </data>
+  <data name="ToolkitNoteCodexMetadata" xml:space="preserve">
+    <value>carries Codex's own agents/openai.yaml</value>
+  </data>
+  <data name="ToolkitNoteScopeLost" xml:space="preserve">
+    <value>read more often than where it comes from</value>
+  </data>
+  <data name="ToolkitNoteTooLarge" xml:space="preserve">
+    <value>longer than the agent reads ({0} bytes)</value>
+  </data>
+  <data name="ToolkitEnableButton" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="ToolkitConnectButton" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="ToolkitApplyButton" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="ToolkitReading" xml:space="preserve">
+    <value>Reading the folders…</value>
+  </data>
+  <data name="ToolkitWriting" xml:space="preserve">
+    <value>Writing…</value>
+  </data>
+  <data name="ToolkitConflictsChanged" xml:space="preserve">
+    <value>The folders changed meanwhile: look at the conflicts again.</value>
+  </data>
+  <data name="ToolkitConnect" xml:space="preserve">
+    <value>Connect to shared toolkit</value>
+  </data>
 </root>

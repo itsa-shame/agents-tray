@@ -12,10 +12,10 @@ public interface IMachineSubscriptions
 
     Task DeleteFolderAsync(AgentKind agent, string id);
 
-    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent);
+    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent, bool sharedToolkit = true);
 
     Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items,
-        bool sharedMemory = true);
+        bool sharedMemory = true, bool sharedToolkit = true);
 
     Task<AccountsChange> SetMasterAsync(string id);
 

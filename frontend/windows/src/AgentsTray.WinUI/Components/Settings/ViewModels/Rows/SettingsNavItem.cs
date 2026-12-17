@@ -20,4 +20,7 @@ public sealed record SettingsNavItem(
     ICommand ChevronTap)
 {
     public bool IsTopLevel => Depth == 0;
+
+    /// <summary>Something there waits for a choice (the shared toolkit's conflicts): a dot after the title.</summary>
+    public bool HasMark { get; init; }
 }

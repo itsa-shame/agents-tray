@@ -126,6 +126,11 @@ export class AddSubscriptionWindow {
     return this.window.byId('add-subscription-memory');
   }
 
+  /** Connect to shared toolkit (`isChecked`), shown while the toolkit is on. */
+  get toolkit(): Locator {
+    return this.window.byId('add-subscription-toolkit');
+  }
+
   stepHeader(step: AddSubscriptionStep): Locator {
     return this.window.byId(`add-subscription-step:${step}`);
   }

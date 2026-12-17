@@ -4,11 +4,12 @@ import type { AppWindow, ElementProps, Locator } from '../../services/engine/loc
 import { eventually } from '../../helpers/wait';
 import { FoldersPage, HistoryFoldersPage, LanguagePage, ShortcutsPage, TilesPage } from './general-pages';
 import { MemoryPage } from './memory-page';
+import { ToolkitPage } from './toolkit-page';
 import { Sheet } from './sheet';
 
 /** A page of the settings tree (SettingsPageId). */
 export type SettingsPageId = 'Appearance' | 'Language' | 'Tiles' | 'System' | 'Agents' | 'Subscriptions' | 'Versions' |
-  'Configurations' | 'Memory' | 'Machines' | 'Launch' | 'Method' | 'Folders' | 'Terminal' | 'TerminalApp' | 'History' | 'Shortcuts';
+  'Configurations' | 'Memory' | 'Toolkit' | 'Machines' | 'Launch' | 'Method' | 'Folders' | 'Terminal' | 'TerminalApp' | 'History' | 'Shortcuts';
 
 /** A row of the settings tree as shown (`settings-nav:<page>`). */
 export interface NavRow {
@@ -39,6 +40,7 @@ export class SettingsWindow {
   readonly historyFolders: HistoryFoldersPage;
   readonly shortcuts: ShortcutsPage;
   readonly memory: MemoryPage;
+  readonly toolkit: ToolkitPage;
   /** The sheet over the window, while one is open. */
   readonly sheet: Sheet;
 
@@ -56,6 +58,7 @@ export class SettingsWindow {
     this.historyFolders = new HistoryFoldersPage(this.window);
     this.shortcuts = new ShortcutsPage(this.window);
     this.memory = new MemoryPage(this.window);
+    this.toolkit = new ToolkitPage(this.window);
     this.sheet = new Sheet(this.window);
   }
 

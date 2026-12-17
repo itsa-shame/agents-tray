@@ -19,10 +19,22 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
     public IReadOnlyList<SeedItem> Seeds { get; set; } =
         [new("codex-config", "config.toml", false), new("codex-skills", "skills", true)];
 
+    /// <summary>What the master offers while the toolkit is on and the new folder is to be connected.</summary>
+    public IReadOnlyList<SeedItem> SeedsBesideToolkit { get; set; } = [new("codex-config", "config.toml", false)];
+
+    /// <summary>The toolkit switch each seed list was asked with, in order.</summary>
+    public List<bool> SeedAsks { get; } = [];
+
     public List<(string? Machine, AgentKind Agent, string Name, int Items)> Folders { get; } = [];
 
     /// <summary>The common memory's switch each added folder came with, in the order of <see cref="Folders" />.</summary>
     public List<bool> FolderMemory { get; } = [];
+
+    /// <summary>The shared toolkit's switch each added folder came with, in the order of <see cref="Folders" />.</summary>
+    public List<bool> FolderToolkit { get; } = [];
+
+    /// <summary>The shared toolkit is on: the form shows its switch.</summary>
+    public bool ToolkitEnabled { get; set; }
 
     public List<(string? Machine, AgentKind Agent)> SignIns { get; } = [];
 
@@ -57,9 +69,11 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
         SignIns.Add((machineId, agent));
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent,
+        bool sharedToolkit = true)
     {
-        return Task.FromResult(Seeds);
+        SeedAsks.Add(sharedToolkit);
+        return Task.FromResult(sharedToolkit && ToolkitEnabled ? SeedsBesideToolkit : Seeds);
     }
 
     public string MasterName(string? machineId, AgentKind agent)
@@ -68,10 +82,11 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
     }
 
     public Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true)
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true)
     {
         Folders.Add((machineId, agent, name, items.Count));
         FolderMemory.Add(sharedMemory);
+        FolderToolkit.Add(sharedToolkit);
         return Task.FromResult(AddError);
     }
 

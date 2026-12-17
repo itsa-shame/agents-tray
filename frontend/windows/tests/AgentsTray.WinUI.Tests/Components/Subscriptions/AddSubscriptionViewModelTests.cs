@@ -227,6 +227,35 @@ public class AddSubscriptionViewModelTests
     }
 
     [Fact]
+    public void The_toolkit_switch_shows_while_the_toolkit_is_on_and_goes_with_the_new_subscription()
+    {
+        var off = Wizard(AgentKind.Codex, Facts());
+        Choose(off, Build);
+        off.NextCommand.Execute(null);
+        Assert.False(off.Folder.ShowToolkit);
+        off.Folder.Name = "Second";
+        off.AddCommand.Execute(null);
+
+        // A server's subscription takes part as well (the toolkit covers servers).
+        _actions.ToolkitEnabled = true;
+        var on = Wizard(AgentKind.Codex, Facts());
+        Choose(on, Build);
+        on.NextCommand.Execute(null);
+        Assert.True(on.Folder.ShowToolkit);
+        Assert.True(on.Folder.ConnectToolkit);
+        // Connected, the folder gets the toolkit's kinds from the toolkit: the master offers only the rest.
+        Assert.Equal(["codex-config"], on.Folder.Choices.Select(choice => choice.Item.Key));
+        on.Folder.ToggleToolkitCommand.Execute(null);
+        // Not connected, the skills can be copied again.
+        Assert.Equal(["codex-config", "codex-skills"], on.Folder.Choices.Select(choice => choice.Item.Key));
+        on.Folder.Name = "Third";
+        on.AddCommand.Execute(null);
+
+        Assert.Equal([true, false], _actions.FolderToolkit);
+        Assert.Equal([true, true, false], _actions.SeedAsks);
+    }
+
+    [Fact]
     public void A_missing_agent_is_installed_with_the_recommended_method_then_the_window_goes_on_once_it_is_found()
     {
         var wizard = Wizard(AgentKind.Codex, Facts(here: [AgentKind.Claude]));
