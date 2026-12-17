@@ -177,6 +177,10 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
 - **SwiftUI in a window that is not drawn** holds back updates: the test engine lays out every listed window before it
   reads the registry.
 - **A control registers again only when its snapshot changes**: whatever the engine reads must be in the snapshot.
+- **SwiftUI's `.sheet` on the settings window outlived its binding**: after the model dropped the sheet, its view stayed
+  alive and its controls stayed registered (the e2e waited in vain for `<name>-sheet` to hide). The settings present
+  their sheet with AppKit's `beginSheet` / `endSheet` (`SettingsSheetPresenter`), and a sheet's frame draws nothing
+  once the model no longer holds it.
 - **"Click wallpaper to reveal desktop"** sweeps a `Transient` window off-screen and leaves it there: the card is
   `Stationary`.
 - **The runtime pack's files come out of NuGet 0755**, and macOS's bash is 3.2 (no `mapfile`; empty arrays need

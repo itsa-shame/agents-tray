@@ -11,7 +11,8 @@ final class AppActions: CardActions {
     var hideCard: (() -> Void)?
     var showSettings: ((SettingsPage?) -> Void)?
     /// The Add subscription window for an agent (the tray controller sets it).
-    var showAddSubscription: ((AgentKind) -> Void)?
+    /// Add subscription for an agent, a machine offered first (nil: the window's own choice).
+    var showAddSubscription: ((AgentKind, String?) -> Void)?
     /// Opens the settings on the Method page of a subscription.
     var showMethods: ((AgentKind, String) -> Void)?
     var showHistory: (() -> Void)?
@@ -268,7 +269,7 @@ final class AppActions: CardActions {
 
     func openAddSubscription(_ agent: AgentKind) {
         hideCard?()
-        showAddSubscription?(agent)
+        showAddSubscription?(agent, nil)
     }
 
     func openHistory() {

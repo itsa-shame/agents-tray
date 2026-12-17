@@ -14,8 +14,12 @@ public final class MemoryModel {
     public private(set) var info: MemoryInfo?
     /// What keeps the store from running, or why the backend refused; nil otherwise.
     public private(set) var error: String?
-    /// The import of Claude Code's own notes, under the facts.
+    /// The import of the agents' own notes, worked in its sheet.
     public let importer: MemoryImportModel
+    /// Opens a sheet over the settings window (set by the settings).
+    public var openSheet: ((any SettingsSheet) -> Void)?
+    /// The import's sheet last opened (closing a closed one does nothing).
+    public private(set) var importSheet: MemoryImportSheet?
 
     var busy = false
     /// A clean was done since the store was last switched.
@@ -100,6 +104,16 @@ public final class MemoryModel {
     /// The store runs: Claude Code's own notes can be looked for and imported.
     public var showsImport: Bool { info?.state == .running }
 
+    /// "Scan for built-in memories…": the import's sheet over the settings, which reads the folders at once; only
+    /// while the store runs.
+    public func openImport() {
+        guard showsImport else { return }
+        let sheet = MemoryImportSheet(importer: importer)
+        importSheet = sheet
+        openSheet?(sheet)
+        Task { await sheet.start() }
+    }
+
     public func showTexts(_ next: Texts) {
         texts = next
         importer.showTexts(next)
@@ -108,8 +122,11 @@ public final class MemoryModel {
 
     /// The facts as `memory.info`, `memory.setEnabled` or `memory.changed` gave them.
     public func show(_ next: MemoryInfo) {
-        // What was found in Claude Code's folders belongs to a running store.
-        if info?.state == .running, next.state != .running { importer.reset() }
+        // What was found in the agents' folders belongs to a running store; so does the import's sheet.
+        if info?.state == .running, next.state != .running {
+            importSheet?.close()
+            importer.reset()
+        }
         info = next
         if let bytes = next.dataBytes { dataBytes = bytes }
         error = next.state == .failed ? Self.failure(next, texts) : nil

@@ -162,6 +162,54 @@ struct MemoryModelTests {
         #expect(model.error?.contains("the store's data was not removed") == true)
     }
 
+    @Test func theImportSheetReadsTheFoldersAsItOpensImportsAndBackGoesToChoose() async throws {
+        let page = page()
+        var opened: (any SettingsSheet)?
+        page.openSheet = { opened = $0 }
+        actions.groups = [MemoryImportGroup(agent: .claude, project: "acme-site", type: "feedback", notes: 3, new: 2)]
+        page.openImport()
+        #expect(opened == nil)
+
+        page.show(Self.running)
+        page.openImport()
+        let sheet = try #require(opened as? MemoryImportSheet)
+        #expect(sheet.cardId == "memory-import-sheet" && sheet.steps.map(\.key) == ["Find", "Choose", "Import"])
+        for _ in 0..<200 where sheet.step != .choose {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(sheet.step == .choose && sheet.primaryId == "memory-import-run" && !sheet.canPrimary)
+        #expect(sheet.closeText == Texts.english.cancel)
+
+        page.importer.toggle("memory-import:claude:acme-site:feedback")
+        sheet.primary()
+        #expect(sheet.step == .importing)
+        for _ in 0..<200 where page.importer.done == nil {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(sheet.canGoBack && sheet.primaryText == nil && sheet.closeText == Texts.english.close)
+        sheet.back()
+        #expect(sheet.step == .choose)
+
+        var closed = 0
+        sheet.onClose = { closed += 1 }
+        page.show(MemoryInfo(version: "3.7.5", installed: true))
+        #expect(closed == 1)
+    }
+
+    @Test func nothingFoundEndsTheImportSheetOnFindWithClose() async throws {
+        let page = page()
+        var opened: (any SettingsSheet)?
+        page.openSheet = { opened = $0 }
+        actions.groups = []
+        page.show(Self.running)
+        page.openImport()
+        let sheet = try #require(opened as? MemoryImportSheet)
+        for _ in 0..<200 where !page.importer.showsNone {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(sheet.step == .find && sheet.primaryText == nil && sheet.closeText == Texts.english.close)
+    }
+
     @Test func aStoreThatStopsForgetsWhatTheImportFound() async {
         let page = page()
         actions.groups = [MemoryImportGroup(agent: .claude, project: "acme-site", type: "feedback", notes: 3, new: 2)]

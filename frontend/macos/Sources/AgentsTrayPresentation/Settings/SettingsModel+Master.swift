@@ -3,7 +3,8 @@ import Foundation
 
 /// The Subscriptions page's master (SettingsViewModel.Master.cs): each agent's master on the machine shown is marked in
 /// the table; the toolbar makes the selected subscription the master, or syncs it with the master either way (Take from
-/// / Give to) in the form under the table, which lists what the ticked items change before anything is written.
+/// / Give to) in its sheet (SyncSheet; docs/settings-sheets/PLAN.md), which lists what the ticked items change before
+/// anything is written.
 extension SettingsModel {
     /// The selected subscription can be the master and is not: it can become one or be synced with it.
     public var canMakeMaster: Bool {
@@ -12,8 +13,6 @@ extension SettingsModel {
     }
 
     public var canSync: Bool { canMakeMaster }
-
-    public var showSyncForm: Bool { syncKey != nil }
 
     /// "added · rules/a.md": the changes of the ticked items, or what the sync did.
     public var syncLines: [String] {
@@ -80,11 +79,11 @@ extension SettingsModel {
         syncDoneChanges = nil
     }
 
-    /// Opens the sync of the selected subscription with its master and asks the backend what it would change.
+    /// Opens the sync of the selected subscription with its master in its sheet and asks the backend what it would
+    /// change.
     private func startSync(_ direction: SyncDirection) {
         guard canSync, let tile = selectedSubscription else { return }
-        cancelRename()
-        cancelAddFolder()
+        closeSheet()
         cancelSync()
         cancelTransfer()
         subscriptionsError = nil
@@ -98,6 +97,7 @@ extension SettingsModel {
         syncHelp = direction == .fromMaster
             ? Texts.format(texts.syncHelp, tile.name, master)
             : Texts.format(texts.syncHelp, master, tile.name)
+        openSheet(SyncSheet(model: self))
         syncBusy = true
         Task {
             defer { syncBusy = false }

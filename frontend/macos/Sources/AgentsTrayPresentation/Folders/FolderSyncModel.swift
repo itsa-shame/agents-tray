@@ -31,6 +31,8 @@ public final class FolderSyncModel {
     public let details: FolderDetailsModel
     /// Opens the Machines page, where a server is added (set by the settings).
     @ObservationIgnored public var openMachines: () -> Void = {}
+    /// Opens a sheet over the settings window (set by the settings).
+    @ObservationIgnored public var openSheet: ((any SettingsSheet) -> Void)?
 
     var mappings: [FolderState] = []
     var selectedId: String?
@@ -126,6 +128,12 @@ public final class FolderSyncModel {
     }
 
     /// −: ends the selected mapping, after the question (keep or delete the copy).
+    /// "Own patterns…": the selected folder's patterns in their sheet.
+    public func openPatterns() {
+        guard let folder = details.folder else { return }
+        openSheet?(PatternsSheet(details: details, folder: folder.localFolder))
+    }
+
     public func unmapFolder() async {
         await details.unmap()
     }

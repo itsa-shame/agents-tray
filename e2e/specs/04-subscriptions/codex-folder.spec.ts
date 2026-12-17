@@ -28,8 +28,9 @@ test.describe('Subscriptions: a Codex subscription', () => {
         expect((await subscriptions.add.query())?.tooltip).toBe('Add Codex subscription');
         await subscriptions.add.click();
         await subscriptions.folderForm.open();
-        // Skills are ticked at first; settings and instructions are ticked here by hand.
-        expect((await subscriptions.folderForm.seed('codex-skills').query())?.isChecked).toBe(true);
+        // Skills are ticked at first (the items come once the window has read the main folder); settings and
+        // instructions are ticked here by hand.
+        await subscriptions.folderForm.seed('codex-skills').waitFor({ match: { isChecked: true } });
         for (const item of ['codex-config', 'codex-instructions']) {
           expect((await subscriptions.folderForm.seed(item).query())?.isChecked).toBe(false);
           await subscriptions.folderForm.seed(item).click();

@@ -11,14 +11,14 @@ public struct SubscriptionRow: Sendable, Hashable, Identifiable {
     public let isDefault: Bool
     public let isSelected: Bool
     public let isMatch: Bool
-    public let isEditing: Bool
 }
 
 /// The Subscriptions page: a select picks the machine (shown once a server is added: this computer or a server,
 /// decision 4: a server has its own subscriptions), a select the agent type (the ones installed there), the table lists
-/// its subscriptions there (the default's radio drafts a subscription key, rename, add, remove: at once, on the machine
-/// shown), the form of a new subscription with a folder (name, what the new folder copies from the master). A
-/// search hit on another type's or machine's row switches the selects. A server that is not connected shows its last
+/// its subscriptions there (the default's radio drafts a subscription key; remove at once, on the machine shown). "+"
+/// opens the Add subscription window for the agent and the machine shown; ✎ and a double click open the subscription's
+/// sheet (name, browser profile, shared memory; docs/settings-sheets/PLAN.md). A search hit on another type's or
+/// machine's row switches the selects. A server that is not connected shows its last
 /// subscriptions with a note; a change there is refused by the backend and told.
 extension SettingsModel {
     static let agentOrder: [AgentKind] = [.claude, .codex, .antigravity]
@@ -53,31 +53,15 @@ extension SettingsModel {
         return shownTiles.filter { $0.agent == agent }.map { tile in
             SubscriptionRow(id: tile.key, name: tile.name, plan: planText(tile), isMaster: tile.isMaster,
                             isDefault: tile.key == shownDefaultId, isSelected: tile.key == selectedRowId,
-                            isMatch: isHit(SettingsKey.agent(tile.key)), isEditing: tile.key == renamingId)
+                            isMatch: isHit(SettingsKey.agent(tile.key)))
         }
     }
 
     public var emptyText: String { isSignedIn(shownAgentType) ? texts.nothingToShow : texts.notSignedIn }
 
-    public var canAddRow: Bool {
-        !isSignedIn(shownAgentType) || folderForm != shownAgentType
-    }
-
-    /// "Copy from Main, the master Codex subscription:"
-    public var folderCopyField: String {
-        let agent = folderForm ?? shownAgentType
-        let format = switch agent {
-        case .claude: texts.claudeCopyField
-        case .antigravity: texts.agyCopyField
-        default: texts.codexCopyField
-        }
-        return Texts.format(format, masterName(shownSubscriptionsMachine, agent))
-    }
-
     public var addTip: String {
         switch shownAgentType {
         case .claude: texts.addClaudeSubscription
-        case let agent where !isSignedIn(agent): texts.signIn
         case .antigravity: texts.addAntigravitySubscription
         default: texts.addCodexSubscription
         }
@@ -94,8 +78,8 @@ extension SettingsModel {
     }
 
     public var canRemoveRow: Bool { selectedSubscription?.canRemove ?? false }
-    public var canRenameRow: Bool { selectedSubscription != nil }
-    public var showFolderForm: Bool { folderForm != nil && folderForm == shownAgentType }
+    /// A row is selected: its sheet can open.
+    public var canEditRow: Bool { selectedSubscription != nil }
 
     public func chooseAgentType(_ agent: AgentKind) {
         agentType = agent
@@ -122,13 +106,9 @@ extension SettingsModel {
         change { $0.with(defaultChoice: DefaultChoice(id: tile.key, agent: tile.agent)) }
     }
 
+    /// "+": the Add subscription window, which signs the agent in first where it is not.
     public func addRow() {
-        let agent = shownAgentType
-        if !isSignedIn(agent) {
-            actions?.signIn(agent, machineId: shownSubscriptionsMachine)
-        } else {
-            startAddFolder(agent)
-        }
+        openAddSubscription?(shownAgentType, shownSubscriptionsMachine)
     }
 
     public func removeRow() {
@@ -136,86 +116,55 @@ extension SettingsModel {
         Task { await remove(tile) }
     }
 
-    public func renameRow() {
-        if let tile = selectedSubscription { startRename(tile.key) }
+    /// ✎: the selected subscription's sheet.
+    public func editRow() {
+        if let tile = selectedSubscription { openSubscription(tile.key) }
     }
 
-    public func startRename(_ key: String) {
+    /// The subscription's sheet (a double click on its row too): the row is selected, so the browser profile's
+    /// options are its own.
+    public func openSubscription(_ key: String) {
         guard let tile = tiles.first(where: { $0.key == key }) else { return }
-        cancelAddFolder()
+        closeSheet()
         cancelSync()
         cancelTransfer()
         selectedRowId = key
-        renamingId = key
-        renameText = tile.name
-        renameError = nil
-    }
-
-    public func saveRename() {
-        guard let key = renamingId, let tile = tiles.first(where: { $0.key == key }) else { return }
-        let name = renameText
-        Task {
-            let error = await subscriptionChange {
-                try await self.api.subscriptions.rename(machineId: tile.machineId, id: tile.id, name: name)
-            }
-            guard renamingId == key else { return }
-            renameError = error
-            if error == nil { cancelRename() }
-        }
-    }
-
-    public func cancelRename() {
-        renamingId = nil
-        renameError = nil
-    }
-
-    public func toggleSeed(_ key: String) {
-        seeds = seeds.map { $0.item.key == key ? ($0.item, $0.text, !$0.chosen) : $0 }
-    }
-
-    public func confirmAddFolder() {
-        guard let agent = folderForm, !addBusy else { return }
-        addBusy = true
-        let name = folderName
-        let items = seeds.filter(\.chosen).map(\.item)
-        let machine = shownSubscriptionsMachine
-        Task {
-            do {
-                let change = try await api.subscriptions.addWithFolder(
-                    machineId: machine, agent: agent, name: name, items: items,
-                    sources: folderExtras.chosenSources, sharedMemory: folderExtras.connectMemory)
-                if let error = change.error {
-                    folderError = texts.errorText(error)
-                } else {
-                    await signInAdded(change, agent: agent, machine: machine)
-                    cancelAddFolder()
-                }
-            } catch {
-                folderError = "\(texts.actionError): \(error.localizedDescription)"
-            }
-            addBusy = false
-        }
-    }
-
-    public func cancelAddFolder() {
-        folderForm = nil
-        folderName = ""
-        folderError = nil
-        seeds = []
-        folderExtras.reset(agent: shownAgentType)
+        let browsers = draft.browsers
+        openSheet(SubscriptionSheet(tile: tile, texts: { [unowned self] in texts },
+                                    save: { [unowned self] name, memory in await saveSubscription(tile, name, memory) },
+                                    cancel: { [unowned self] in restoreBrowsers(browsers) },
+                                    memoryHelp: { [unowned self] connected in memoryConnectionHelp(tile, connected) }))
     }
 
     func cancelEditing() {
-        cancelRename()
-        cancelAddFolder()
+        closeSheet()
         cancelSync()
         cancelTransfer()
     }
 
+    /// The sheet's Save: the new name, then the memory switch; the first refusal in words.
+    private func saveSubscription(_ tile: AccountRow, _ name: String?, _ memory: Bool?) async -> String? {
+        if let name, let refused = await subscriptionChange({
+            try await self.api.subscriptions.rename(machineId: tile.machineId, id: tile.id, name: name)
+        }) {
+            return refused
+        }
+        guard let memory else { return nil }
+        return await subscriptionChange {
+            try await self.api.subscriptions.setSharedMemory(machineId: tile.machineId, id: tile.id, connected: memory)
+        }
+    }
+
+    /// Cancel in the sheet: the browser profiles as drafted before it opened.
+    private func restoreBrowsers(_ drafted: [SubscriptionBrowser]?) {
+        guard draft.browsers != drafted else { return }
+        change { $0.with(browsers: .some(drafted)) }
+    }
+
     func updateSubscriptions() {
-        if let renaming = renamingId, !tiles.contains(where: { $0.key == renaming }) { renamingId = nil }
-        if let syncing = syncKey, !tiles.contains(where: { $0.key == syncing }) { cancelSync() }
-        if let source = transferKey, !tiles.contains(where: { $0.key == source }) { cancelTransfer() }
+        // The sync's or the copy's subscription was removed meanwhile: its sheet goes.
+        if let syncing = syncKey, !tiles.contains(where: { $0.key == syncing }) { closeSheet() }
+        if let source = transferKey, !tiles.contains(where: { $0.key == source }) { closeSheet() }
         if let selected = selectedRowId,
            shownTiles.first(where: { $0.key == selected })?.agent != shownAgentType
         {
@@ -231,38 +180,6 @@ extension SettingsModel {
         }) else { return }
         subsMachine = MachineIds.isLocal(first.machineId) ? nil : first.machineId
         agentType = first.agent
-    }
-
-    /// Opens the agent's form on the machine shown, offering what its main folder there has to copy.
-    private func startAddFolder(_ agent: AgentKind) {
-        agentType = agent
-        selectedRowId = nil
-        let machine = shownSubscriptionsMachine
-        Task {
-            let items = (try? await api.subscriptions.seedChoices(machineId: machine, agent: agent)) ?? []
-            cancelRename()
-            cancelSync()
-            cancelTransfer()
-            seeds = items.map { (item: $0, text: texts.seedName($0), chosen: SeedRules.tickedAtFirst($0)) }
-            folderExtras.reset(agent: agent, sources: addSources(machine), showsMemory: MachineIds.isLocal(machine))
-            folderName = ""
-            folderError = nil
-            folderForm = agent
-        }
-    }
-
-    /// A new folder subscription is signed in on its machine at once.
-    private func signInAdded(_ change: AccountsChange, agent: AgentKind, machine: String?) async {
-        let id = change.value?.accounts.last { SubscriptionKeys.sameMachine($0.machineId, machine) }?.id
-            ?? AppIds.main(agent)
-        let folder = config?.defaultFolder ?? ""
-        do {
-            _ = try await api.launch.launch(request: LaunchRequest(folder: folder, accountId: id, agent: agent,
-                                                                   signIn: true, machineId: machine))
-        } catch {
-            ClientLog.shared.error("subscriptions: the sign-in of \(id) did not start: \(error.localizedDescription)")
-            await actions?.alert(texts.launchError, error.localizedDescription)
-        }
     }
 
     /// The agent's own login on the machine shown: Claude always. On this computer, the main Codex or Antigravity

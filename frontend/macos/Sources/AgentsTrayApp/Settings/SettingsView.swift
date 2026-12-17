@@ -3,7 +3,7 @@ import AgentsTrayProtocol
 import SwiftUI
 
 /// The settings window, like an IDE's: on the left the search and the tree of pages, on the right the breadcrumbs and
-/// the page, under it OK, Cancel and Apply.
+/// the page, under it OK, Cancel and Apply. A page's form opens in a sheet of the window (SettingsSheetPresenter).
 struct SettingsView: View {
     private static let pagePadding: CGFloat = 16
 

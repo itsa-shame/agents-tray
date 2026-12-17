@@ -4,7 +4,7 @@ import Testing
 
 @testable import AgentsTrayPresentation
 
-/// Whether an agent is signed in, for "+" on Subscriptions, its table and New agent: on a server only the server's scan
+/// Whether an agent is signed in, for the Subscriptions table and New agent: on a server only the server's scan
 /// says so, because a server's accounts always carry each agent's main one; on this computer the main subscription
 /// counts as before.
 @MainActor
@@ -40,37 +40,46 @@ struct ServerSignInTests {
         return model
     }
 
-    @Test func onAServerPlusSignsInAnAgentItsScanDoesNotReportSignedInThoughItsMainSubscriptionIsListed() {
+    /// "+" opens the Add subscription window for the agent and the machine shown; it signs the agent in where needed.
+    private func opened(_ model: SettingsModel) -> () -> [String] {
+        var calls: [String] = []
+        model.openAddSubscription = { agent, machine in calls.append("\(machine ?? "local")|\(agent.rawValue)") }
+        return { calls }
+    }
+
+    @Test func onAServerTheTableSaysAnAgentItsScanDoesNotReportSignedInIsNotThoughItsMainSubscriptionIsListed() {
         let actions = RecordingActions()
         let model = settings(actions, serverSignedIn: [.claude])
+        let calls = opened(model)
         model.chooseSubscriptionsMachine("build-server")
         model.chooseAgentType(.codex)
 
         #expect(model.subscriptionRows.map(\.id) == ["build-server/codex"])
         #expect(model.subscriptionRows.map(\.plan) == ["Not signed in"])
-        #expect(model.addTip == "Sign in")
+        #expect(model.addTip == "Add Codex subscription")
         model.addRow()
 
-        #expect(actions.signIns == ["build-server|codex"])
-        #expect(model.folderForm == nil)
+        #expect(calls() == ["build-server|codex"])
+        #expect(actions.signIns.isEmpty)
     }
 
-    @Test func onAServerPlusAddsAFolderSubscriptionForAnAgentItsScanReportsSignedIn() {
+    @Test func onAServerAnAgentItsScanReportsSignedInShowsSignedIn() {
         let actions = RecordingActions()
         let model = settings(actions, serverSignedIn: [.claude, .codex])
+        let calls = opened(model)
         model.chooseSubscriptionsMachine("build-server")
         model.chooseAgentType(.codex)
 
         #expect(model.subscriptionRows.map(\.plan) == ["Signed in"])
-        #expect(model.addTip == "Add Codex subscription")
         model.addRow()
 
-        #expect(actions.signIns.isEmpty)
+        #expect(calls() == ["build-server|codex"])
     }
 
     @Test func onThisComputerTheMainSubscriptionStillCountsAsSignedIn() {
         let actions = RecordingActions()
         let model = settings(actions, serverSignedIn: [])
+        let calls = opened(model)
         model.chooseSubscriptionsMachine(MachineIds.local)
         model.chooseAgentType(.codex)
 
@@ -78,7 +87,7 @@ struct ServerSignInTests {
         #expect(model.addTip == "Add Codex subscription")
         #expect(model.subscriptionRows.map(\.plan) == ["Signed in"])
         model.addRow()
-        #expect(actions.signIns.isEmpty)
+        #expect(calls() == ["local|codex"])
     }
 
     @Test func newAgentOnAServersCodexThatIsNotSignedInStartsItsSignInThisComputersStartsAsBefore() {

@@ -76,7 +76,8 @@ struct SettingsMasterTests {
         model.takeFromMaster()
         await settle { model.syncLoaded }
         let texts = model.texts
-        #expect(model.showSyncForm && !model.canMakeMaster)
+        #expect(model.sheet is SyncSheet && !model.canMakeMaster)
+        #expect(model.sheet?.cardId == "sync-sheet")
         #expect(model.syncTitle == Texts.format(texts.syncTitleFrom, "Main", "Team"))
         // Rules are ticked at first, settings not: only the rules' change is listed.
         #expect(model.syncChoices.map(\.chosen) == [false, true])
@@ -94,19 +95,7 @@ struct SettingsMasterTests {
         #expect(model.syncDone == Texts.format(texts.syncDone, "1", "/Users/user/data/sync-backups/1"))
         #expect(model.syncCloseText == texts.close && !model.canApplySync)
 
-        model.cancelSync()
-        #expect(!model.showSyncForm && model.canSync)
-    }
-
-    @Test func plusOpensClaudesFolderFormCopyingFromTheMaster() async {
-        let rules = #"[{"key":"claude-rules","relativePath":"rules","isFolder":true}]"#
-        let rpc = RecordingRpc(answers: ["subscriptions.seedChoices": rules])
-        let model = settings(rpc)
-
-        model.addRow()
-        await settle { model.showFolderForm }
-        #expect(model.folderCopyField == Texts.format(model.texts.claudeCopyField, "Main"))
-        #expect(model.seeds.map(\.chosen) == [true])
-        #expect(!model.canAddRow)
+        model.closeSheet()
+        #expect(!model.hasSheet && model.canSync)
     }
 }

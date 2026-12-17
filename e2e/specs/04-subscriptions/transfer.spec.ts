@@ -144,7 +144,8 @@ test.describe('Subscriptions: skills, rules and MCP servers between agents', () 
       await test.step('the form lists the machine\'s subscriptions, none ticked, and the common memory\'s switch ticked', async () => {
         await subscriptions.add.click();
         await form.open();
-        expect((await form.source('main').query())?.isChecked).toBe(false);
+        // The sources come once the window has read the machine's subscriptions.
+        await form.source('main').waitFor({ match: { isChecked: false } });
         expect((await form.source('codex').query())?.isChecked).toBe(false);
         expect((await form.memory.query())?.isChecked).toBe(true);
         expect((await form.sourcesPreview.query())?.visible ?? false).toBe(false);

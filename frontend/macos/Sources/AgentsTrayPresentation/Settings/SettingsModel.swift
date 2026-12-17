@@ -35,6 +35,10 @@ public final class SettingsModel {
     public var hasResults: Bool { !match.pages.isEmpty }
     /// Closes the window (set by the app).
     public var close: (() -> Void)?
+    /// The sheet over the window (SettingsModel+Sheets); nil while none is open.
+    public internal(set) var sheet: (any SettingsSheet)?
+    /// "+" on Subscriptions: the Add subscription window for an agent, a machine offered first (set by the app).
+    public var openAddSubscription: ((AgentKind, String?) -> Void)?
 
     // The state the pages show.
     public private(set) var config: AppConfig?
@@ -57,21 +61,11 @@ public final class SettingsModel {
     // Subscriptions.
     public internal(set) var agentType: AgentKind?
     public internal(set) var selectedRowId: String? { didSet { loadBrowsersIfNeeded() } }
-    public internal(set) var renamingId: String?
-    public var renameText = ""
-    public internal(set) var renameError: String?
-    public internal(set) var addBusy = false
-    public internal(set) var folderForm: AgentKind?
-    public var folderName = ""
-    public internal(set) var folderError: String?
-    public internal(set) var seeds: [(item: SeedItem, text: String, chosen: Bool)] = []
-    /// What a new subscription's form has besides the master's items: sources and Connect to common memory.
-    public let folderExtras = NewFolderExtras()
-    /// The copy to another agent under the table: the source subscription's key while it is open, then the target's.
+    /// The copy to another agent in its sheet: the source subscription's key while it is open, then the target's.
     public internal(set) var transferKey: String?
     var transferTarget: String?
     public let transfer = TransferFormModel()
-    /// The sync with the master under the table: the subscription's key while it is open.
+    /// The sync with the master in its sheet: the subscription's key while it is open.
     public internal(set) var syncKey: String?
     var syncDirection = SyncDirection.fromMaster
     public internal(set) var syncTitle = ""
@@ -167,7 +161,9 @@ public final class SettingsModel {
         mutagen = MutagenModel(actions: folders, texts: .english)
         machinesPage.showPage = { [weak self] page, machineId in self?.showPage(page, machineId: machineId) }
         folderSync.openMachines = { [weak self] in self?.select(.machines) }
-        folderExtras.preview = { [weak self] agent, sources in await self?.previewAddSources(agent, sources) }
+        self.memory.openSheet = { [weak self] sheet in self?.openSheet(sheet) }
+        machinesPage.openSheet = { [weak self] sheet in self?.openSheet(sheet) }
+        folderSync.openSheet = { [weak self] sheet in self?.openSheet(sheet) }
         updateSearch()
     }
 
@@ -181,8 +177,6 @@ public final class SettingsModel {
             folderSync.showTexts(shownTexts)
             mutagen.showTexts(shownTexts)
             memory.showTexts(shownTexts)
-            // The ticked sources' preview is worded in the new language once it is asked again.
-            folderExtras.refresh()
         }
         texts = shownTexts
         dataFolder = info.dataDir
@@ -211,6 +205,7 @@ public final class SettingsModel {
 
     /// The window closed: the draft and everything picked on the pages go.
     public func closed() {
+        closeSheet()
         draft = .none
         serverVersions = [:]
         selectedRowId = nil
@@ -384,10 +379,10 @@ public final class SettingsModel {
 
 extension SettingsDraft {
     func with(language: Language? = nil, folder: FolderPin? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil,
-              history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs? = nil,
+              history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs?? = .none,
               defaultChoice: DefaultChoice? = nil, methods: LaunchMethods? = nil,
               stop: StopAction? = nil, hidden: [String]? = nil, telemetry: [String]? = nil,
-              browsers: [SubscriptionBrowser]? = nil) -> SettingsDraft
+              browsers: [SubscriptionBrowser]?? = .none) -> SettingsDraft
     {
         SettingsDraft(language: language ?? self.language, default: defaultChoice ?? self.default,
                       folder: folder ?? self.folder, terminal: terminal, hotkeys: hotkeys, view: view ?? self.view,

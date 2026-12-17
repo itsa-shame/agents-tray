@@ -28,6 +28,11 @@ extension AddSubscriptionModel {
         return offer.isEnabled && offer.installed != nil
     }
 
+    /// The machine the window was opened for (the Subscriptions page's): chosen as if picked, while it can be.
+    public func prefer(_ machineId: String) {
+        chooseMachine(machineId)
+    }
+
     public func chooseMachine(_ value: String) {
         guard isMachineStep, offers.first(where: { $0.value == value })?.isEnabled == true else { return }
         choice = value

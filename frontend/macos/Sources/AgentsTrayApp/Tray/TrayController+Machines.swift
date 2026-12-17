@@ -9,10 +9,14 @@ extension TrayController {
     /// Hooks the machines' notifications, actions and windows; called once from `start`.
     func wireMachines() {
         actions.openAddMachineWindow = { [weak self] in self?.windows.machines.showAddMachine() }
-        actions.showAddSubscription = { [weak self] agent in
-            self?.windows.machines.showAddSubscription(agent)
+        actions.showAddSubscription = { [weak self] agent, machine in
+            self?.windows.machines.showAddSubscription(agent, machine: machine)
             // Its waits end on a scan: the next one comes as for an open card.
             self?.wakeScanner()
+        }
+        // The Subscriptions page's "+": the window over the settings, the page's machine offered first.
+        windows.settings.openAddSubscription = { [weak self] agent, machine in
+            self?.actions.showAddSubscription?(agent, machine)
         }
         windows.machines.lastSnapshot = { [weak self] in self?.snapshot }
         actions.openCleanWindow = { [weak self] machine in self?.windows.machines.showClean(machine) }

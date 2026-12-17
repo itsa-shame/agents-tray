@@ -5,13 +5,13 @@ import SwiftUI
 /// The selected mapping: its state (a bar during a download or the first pass), its facts (the copy's path, when the
 /// files and the git history last moved and from which side, the line endings), Sync now and Open folder, the
 /// conflicts and diverged refs with Keep this computer's / Keep the server's, the problems worded with their raw
-/// detail, the own patterns (checked, saved) and git's rules.
+/// detail, and how many own patterns it has with "Own patterns…", which opens their sheet (PatternsSheetView).
 struct FolderDetailsView: View {
-    private static let patternsHeight: CGFloat = 90
-    private static let rulesHeight: CGFloat = 80
     private static let labelWidth: CGFloat = 130
 
     @Bindable var model: FolderDetailsModel
+    /// "Own patterns…": the folder sync page opens their sheet.
+    let openPatterns: @MainActor () -> Void
 
     var body: some View {
         let texts = model.texts
@@ -38,7 +38,6 @@ struct FolderDetailsView: View {
             if !model.conflicts.isEmpty { conflicts }
             if !model.problems.isEmpty { problems }
             patterns
-            if model.hasGitRules { gitRules }
         }
         .padding(10)
         .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
@@ -97,33 +96,13 @@ struct FolderDetailsView: View {
         .control("folder-problems")
     }
 
+    /// "Own patterns: 3" and "Own patterns…", which opens their sheet (PatternsSheetView).
     private var patterns: some View {
-        let texts = model.texts
-        let save = asyncAction { await model.saveIgnores() }
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(texts.ignoresField).font(.headline)
-            HelpText(id: "folder-patterns-help", text: texts.ignoresHelp)
-            TextEditor(text: $model.ignores).font(.system(.body, design: .monospaced))
-                .frame(height: Self.patternsHeight)
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
-                .control("folder-patterns", text: model.ignores, actions: ControlActions(fill: { model.ignores = $0 }))
-            if let error = model.ignoresError { HelpText(id: "folder-patterns-error", text: error, color: .red) }
-            Button(texts.saveIgnores, action: save).disabled(!model.ignoresChanged)
-                .control("folder-save-patterns", text: texts.saveIgnores, enabled: model.ignoresChanged,
-                         actions: ControlActions(click: save))
-        }
-    }
-
-    private var gitRules: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(model.texts.gitRulesField).font(.headline)
-            ScrollView {
-                Text(model.gitRulesText).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(6)
-            }
-            .frame(height: Self.rulesHeight)
-            .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
-            .control("folder-git-rules", text: model.gitRulesText)
+        HStack(spacing: 10) {
+            Text(model.ignoresSummary).control("folder-patterns-summary", text: model.ignoresSummary)
+            Button(model.texts.openIgnores) { openPatterns() }
+                .control("folder-patterns-open", text: model.texts.openIgnores,
+                         actions: ControlActions(click: { openPatterns() }))
         }
     }
 }

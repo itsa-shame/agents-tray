@@ -3,36 +3,18 @@ import Foundation
 
 /// The Subscriptions page's copy to another agent and a subscription's shared memory switch
 /// (docs/shared-memory/PLAN.md; the Windows client's SettingsViewModel.Transfer.cs and SettingsViewModel.SharedMemory.cs):
-/// the toolbar opens the copy form for the selected subscription, with the machine's subscriptions of other agents as
-/// targets; a new subscription's form lists the machine's subscriptions as sources. The switch under the table says
-/// whether the selected subscription of this computer is connected to the common memory; it saves at once.
+/// the toolbar opens the copy's sheet for the selected subscription (TransferSheet), with the machine's subscriptions of
+/// other agents as targets. A subscription's sheet has its switch of the common memory, saved by the sheet's Save.
 extension SettingsModel {
-    private static let newFolderKinds: [TransferKind] = [.skills, .rules, .servers]
-
     // MARK: Connect to common memory
 
-    /// The selected subscription is this computer's: it has the switch.
-    public var showMemoryConnection: Bool { selectedSubscription?.isLocal == true }
-
-    public var isMemoryConnected: Bool { selectedSubscription?.sharedMemory == true }
-
-    /// What the switch does; that nothing is written while shared memory is off on this computer; for Codex, that the
-    /// new hooks wait for a review there.
-    public var memoryConnectionHelp: String {
+    /// What the switch does, with the switch as ticked in the subscription's sheet; that nothing is written while
+    /// shared memory is off on this computer; for Codex, that the new hooks wait for a review there.
+    func memoryConnectionHelp(_ tile: AccountRow, _ connected: Bool) -> String {
         if config?.sharedMemory != true { return "\(texts.memoryConnectHelp) \(texts.memoryConnectOff)" }
-        return isMemoryConnected && selectedSubscription?.agent == .codex
+        return connected && tile.agent == .codex
             ? "\(texts.memoryConnectHelp) \(texts.memoryConnectCodex)"
             : texts.memoryConnectHelp
-    }
-
-    public func toggleMemoryConnection() {
-        guard let tile = selectedSubscription, tile.isLocal else { return }
-        Task {
-            subscriptionsError = await subscriptionChange {
-                try await self.api.subscriptions.setSharedMemory(machineId: tile.machineId, id: tile.id,
-                                                                 connected: !tile.sharedMemory)
-            }
-        }
     }
 
     // MARK: Copy to another agent
@@ -43,20 +25,19 @@ extension SettingsModel {
         return !transferTargets(tile).isEmpty
     }
 
-    public var showTransferForm: Bool { transferKey != nil }
-
+    /// Opens the copy from the selected subscription in its sheet; its only possible target is chosen at once.
     public func startTransfer() {
         guard let tile = selectedSubscription else { return }
         let targets = transferTargets(tile)
         guard !targets.isEmpty else { return }
-        cancelRename()
-        cancelAddFolder()
+        closeSheet()
         cancelSync()
         subscriptionsError = nil
         transferKey = tile.key
         transferTarget = nil
         transfer.open(texts: texts, title: Texts.format(texts.transferTitle, tile.name),
                       targets: targets.map { ($0.key, sourceText($0)) })
+        openSheet(TransferSheet(model: self))
         if targets.count == 1 { chooseTransferTarget(targets[0].key) }
     }
 
@@ -112,27 +93,6 @@ extension SettingsModel {
     public func cancelTransfer() {
         transferKey = nil
         transferTarget = nil
-    }
-
-    // MARK: A new subscription's sources
-
-    /// What the ticked sources would copy into a new folder of the agent on the machine shown, in lines; nil when the
-    /// backend refused.
-    func previewAddSources(_ agent: AgentKind, _ sources: [String]) async -> [String]? {
-        let machine = shownSubscriptionsMachine
-        guard let report = try? await api.subscriptions.transferPreview(
-            machineId: machine, id: nil, agent: agent, sources: sources, kinds: Self.newFolderKinds)
-        else { return nil }
-        let texts = texts
-        return report.changes.flatMap {
-            texts.transferLines($0, target: agent, sourceName: { self.sourceName(machine, $0) },
-                                namesSource: sources.count > 1)
-        }
-    }
-
-    /// The machine's subscriptions a new one can take from, as the form lists them.
-    func addSources(_ machine: String?) -> [(id: String, text: String)] {
-        tiles.filter { SubscriptionKeys.sameMachine($0.machineId, machine) }.map { ($0.id, sourceText($0)) }
     }
 
     /// The machine's subscriptions of other agents.

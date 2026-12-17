@@ -2,8 +2,8 @@ import AgentsTrayPresentation
 import AgentsTrayProtocol
 import SwiftUI
 
-/// The Subscriptions page: the agent type, the table with its toolbar (the master's buttons too), the folder
-/// subscription's form, the sync with the master.
+/// The Subscriptions page: the machine, the agent type, the table with its toolbar (+ − ✎, the master's buttons, Copy
+/// to…). "+" opens the Add subscription window; ✎, a double click, the sync and the copy open sheets.
 struct SubscriptionsPage: View {
     @Bindable var model: SettingsModel
 
@@ -24,11 +24,11 @@ struct SubscriptionsPage: View {
                 }
             }
             HStack(spacing: 2) {
-                ToolbarButton(id: "subscriptions-add", symbol: "plus", tip: model.addTip, enabled: model.canAddRow) { model.addRow() }
+                ToolbarButton(id: "subscriptions-add", symbol: "plus", tip: model.addTip) { model.addRow() }
                 ToolbarButton(id: "subscriptions-remove", symbol: "minus", tip: texts.removeAccount,
                               enabled: model.canRemoveRow) { model.removeRow() }
-                ToolbarButton(id: "subscriptions-rename", symbol: "pencil", tip: texts.renameAccount,
-                              enabled: model.canRenameRow) { model.renameRow() }
+                ToolbarButton(id: "subscriptions-rename", symbol: "pencil", tip: texts.editSubscription,
+                              enabled: model.canEditRow) { model.editRow() }
                 Divider().frame(height: 14).padding(.horizontal, 4)
                 LinkButton(id: "subscriptions-make-master", text: texts.makeMaster, enabled: model.canMakeMaster) {
                     model.makeMaster()
@@ -47,22 +47,7 @@ struct SubscriptionsPage: View {
             table
             if let error = model.subscriptionsError { HelpText(id: "subscriptions-error", text: error, color: .red) }
             HelpText(id: "subscriptions-help", text: texts.subscriptionsHelp)
-            if model.showBrowser { browserSection }
-            if model.showMemoryConnection { memorySection }
-            if model.showSyncForm { syncForm }
-            if model.showTransferForm { TransferFormView(model: model) }
-            if model.showFolderForm { folderForm }
         }
-    }
-
-    /// The selected subscription's shared memory switch (this computer's only): saved at once.
-    private var memorySection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            CheckChoice(id: "subscriptions-memory-connect", text: model.texts.memoryConnect,
-                        isChecked: model.isMemoryConnected) { model.toggleMemoryConnection() }
-            HelpText(id: "subscriptions-memory-help", text: model.memoryConnectionHelp)
-        }
-        .control("subscriptions-memory")
     }
 
     private var table: some View {
@@ -84,90 +69,6 @@ struct SubscriptionsPage: View {
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
         .control("subscriptions-rows")
     }
-
-    /// The selected subscription's browser profile (this computer's only): opened by the tray, Claude in Chrome on for a
-    /// Claude one.
-    private var browserSection: some View {
-        BrowserProfileRow(prefix: "subscriptions", texts: model.texts, options: model.browserOptions,
-                          selected: model.selectedBrowserOption, help: model.browserHelp,
-                          hasNoBrowsers: model.hasNoBrowsers, canCreate: model.canCreateBrowserProfile,
-                          open: (model.canOpenBrowser, { model.openBrowser() }),
-                          choose: { model.chooseBrowserProfile($0) }, create: { model.newBrowserProfile() })
-            .control("subscriptions-browser")
-    }
-
-    private var folderForm: some View {
-        let texts = model.texts
-        let agent = model.folderForm ?? .codex
-        let isAgy = agent == .antigravity
-        let (title, help, nothing) = switch agent {
-        case .claude: (texts.claudeAddTitle, texts.claudeAddHelp, texts.claudeSeedNothing)
-        case .antigravity: (texts.agyAddTitle, texts.agyAddHelp, texts.agySeedNothing)
-        default: (texts.codexAddTitle, texts.codexAddHelp, texts.codexSeedNothing)
-        }
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.headline)
-            Text(help).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if isAgy { HelpText(id: "folder-form-warning", text: texts.agyAddWarning, color: .orange) }
-            FillField(id: "folder-form-name", placeholder: texts.addName, text: $model.folderName)
-            Text(model.folderCopyField)
-            if model.seeds.isEmpty { Text(nothing).foregroundStyle(.secondary) }
-            ForEach(model.seeds, id: \.item.key) { seed in
-                CheckChoice(id: "seed:\(seed.item.key)", text: seed.text, isChecked: seed.chosen) {
-                    model.toggleSeed(seed.item.key)
-                }
-            }
-            NewFolderExtrasView(prefix: "folder-form", extras: model.folderExtras, texts: texts)
-            if let error = model.folderError { HelpText(id: "folder-form-error", text: error, color: .red) }
-            HStack {
-                Spacer()
-                Button(texts.cancel) { model.cancelAddFolder() }
-                    .control("folder-form-cancel", text: texts.cancel, actions: ControlActions(click: { model.cancelAddFolder() }))
-                Button(texts.codexAddButton) { model.confirmAddFolder() }.disabled(model.addBusy)
-                    .control("folder-form-confirm", text: texts.codexAddButton, enabled: !model.addBusy,
-                             actions: ControlActions(click: { model.confirmAddFolder() }))
-            }
-        }
-        .padding(10)
-        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
-    }
-
-    /// The sync with the master: the items to tick, the changes they make, Sync, then what it did.
-    private var syncForm: some View {
-        let texts = model.texts
-        let lines = model.syncLines.joined(separator: "\n")
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(model.syncTitle).font(.headline).control("sync-form-title", text: model.syncTitle)
-            Text(model.syncHelp).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Text(texts.syncItemsField)
-            ForEach(model.syncChoices, id: \.item.key) { choice in
-                CheckChoice(id: "seed:\(choice.item.key)", text: choice.text, isChecked: choice.chosen) {
-                    model.toggleSyncItem(choice.item.key)
-                }
-            }
-            if !model.syncLines.isEmpty {
-                Text(texts.syncChangesField)
-                Text(lines).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .control("sync-form-changes", text: lines)
-            }
-            if model.syncShowsNothing { HelpText(id: "sync-form-nothing", text: texts.syncNothing) }
-            if let error = model.syncError { HelpText(id: "sync-form-error", text: error, color: .red) }
-            if !model.syncDone.isEmpty { HelpText(id: "sync-form-done", text: model.syncDone, color: .green) }
-            HStack {
-                Spacer()
-                Button(model.syncCloseText) { model.cancelSync() }
-                    .control("sync-form-cancel", text: model.syncCloseText,
-                             actions: ControlActions(click: { model.cancelSync() }))
-                Button(texts.syncApply) { model.applySync() }.disabled(!model.canApplySync)
-                    .control("sync-form-apply", text: texts.syncApply, enabled: model.canApplySync,
-                             actions: ControlActions(click: { model.applySync() }))
-            }
-        }
-        .padding(10)
-        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
-        .control("sync-form")
-    }
 }
 
 /// A toolbar's text button (the master's): a link-styled action that can be greyed.
@@ -183,7 +84,8 @@ private struct LinkButton: View {
     }
 }
 
-/// A subscription's row: the default's radio, the name (a click selects, two rename), the master's mark, the plan.
+/// A subscription's row: the default's radio, the name (a click selects, two open its sheet), the master's mark, the
+/// plan.
 private struct SubscriptionLine: View {
     let row: SubscriptionRow
     @Bindable var model: SettingsModel
@@ -198,25 +100,17 @@ private struct SubscriptionLine: View {
             .frame(width: 60, alignment: .leading)
             .control("default", state: ["isChecked": .bool(row.isDefault)],
                      actions: ControlActions(click: { model.chooseDefault(row.id) }))
-            if row.isEditing {
-                FillField(id: "rename-box", placeholder: "", text: $model.renameText) { model.saveRename() }
-                Button(model.texts.saveButton) { model.saveRename() }
-                    .control("rename-save", text: model.texts.saveButton, actions: ControlActions(click: { model.saveRename() }))
-                Button(model.texts.cancel) { model.cancelRename() }
-                    .control("rename-cancel", text: model.texts.cancel, actions: ControlActions(click: { model.cancelRename() }))
-            } else {
-                Text(row.name).fontWeight(row.isSelected ? .semibold : .regular)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { model.startRename(row.id) }
-                    .onTapGesture { model.selectRow(row.id) }
-                    .control("name", text: row.name,
-                             actions: ControlActions(click: { model.selectRow(row.id) },
-                                                     doubleClick: { model.startRename(row.id) }))
-                if row.isMaster {
-                    Text(model.texts.masterBadge).font(.caption).foregroundStyle(.secondary)
-                        .control("master", text: model.texts.masterBadge)
-                }
+            Text(row.name).fontWeight(row.isSelected ? .semibold : .regular)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { model.openSubscription(row.id) }
+                .onTapGesture { model.selectRow(row.id) }
+                .control("name", text: row.name,
+                         actions: ControlActions(click: { model.selectRow(row.id) },
+                                                 doubleClick: { model.openSubscription(row.id) }))
+            if row.isMaster {
+                Text(model.texts.masterBadge).font(.caption).foregroundStyle(.secondary)
+                    .control("master", text: model.texts.masterBadge)
             }
             Text(row.plan).foregroundStyle(.secondary).frame(width: 140, alignment: .leading)
                 .control("plan", text: row.plan)
@@ -225,6 +119,6 @@ private struct SubscriptionLine: View {
         .background(row.isSelected ? Color.accentColor.opacity(0.15) : .clear)
         .control("subscription:\(row.id)", text: row.name,
                  model: ["Name": .string(row.name), "Plan": .string(row.plan), "IsDefault": .bool(row.isDefault),
-                         "IsSelected": .bool(row.isSelected), "IsEditing": .bool(row.isEditing)])
+                         "IsSelected": .bool(row.isSelected)])
     }
 }

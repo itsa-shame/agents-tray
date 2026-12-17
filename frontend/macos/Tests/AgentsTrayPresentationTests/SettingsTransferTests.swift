@@ -4,8 +4,9 @@ import Testing
 
 @testable import AgentsTrayPresentation
 
-/// The Subscriptions page's shared memory switch, the copy to another agent and a new subscription's sources
-/// (SettingsModel+Transfer), as the Windows client's SettingsViewModel.SharedMemory and SettingsViewModel.Transfer do.
+/// A subscription's sheet (its name and its shared memory switch) and the copy to another agent in its sheet
+/// (SettingsModel+Subscriptions, SettingsModel+Transfer), as the Windows client's SubscriptionSheetViewModel and
+/// TransferSheetViewModel do.
 @MainActor
 struct SettingsTransferTests {
     private let now = RemoteSamples.now
@@ -58,43 +59,80 @@ struct SettingsTransferTests {
         }
     }
 
-    @Test func aSubscriptionOfThisComputerHasTheMemorySwitchWhichSavesAtOnce() async {
+    @Test func aSubscriptionsSheetSavesTheMemorySwitchAndKeepsItsRefusalOpen() async throws {
         let rpc = RecordingRpc(answers: ["subscriptions.setSharedMemory": #"{"error":"notFound"}"#])
         let model = settings(rpc)
         let texts = model.texts
-        #expect(!model.showMemoryConnection)
-
-        model.selectRow("main")
-
-        #expect(model.showMemoryConnection)
-        #expect(model.isMemoryConnected)
-        #expect(model.memoryConnectionHelp == "\(texts.memoryConnectHelp) \(texts.memoryConnectOff)")
+        #expect(!model.canEditRow)
 
         model.selectRow("team")
-        #expect(!model.isMemoryConnected)
+        #expect(model.canEditRow)
+        model.editRow()
 
-        model.toggleMemoryConnection()
-        await settle { model.subscriptionsError != nil }
+        let sheet = try #require(model.sheet as? SubscriptionSheet)
+        #expect(sheet.cardId == "subscription-sheet" && sheet.primaryId == "subscription-save")
+        #expect(sheet.title == Texts.format(texts.subscriptionSheetTitle, "Team", "Claude"))
+        #expect(sheet.isLocal && !sheet.connectMemory)
+        #expect(sheet.memoryHelp == "\(texts.memoryConnectHelp) \(texts.memoryConnectOff)")
 
-        #expect(rpc.calls.last?.method == "subscriptions.setSharedMemory")
-        #expect(rpc.calls.last?.params.contains(#""id":"team""#) == true)
-        #expect(rpc.calls.last?.params.contains(#""connected":true"#) == true)
-        #expect(model.subscriptionsError == texts.errNotFound)
+        sheet.toggleMemory()
+        await sheet.saveChanges()
+
+        // Selecting the row reads the browsers too: the switch's call is found by its method.
+        let saved = rpc.calls.last { $0.method == "subscriptions.setSharedMemory" }
+        #expect(saved?.params.contains(#""id":"team""#) == true)
+        #expect(saved?.params.contains(#""connected":true"#) == true)
+        #expect(!rpc.calls.contains { $0.method == "subscriptions.rename" })
+        #expect(sheet.error == texts.errNotFound && model.hasSheet)
     }
 
-    @Test func whileSharedMemoryIsOnTheHelpSaysWhatTheSwitchDoesAndCodexIsToldToReviewItsHooks() {
+    @Test func aSubscriptionsSheetRenamesItAndClosesOnceSaved() async throws {
+        let rpc = RecordingRpc(answers: ["subscriptions.rename": "{}"])
+        let model = settings(rpc)
+
+        model.openSubscription("team")
+        let sheet = try #require(model.sheet as? SubscriptionSheet)
+        #expect(model.subscriptionRows.first { $0.id == "team" }?.isSelected == true)
+        sheet.name = "  "
+        #expect(!sheet.canPrimary)
+        sheet.name = " Crew "
+        await sheet.saveChanges()
+
+        let rename = rpc.calls.last { $0.method == "subscriptions.rename" }
+        #expect(rename?.params.contains(#""name":"Crew""#) == true)
+        #expect(!rpc.calls.contains { $0.method == "subscriptions.setSharedMemory" })
+        #expect(!model.hasSheet)
+    }
+
+    @Test func whileSharedMemoryIsOnTheHelpSaysWhatTheSwitchDoesAndCodexIsToldToReviewItsHooks() throws {
         let model = settings(RecordingRpc(), sharedMemory: true)
         let texts = model.texts
 
-        model.selectRow("main")
-        #expect(model.memoryConnectionHelp == texts.memoryConnectHelp)
+        model.openSubscription("main")
+        #expect(try #require(model.sheet as? SubscriptionSheet).memoryHelp == texts.memoryConnectHelp)
 
         model.chooseAgentType(.codex)
-        model.selectRow("codex")
-        #expect(model.memoryConnectionHelp == "\(texts.memoryConnectHelp) \(texts.memoryConnectCodex)")
+        #expect(!model.hasSheet)
+        model.openSubscription("codex")
+        let codex = try #require(model.sheet as? SubscriptionSheet)
+        #expect(codex.memoryHelp == "\(texts.memoryConnectHelp) \(texts.memoryConnectCodex)")
+        codex.toggleMemory()
+        #expect(codex.memoryHelp == texts.memoryConnectHelp)
     }
 
-    @Test func theCopyListsTheTickedKindsChangesThenCopiesThemAndSaysWhereTheBackupWent() async {
+    @Test func plusOpensTheAddSubscriptionWindowForTheAgentAndTheMachineShown() {
+        let model = settings(RecordingRpc())
+        var opened: [String] = []
+        model.openAddSubscription = { agent, machine in opened.append("\(machine ?? "local")|\(agent.rawValue)") }
+
+        model.chooseAgentType(.codex)
+        model.addRow()
+
+        #expect(opened == ["local|codex"])
+        #expect(!model.hasSheet)
+    }
+
+    @Test func theCopyWalksItsStepsListsTheTickedKindsChangesThenCopiesThemAndSaysWhereTheBackupWent() async throws {
         let rpc = RecordingRpc(answers: ["subscriptions.transferPreview": Self.preview,
                                          "subscriptions.transfer": Self.copied])
         let model = settings(rpc)
@@ -105,15 +143,21 @@ struct SettingsTransferTests {
 
         model.startTransfer()
         let form = model.transfer
+        let sheet = try #require(model.sheet as? TransferSheet)
         await settle { form.hasChanges }
 
         // One subscription of another agent: it is the target at once.
-        #expect(model.showTransferForm && !model.canTransfer)
+        #expect(!model.canTransfer && sheet.cardId == "transfer-sheet")
+        #expect(sheet.step == .target && sheet.canPrimary && !sheet.canGoBack)
+        #expect(sheet.steps.map(\.id) == ["sheet-step:Target", "sheet-step:Choose", "sheet-step:Review",
+                                          "sheet-step:Done"])
         #expect(form.title == Texts.format(texts.transferTitle, "Team"))
         #expect(form.targets.map(\.value) == ["codex"])
         #expect(form.targets.map(\.text) == ["Main (Codex)"])
         #expect(form.selectedTarget == "codex")
         #expect(form.help == Texts.format(texts.transferHelp, "Team (Claude)", "Main (Codex)", "Codex"))
+        sheet.primary()
+        #expect(sheet.step == .choose && sheet.steps[0].isDone && sheet.steps[1].isCurrent)
         #expect(form.kinds.map(\.id) == ["transfer-kind:skills", "transfer-kind:rules", "transfer-kind:servers",
                                          "transfer-kind:instructions"])
         #expect(form.kinds.map(\.isChecked) == [true, true, true, false])
@@ -121,38 +165,41 @@ struct SettingsTransferTests {
         let preview = rpc.calls.last { $0.method == "subscriptions.transferPreview" }
         #expect(preview?.params.contains(#""id":"codex""#) == true)
         #expect(preview?.params.contains(#""sources":["team"]"#) == true)
+        sheet.primary()
+        #expect(sheet.step == .review && sheet.primaryId == "transfer-form-apply")
         #expect(form.changes == [
             "\(texts.syncAdded) · \(Texts.format(texts.transferEntrySkill, "review"))",
             "    " + Texts.format(texts.transferNoteAgentOnlyFields, "Codex", "allowed-tools"),
             "\(texts.transferSkipped) · \(Texts.format(texts.transferEntryServer, "feed"))",
             "    " + Texts.format(texts.transferNoteUnsupported, "Codex")
         ])
-        #expect(form.canApply)
+        #expect(sheet.canPrimary)
 
         // Only what is left out remains: nothing to copy.
         form.toggleKind(.skills)
-        #expect(form.hasChanges && !form.canApply)
+        #expect(form.hasChanges && !sheet.canPrimary)
         form.toggleKind(.servers)
         #expect(form.showsNothing)
         form.toggleKind(.instructions)
-        #expect(form.changes == ["\(texts.syncReplaced) · \(texts.transferEntryInstructions)"] && form.canApply)
+        #expect(form.changes == ["\(texts.syncReplaced) · \(texts.transferEntryInstructions)"] && sheet.canPrimary)
         form.toggleKind(.instructions)
         form.toggleKind(.skills)
         form.toggleKind(.servers)
 
-        model.confirmTransfer()
+        sheet.primary()
         await settle { !form.done.isEmpty }
 
         let copy = rpc.calls.last { $0.method == "subscriptions.transfer" }
         #expect(copy?.params.contains(#""kinds":["skills","rules","servers"]"#) == true)
+        #expect(sheet.step == .done && sheet.primaryText == nil && !sheet.canGoBack)
         #expect(form.done == Texts.format(texts.transferDone, 1, "/Users/user/data/sync-backups/2"))
-        #expect(form.closeText == texts.close && !form.canApply)
+        #expect(sheet.closeText == texts.close)
 
-        model.cancelTransfer()
-        #expect(!model.showTransferForm && model.canTransfer)
+        sheet.close()
+        #expect(!model.hasSheet && model.canTransfer)
     }
 
-    @Test func aPreviewTheBackendRefusesIsToldInTheForm() async {
+    @Test func aPreviewTheBackendRefusesIsToldInTheSheet() async {
         let model = settings(RecordingRpc(answers: ["subscriptions.transferPreview": "not json"]))
         model.selectRow("team")
 
@@ -161,45 +208,5 @@ struct SettingsTransferTests {
 
         #expect(model.transfer.error?.hasPrefix(model.texts.actionError + ": ") == true)
         #expect(!model.transfer.canApply)
-    }
-
-    @Test func aNewSubscriptionListsTheMachinesSubscriptionsAsSourcesAndSendsTheTickedOnes() async {
-        let preview = #"""
-        {"changes":[{"kind":"rules","name":"api","change":"added","sourceId":"codex","skipped":false,"notes":[]}]}
-        """#
-        let rpc = RecordingRpc(answers: ["subscriptions.seedChoices": "[]", "subscriptions.transferPreview": preview,
-                                         "subscriptions.addWithFolder": #"{"error":"nameRequired"}"#])
-        let model = settings(rpc)
-        let texts = model.texts
-        let extras = model.folderExtras
-
-        model.addRow()
-        await settle { model.showFolderForm }
-
-        #expect(extras.sources.map(\.controlId) == ["source:main", "source:team", "source:codex"])
-        #expect(extras.sources.map(\.text) == ["Main (Claude)", "Team (Claude)", "Main (Codex)"])
-        #expect(extras.sources.allSatisfy { !$0.isChecked })
-        #expect(extras.showsMemory && extras.connectMemory)
-        #expect(!extras.hasPreview && !extras.showsNothing)
-
-        extras.toggleSource("codex")
-        await settle { extras.hasPreview }
-
-        let asked = rpc.calls.last { $0.method == "subscriptions.transferPreview" }
-        #expect(asked?.params.contains(#""agent":"claude""#) == true)
-        #expect(asked?.params.contains(#""id""#) == false)
-        #expect(asked?.params.contains(#""kinds":["skills","rules","servers"]"#) == true)
-        #expect(extras.previewText == "\(texts.syncAdded) · \(Texts.format(texts.transferEntryRule, "api"))")
-
-        extras.toggleMemory()
-        model.confirmAddFolder()
-        await settle { model.folderError != nil }
-
-        let added = rpc.calls.last { $0.method == "subscriptions.addWithFolder" }
-        #expect(added?.params.contains(#""sources":["codex"]"#) == true)
-        #expect(added?.params.contains(#""sharedMemory":false"#) == true)
-
-        extras.toggleSource("codex")
-        #expect(!extras.hasPreview && !extras.showsNothing)
     }
 }

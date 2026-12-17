@@ -40,9 +40,10 @@ public struct LaunchConfigRow: Sendable, Hashable, Identifiable {
     public var id: String { configId ?? "none" }
 }
 
-/// The Configurations page: an agent's launch configurations (the default's radio, new from a preset or empty, copy,
-/// remove), the selected one's name, flags and variables with the command line they add and their problems, each
-/// subscription's own choice, and the variables the tray sets itself. Every change is drafted.
+/// The Configurations page: an agent's launch configurations (the default's radio, + − ⧉ ✎), each subscription's own
+/// choice and the telemetry switches. A configuration is made and edited in its sheet (ConfigurationSheet): its name,
+/// flags and variables with the command line they add, their problems and the variables the tray sets itself. Every
+/// change is drafted; the sheet's Cancel takes the draft back.
 extension SettingsModel {
     public static let otherOption = "\u{1}other"
     public static let emptyOption = "\u{1}empty"
@@ -170,6 +171,51 @@ extension SettingsModel {
         let config = LaunchConfig(id: id, name: name, arguments: preset?.arguments ?? [], environment: preset?.environment ?? [])
         selectedConfigId = id
         changeLaunch(configs.adding(config))
+    }
+
+    public var canEditConfig: Bool { selectedConfig != nil }
+
+    /// "+": a new configuration in its sheet, empty until another start is picked there.
+    public func addConfigInSheet() {
+        let snapshot = keepConfigs()
+        addConfig(from: Self.emptyOption)
+        openConfigSheet(snapshot, start: Self.emptyOption)
+    }
+
+    /// ✎ and a double click on a row: the configuration in its sheet ("No configuration" has none).
+    public func editConfig(_ id: String? = nil) {
+        guard let id = id ?? selectedConfigId, shownAgentConfigs.find(id) != nil else { return }
+        selectedConfigId = id
+        let snapshot = keepConfigs()
+        updateConfigurations()
+        openConfigSheet(snapshot, start: nil)
+    }
+
+    /// What a configuration's sheet takes the page back to on Cancel: the drafted configurations and the selection.
+    private func keepConfigs() -> (launch: LaunchConfigs?, selected: String?) {
+        closeSheet()
+        return (draft.launch, selectedConfigId)
+    }
+
+    /// - Parameter start: a new configuration's start (it is drafted already); nil for one that is edited.
+    private func openConfigSheet(_ snapshot: (launch: LaunchConfigs?, selected: String?), start: String?) {
+        openSheet(ConfigurationSheet(texts: { [unowned self] in texts }, starts: start == nil ? [] : newConfigOptions,
+                                     start: start,
+                                     startFrom: { [unowned self] choice in
+                                         restoreConfigs(snapshot)
+                                         addConfig(from: choice)
+                                     },
+                                     restore: { [unowned self] in restoreConfigs(snapshot) },
+                                     name: { [unowned self] in configName }))
+    }
+
+    private func restoreConfigs(_ snapshot: (launch: LaunchConfigs?, selected: String?)) {
+        selectedConfigId = snapshot.selected
+        if draft.launch != snapshot.launch {
+            change { $0.with(launch: .some(snapshot.launch)) }
+        } else {
+            updateConfigurations()
+        }
     }
 
     public func removeConfig() {

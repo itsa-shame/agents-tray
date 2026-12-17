@@ -3,7 +3,8 @@ import AgentsTrayProtocol
 import SwiftUI
 
 /// The selected server's details: its connection with the problem and when it is tried again, address, key, server
-/// part; Update (U11: inline, its steps under it; the prominent button while the part needs it) and Clean…; the links
+/// part; Update… (its sheet with the run's steps, UpdateSheetView; the prominent button while the part needs it) and
+/// Clean…; the links
 /// to its subscriptions, agents' CLIs and folders on their pages.
 struct MachineDetailsView: View {
     private static let labelWidth: CGFloat = 130
@@ -25,10 +26,6 @@ struct MachineDetailsView: View {
             if !model.updateHelp.isEmpty { HelpText(id: "machine-update-help", text: model.updateHelp, color: .orange) }
             buttons
             HelpText(id: "machine-clean-help", text: texts.cleanHelp)
-            if model.hasUpdateDone {
-                Text(model.updateDoneText).fontWeight(.semibold).control("machine-update-done", text: model.updateDoneText)
-            }
-            if model.showsUpdate { RunStepsView(run: model.updateRun, texts: texts) }
             links
         }
         .control("machine-details")
@@ -44,15 +41,16 @@ struct MachineDetailsView: View {
 
     @ViewBuilder private var buttons: some View {
         let texts = model.texts
-        let update = asyncAction { await model.update() }
+        let update: @MainActor () -> Void = { model.openUpdate() }
         HStack {
             if model.updateNeeded {
-                Button(texts.updateMachine, action: update).buttonStyle(.borderedProminent).disabled(!model.canUpdate)
-                    .control("machine-update", text: texts.updateMachine, enabled: model.canUpdate,
+                Button(texts.updateMachineOpen, action: update).buttonStyle(.borderedProminent)
+                    .disabled(!model.canOpenUpdate)
+                    .control("machine-update", text: texts.updateMachineOpen, enabled: model.canOpenUpdate,
                              state: ["kind": .string("Accent")], actions: ControlActions(click: update))
             } else {
-                Button(texts.updateMachine, action: update).disabled(!model.canUpdate)
-                    .control("machine-update", text: texts.updateMachine, enabled: model.canUpdate,
+                Button(texts.updateMachineOpen, action: update).disabled(!model.canOpenUpdate)
+                    .control("machine-update", text: texts.updateMachineOpen, enabled: model.canOpenUpdate,
                              state: ["kind": .string("Standard")], actions: ControlActions(click: update))
             }
             Button(texts.cleanMachine) { model.clean() }.disabled(!model.canClean)

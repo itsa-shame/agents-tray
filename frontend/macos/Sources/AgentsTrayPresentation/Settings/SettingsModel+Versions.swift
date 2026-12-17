@@ -3,9 +3,9 @@ import Foundation
 
 /// The Installations page: a select picks the machine once a server is stored (this computer, or a server: its installs,
 /// version lists and plans are that server's, and its choices are written there), an agent's installs (the tray's radio
-/// drafts which one it runs), switching one to another version, installing an agent without installs, removing an
-/// install, and freezing the agent's own updates (drafted). Plans, feeds and install methods are asked of the backend
-/// once each and kept.
+/// drafts which one it runs) and freezing the agent's own updates (drafted). Installing an agent without installs,
+/// switching an install to another version and removing one open sheets (SettingsModel+VersionSheets). Plans, feeds
+/// and install methods are asked of the backend once each and kept.
 extension SettingsModel {
     private static let rescanEvery: TimeInterval = 5
     private static let retryFeedAfter: TimeInterval = 60
@@ -128,16 +128,10 @@ extension SettingsModel {
         Task { await tell { try await self.api.launch.install(machineId: machine, agent: agent, method: method) } }
     }
 
+    /// Removes the selected install; its sheet was the question.
     public func uninstall() {
-        guard let install = versions.selected, versions.canUninstall, let actions else { return }
-        let name = install.agent.displayName
-        Task {
-            guard await actions.confirm(Texts.format(texts.uninstallTitle, name),
-                                        Texts.format(texts.uninstallText, name, install.executable),
-                                        accept: texts.uninstallConfirm, cancel: texts.cancel)
-            else { return }
-            await tell { try await self.api.launch.uninstall(install: install) }
-        }
+        guard let install = versions.selected, versions.canUninstall else { return }
+        Task { await tell { try await self.api.launch.uninstall(install: install) } }
     }
 
     public func toggleFreeze() {
@@ -214,6 +208,7 @@ extension SettingsModel {
             installPlan: { [weak self] in self?.planInstall(agent, $0) },
             uninstallPlan: { [weak self] in self?.planUninstall($0) })
         versions = VersionsPage.build(input)
+        refreshVersionsSheet()
     }
 
     private func scanVersions() async {

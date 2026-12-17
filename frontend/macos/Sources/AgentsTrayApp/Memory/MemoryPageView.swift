@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Settings › Agents › Memory (docs/shared-memory/PLAN.md): the help, the switch of the shared memory, what keeps its
 /// store from running (with Try again), the store's facts (its state with the download's bar, its version, program,
-/// data folder with its size, its address while it runs) and, while it runs, the import of the agents' own notes.
+/// data folder with its size, its address while it runs) and, while it runs, the import of the agents' own notes in
+/// a sheet (MemoryImportSheetView).
 struct MemoryPageView: View {
     private static let labelWidth: CGFloat = 130
 
@@ -32,8 +33,22 @@ struct MemoryPageView: View {
                              actions: ControlActions(click: clean))
             }
             if let cleaned = model.cleaned { HelpText(id: "memory-cleaned", text: cleaned, color: .green) }
-            if model.showsImport { MemoryImportView(model: model.importer) }
+            if model.showsImport { importSection }
         }
+    }
+
+    /// The import's title, what it does and "Scan for built-in memories…", which opens its sheet.
+    private var importSection: some View {
+        let texts = model.texts
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(texts.memoryImportTitle).font(.headline)
+            HelpText(id: "memory-import-help", text: texts.memoryImportHelp)
+            Button(texts.memoryImportFind) { model.openImport() }
+                .control("memory-import-find", text: texts.memoryImportFind,
+                         actions: ControlActions(click: { model.openImport() }))
+        }
+        .padding(.top, 8)
+        .control("memory-import")
     }
 
     private var facts: some View {
@@ -60,71 +75,5 @@ struct MemoryPageView: View {
             Text(value).foregroundStyle(color).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 .control(id, text: value)
         }
-    }
-}
-
-/// The Memory page's import of the agents' own notes: Scan for built-in memories, a check box per agent, project and type (none
-/// ticked), Import, and the line that says what was written.
-struct MemoryImportView: View {
-    @Bindable var model: MemoryImportModel
-
-    /// The rows' box: about seven rows high, scrolling on its own so the page keeps its length.
-    private static let listHeight: CGFloat = 200
-
-    var body: some View {
-        let texts = model.texts
-        let find = asyncAction { await model.find() }
-        let run = asyncAction { await model.importTicked() }
-        VStack(alignment: .leading, spacing: 8) {
-            Text(texts.memoryImportTitle).font(.headline)
-            HelpText(id: "memory-import-help", text: texts.memoryImportHelp)
-            Button(texts.memoryImportFind, action: find).disabled(!model.canFind)
-                .control("memory-import-find", text: texts.memoryImportFind, enabled: model.canFind,
-                         actions: ControlActions(click: find))
-            if model.hasRows {
-                let selectAll: @MainActor @Sendable () -> Void = { model.selectAll() }
-                HStack(spacing: 8) {
-                    TextField(texts.memoryImportFilter, text: $model.filter).textFieldStyle(.roundedBorder)
-                        .control("memory-import-filter", text: model.filter,
-                                 actions: ControlActions(fill: { model.filter = $0 }))
-                    Button(model.selectAllText, action: selectAll).disabled(!model.canSelectAll)
-                        .control("memory-import-select-all", text: model.selectAllText, enabled: model.canSelectAll,
-                                 actions: ControlActions(click: selectAll))
-                }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(model.visibleRows) { row in
-                            CheckChoice(id: row.id, text: row.text, isChecked: row.isChecked) { model.toggle(row.id) }
-                        }
-                        if model.showsNoMatch {
-                            HelpText(id: "memory-import-no-match", text: texts.memoryImportNoMatch)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(8)
-                }
-                .frame(height: Self.listHeight)
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.3)))
-                .control("memory-import-rows")
-                HelpText(id: "memory-import-ticked", text: model.ticked)
-            }
-            if let working = model.working {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text(working).font(.caption).foregroundStyle(.secondary)
-                }
-                .control("memory-import-working", text: working)
-            }
-            if model.showsNone { HelpText(id: "memory-import-none", text: texts.memoryImportNone) }
-            if let error = model.error { HelpText(id: "memory-import-error", text: error, color: .orange) }
-            if let done = model.done { HelpText(id: "memory-import-done", text: done, color: .green) }
-            if model.hasRows {
-                Button(texts.memoryImportRun, action: run).buttonStyle(.borderedProminent).disabled(!model.canImport)
-                    .control("memory-import-run", text: texts.memoryImportRun, enabled: model.canImport,
-                             state: ["kind": .string("Accent")], actions: ControlActions(click: run))
-            }
-        }
-        .padding(.top, 8)
-        .control("memory-import")
     }
 }
