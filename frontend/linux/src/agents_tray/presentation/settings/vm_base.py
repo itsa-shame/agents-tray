@@ -251,18 +251,6 @@ class SettingsBase(NotifyingModel):
         """The machine the Subscriptions page shows; None for this computer (subscriptions)."""
         raise NotImplementedError
 
-    def _cancel_transfer(self) -> None:
-        """The copy to another agent closes (transfer)."""
-        raise NotImplementedError
-
-    def _raise_transfer(self) -> None:
-        """The copy's button and form and the memory switch follow the selection (transfer)."""
-        raise NotImplementedError
-
-    def _show_transfer_texts(self) -> None:
-        """The language changed: the copy form's texts (transfer)."""
-        raise NotImplementedError
-
     @property
     def sheet(self) -> SheetViewModel | None:
         """The sheet open over the window (sheets)."""
@@ -274,7 +262,7 @@ class SettingsBase(NotifyingModel):
         raise NotImplementedError
 
     def _memory_connection_help(self, tile: AccountRow, connected: bool) -> str:
-        """The memory switch's help with the switch as ticked (transfer)."""
+        """The memory switch's help with the switch as ticked (shared memory)."""
         raise NotImplementedError
 
     def _open_sheet(self, sheet: SheetViewModel) -> None:
@@ -291,6 +279,19 @@ class SettingsBase(NotifyingModel):
 
     def _read_memory(self) -> None:
         """The Memory page shows: the store's facts are read (memory)."""
+        raise NotImplementedError
+
+    def _read_toolkit(self) -> None:
+        """The Toolkit page shows: the toolkit's facts are read (toolkit)."""
+        raise NotImplementedError
+
+    def _show_toolkit_rows(self) -> None:
+        """The subscriptions or the machines changed: the Toolkit page's boxes (toolkit)."""
+        raise NotImplementedError
+
+    @property
+    def _toolkit_marked(self) -> bool:
+        """The toolkit's conflicts wait: a dot in the tree (toolkit)."""
         raise NotImplementedError
 
     def _update_browser(self) -> None:

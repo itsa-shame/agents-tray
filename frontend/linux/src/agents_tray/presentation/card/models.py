@@ -113,6 +113,8 @@ class AccountRow:
     """Its agent's master on its machine."""
     shared_memory: bool = True
     """Connected to the common memory (Account.shared_memory)."""
+    shared_toolkit: bool = True
+    """Connected to the shared toolkit (Account.shared_toolkit)."""
 
     @property
     def key(self) -> str:

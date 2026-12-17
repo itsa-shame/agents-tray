@@ -72,10 +72,6 @@ class SubscriptionsPage(Gtk.Box):
         self._make_master = CardButton(ButtonKind.TEXT, on_click=model.make_master, name="subscriptions-make-master")
         self._take = CardButton(ButtonKind.TEXT, on_click=model.take_from_master, name="subscriptions-take-from-master")
         self._give = CardButton(ButtonKind.TEXT, on_click=model.give_to_master, name="subscriptions-give-to-master")
-        # Skills, rules, MCP servers and the instructions into a subscription of another agent.
-        self._transfer_button = CardButton(
-            ButtonKind.TEXT, on_click=model.start_transfer, name="subscriptions-transfer"
-        )
         self._error = caption(EDITOR_MARGIN, "at-critical", name="subscriptions-error")
         self._header = Header((DEFAULT_COLUMN, None, PLAN_COLUMN))
         self._header_line = table_line()
@@ -91,7 +87,6 @@ class SubscriptionsPage(Gtk.Box):
                 self._make_master,
                 self._take,
                 self._give,
-                self._transfer_button,
             ),
             table_line(),
             self._header.widget,
@@ -122,7 +117,7 @@ class SubscriptionsPage(Gtk.Box):
             ("has_rows", "has_no_rows", "empty_text", "add_tip", "can_remove_row", "can_edit_row"),
             self._show_state,
         )
-        binder.watch(model, ("can_make_master", "can_sync", "can_transfer"), self._show_master)
+        binder.watch(model, ("can_make_master", "can_sync"), self._show_master)
         binder.watch(
             model,
             ("subscriptions_error", "has_subscriptions_error"),
@@ -142,13 +137,11 @@ class SubscriptionsPage(Gtk.Box):
         self._make_master.set_text(t.make_master)
         self._take.set_text(t.take_from_master)
         self._give.set_text(t.give_to_master)
-        self._transfer_button.set_text(t.transfer_button)
 
     def _show_master(self) -> None:
         self._make_master.set_sensitive(self._model.can_make_master)
         self._take.set_sensitive(self._model.can_sync)
         self._give.set_sensitive(self._model.can_sync)
-        self._transfer_button.set_sensitive(self._model.can_transfer)
 
     def _show_error(self, error: str | None) -> None:
         self._error.set_label(error or "")

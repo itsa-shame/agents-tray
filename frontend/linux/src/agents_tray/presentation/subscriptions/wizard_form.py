@@ -12,17 +12,15 @@ from __future__ import annotations
 
 import logging
 
-from agents_tray.domain import accounts, agents
+from agents_tray.domain import accounts
 from agents_tray.presentation.settings.editors import SeedChoice
 from agents_tray.presentation.settings.vm_support import start
 from agents_tray.presentation.subscriptions import wizard_machines
 from agents_tray.presentation.subscriptions.models import AddSubscriptionStep, SubscriptionForm
 from agents_tray.presentation.subscriptions.wizard_browser import BrowserPart
-from agents_tray.protocol.models import Account, AgentKind, TransferKind
+from agents_tray.protocol.models import AgentKind
 
 _log = logging.getLogger(__name__)
-
-_NEW_FOLDER_KINDS: tuple[TransferKind, ...] = (TransferKind.SKILLS, TransferKind.RULES, TransferKind.SERVERS)
 
 
 class FormPart(BrowserPart):
@@ -194,39 +192,41 @@ class FormPart(BrowserPart):
             t,
             tuple(SeedChoice(item, t.seed_name(item)) for item in seeds),
             self._actions.master_name(machine, self.agent),
-            tuple((account.id, self._source_text(account)) for account in self._actions.subscriptions_on(machine)),
             machine is None,
+            self._actions.toolkit_enabled(),
         )
         self._seeds_read = True
         self._raise_buttons()
 
-    def _source_text(self, account: Account) -> str:
-        """A source of the new subscription's skills, rules and MCP servers: "Work (Codex)"."""
-        t = self._texts
-        return t.format_with(t.add_source_name, t.account_name(account), agents.display_name(account.agent))
+    def _reload_seeds(self, connected: bool) -> None:
+        """Connect to shared toolkit moved: what the toolkit brings is offered for copying only to a folder that is
+        not connected, so the master's items are asked again."""
+        start(self._reload_seeds_async(self._target, connected), _log, "add subscription: the master's items again")
 
-    async def _preview_sources(self, agent: AgentKind, sources: tuple[str, ...]) -> tuple[str, ...] | None:
-        """What the ticked sources would copy into the new folder on the chosen machine, in lines; None when the
-        backend refused."""
-        machine = self._target
-        answer = await self._actions.transfer_preview(machine, None, agent, sources, _NEW_FOLDER_KINDS)
-        if answer.report is None:
-            return None
+    async def _reload_seeds_async(self, machine: str | None, connected: bool) -> None:
+        seeds = await self._actions.seed_choices(machine, self.agent, connected)
+        folder = self.folder
+        if (
+            not self.is_subscription_step
+            or machine != self._target
+            or self._form != SubscriptionForm.FOLDER
+            or folder.connect_toolkit != connected
+        ):
+            return
+        ticked = {choice.item.key: choice.is_checked for choice in folder.choices}
         t = self._texts
-        names = {account.id: self._source_text(account) for account in self._actions.subscriptions_on(machine)}
-        several = len(sources) > 1
-        return tuple(
-            line
-            for change in answer.report.changes
-            for line in t.transfer_lines(change, agent, lambda id: names.get(id, id), several)
-        )
+        choices = tuple(SeedChoice(item, t.seed_name(item)) for item in seeds)
+        for choice in choices:
+            if choice.item.key in ticked and choice.is_checked != ticked[choice.item.key]:
+                choice.toggle()
+        folder.show_choices(choices)
 
     async def _confirm_folder(self) -> None:
         folder = self.folder
         folder.busy = True
         try:
             folder.error = await self._actions.add_folder_account(
-                self._target, self.agent, folder.name, folder.chosen, folder.chosen_sources, folder.connect_memory
+                self._target, self.agent, folder.name, folder.chosen, folder.connect_memory, folder.shared_toolkit
             )
         finally:
             folder.busy = False

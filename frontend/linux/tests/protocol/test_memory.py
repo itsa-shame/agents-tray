@@ -1,4 +1,4 @@
-"""The shared memory and the copy between agents (docs/shared-memory/PLAN.md): their samples, calls and notification,
+"""The shared memory (docs/shared-memory/PLAN.md): its samples, calls and notification,
 and the fields the subscriptions, the settings and a machine got."""
 
 from __future__ import annotations
@@ -24,10 +24,6 @@ from agents_tray.protocol.models import (
     MemoryInfo,
     MemoryProblem,
     MemoryState,
-    SyncChangeKind,
-    TransferKind,
-    TransferNoteKind,
-    TransferReport,
 )
 from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
 
@@ -100,22 +96,6 @@ def test_a_server_s_memory_and_the_new_fields_read_with_their_defaults() -> None
     assert _sample(obj(AppConfig), "config").shared_memory is False
 
 
-def test_a_transfer_s_report_keeps_its_changes_and_notes() -> None:
-    report = _sample(obj(TransferReport), "transfer")
-
-    assert [(change.kind, change.name, change.change, change.skipped) for change in report.changes] == [
-        (TransferKind.SKILLS, "review", SyncChangeKind.REPLACED, False),
-        (TransferKind.RULES, "api", SyncChangeKind.ADDED, False),
-        (TransferKind.SKILLS, "review", SyncChangeKind.ADDED, True),
-        (TransferKind.SERVERS, "feed", SyncChangeKind.ADDED, True),
-        (TransferKind.INSTRUCTIONS, "", SyncChangeKind.ADDED, False),
-    ]
-    assert report.changes[0].notes[0].kind is TransferNoteKind.AGENT_ONLY_FIELDS
-    assert report.changes[0].notes[0].detail == "allowed-tools, context"
-    assert report.changes[3].notes[0].detail is None
-    assert report.backup_folder is not None and report.backup_folder.endswith("antigravity-work")
-
-
 def test_each_call_sends_its_method_and_named_params() -> None:
     async def run() -> None:
         memory = FIXTURES["memory"]["value"]
@@ -128,13 +108,10 @@ def test_each_call_sends_its_method_and_named_params() -> None:
                 "memory.importPreview": _returns(FIXTURES["memory_import_groups"]["value"]),
                 "memory.import": _returns(FIXTURES["memory_import_result"]["value"]),
                 "subscriptions.setSharedMemory": _returns(change),
-                "subscriptions.transferPreview": _returns(FIXTURES["transfer"]["value"]),
-                "subscriptions.transfer": _returns(FIXTURES["transfer"]["value"]),
                 "subscriptions.addWithFolder": _returns(change),
             }
         )
         remote = await _connect(backend)
-        kinds = (TransferKind.SKILLS, TransferKind.RULES)
 
         info = await remote.memory.info()
         enabled = await remote.memory.set_enabled(True)
@@ -142,10 +119,7 @@ def test_each_call_sends_its_method_and_named_params() -> None:
         feedback = MemoryImportChoice(agent=AgentKind.CLAUDE, project="acme-site", type="feedback")
         imported = await remote.memory.import_notes((feedback,))
         await remote.subscriptions.set_shared_memory(None, "work", False)
-        await remote.subscriptions.transfer_preview(None, None, AgentKind.CODEX, ("main", "work"), kinds)
-        await remote.subscriptions.transfer_preview("build-server", "codex", AgentKind.CODEX, ("main",), kinds)
-        copied = await remote.subscriptions.transfer(None, "codex", ("main",), kinds)
-        await remote.subscriptions.add_with_folder(None, AgentKind.CODEX, "Work", (), ("main",), False)
+        await remote.subscriptions.add_with_folder(None, AgentKind.CODEX, "Work", (), False, False)
         await remote.subscriptions.add_with_folder(None, AgentKind.CODEX, "Work", ())
 
         sent = [(message["method"], message.get("params")) for message in backend.received[1:]]
@@ -156,25 +130,13 @@ def test_each_call_sends_its_method_and_named_params() -> None:
             ("memory.import", {"choices": [{"agent": "claude", "project": "acme-site", "type": "feedback"}]}),
             ("subscriptions.setSharedMemory", {"id": "work", "connected": False}),
             (
-                "subscriptions.transferPreview",
-                {"agent": "codex", "sources": ["main", "work"], "kinds": ["skills", "rules"]},
+                "subscriptions.addWithFolder",
+                {"agent": "codex", "name": "Work", "items": [], "sharedMemory": False, "sharedToolkit": False},
             ),
-            (
-                "subscriptions.transferPreview",
-                {
-                    "machineId": "build-server",
-                    "id": "codex",
-                    "agent": "codex",
-                    "sources": ["main"],
-                    "kinds": ["skills", "rules"],
-                },
-            ),
-            ("subscriptions.transfer", {"id": "codex", "sources": ["main"], "kinds": ["skills", "rules"]}),
             (
                 "subscriptions.addWithFolder",
-                {"agent": "codex", "name": "Work", "items": [], "sources": ["main"], "sharedMemory": False},
+                {"agent": "codex", "name": "Work", "items": [], "sharedMemory": True, "sharedToolkit": True},
             ),
-            ("subscriptions.addWithFolder", {"agent": "codex", "name": "Work", "items": [], "sharedMemory": True}),
         ]
         assert info.state is MemoryState.RUNNING and enabled.state is MemoryState.DOWNLOADING
         assert groups == (
@@ -185,7 +147,6 @@ def test_each_call_sends_its_method_and_named_params() -> None:
         assert imported == MemoryImportResult(
             written=2, unchanged=3, failed=1, error="page body exceeds the size limit"
         )
-        assert len(copied.changes) == 5
         await remote.close()
 
     asyncio.run(run())

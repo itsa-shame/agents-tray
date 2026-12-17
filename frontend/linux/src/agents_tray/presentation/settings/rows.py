@@ -30,6 +30,8 @@ class SettingsNavItem:
     is_group: bool
     is_expanded: bool
     is_selected: bool
+    has_mark: bool = False
+    """Something there waits for a choice (the shared toolkit's conflicts): a dot after the title."""
 
     @property
     def is_top_level(self) -> bool:

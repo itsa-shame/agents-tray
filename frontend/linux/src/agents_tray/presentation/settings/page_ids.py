@@ -18,6 +18,7 @@ class SettingsPageId(enum.Enum):
     VERSIONS = "versions"
     CONFIGURATIONS = "configurations"
     MEMORY = "memory"
+    TOOLKIT = "toolkit"
     MACHINES = "machines"
     LAUNCH = "launch"
     METHOD = "method"

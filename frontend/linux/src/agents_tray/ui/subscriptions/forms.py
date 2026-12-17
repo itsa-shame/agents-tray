@@ -24,7 +24,7 @@ from agents_tray.ui.settings.controls import (
     text_box,
 )
 from agents_tray.ui.settings.layout import EDITOR_MARGIN, FIELD_LABEL_MARGIN, spaced
-from agents_tray.ui.settings.transfer_form import FolderExtras
+from agents_tray.ui.subscriptions.folder_extras import FolderExtras
 from agents_tray.ui.widgets import fill, label, vbox
 
 _NAME_MAX_LENGTH = 32

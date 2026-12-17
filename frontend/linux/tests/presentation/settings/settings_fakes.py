@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-from collections.abc import Callable, Coroutine, Sequence
+from collections.abc import Callable, Coroutine, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -20,7 +20,7 @@ from agents_tray.events import Event
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.view_model import SettingsViewModel
-from agents_tray.presentation.shell.agent_actions_master import SyncAnswer, TransferAnswer
+from agents_tray.presentation.shell.agent_actions_master import SyncAnswer
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
     Account,
@@ -66,8 +66,9 @@ from agents_tray.protocol.models import (
     SwitchPlanUnsupported,
     SyncDirection,
     SyncReport,
-    TransferKind,
-    TransferReport,
+    ToolkitInfo,
+    ToolkitMergeResult,
+    ToolkitPreviewInfo,
     VersionChoices,
     VersionsSnapshot,
 )
@@ -168,6 +169,10 @@ def _memory_switched(enabled: bool) -> MemoryInfo | None:
     return MemoryInfo(version="3.7.5", enabled=enabled, state=MemoryState.DOWNLOADING if enabled else MemoryState.OFF)
 
 
+def _no_previews() -> list[ToolkitPreviewInfo]:
+    return []
+
+
 @dataclass
 class FakeSettingsActions:
     """Records what the settings ask and answers with the values set on it."""
@@ -203,8 +208,16 @@ class FakeSettingsActions:
     sync_error: str | None = None
     memory_error: str | None = None
     """What set_shared_memory answers."""
-    transfer_report: TransferReport | None = None
-    transfer_error: str | None = None
+    toolkit: ToolkitInfo = field(default_factory=ToolkitInfo)
+    """What toolkit_info answers; its `enabled` is the Add window's toolkit_enabled."""
+    previews: list[ToolkitPreviewInfo] = field(default_factory=_no_previews)
+    """What toolkit_preview answers, in turn; none left: the backend refuses."""
+    merged: ToolkitMergeResult = field(
+        default_factory=lambda: ToolkitMergeResult(done=True, info=ToolkitInfo(enabled=True))
+    )
+    """What enable_toolkit answers."""
+    toolkit_error: str | None = None
+    """What set_shared_toolkit answers."""
     subscriptions: tuple[Account, ...] = ()
     """What subscriptions_on answers, for every machine."""
     memory: MemoryInfo | None = field(default_factory=lambda: MemoryInfo(version="3.7.5"))
@@ -253,8 +266,10 @@ class FakeSettingsActions:
         self.calls.append(("remove_account", (row,)))
         await asyncio.sleep(0)
 
-    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
-        self.calls.append(("seed_choices", (machine_id, agent)))
+    async def seed_choices(
+        self, machine_id: str | None, agent: AgentKind, shared_toolkit: bool = True
+    ) -> tuple[SeedItem, ...]:
+        self.calls.append(("seed_choices", (machine_id, agent, shared_toolkit)))
         await asyncio.sleep(0)
         return self.seeds
 
@@ -264,11 +279,11 @@ class FakeSettingsActions:
         agent: AgentKind,
         name: str,
         items: Sequence[SeedItem],
-        sources: Sequence[str] = (),
         shared_memory: bool = True,
+        shared_toolkit: bool = True,
     ) -> str | None:
         self.calls.append(("add_folder_account", (machine_id, agent, name, tuple(items))))
-        self.calls.append(("add_folder_extras", (tuple(sources), shared_memory)))
+        self.calls.append(("add_folder_extras", (shared_memory, shared_toolkit)))
         await asyncio.sleep(0)
         return self.add_error
 
@@ -277,24 +292,46 @@ class FakeSettingsActions:
         await asyncio.sleep(0)
         return self.memory_error
 
-    async def transfer_preview(
-        self,
-        machine_id: str | None,
-        account_id: str | None,
-        agent: AgentKind,
-        sources: Sequence[str],
-        kinds: Sequence[TransferKind],
-    ) -> TransferAnswer:
-        self.calls.append(("transfer_preview", (machine_id, account_id, agent, tuple(sources), tuple(kinds))))
-        await asyncio.sleep(0)
-        return TransferAnswer(self.transfer_report, self.transfer_error)
+    def toolkit_enabled(self) -> bool:
+        return self.toolkit.enabled
 
-    async def transfer(
-        self, machine_id: str | None, account_id: str, sources: Sequence[str], kinds: Sequence[TransferKind]
-    ) -> TransferAnswer:
-        self.calls.append(("transfer", (machine_id, account_id, tuple(sources), tuple(kinds))))
+    async def toolkit_info(self) -> ToolkitInfo:
+        self.calls.append(("toolkit_info", ()))
         await asyncio.sleep(0)
-        return TransferAnswer(self.transfer_report, self.transfer_error)
+        return self.toolkit
+
+    async def toolkit_preview(
+        self, machine_id: str | None, joining: str | None, choices: Mapping[str, str] | None
+    ) -> ToolkitPreviewInfo:
+        self.calls.append(("toolkit_preview", (machine_id, joining, dict(choices) if choices is not None else None)))
+        await asyncio.sleep(0)
+        if not self.previews:
+            raise BackendError(BackendErrorCode.FAILED, "the toolkit cannot be read")
+        return self.previews.pop(0)
+
+    async def enable_toolkit(self, choices: Mapping[str, str]) -> ToolkitMergeResult:
+        self.calls.append(("enable_toolkit", (dict(choices),)))
+        await asyncio.sleep(0)
+        return self.merged
+
+    async def disable_toolkit(self) -> ToolkitInfo:
+        self.calls.append(("disable_toolkit", ()))
+        await asyncio.sleep(0)
+        return ToolkitInfo()
+
+    async def resolve_toolkit(self, choices: Mapping[str, str]) -> ToolkitInfo:
+        self.calls.append(("resolve_toolkit", (dict(choices),)))
+        await asyncio.sleep(0)
+        return ToolkitInfo(enabled=True)
+
+    async def set_shared_toolkit(
+        self, machine_id: str | None, account_id: str, connected: bool, choices: Mapping[str, str] | None = None
+    ) -> str | None:
+        self.calls.append(
+            ("set_shared_toolkit", (machine_id, account_id, connected, dict(choices) if choices is not None else None))
+        )
+        await asyncio.sleep(0)
+        return self.toolkit_error
 
     def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
         return self.subscriptions

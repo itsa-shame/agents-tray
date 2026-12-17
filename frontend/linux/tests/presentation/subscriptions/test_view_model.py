@@ -9,7 +9,6 @@ from datetime import UTC, datetime
 
 from agents_tray.presentation.machines.add_machine_view_model import AddMachineViewModel
 from agents_tray.presentation.machines.models import AddMachineEmbedding
-from agents_tray.presentation.shell.agent_actions_master import TransferAnswer
 from agents_tray.presentation.subscriptions.models import (
     NEW_SERVER,
     NO_FACTS,
@@ -20,7 +19,6 @@ from agents_tray.presentation.subscriptions.models import (
 from agents_tray.presentation.subscriptions.view_model import AddSubscriptionViewModel
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
-    Account,
     AgentKind,
     BrowserInventory,
     BrowserKind,
@@ -43,8 +41,6 @@ from agents_tray.protocol.models import (
     SwitchPlan,
     SwitchPlanRun,
     SwitchPlanUnsupported,
-    TransferKind,
-    TransferReport,
 )
 from presentation.machines.fakes import FakeMachineActions, settle, turn
 
@@ -63,11 +59,16 @@ class FakeSubscriptionActions:
         self.methods: tuple[InstallMethod, ...] = (InstallMethod.NATIVE, InstallMethod.NPM)
         self.seeds: tuple[SeedItem, ...] = (SeedItem(key="codex-skills", relative_path="skills", is_folder=True),)
         self.folders: list[tuple[str | None, AgentKind, str, int]] = []
-        self.extras: list[tuple[tuple[str, ...], bool]] = []
-        """The sources and Connect to common memory of each added folder."""
-        self.subscriptions: tuple[Account, ...] = ()
-        self.previews: list[tuple[str | None, str | None, AgentKind, tuple[str, ...], tuple[TransferKind, ...]]] = []
-        self.transfer_report: TransferReport | None = None
+        self.extras: list[tuple[bool, bool]] = []
+        """Connect to common memory and Connect to shared toolkit of each added folder."""
+        self.toolkit_on = False
+        """The shared toolkit is on: the form shows its switch."""
+        self.seeds_beside_toolkit: tuple[SeedItem, ...] = (
+            SeedItem(key="codex-config", relative_path="config.toml", is_folder=False),
+        )
+        """What the master offers a folder to be connected while the toolkit is on."""
+        self.seed_asks: list[bool] = []
+        """The toolkit switch each seed list was asked with, in order."""
         self.sign_ins: list[tuple[str | None, AgentKind]] = []
         self.renames: list[tuple[str | None, AgentKind, str]] = []
         self.rename_error: str | None = None
@@ -93,8 +94,14 @@ class FakeSubscriptionActions:
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
         self.sign_ins.append((machine_id, agent))
 
-    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
-        return self.seeds
+    async def seed_choices(
+        self, machine_id: str | None, agent: AgentKind, shared_toolkit: bool = True
+    ) -> tuple[SeedItem, ...]:
+        self.seed_asks.append(shared_toolkit)
+        return self.seeds_beside_toolkit if shared_toolkit and self.toolkit_on else self.seeds
+
+    def toolkit_enabled(self) -> bool:
+        return self.toolkit_on
 
     async def add_folder_account(
         self,
@@ -102,26 +109,12 @@ class FakeSubscriptionActions:
         agent: AgentKind,
         name: str,
         items: Sequence[SeedItem],
-        sources: Sequence[str] = (),
         shared_memory: bool = True,
+        shared_toolkit: bool = True,
     ) -> str | None:
         self.folders.append((machine_id, agent, name, len(items)))
-        self.extras.append((tuple(sources), shared_memory))
+        self.extras.append((shared_memory, shared_toolkit))
         return self.add_error
-
-    def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
-        return self.subscriptions
-
-    async def transfer_preview(
-        self,
-        machine_id: str | None,
-        account_id: str | None,
-        agent: AgentKind,
-        sources: Sequence[str],
-        kinds: Sequence[TransferKind],
-    ) -> TransferAnswer:
-        self.previews.append((machine_id, account_id, agent, tuple(sources), tuple(kinds)))
-        return TransferAnswer(self.transfer_report, None if self.transfer_report is not None else "refused")
 
     def master_name(self, machine_id: str | None, agent: AgentKind) -> str:
         return "Main"
@@ -464,6 +457,39 @@ def test_codex_signed_in_there_adds_another_subscription_with_a_folder_of_its_ow
 
         assert wizard.actions.folders == [(BUILD, AgentKind.CODEX, "Second", 1)]
         assert wizard.closed == 1
+
+    asyncio.run(scenario())
+
+
+def test_the_toolkit_switch_shows_while_on_asks_the_items_again_and_goes_with_the_new_subscription() -> None:
+    async def scenario() -> None:
+        off = Wizard(AgentKind.CODEX, facts())
+        off.choose(BUILD)
+        off.model.next()
+        await settle()
+        assert not off.model.folder.show_toolkit
+
+        on = Wizard(AgentKind.CODEX, facts())
+        on.actions.toolkit_on = True
+        on.choose(BUILD)
+        on.model.next()
+        await settle()
+        folder = on.model.folder
+        assert folder.show_toolkit
+        assert folder.connect_toolkit
+        # Connected, the folder gets the toolkit's kinds from the toolkit: the master offers only the rest.
+        assert [choice.item.key for choice in folder.choices] == ["codex-config"]
+
+        folder.toggle_toolkit()
+        await settle()
+        # Not connected, the skills can be copied again.
+        assert [choice.item.key for choice in folder.choices] == ["codex-skills"]
+        assert on.actions.seed_asks == [True, False]
+
+        folder.name = "Third"
+        on.model.add()
+        await settle()
+        assert on.actions.extras == [(True, False)]
 
     asyncio.run(scenario())
 

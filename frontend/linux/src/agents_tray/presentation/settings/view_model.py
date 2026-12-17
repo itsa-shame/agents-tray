@@ -120,11 +120,12 @@ from agents_tray.presentation.settings.vm_master import MasterPart
 from agents_tray.presentation.settings.vm_memory import MemoryPart
 from agents_tray.presentation.settings.vm_methods import MethodsPart
 from agents_tray.presentation.settings.vm_navigation import NavigationPart
+from agents_tray.presentation.settings.vm_shared_memory import SharedMemoryPart
 from agents_tray.presentation.settings.vm_sheets import SheetsPart
 from agents_tray.presentation.settings.vm_subscriptions import SubscriptionsPart
 from agents_tray.presentation.settings.vm_support import start
 from agents_tray.presentation.settings.vm_tiles import TilesPart
-from agents_tray.presentation.settings.vm_transfer import TransferPart
+from agents_tray.presentation.settings.vm_toolkit import ToolkitPart
 from agents_tray.presentation.settings.vm_version_sheets import VersionSheetsPart
 from agents_tray.presentation.shell.actions import SettingsActions
 from agents_tray.presentation.texts import Texts, texts_for
@@ -137,7 +138,7 @@ class SettingsViewModel(
     NavigationPart,
     SubscriptionsPart,
     MasterPart,
-    TransferPart,
+    SharedMemoryPart,
     BrowsersPart,
     TilesPart,
     HistoryPart,
@@ -148,6 +149,7 @@ class SettingsViewModel(
     MethodsPart,
     MachinesPart,
     MemoryPart,
+    ToolkitPart,
     SheetsPart,
 ):
     def __init__(
@@ -177,7 +179,6 @@ class SettingsViewModel(
         self._init_navigation()
         self._init_subscriptions()
         self._init_master()
-        self._init_transfer()
         self._init_browsers()
         self._init_tiles()
         self._init_history()
@@ -188,6 +189,7 @@ class SettingsViewModel(
         self._init_methods()
         self._init_machines()
         self._init_memory()
+        self._init_toolkit()
         self._memory_model.open_sheet = self._open_sheet
         self._machines_model.open_sheet = self._open_sheet
         self._update_search()
@@ -266,8 +268,8 @@ class SettingsViewModel(
             self._close_sheet()
             self._machines_model.show_texts(texts)
             self._show_master_texts()
-            self._show_transfer_texts()
             self._show_memory_texts(texts)
+            self._show_toolkit_texts(texts)
         self._set("t", texts)
         self._set("data_folder", state.info.data_dir)
         self._draft = drafts.against(self._draft, state.config, self._saved_default_id)

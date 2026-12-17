@@ -224,10 +224,13 @@ class AgentActions(BrowserActions):
         ):
             await self._apply(lambda: self._backend.subscriptions.remove(row.machine_id, row.id))
 
-    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
-        """What the agent's master on the machine has to copy into a new subscription's folder."""
+    async def seed_choices(
+        self, machine_id: str | None, agent: AgentKind, shared_toolkit: bool = True
+    ) -> tuple[SeedItem, ...]:
+        """What the agent's master on the machine has to copy into a new subscription's folder; without the
+        toolkit's kinds for a folder to be connected while the toolkit is on (`shared_toolkit`)."""
         try:
-            return await self._backend.subscriptions.seed_choices(machine_id, agent)
+            return await self._backend.subscriptions.seed_choices(machine_id, agent, shared_toolkit)
         except BackendError:
             _log.exception("accounts: could not read the %s folder", agents.code(agent))
             return ()
@@ -238,16 +241,16 @@ class AgentActions(BrowserActions):
         agent: AgentKind,
         name: str,
         items: Sequence[SeedItem],
-        sources: Sequence[str] = (),
         shared_memory: bool = True,
+        shared_toolkit: bool = True,
     ) -> str | None:
         """Adds a subscription with a folder of its own: creates the folder with the chosen items copied from the
-        master (and the status line) and, after them, the skills, rules and MCP servers of the `sources`; saves it
-        (`shared_memory`: Connect to common memory), then opens its sign-in there (`claude auth login`, `codex login`;
+        master (and the status line); saves it (`shared_memory`: Connect to common memory; `shared_toolkit`:
+        Connect to shared toolkit), then opens its sign-in there (`claude auth login`, `codex login`;
         `agy`, which asks on start). Returns the error text, or None when it was added."""
         try:
             result = await self._backend.subscriptions.add_with_folder(
-                machine_id, agent, name, tuple(items), tuple(sources), shared_memory
+                machine_id, agent, name, tuple(items), shared_memory, shared_toolkit
             )
         except BackendError as error:
             _log.exception("accounts: could not set up the %s folder", agents.code(agent))

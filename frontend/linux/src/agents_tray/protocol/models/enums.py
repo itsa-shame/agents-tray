@@ -307,19 +307,42 @@ class MemoryProblem(enum.StrEnum):
     START = "start"
 
 
-class TransferKind(enum.StrEnum):
-    """AgentsTray.Domain.Transfer.TransferKind: what a subscription's folder can take from a subscription of another
-    agent."""
+class ToolkitKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitKind: what the shared toolkit keeps in step, in this order."""
 
     SKILLS = "skills"
     RULES = "rules"
+    AGENTS = "agents"
     SERVERS = "servers"
-    INSTRUCTIONS = "instructions"
 
 
-class TransferNoteKind(enum.StrEnum):
-    """AgentsTray.Domain.Transfer.TransferNoteKind: what a preview tells about an entry that will not be the same under
-    the target agent; the client words each."""
+class ToolkitVariantKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitVariantKind: what choosing a conflict's variant does."""
+
+    VALUE = "value"
+    REMOVED = "removed"
+    RESTORE = "restore"
+
+
+class ToolkitChangeKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitChangeKind: what a merge would do to an entry in a folder."""
+
+    ADDED = "added"
+    REPLACED = "replaced"
+    REMOVED = "removed"
+
+
+class NotHereReason(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.NotHereReason: why an entry is not written into a folder after all."""
+
+    UNSUPPORTED = "unsupported"
+    PROTECTED = "protected"
+    OTHER_OS = "otherOs"
+
+
+class ToolkitNoteKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitNoteKind: what a preview tells about an entry its agent will not take as it
+    is; the client words each."""
 
     AGENT_ONLY_FIELDS = "agentOnlyFields"
     SHELL_INJECTION = "shellInjection"
@@ -327,6 +350,5 @@ class TransferNoteKind(enum.StrEnum):
     CODEX_METADATA = "codexMetadata"
     SCOPE_LOST = "scopeLost"
     TOO_LARGE = "tooLarge"
-    SHADOWED = "shadowed"
     UNSUPPORTED = "unsupported"
     PROTECTED = "protected"

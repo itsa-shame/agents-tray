@@ -61,7 +61,7 @@ class AddSubscriptionViewModel(FormPart, InstallPart, MachinePart):
         self._texts = texts
         self._new_server = new_server
         self.close_requested = Signal()
-        self.folder = AddFolderEditor(self._confirm_folder, self.close, self._preview_sources)
+        self.folder = AddFolderEditor(self._confirm_folder, self.close, self._reload_seeds)
         self.folder.watch_all(lambda _: self._raise_buttons())
         self._show_machines()
         self._refresh()

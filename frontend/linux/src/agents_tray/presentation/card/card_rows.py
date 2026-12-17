@@ -154,6 +154,7 @@ def account(
         has_folder=subscription.has_folder,
         is_master=subscription.is_master,
         shared_memory=subscription.shared_memory,
+        shared_toolkit=subscription.shared_toolkit,
     )
 
 

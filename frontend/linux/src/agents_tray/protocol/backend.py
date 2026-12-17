@@ -29,6 +29,7 @@ from agents_tray.protocol.models import (
     PublishedState,
     ScriptFailure,
     ServerSettings,
+    ToolkitInfo,
 )
 from agents_tray.protocol.rpc import BackendError, BackendErrorCode, RpcConnection
 
@@ -95,6 +96,8 @@ class RemoteBackend:
         """A folder mapping's state changed: every mapping, as folders.list gives them (IFoldersApi.Changed)."""
         self.memory_changed = Event[MemoryInfo]()
         """The shared memory's store changed: a download's progress, a start, a stop, a failure (IMemoryApi.Changed)."""
+        self.toolkit_changed = Event[ToolkitInfo]()
+        """The shared toolkit changed: a pass, its start, the setting (IToolkitApi.Changed)."""
         self.reconnected = Signal()
         """A backend that had gone was connected again: what the old one was doing (its launches) is gone with it."""
         self.machines = api.MachinesApi(self._call)
@@ -106,6 +109,7 @@ class RemoteBackend:
         self.folders = api.FoldersApi(self._call)
         self.browsers = api.BrowsersApi(self._call)
         self.memory = api.MemoryApi(self._call)
+        self.toolkit = api.ToolkitApi(self._call)
 
     @classmethod
     async def connect(cls, options: BackendClientOptions, connector: BackendConnector | None = None) -> RemoteBackend:
@@ -173,5 +177,7 @@ class RemoteBackend:
                 self.folders_changed.emit(from_json(obj(FoldersChange), params))
             elif method == api.MEMORY_CHANGED:
                 self.memory_changed.emit(from_json(obj(MemoryInfo), params))
+            elif method == api.TOOLKIT_CHANGED:
+                self.toolkit_changed.emit(from_json(obj(ToolkitInfo), params))
         except WireError:
             _log.exception("backend: a %s notification does not read", method)
