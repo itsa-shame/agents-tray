@@ -49,6 +49,9 @@ public sealed partial class Texts
     public string MemoryImportTitle => Get();
     public string MemoryImportHelp => Get();
     public string MemoryImportFind => Get();
+    public string MemoryImportStepFind => Get();
+    public string MemoryImportStepChoose => Get();
+    public string MemoryImportStepImport => Get();
     public string MemoryImportGroup => Get();
     public string MemoryImportAllProjects => Get();
     public string MemoryImportFilter => Get();

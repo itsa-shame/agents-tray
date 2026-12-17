@@ -1,46 +1,30 @@
 using System.Windows.Input;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
-using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Rows;
+using AgentsTray.WinUI.Components.Settings.ViewModels.Sheets;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 
 /// <summary>
 ///     The agents page, like an IDE's table settings: a select picks the machine (shown once a server is added: this
 ///     computer or a server, decision 4: a server has its own subscriptions), a select picks the agent type (the ones
-///     installed there), the table lists its subscriptions there. The toolbar adds ("+": a subscription with a folder of
-///     its own in the form under the table; for Codex and Antigravity the main one's sign-in first), removes and renames
-///     the selected row; a double
-///     click renames too. The radio drafts the default (a subscription key: a server's is <c>machine/id</c>); adding,
-///     renaming and removing happen at once on the machine shown (they have their own confirmations). A search hit on
-///     another type's or machine's row switches the selects. A server that is not connected shows its last subscriptions
-///     with a note; a change there is refused by the backend and told.
+///     installed there), the table lists its subscriptions there. The toolbar adds ("+": the Add subscription window for
+///     the agent and the machine shown), removes the selected row, and opens its sheet (✎, or a double click: the name,
+///     the browser profile, the shared memory; docs/settings-sheets/PLAN.md). The radio drafts the default (a
+///     subscription key: a server's is <c>machine/id</c>); adding, renaming and removing happen at once on the machine
+///     shown (they have their own confirmations). A search hit on another type's or machine's row switches the selects.
+///     A server that is not connected shows its last subscriptions with a note; a change there is refused by the backend
+///     and told.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
-    private static readonly AgentKind[] AgentOrder = [AgentKind.Claude, AgentKind.Codex, AgentKind.Antigravity];
-
-    private readonly ICommand _rename;
-    private readonly RenameEditor _renameEditor;
-    private readonly ICommand _selectRow;
-    private bool _addingFolder;
-    private AgentKind? _agentType;
-    private IReadOnlyList<SelectOption> _agentTypes = [];
-    private IReadOnlyList<AgentKind> _installed = [];
-    private string? _renamingKey;
-    private IReadOnlyList<SubscriptionRow> _rows = [];
-    private string? _selectedRowKey;
-    private IReadOnlyList<AgentKind> _signedIn = [];
-    private Domain.Sessions.SessionsSnapshot? _scan;
-    private string? _subsMachine;
-    private IReadOnlyList<AccountRow> _tiles = [];
-
     /// <summary>The agent types the select offers: installed on the machine shown, or with a subscription saved there.</summary>
     public IReadOnlyList<SelectOption> AgentTypeOptions
     {
@@ -71,32 +55,23 @@ public sealed partial class SettingsViewModel
 
     public bool HasSubscriptionsMachineNote => SubscriptionsMachineNote.Length > 0;
 
-    /// <summary>"+": another subscription in the form under the table (for Codex and Antigravity not signed in, the main one's sign-in first).</summary>
-    public bool CanAddRow => !IsSignedIn(ShownAgentType) || !ShowFolderAddForm;
-
     public string AddTip => ShownAgentType switch
     {
         AgentKind.Claude => T.AddClaudeSubscription,
-        var agent when !IsSignedIn(agent) => T.SignIn,
         AgentKind.Antigravity => T.AddAntigravitySubscription,
         _ => T.AddCodexSubscription
     };
 
     public bool CanRemoveRow => SelectedTile is { CanRemove: true };
 
-    public bool CanRenameRow => SelectedTile is { } tile && AgentKinds.HasSubscriptions(tile.Agent);
-
-    /// <summary>The form of a new subscription, while the table shows its agent.</summary>
-    public bool ShowFolderAddForm => _addingFolder && ShownAgentType == AddFolder.Agent;
-
-    /// <summary>The new subscription's form under the table.</summary>
-    public AddFolderEditor AddFolder { get; }
+    /// <summary>A row is selected: its sheet can open.</summary>
+    public bool CanEditRow => SelectedTile is not null;
 
     public ICommand ChooseAgentTypeCommand { get; }
     public ICommand ChooseSubscriptionsMachineCommand { get; }
     public ICommand AddRowCommand { get; }
     public ICommand RemoveRowCommand { get; }
-    public ICommand RenameRowCommand { get; }
+    public ICommand EditRowCommand { get; }
 
     /// <summary>The type the table shows: the chosen one, else the saved default's, else the first.</summary>
     private AgentKind ShownAgentType
@@ -123,10 +98,25 @@ public sealed partial class SettingsViewModel
             ? tile
             : null;
 
-    /// <summary>Esc in the settings: stops a rename or an add in progress first. True when there was one.</summary>
+    private static readonly AgentKind[] AgentOrder = [AgentKind.Claude, AgentKind.Codex, AgentKind.Antigravity];
+
+    private readonly ICommand _edit;
+    private readonly ICommand _selectRow;
+    private AgentKind? _agentType;
+    private IReadOnlyList<SelectOption> _agentTypes = [];
+    private IReadOnlyList<AgentKind> _installed = [];
+    private IReadOnlyList<SubscriptionRow> _rows = [];
+    private string? _selectedRowKey;
+    private IReadOnlyList<AgentKind> _signedIn = [];
+    private Domain.Sessions.SessionsSnapshot? _scan;
+    private string? _subsMachine;
+    private IReadOnlyList<AccountRow> _tiles = [];
+
+    /// <summary>Esc in the settings: closes a sheet or stops a rename on the Machines page first. True when there was one.</summary>
     public bool CancelEditing()
     {
-        var editing = _renamingKey is not null || _addingFolder || _syncKey is not null || _transferKey is not null;
+        var editing = HasSheet;
+        CloseSheet();
         StopSubscriptionEdits();
         return Machines.CancelEditing() || editing;
     }
@@ -169,8 +159,6 @@ public sealed partial class SettingsViewModel
 
     private void StopSubscriptionEdits()
     {
-        CancelRename();
-        CancelAddFolder();
         CancelSync();
         CancelTransfer();
     }
@@ -191,13 +179,10 @@ public sealed partial class SettingsViewModel
         }
     }
 
+    /// <summary>"+": the Add subscription window, which signs the agent in first where it is not.</summary>
     private void AddRow()
     {
-        var agent = ShownAgentType;
-        if (!IsSignedIn(agent))
-            _actions.SignIn(ShownSubscriptionsMachine, agent);
-        else
-            StartAddFolder(agent);
+        _actions.OpenAddSubscription(ShownSubscriptionsMachine, ShownAgentType);
     }
 
     private void RemoveRow()
@@ -205,92 +190,40 @@ public sealed partial class SettingsViewModel
         if (SelectedTile is { CanRemove: true } tile) _ = _actions.RemoveAccountAsync(tile);
     }
 
-    private void RenameRow()
+    private void EditRow()
     {
-        if (SelectedTile is { } tile) StartRename(tile.Key);
+        if (SelectedTile is { } tile) OpenSubscription(tile.Key);
     }
 
-    private void StartRename(string key)
+    /// <summary>The subscription's sheet: the row is selected, so the browser profile's options are its own.</summary>
+    private void OpenSubscription(string key)
     {
-        if (Tile(key) is not { } tile || !AgentKinds.HasSubscriptions(tile.Agent)) return;
+        if (Tile(key) is not { } tile) return;
 
-        CancelAddFolder();
-        CancelSync();
-        CancelTransfer();
+        CloseSheet();
+        StopSubscriptionEdits();
         _selectedRowKey = key;
-        _renamingKey = key;
-        _renameEditor.Name = tile.Name;
-        _renameEditor.Error = null;
         UpdateSubscriptions();
+        var browsers = _draft.Browsers;
+        OpenSheet(new SubscriptionSheetViewModel(tile, T,
+            (name, memory) => SaveSubscriptionAsync(tile, name, memory),
+            () => RestoreBrowsers(browsers),
+            connected => MemoryConnectionHelp(tile, connected)));
     }
 
-    private void SaveRename()
+    /// <summary>The sheet's Save: the new name, then the memory switch; the first refusal in words.</summary>
+    private async Task<string?> SaveSubscriptionAsync(AccountRow tile, string? name, bool? memory)
     {
-        _ = SaveRenameAsync();
+        if (name is not null && await _actions.RenameAccountAsync(tile.MachineId, tile.Id, name) is { } refused)
+            return refused;
+
+        return memory is { } connect ? await _actions.SetSharedMemoryAsync(tile.MachineId, tile.Id, connect) : null;
     }
 
-    private async Task SaveRenameAsync()
+    /// <summary>Cancel in the sheet: the browser profiles as drafted before it opened.</summary>
+    private void RestoreBrowsers(BrowserProfiles? drafted)
     {
-        if (_renamingKey is not { } key || Tile(key) is not { } tile) return;
-
-        var error = await _actions.RenameAccountAsync(tile.MachineId, tile.Id, _renameEditor.Name);
-        // The rename was left (Esc, another subscription) while the backend saved it.
-        if (_renamingKey != key) return;
-
-        _renameEditor.Error = error;
-        if (error is null) CancelRename();
-    }
-
-    private void CancelRename()
-    {
-        if (_renamingKey is null) return;
-
-        _renamingKey = null;
-        _renameEditor.Error = null;
-        UpdateSubscriptions();
-    }
-
-    /// <summary>Opens the agent's form, offering what its master on the machine shown has to copy.</summary>
-    private void StartAddFolder(AgentKind agent)
-    {
-        _ = StartAddFolderAsync(agent);
-    }
-
-    private async Task StartAddFolderAsync(AgentKind agent)
-    {
-        var machine = ShownSubscriptionsMachine;
-        var seeds = await _actions.SeedChoicesAsync(machine, agent);
-        CancelRename();
-        CancelSync();
-        CancelTransfer();
-        AddFolder.Reset(agent, T, seeds.Select(item => new SeedChoice(item, T.SeedName(item))).ToList(),
-            _actions.MasterName(machine, agent), AddSources(machine), machine is null);
-        _addingFolder = true;
-        UpdateSubscriptions();
-    }
-
-    private async Task ConfirmAddFolderAsync()
-    {
-        AddFolder.Busy = true;
-        try
-        {
-            AddFolder.Error = await _actions.AddFolderAccountAsync(ShownSubscriptionsMachine, AddFolder.Agent,
-                AddFolder.Name, AddFolder.Chosen, AddFolder.ChosenSources, AddFolder.ConnectMemory);
-            if (AddFolder.Error is null) CancelAddFolder();
-        }
-        finally
-        {
-            AddFolder.Busy = false;
-        }
-    }
-
-    private void CancelAddFolder()
-    {
-        if (!_addingFolder) return;
-
-        _addingFolder = false;
-        AddFolder.Reset(AddFolder.Agent, T, []);
-        UpdateSubscriptions();
+        if (_draft.Browsers != drafted) Change(draft => draft with { Browsers = drafted });
     }
 
     /// <summary>A subscription by its key (its id on this computer, <c>machine/id</c> on a server).</summary>
@@ -301,17 +234,11 @@ public sealed partial class SettingsViewModel
 
     private void UpdateSubscriptions()
     {
-        if (_renamingKey is { } renaming && Tile(renaming) is null)
-            // Removed meanwhile.
-            _renamingKey = null;
-        if (_syncKey is { } syncing && Tile(syncing) is null) _syncKey = null;
+        if (_syncKey is { } syncing && Tile(syncing) is null) CloseSheet();
         if (_transferKey is { } copying &&
             (Tile(copying) is null || (_transferTarget is { } into && Tile(into) is null)))
-        {
             // The source or the target was removed meanwhile.
-            _transferKey = null;
-            _transferTarget = null;
-        }
+            CloseSheet();
 
         MachineOptions = MachineChoices();
         FollowSearch();
@@ -330,11 +257,9 @@ public sealed partial class SettingsViewModel
         Raise(nameof(HasRows));
         Raise(nameof(HasNoRows));
         Raise(nameof(EmptyText));
-        Raise(nameof(CanAddRow));
         Raise(nameof(AddTip));
         Raise(nameof(CanRemoveRow));
-        Raise(nameof(CanRenameRow));
-        Raise(nameof(ShowFolderAddForm));
+        Raise(nameof(CanEditRow));
         RaiseMaster();
         RaiseTransfer();
         UpdateBrowser();
@@ -362,11 +287,9 @@ public sealed partial class SettingsViewModel
             tile.Key == ShownDefaultId,
             tile.Key == _selectedRowKey,
             _match.Keys.Contains(SettingsKeys.Agent(tile.Key)),
-            tile.Key == _renamingKey,
-            tile.Key == _renamingKey ? _renameEditor : null,
             T,
             _choose,
             _selectRow,
-            _rename);
+            _edit);
     }
 }

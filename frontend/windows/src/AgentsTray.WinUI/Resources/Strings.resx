@@ -2749,7 +2749,7 @@
     <value>Copies what the agents remember on their own into the shared memory. Their files are not changed.</value>
   </data>
   <data name="MemoryImportFind" xml:space="preserve">
-    <value>Scan for built-in memories</value>
+    <value>Scan for built-in memories…</value>
   </data>
   <data name="MemoryImportGroup" xml:space="preserve">
     <value>{0} · {1} · {2} · notes: {3}, new: {4}</value>
@@ -2789,5 +2789,140 @@
   </data>
   <data name="MemoryImportFailed" xml:space="preserve">
     <value>The store did not take {0}: {1}</value>
+  </data>
+  <data name="MemoryImportStepFind" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="MemoryImportStepChoose" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="MemoryImportStepImport" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="SheetStepChoose" xml:space="preserve">
+    <value>Choose</value>
+  </data>
+  <data name="SheetStepReview" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="SheetStepDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="SheetStepTarget" xml:space="preserve">
+    <value>Target</value>
+  </data>
+  <data name="SheetReading" xml:space="preserve">
+    <value>Looking at what would change…</value>
+  </data>
+  <data name="SheetWorking" xml:space="preserve">
+    <value>Writing…</value>
+  </data>
+  <data name="SubscriptionSheetTitle" xml:space="preserve">
+    <value>Subscription {0} ({1})</value>
+  </data>
+  <data name="EditSubscription" xml:space="preserve">
+    <value>Edit subscription…</value>
+  </data>
+  <data name="NewConfigurationTitle" xml:space="preserve">
+    <value>New configuration</value>
+  </data>
+  <data name="EditConfigurationTitle" xml:space="preserve">
+    <value>Configuration {0}</value>
+  </data>
+  <data name="EditConfiguration" xml:space="preserve">
+    <value>Edit the configuration</value>
+  </data>
+  <data name="ConfigStepStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="ConfigStepName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ConfigStepFlags" xml:space="preserve">
+    <value>Flags</value>
+  </data>
+  <data name="ConfigStepVariables" xml:space="preserve">
+    <value>Variables</value>
+  </data>
+  <data name="ConfigStepCheck" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="ConfigStartField" xml:space="preserve">
+    <value>Start from:</value>
+  </data>
+  <data name="ConfigAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="ConfigDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="SwitchVersionButton" xml:space="preserve">
+    <value>Switch version…</value>
+  </data>
+  <data name="InstallSheetTitle" xml:space="preserve">
+    <value>Install {0}</value>
+  </data>
+  <data name="SwitchSheetTitle" xml:space="preserve">
+    <value>Switch the version of {0}</value>
+  </data>
+  <data name="VersionsStepMethod" xml:space="preserve">
+    <value>Method</value>
+  </data>
+  <data name="VersionsStepInstall" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="VersionsStepVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="VersionsStepSwitch" xml:space="preserve">
+    <value>Switch</value>
+  </data>
+  <data name="VersionsStepCheck" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="VersionsStepUninstall" xml:space="preserve">
+    <value>Uninstall</value>
+  </data>
+  <data name="VersionsInstallRun" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="VersionsSwitchRun" xml:space="preserve">
+    <value>Switch</value>
+  </data>
+  <data name="VersionsWaitInstall" xml:space="preserve">
+    <value>A terminal is installing it. The table shows it once the scan finds it.</value>
+  </data>
+  <data name="VersionsWaitSwitch" xml:space="preserve">
+    <value>A terminal is switching it. The table shows the version once the scan finds it.</value>
+  </data>
+  <data name="VersionsWaitUninstall" xml:space="preserve">
+    <value>A terminal is removing it. The table drops it once the scan no longer finds it.</value>
+  </data>
+  <data name="VersionsInstalled" xml:space="preserve">
+    <value>{0} {1} is installed.</value>
+  </data>
+  <data name="VersionsSwitched" xml:space="preserve">
+    <value>{0} is at {1} now.</value>
+  </data>
+  <data name="VersionsUninstalled" xml:space="preserve">
+    <value>{0} at {1} is removed.</value>
+  </data>
+  <data name="UpdateMachineOpen" xml:space="preserve">
+    <value>Update…</value>
+  </data>
+  <data name="UpdateSheetTitle" xml:space="preserve">
+    <value>Update {0}</value>
+  </data>
+  <data name="UpdateSheetHelp" xml:space="preserve">
+    <value>Update puts this tray's build of the server part on the server, over the key the server was added with.</value>
+  </data>
+  <data name="IgnoresCount" xml:space="preserve">
+    <value>Own patterns: {0}</value>
+  </data>
+  <data name="OpenIgnores" xml:space="preserve">
+    <value>Own patterns…</value>
+  </data>
+  <data name="PatternsSheetTitle" xml:space="preserve">
+    <value>Own patterns of {0}</value>
   </data>
 </root>

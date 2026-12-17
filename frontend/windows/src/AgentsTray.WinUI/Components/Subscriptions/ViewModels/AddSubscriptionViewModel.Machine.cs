@@ -106,6 +106,12 @@ public sealed partial class AddSubscriptionViewModel
         return _offers.FirstOrDefault(offer => offer.Value == value);
     }
 
+    /// <summary>The machine the window was opened for (a settings page's server): chosen as if picked, while it can be.</summary>
+    public void Prefer(string machine)
+    {
+        ChooseMachine(machine);
+    }
+
     private void ChooseMachine(string value)
     {
         if (!IsMachineStep || Offer(value) is not { IsEnabled: true }) return;

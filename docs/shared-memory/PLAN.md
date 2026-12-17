@@ -134,7 +134,7 @@ the tool call through) each called `memory_query` and had their hooks captured.
   list of subscriptions changes. A folder that is not there (an agent never used) is left alone.
 - Windows: the switch is under the Subscriptions table (**Connect to common memory**), with a line that says when
   nothing is written yet and, for Codex, that its hooks wait for `/hooks`.
-- The switch is in a new subscription's form too (the Add subscription window and the form under the table), ticked
+- The switch is in a new subscription's form too (the Add subscription window, which the settings' "+" opens), ticked
   at first: `subscriptions.addWithFolder` takes `sharedMemory`.
 - Not done: a mark for a folder that is `Foreign`; the Antigravity hook line for a data folder with a space
   (`call "…"`, not tried live).
@@ -163,7 +163,7 @@ Claude Code and compare what comes back.
 - API: `subscriptions.transferPreview`, `subscriptions.transfer`, `sources` and `sharedMemory` on
   `subscriptions.addWithFolder`, and the same three in the machine contract (a server copies among its own
   subscriptions).
-- Windows: **Copy to another agent…** on the Subscriptions toolbar opens a form under the table (the target, the
+- Windows: **Copy to another agent…** on the Subscriptions toolbar opens a form (since docs/settings-sheets/PLAN.md a sheet: the target, the
   kinds, the changes with what the target agent will not honour of each, Copy); a new subscription's form lists the
   machine's subscriptions as sources with what the ticked ones would copy.
 - Checked live on Windows with Codex 0.172.0, the Antigravity CLI 1.5.32 and Claude Code, on scratch folders the

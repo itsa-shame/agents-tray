@@ -4,6 +4,7 @@ import type { AppWindow, ElementProps, Locator } from '../../services/engine/loc
 import { eventually } from '../../helpers/wait';
 import { FoldersPage, HistoryFoldersPage, LanguagePage, ShortcutsPage, TilesPage } from './general-pages';
 import { MemoryPage } from './memory-page';
+import { Sheet } from './sheet';
 
 /** A page of the settings tree (SettingsPageId). */
 export type SettingsPageId = 'Appearance' | 'Language' | 'Tiles' | 'System' | 'Agents' | 'Subscriptions' | 'Versions' |
@@ -38,6 +39,8 @@ export class SettingsWindow {
   readonly historyFolders: HistoryFoldersPage;
   readonly shortcuts: ShortcutsPage;
   readonly memory: MemoryPage;
+  /** The sheet over the window, while one is open. */
+  readonly sheet: Sheet;
 
   constructor(private readonly app: TrayClient) {
     this.window = app.window('settings');
@@ -53,6 +56,7 @@ export class SettingsWindow {
     this.historyFolders = new HistoryFoldersPage(this.window);
     this.shortcuts = new ShortcutsPage(this.window);
     this.memory = new MemoryPage(this.window);
+    this.sheet = new Sheet(this.window);
   }
 
   /** Settings… in the tray menu, then the page in the tree (none: the page the window opens on). */

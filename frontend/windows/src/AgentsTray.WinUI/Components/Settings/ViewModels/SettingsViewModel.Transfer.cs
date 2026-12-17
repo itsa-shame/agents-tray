@@ -4,42 +4,37 @@ using AgentsTray.Domain.Transfer;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
+using AgentsTray.WinUI.Components.Settings.ViewModels.Sheets;
 using AgentsTray.WinUI.Resources;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 
 /// <summary>
-///     The agents page's copy to another agent (docs/shared-memory/PLAN.md, T1, T2 and T7): the toolbar opens the form
-///     under the table for the selected subscription, which picks a subscription of another agent on the same machine
-///     and lists what the ticked kinds would change there before anything is written. A new subscription's form asks
-///     the same preview for the subscriptions ticked as its sources.
+///     The agents page's copy to another agent (docs/shared-memory/PLAN.md, T1, T2 and T7): the toolbar opens its sheet
+///     for the selected subscription (docs/settings-sheets/PLAN.md), which picks a subscription of another agent on the
+///     same machine and lists what the ticked kinds would change there before anything is written.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
     /// <summary>A subscription is selected and its machine has one of another agent to copy into.</summary>
     public bool CanTransfer => _transferKey is null && SelectedTile is { } tile && TransferTargets(tile).Count > 0;
 
-    public bool ShowTransferForm => _transferKey is not null;
-
-    /// <summary>The copy to another agent under the table.</summary>
+    /// <summary>The copy to another agent, worked in its sheet.</summary>
     public TransferEditor Transfer { get; }
 
     public ICommand TransferCommand { get; }
 
     private static readonly TransferKind[] AllKinds = Enum.GetValues<TransferKind>();
 
-    /// <summary>What a new subscription takes from the subscriptions ticked as its sources.</summary>
-    private static readonly TransferKind[] NewFolderKinds =
-        [TransferKind.Skills, TransferKind.Rules, TransferKind.Servers];
-
     private string? _transferKey;
     private string? _transferTarget;
 
-    /// <summary>Opens the copy from the selected subscription; its only possible target is chosen at once.</summary>
+    /// <summary>Opens the copy from the selected subscription in its sheet; its only possible target is chosen at once.</summary>
     private void StartTransfer()
     {
         if (SelectedTile is not { } tile || TransferTargets(tile) is not { Count: > 0 } targets) return;
 
+        CloseSheet();
         StopSubscriptionEdits();
         SubscriptionsError = null;
         _transferKey = tile.Key;
@@ -47,6 +42,7 @@ public sealed partial class SettingsViewModel
         Transfer.Open(T, Texts.Fill(T.TransferTitle, tile.Name),
             targets.Select(target => new SelectOption(target.Key, SourceText(target))).ToList());
         UpdateSubscriptions();
+        OpenSheet(new TransferSheetViewModel(Transfer, T));
         if (targets.Count == 1) ChooseTransferTarget(targets[0].Key);
     }
 
@@ -70,7 +66,7 @@ public sealed partial class SettingsViewModel
         {
             var answer = await _actions.TransferPreviewAsync(target.MachineId, target.Id, target.Agent, [source.Id],
                 AllKinds);
-            // The form was closed or another target chosen meanwhile.
+            // The sheet was closed or another target chosen meanwhile.
             if (_transferKey != sourceKey || _transferTarget != targetKey) return;
 
             if (answer.Report is { } preview)
@@ -116,25 +112,6 @@ public sealed partial class SettingsViewModel
         UpdateSubscriptions();
     }
 
-    /// <summary>
-    ///     What the sources would copy into a new subscription of the agent on the machine shown, a change to a line;
-    ///     null when the backend could not tell.
-    /// </summary>
-    private async Task<IReadOnlyList<string>?> PreviewAddSourcesAsync(AgentKind agent, IReadOnlyList<string> sources)
-    {
-        var machine = ShownSubscriptionsMachine;
-        var answer = await _actions.TransferPreviewAsync(machine, null, agent, sources, NewFolderKinds);
-        return answer.Report?.Changes
-            .SelectMany(change => T.TransferLines(change, agent, id => SourceName(machine, id), sources.Count > 1))
-            .ToList();
-    }
-
-    /// <summary>The subscriptions of the machine a new one can take from, as the form's check boxes.</summary>
-    private IReadOnlyList<(string Id, string Text)> AddSources(string? machine)
-    {
-        return _tiles.Where(tile => tile.MachineId == machine).Select(tile => (tile.Id, SourceText(tile))).ToList();
-    }
-
     /// <summary>The subscriptions of the other agents on the subscription's machine.</summary>
     private List<AccountRow> TransferTargets(AccountRow source)
     {
@@ -157,6 +134,5 @@ public sealed partial class SettingsViewModel
     private void RaiseTransfer()
     {
         Raise(nameof(CanTransfer));
-        Raise(nameof(ShowTransferForm));
     }
 }

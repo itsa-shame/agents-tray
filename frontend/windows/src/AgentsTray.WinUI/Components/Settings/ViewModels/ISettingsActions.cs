@@ -33,9 +33,6 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryAc
     /// <summary>Removes a subscription after asking (one with a folder of its own: keep or delete the folder).</summary>
     Task RemoveAccountAsync(AccountRow row);
 
-    /// <summary>What the agent's master has to copy into a new subscription's folder.</summary>
-    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
-
     /// <summary>The name of the agent's master on the machine; empty when the machine lists none.</summary>
     string MasterName(string? machineId, AgentKind agent);
 
@@ -66,15 +63,6 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryAc
         IReadOnlyCollection<SeedItem> items);
 
     /// <summary>
-    ///     Adds a subscription in a folder of its own with the chosen items of the master copied, then opens its sign-in;
-    ///     returns the error text, or null when it was added.
-    /// </summary>
-    /// <param name="sources">Subscriptions of the machine whose skills, rules and MCP servers the folder takes too.</param>
-    /// <param name="sharedMemory">Whether it is connected to the common memory.</param>
-    Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true);
-
-    /// <summary>
     ///     What copying the kinds from the machine's subscriptions <paramref name="sources" /> would change in the
     ///     subscription (null: a new one of <paramref name="agent" />).
     /// </summary>
@@ -85,8 +73,8 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryAc
     Task<TransferAnswer> TransferAsync(string? machineId, string id, IReadOnlyList<string> sources,
         IReadOnlyCollection<TransferKind> kinds);
 
-    /// <summary>Signs Codex or Antigravity in on the machine, in a terminal.</summary>
-    void SignIn(string? machineId, AgentKind agent);
+    /// <summary>"+": the Add subscription window for the agent, the machine offered first (null: this computer).</summary>
+    void OpenAddSubscription(string? machineId, AgentKind agent);
 
     void OpenDataFolder();
 
@@ -137,7 +125,7 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryAc
     /// <summary>What removing the install runs or removes (the page shows it, or why it cannot).</summary>
     Task<SwitchPlan> PlanUninstallAsync(AgentInstall install);
 
-    /// <summary>Asks, then opens a terminal removing the install (<c>agents-tray-cli uninstall</c>).</summary>
+    /// <summary>Opens a terminal removing the install (<c>agents-tray-cli uninstall</c>); its sheet asked already.</summary>
     Task UninstallAsync(AgentInstall install);
 
     /// <summary>OK / Apply: writes the drafted freezes (off the UI thread) and keeps the versions they froze at.</summary>

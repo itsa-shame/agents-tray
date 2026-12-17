@@ -2,6 +2,7 @@ using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Machines;
 using AgentsTray.WinUI.Common;
+using AgentsTray.WinUI.Common.Sheets;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Resources;
@@ -26,10 +27,11 @@ public class MachinesViewModelTests
 
     private readonly FakeMachineActions _actions = new();
     private readonly List<(SettingsPageId Page, string? Machine)> _shown = [];
+    private readonly List<SheetViewModel> _sheets = [];
 
     private MachinesViewModel Page()
     {
-        var page = new MachinesViewModel(_actions, En, (page, machine) => _shown.Add((page, machine)));
+        var page = new MachinesViewModel(_actions, En, (page, machine) => _shown.Add((page, machine)), _sheets.Add);
         page.ShowMachines([Machine.Local("workstation"), Build, Lab]);
         return page;
     }
@@ -98,20 +100,48 @@ public class MachinesViewModelTests
     }
 
     [Fact]
-    public void An_update_runs_inline_and_says_when_it_is_done()
+    public void Update_opens_its_sheet_which_runs_it_and_says_when_it_is_done()
     {
         _actions.Run = new TaskCompletionSource<MachineRunOutcome>();
         var page = Page();
         page.Select("build-box");
 
         page.UpdateCommand.Execute(null);
+        var sheet = Assert.IsType<UpdateSheetViewModel>(Assert.Single(_sheets));
+        Assert.False(page.ShowsUpdate);
+        Assert.Equal("Update", sheet.PrimaryText);
+        Assert.Equal("Cancel", sheet.CloseText);
+
+        sheet.PrimaryCommand.Execute(null);
         Assert.True(page.ShowsUpdate);
         Assert.False(page.CanUpdate);
         Assert.False(page.CanRemove);
+        Assert.Null(sheet.PrimaryText);
+        Assert.Equal("Close", sheet.CloseText);
 
         _actions.Run.SetResult(new MachineRunOutcome { Machine = Build });
         Assert.Equal("build box is updated.", page.UpdateDoneText);
+        Assert.Null(sheet.PrimaryText);
         page.Select("lab");
         Assert.False(page.ShowsUpdate);
+    }
+
+    [Fact]
+    public void A_closed_update_sheet_leaves_the_run_going_and_opens_on_it_again()
+    {
+        _actions.Run = new TaskCompletionSource<MachineRunOutcome>();
+        var page = Page();
+        page.Select("build-box");
+        page.UpdateCommand.Execute(null);
+        _sheets[0].PrimaryCommand.Execute(null);
+
+        _sheets[0].CloseCommand.Execute(null);
+        Assert.True(page.ShowsUpdate);
+        Assert.False(page.CanUpdate);
+        Assert.True(page.CanOpenUpdate);
+
+        page.UpdateCommand.Execute(null);
+        Assert.Equal(2, _sheets.Count);
+        Assert.Null(_sheets[1].PrimaryText);
     }
 }

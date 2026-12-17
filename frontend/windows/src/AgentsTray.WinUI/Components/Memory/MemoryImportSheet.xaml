@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The pages of the import's sheet (MemoryImportSheetViewModel): Find says what the import does while the folders are
+  read; Choose has the filter and Select all over the list, which fills the card and scrolls on its own, and the count
+  of ticked rows under it; Import shows the work, then what was written. The busy line, nothing found, the result and
+  the error keep the page's ids.
+-->
+<UserControl x:Class="AgentsTray.WinUI.Components.Memory.MemoryImportSheet"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:AgentsTray.WinUI.Common.Controls"
+             xmlns:vm="using:AgentsTray.WinUI.Components.Memory.ViewModels">
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="{x:Bind ViewModel.T.MemoryImportHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                   Visibility="{x:Bind ViewModel.IsFindStep, Mode=OneWay}" />
+
+        <Grid Grid.Row="1" ColumnSpacing="{StaticResource FormLabelSpacing}"
+              Visibility="{x:Bind ViewModel.IsChooseStep, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox Text="{x:Bind ViewModel.Import.Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     PlaceholderText="{x:Bind ViewModel.T.MemoryImportFilter, Mode=OneWay}"
+                     Style="{StaticResource Field}" AutomationProperties.AutomationId="memory-import-filter" />
+            <controls:CardButton Grid.Column="1" Kind="Standard"
+                                 AutomationProperties.AutomationId="memory-import-select-all"
+                                 Text="{x:Bind ViewModel.Import.SelectAllText, Mode=OneWay}"
+                                 IsEnabled="{x:Bind ViewModel.Import.CanSelectAll, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.Import.SelectAllCommand}"
+                                 MinWidth="{StaticResource FormButtonWidth}" />
+        </Grid>
+
+        <!-- The rows fill the card: a long list scrolls inside its box. -->
+        <Border Grid.Row="2" Style="{StaticResource Table}" Visibility="{x:Bind ViewModel.IsChooseStep, Mode=OneWay}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.AutomationId="memory-import-rows">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Import.VisibleRows), Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MemoryImportRow">
+                                <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
+                                                   AutomationProperties.AutomationId="{x:Bind Id}"
+                                                   IsChecked="{x:Bind IsChecked, Mode=OneWay}" Run="{x:Bind ToggleCommand}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{x:Bind ViewModel.T.MemoryImportNoMatch, Mode=OneWay}"
+                               Visibility="{x:Bind ViewModel.Import.ShowNoMatch, Mode=OneWay}"
+                               Style="{StaticResource TypeWrap}" Margin="{StaticResource TableCellPadding}"
+                               AutomationProperties.AutomationId="memory-import-no-match" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+        <TextBlock Grid.Row="3" Text="{x:Bind ViewModel.Import.Ticked, Mode=OneWay}"
+                   Visibility="{x:Bind ViewModel.IsChooseStep, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                   AutomationProperties.AutomationId="memory-import-ticked" />
+
+        <!-- At work: the folders are read in a moment, an import writes a note at a time and may take minutes. -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8"
+                    Visibility="{x:Bind ViewModel.Import.IsWorking, Mode=OneWay}"
+                    AutomationProperties.AutomationId="memory-import-working">
+            <ProgressRing IsActive="{x:Bind ViewModel.Import.IsWorking, Mode=OneWay}" Width="{StaticResource RunMarkSize}"
+                          Height="{StaticResource RunMarkSize}" />
+            <TextBlock Text="{x:Bind ViewModel.Import.Working, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+        </StackPanel>
+        <TextBlock Grid.Row="5" Text="{x:Bind ViewModel.T.MemoryImportNone, Mode=OneWay}"
+                   Visibility="{x:Bind ViewModel.Import.ShowNone, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                   AutomationProperties.AutomationId="memory-import-none" />
+        <TextBlock Grid.Row="6" Text="{x:Bind ViewModel.Import.Done, Mode=OneWay}"
+                   Visibility="{x:Bind controls:Ui.Both(ViewModel.IsImportStep, ViewModel.Import.HasDone), Mode=OneWay}"
+                   Style="{StaticResource TypeWrap}" Foreground="{StaticResource SuccessBrush}"
+                   AutomationProperties.AutomationId="memory-import-done" />
+        <TextBlock Grid.Row="7" Text="{x:Bind ViewModel.Import.Error, Mode=OneWay}"
+                   Visibility="{x:Bind ViewModel.Import.HasError, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                   Foreground="{StaticResource CautionBrush}" IsTextSelectionEnabled="True"
+                   AutomationProperties.AutomationId="memory-import-error" />
+    </Grid>
+</UserControl>

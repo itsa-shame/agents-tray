@@ -84,17 +84,20 @@ test.describe('Installations: switching versions', () => {
           expect(netCalls(hub)).toContain(
             'GET raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/g/Google/AntigravityCLI/1.5.12/Google.AntigravityCLI.installer.yaml');
           await page.waitForRow({ Executable: agy, Version: '1.5.12' }, RESCAN_TIMEOUT_MS);
+          await page.sheetDone.waitFor({ text: 'Antigravity is at 1.5.12 now.', timeoutMs: RESCAN_TIMEOUT_MS });
           expect(fs.existsSync(path.join(versions, 'antigravity', '1.5.18', 'agy.exe'))).toBe(true);
           expect(fs.existsSync(path.join(versions, 'staging')) ? fs.readdirSync(path.join(versions, 'staging')) : []).toEqual([]);
+          await page.closeSheet();
+          await page.selectRow(agy);
+          await page.openSwitch();
           await expect.poll(async () => (await page.options(page.target)).find((option) => option.value === '1.5.18')?.text)
             .toBe('1.5.18 (on disk)');
         });
 
         await test.step('VER-22: back to the kept copy, without a download', async () => {
           const downloads = hub.net('storage.googleapis.com').length;
-          await page.selectRow(agy);
           await page.selectTarget('1.5.18');
-          await page.switchButton.click();
+          await page.switchRun.click();
           await waitForLog(sandbox, 'cli', 'Using the copy of 1.5.18 kept by the tray.');
           await page.waitForRow({ Executable: agy, Version: '1.5.18' }, RESCAN_TIMEOUT_MS);
           expect(hub.net('storage.googleapis.com')).toHaveLength(downloads);

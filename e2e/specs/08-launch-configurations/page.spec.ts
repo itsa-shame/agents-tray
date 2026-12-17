@@ -29,17 +29,22 @@ test.describe('Launch configurations: the page', () => {
         }
       });
 
-      await test.step('CFG-01: the toolbar, the help, the subscriptions and what the tray sets itself', async () => {
+      await test.step('CFG-01: the toolbar, the help, the subscriptions; a sheet\'s check lists what the tray sets itself', async () => {
         await page.chooseAgent('Claude');
         await page.config('none').byId('name').click();
-        expect((await page.newConfig.query())?.tooltip).toBe('Add a configuration');
+        expect((await page.add.query())?.tooltip).toBe('Add a configuration');
         expect(await page.remove.query()).toMatchObject({ enabled: false, tooltip: 'Remove the configuration' });
         expect(await page.copy.query()).toMatchObject({ enabled: false, tooltip: 'Copy the configuration' });
+        expect(await page.edit.query()).toMatchObject({ enabled: false, tooltip: 'Edit the configuration' });
         expect((await page.help.query())?.text).toMatch(/^The radio marks the agent's default/);
         await page.subscription('main').waitFor({ state: 'visible' });
-        await page.trayVariables.waitFor({ state: 'visible' });
         await page.config('plan').byId('name').click();
         await page.remove.waitFor({ state: 'enabled' });
+        await page.edit.click();
+        await page.sheet.waitOpen('config');
+        await page.sheet.step('Check').click();
+        await page.trayVariables.waitFor({ state: 'visible' });
+        await page.sheet.dismiss('config');
       });
     });
 

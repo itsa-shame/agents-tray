@@ -54,10 +54,18 @@ internal sealed partial class TrayController
                 await Task.Delay(LayoutDelay);
                 _viewModel.Settings.ChooseTargetVersionCommand.Execute("2.1.330");
                 await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-versions-{name}.png"));
+                _viewModel.Settings.OpenSwitchCommand.Execute(null);
+                await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-switch-sheet-{name}.png"));
+                _viewModel.Settings.Sheet?.Close();
                 SelectSettingsPage(SettingsPageId.Configurations);
                 await Task.Delay(LayoutDelay);
                 _viewModel.Settings.ConfigRows.FirstOrDefault(row => row.Id == "plan")?.Select.Execute("plan");
                 await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-configurations-{name}.png"));
+                // The configuration's sheet on its flags.
+                _viewModel.Settings.EditConfigCommand.Execute(null);
+                _viewModel.Settings.Sheet?.PrimaryCommand.Execute(null);
+                await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-configuration-sheet-{name}.png"));
+                _viewModel.Settings.Sheet?.Close();
                 SelectSettingsPage(SettingsPageId.Memory);
                 // After the page's own read of the demo backend, which keeps no store.
                 await _viewModel.Settings.Memory.ReadAsync();

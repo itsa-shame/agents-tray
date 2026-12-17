@@ -5,7 +5,7 @@
   first copy goes on) with Sync now and Open folder; its facts (the copy's path, when the files were last synchronized
   and from which side, when the git history last moved and from which side, the line endings); the conflicts and the
   branches that moved on both sides, each with "Keep this computer's" and "Keep the server's"; the problems worded
-  with their raw detail; the own patterns (editable, Save patterns) and git's rules.
+  with their raw detail; how many own patterns it has, with "Own patterns…" opening them and git's rules in a sheet.
 -->
 <UserControl x:Class="AgentsTray.WinUI.Components.Folders.FolderDetailsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -120,35 +120,16 @@
             </ItemsControl>
         </StackPanel>
 
-        <!-- The own patterns (saved with Save patterns) and git's rules (shown). -->
-        <TextBlock Text="{x:Bind ViewModel.T.IgnoresField, Mode=OneWay}" Style="{StaticResource TypeBody}"
-                   Margin="{StaticResource TableLabelMargin}" />
-        <TextBox AcceptsReturn="True" TextWrapping="NoWrap" Height="{StaticResource PatternsHeight}"
-                 FontFamily="Cascadia Mono, Consolas" FontSize="{StaticResource SizeCaption}"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.AutomationId="folder-patterns"
-                 Text="{x:Bind ViewModel.Ignores, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-        <Grid ColumnSpacing="8" Margin="{StaticResource FormRowMargin}">
+        <!-- The own patterns: how many, and the button that opens them in their sheet (PatternsSheet). -->
+        <Grid ColumnSpacing="8" Margin="{StaticResource TableLabelMargin}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="{x:Bind ViewModel.T.IgnoresHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}" />
-            <controls:CardButton Grid.Column="1" Kind="Standard" AutomationProperties.AutomationId="folder-save-patterns"
-                                 Text="{x:Bind ViewModel.T.SaveIgnores, Mode=OneWay}" Command="{x:Bind ViewModel.SaveIgnoresCommand}"
-                                 IsEnabled="{x:Bind ViewModel.IgnoresChanged, Mode=OneWay}" VerticalAlignment="Top" />
+            <TextBlock Text="{x:Bind ViewModel.IgnoresSummary, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                       VerticalAlignment="Center" AutomationProperties.AutomationId="folder-patterns-summary" />
+            <controls:CardButton Grid.Column="1" Kind="Standard" AutomationProperties.AutomationId="folder-patterns-open"
+                                 Text="{x:Bind ViewModel.T.OpenIgnores, Mode=OneWay}" Command="{x:Bind ViewModel.OpenPatternsCommand}" />
         </Grid>
-        <TextBlock Text="{x:Bind ViewModel.IgnoresError, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                   Foreground="{StaticResource CriticalBrush}" Visibility="{x:Bind ViewModel.HasIgnoresError, Mode=OneWay}"
-                   AutomationProperties.AutomationId="folder-patterns-error" />
-        <StackPanel Visibility="{x:Bind ViewModel.HasGitRules, Mode=OneWay}">
-            <TextBlock Text="{x:Bind ViewModel.T.GitRulesField, Mode=OneWay}" Style="{StaticResource TypeBody}"
-                       Margin="{StaticResource TableLabelMargin}" />
-            <Border Style="{StaticResource OutputBox}" Height="Auto" MaxHeight="{StaticResource PatternsHeight}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <TextBlock Text="{x:Bind ViewModel.GitRulesText, Mode=OneWay}" Style="{StaticResource OutputText}"
-                               IsTextSelectionEnabled="True" AutomationProperties.AutomationId="folder-git-rules" />
-                </ScrollViewer>
-            </Border>
-        </StackPanel>
     </StackPanel>
 </UserControl>

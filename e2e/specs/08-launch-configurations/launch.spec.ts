@@ -23,10 +23,12 @@ test.describe('Launch configurations: a new agent', () => {
     const copy = await test.step('a copy of Plan with a variable, made the agent\'s default', async () => {
       await page.open();
       await page.chooseAgent('Claude');
-      await page.newConfig.select('plan');
-      const made = await eventually(async () => (await page.rows()).find((row) => row.Name === 'Plan (2)'), { intervalMs: 250 });
+      await page.newFrom('plan');
+      await page.sheet.nextTo('Variables');
       await page.addVariable.select('DISABLE_TELEMETRY');
       await page.variable('DISABLE_TELEMETRY').fill('1');
+      await page.finish();
+      const made = await eventually(async () => (await page.rows()).find((row) => row.Name === 'Plan (2)'), { intervalMs: 250 });
       await page.rowOf(made).byId('default').click();
       await page.ok.click();
       await expect.poll(() => defaultConfig(sandbox, 'claude')).toBe(made.Key);
@@ -65,6 +67,7 @@ test.describe('Launch configurations: a new agent', () => {
         await subscriptions.open();
         await subscriptions.chooseAgent('Antigravity');
         await subscriptions.add.click();
+        await subscriptions.folderForm.open();
         await subscriptions.folderForm.add('Second');
         const signIn = await hub.nthAgent('agy', 0);
         expect(signIn.info.args).not.toContain('--mode');

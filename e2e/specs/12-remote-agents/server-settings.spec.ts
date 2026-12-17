@@ -73,6 +73,11 @@ test.describe('Remote agents: a server\'s subscriptions and CLIs', () => {
       await subscriptions.chooseAgent('Codex');
       const terminals = hub.terminalRequests().length;
       await subscriptions.add.click();
+      // The Add subscription window, on the page's server: Next, then the main subscription's sign-in there.
+      const wizard = subscriptions.folderForm.wizard;
+      await wizard.waitOpen();
+      await wizard.next.click();
+      await wizard.signIn.click();
       await expect.poll(() => hub.terminalRequests().length, { timeout: 30_000 }).toBeGreaterThan(terminals);
       const terminal = hub.terminalRequests().at(-1)!;
       expect([terminal.program, ...terminal.arguments].join(' ')).toMatch(/ssh.* -t /);

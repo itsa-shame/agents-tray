@@ -37,11 +37,12 @@ test.describe('Shared memory: a subscription\'s own switch', () => {
       await test.step('off on this computer: the switch is ticked, the line says nothing is written yet', async () => {
         await subscriptions.open();
         await subscriptions.chooseAgent('Codex');
-        await subscriptions.selectRow('codex');
-        await subscriptions.memoryConnect.waitFor({ state: 'visible' });
-        expect((await subscriptions.memoryConnect.query())?.isChecked).toBe(true);
-        await subscriptions.memoryHelp.waitFor({ contains: 'Shared memory is off on this computer' });
+        const sheet = await subscriptions.openSubscription('codex');
+        await sheet.memoryConnect.waitFor({ state: 'visible' });
+        expect((await sheet.memoryConnect.query())?.isChecked).toBe(true);
+        await sheet.memoryHelp.waitFor({ contains: 'Shared memory is off on this computer' });
         expect(connected(sandbox)).toEqual([]);
+        await subscriptions.sheet.dismiss('subscription');
       });
 
       await test.step('shared memory on: both agents\' folders name the store\'s program, without address or token', async () => {
@@ -65,12 +66,13 @@ test.describe('Shared memory: a subscription\'s own switch', () => {
 
       await test.step('Codex unticked: its two files lose the entries, Claude keeps them', async () => {
         await settings.goTo('Subscriptions');
-        await subscriptions.selectRow('codex');
-        await subscriptions.memoryHelp.waitFor({ contains: '/hooks' });
-        await subscriptions.memoryConnect.click();
+        const sheet = await subscriptions.openSubscription('codex');
+        await sheet.memoryHelp.waitFor({ contains: '/hooks' });
+        await sheet.memoryConnect.click();
+        await sheet.memoryConnect.waitFor({ match: { isChecked: false } });
+        expect((await sheet.memoryHelp.query())?.text).not.toContain('/hooks');
+        await sheet.saveAndClose();
         await expect.poll(() => connected(sandbox)).toEqual(['claudeJson', 'claudeSettings']);
-        expect((await subscriptions.memoryConnect.query())?.isChecked).toBe(false);
-        expect((await subscriptions.memoryHelp.query())?.text).not.toContain('/hooks');
       });
 
       await test.step('shared memory off: nothing names the store any more', async () => {

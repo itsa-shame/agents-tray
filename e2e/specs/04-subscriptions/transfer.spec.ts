@@ -53,19 +53,21 @@ test.describe('Subscriptions: skills, rules and MCP servers between agents', () 
       await subscriptions.chooseAgent('Claude');
       const form = subscriptions.transferForm;
 
-      await test.step('the form opens for the selected subscription; its only target is chosen at once', async () => {
+      await test.step('the sheet opens for the selected subscription; its only target is chosen at once', async () => {
         await subscriptions.transfer.waitFor({ state: 'disabled' });
         await subscriptions.selectRow('main');
         await subscriptions.transfer.waitFor({ state: 'enabled' });
         await subscriptions.transfer.click();
-        await form.form.waitFor({ state: 'visible' });
+        await subscriptions.sheet.waitOpen('transfer');
         await form.title.waitFor({ contains: 'Main' });
         await form.target.waitFor({ match: { selectedValue: 'codex' } });
+        await form.toKinds();
         expect((await form.kind('skills').query())?.isChecked).toBe(true);
         expect((await form.kind('instructions').query())?.isChecked).toBe(false);
       });
 
       await test.step('the preview names each change and what Codex will not honour of it; a tick filters it', async () => {
+        await form.review(TRANSFER_TIMEOUT_MS);
         await expect.poll(() => form.lines(), { timeout: TRANSFER_TIMEOUT_MS }).toEqual([
           'replaced · skill review',
           '    Codex does not read: allowed-tools',
@@ -73,13 +75,19 @@ test.describe('Subscriptions: skills, rules and MCP servers between agents', () 
           '    Codex will read it in every session: there it cannot be tied to some files or loaded on demand',
           'added · MCP server docs',
         ]);
+        await form.backToKinds();
         await form.kind('skills').click();
+        await form.review();
         await expect.poll(() => form.changeLines()).toEqual(['added · rule api', 'added · MCP server docs']);
+        await form.backToKinds();
         await form.kind('skills').click();
         await form.kind('instructions').click();
+        await form.review();
         await expect.poll(() => form.changeLines())
           .toEqual(['replaced · skill review', 'added · rule api', 'added · MCP server docs', 'replaced · instructions']);
+        await form.backToKinds();
         await form.kind('instructions').click();
+        await form.review();
         await form.apply.waitFor({ state: 'enabled' });
       });
 
@@ -105,12 +113,14 @@ test.describe('Subscriptions: skills, rules and MCP servers between agents', () 
         // Nothing of the source changed.
         expect(fs.readFileSync(path.join(claude, 'rules', 'api.md'), 'utf8')).toBe(CLAUDE_RULE);
         await form.cancel.click();
-        await form.form.waitFor({ state: 'hidden' });
+        await subscriptions.sheet.waitClosed('transfer');
       });
 
       await test.step('a second copy has nothing to change', async () => {
         await subscriptions.selectRow('main');
         await subscriptions.transfer.click();
+        await form.toKinds();
+        await form.review(TRANSFER_TIMEOUT_MS);
         await form.nothing.waitFor({ state: 'visible', timeoutMs: TRANSFER_TIMEOUT_MS });
         await form.apply.waitFor({ state: 'disabled' });
         await form.cancel.click();
@@ -133,7 +143,7 @@ test.describe('Subscriptions: skills, rules and MCP servers between agents', () 
 
       await test.step('the form lists the machine\'s subscriptions, none ticked, and the common memory\'s switch ticked', async () => {
         await subscriptions.add.click();
-        await form.name.waitFor({ state: 'visible' });
+        await form.open();
         expect((await form.source('main').query())?.isChecked).toBe(false);
         expect((await form.source('codex').query())?.isChecked).toBe(false);
         expect((await form.memory.query())?.isChecked).toBe(true);

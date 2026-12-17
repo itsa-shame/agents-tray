@@ -9,6 +9,7 @@ using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Rows;
+using AgentsTray.WinUI.Components.Settings.ViewModels.Sheets;
 using AgentsTray.WinUI.Resources;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
@@ -40,7 +41,7 @@ public sealed partial class SettingsViewModel
     private IReadOnlyDictionary<string, SwitchPlan> _plans = new Dictionary<string, SwitchPlan>();
     private IReadOnlyDictionary<AgentKind, IReadOnlyList<InstallMethod>> _installMethods =
         new Dictionary<AgentKind, IReadOnlyList<InstallMethod>>();
-    private ICommand? _installAgent;
+    private ICommand? _openInstall;
     private InstallMethod? _installMethod;
     private IReadOnlyList<SelectOption> _installMethodOptions = [];
     private IReadOnlyList<InstallRow> _installRows = [];
@@ -56,11 +57,11 @@ public sealed partial class SettingsViewModel
     private VersionsSnapshot _snapshot = VersionsSnapshot.Empty;
     private ICommand? _switchBack;
     private string? _switchInstall;
-    private ICommand? _switchVersion;
+    private ICommand? _openSwitch;
     private IReadOnlyList<SelectOption> _targetOptions = [];
     private string? _targetVersion;
     private ICommand? _toggleFreeze;
-    private ICommand? _uninstallAgent;
+    private ICommand? _openUninstall;
     private AgentKind? _versionAgent;
     private IReadOnlyList<SelectOption> _versionAgents = [];
     private VersionsPageModel? _versionsModel;
@@ -165,22 +166,20 @@ public sealed partial class SettingsViewModel
         UpdateVersions();
     });
 
-    /// <summary>
-    ///     "Uninstall…": after a question, a terminal removes the selected install; the scan every few seconds shows the
-    ///     result.
-    /// </summary>
-    public ICommand UninstallAgentCommand => _uninstallAgent ??= new RelayCommand(async () =>
-    {
-        if (_versionsModel is { Selected: { } install, View.CanUninstall: true })
-            await _actions.UninstallAsync(install);
-    });
+    /// <summary>"Install…": the install's sheet (docs/settings-sheets/PLAN.md), while the agent has no install.</summary>
+    public ICommand OpenInstallCommand => _openInstall ??= new RelayCommand(() => OpenVersionsSheet(VersionsSheetKind.Install));
 
-    /// <summary>"Install…": a terminal installs the agent with the picked method; the scan every few seconds shows the result.</summary>
-    public ICommand InstallAgentCommand => _installAgent ??= new RelayCommand(() =>
-    {
-        if (_versionsModel is { InstallMethod: { } method, View.CanInstall: true })
-            _actions.InstallAgent(ShownVersionMachine, ShownVersionAgent, method);
-    });
+    /// <summary>"Switch version…": the switch's sheet for the selected install.</summary>
+    public ICommand OpenSwitchCommand => _openSwitch ??= new RelayCommand(() => OpenVersionsSheet(VersionsSheetKind.Switch));
+
+    /// <summary>"Uninstall…": the removal's sheet for the selected install; the sheet is the question.</summary>
+    public ICommand OpenUninstallCommand => _openUninstall ??=
+        new RelayCommand(() => OpenVersionsSheet(VersionsSheetKind.Uninstall));
+
+    public bool CanOpenInstall => HasNoInstallRows;
+
+    /// <summary>An install is selected: it can be switched or removed (its sheet says when it cannot).</summary>
+    public bool CanOpenInstallActions => _versionsModel?.Selected is not null;
 
     public ICommand RescanCommand => _rescan ??= new RelayCommand(() =>
     {
@@ -192,12 +191,6 @@ public sealed partial class SettingsViewModel
     {
         _targetVersion = version;
         UpdateVersions();
-    });
-
-    public ICommand SwitchVersionCommand => _switchVersion ??= new RelayCommand(() =>
-    {
-        if (_versionsModel is { Selected: { } install, Target: { } target, View.CanSwitch: true })
-            _actions.SwitchVersion(install, target);
     });
 
     public ICommand ToggleFreezeCommand => _toggleFreeze ??= new RelayCommand(() =>
@@ -443,6 +436,9 @@ public sealed partial class SettingsViewModel
         Raise(nameof(VersionsMachineNote));
         Raise(nameof(HasVersionsMachineNote));
         Raise(nameof(InstallsFieldText));
+        Raise(nameof(CanOpenInstall));
+        Raise(nameof(CanOpenInstallActions));
+        (Sheet as VersionsSheetViewModel)?.Refresh();
     }
 
     private SwitchPlan? PlanSafely(AgentInstall install, string version)

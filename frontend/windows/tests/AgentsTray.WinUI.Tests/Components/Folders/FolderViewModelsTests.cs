@@ -2,6 +2,7 @@ using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Folders;
 using AgentsTray.WinUI.Common;
+using AgentsTray.WinUI.Common.Sheets;
 using AgentsTray.WinUI.Components.Folders.Helpers;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Resources;
@@ -119,7 +120,7 @@ public class FolderViewModelsTests
     public void The_details_list_conflicts_and_diverged_branches_and_resolve_each_by_its_key()
     {
         var actions = new FakeFolderActions();
-        var details = new FolderDetailsViewModel(actions, En);
+        var details = new FolderDetailsViewModel(actions, En, _ => { });
         var conflict = new FolderConflict("README.md", FolderConflictKind.BothChanged, new FolderSide(FolderEntryKind.File),
             new FolderSide(FolderEntryKind.File));
         var diverged = new FolderProblem(FolderProblemKind.Diverged, "") { Ref = "refs/heads/main" };
@@ -140,25 +141,51 @@ public class FolderViewModelsTests
     }
 
     [Fact]
-    public void Typed_patterns_survive_an_update_and_a_save_checks_them_first()
+    public void The_patterns_sheet_keeps_typed_patterns_over_an_update_checks_them_and_closes_once_saved()
     {
         var actions = new FakeFolderActions();
-        var details = new FolderDetailsViewModel(actions, En);
+        var sheets = new List<SheetViewModel>();
+        var details = new FolderDetailsViewModel(actions, En, sheets.Add);
         var folder = Folder(FolderActivity.InStep) with { Ignores = [".env"] };
         details.Show(folder, En, Now, TimeZoneInfo.Utc);
+        Assert.Equal("Own patterns: 1", details.IgnoresSummary);
+
+        details.OpenPatternsCommand.Execute(null);
+        var sheet = Assert.IsType<PatternsSheetViewModel>(Assert.Single(sheets));
+        var closed = false;
+        sheet.Closed += (_, _) => closed = true;
+        Assert.False(sheet.CanPrimary);
 
         details.Ignores = ".env\n*.tmp";
         details.Show(folder with { Activity = FolderActivity.Syncing }, En, Now, TimeZoneInfo.Utc);
         Assert.Equal(".env\n*.tmp", details.Ignores);
-        Assert.True(details.IgnoresChanged);
+        Assert.True(sheet.CanPrimary);
 
         details.Ignores = "[x";
-        details.SaveIgnoresCommand.Execute(null);
+        sheet.PrimaryCommand.Execute(null);
         Assert.Equal("Not a pattern: [x", details.IgnoresError);
         Assert.Empty(actions.Saved);
+        Assert.False(closed);
 
         details.Ignores = ".env\n*.tmp";
-        details.SaveIgnoresCommand.Execute(null);
+        sheet.PrimaryCommand.Execute(null);
         Assert.Equal([".env", "*.tmp"], actions.Saved.Single());
+        Assert.True(closed);
+    }
+
+    [Fact]
+    public void Cancel_in_the_patterns_sheet_drops_what_was_typed()
+    {
+        var sheets = new List<SheetViewModel>();
+        var details = new FolderDetailsViewModel(new FakeFolderActions(), En, sheets.Add);
+        details.Show(Folder(FolderActivity.InStep) with { Ignores = [".env"] }, En, Now, TimeZoneInfo.Utc);
+        details.OpenPatternsCommand.Execute(null);
+
+        details.Ignores = "[x";
+        sheets.Single().CloseCommand.Execute(null);
+
+        Assert.Equal(".env", details.Ignores);
+        Assert.False(details.IgnoresChanged);
+        Assert.Null(details.IgnoresError);
     }
 }

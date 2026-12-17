@@ -14,6 +14,17 @@ public sealed partial class Texts
     public string AddConfiguration => Get();
     public string RemoveConfiguration => Get();
     public string CopyConfiguration => Get();
+    public string EditConfiguration => Get();
+    public string NewConfigurationTitle => Get();
+    public string EditConfigurationTitle => Get();
+    public string ConfigStepStart => Get();
+    public string ConfigStepName => Get();
+    public string ConfigStepFlags => Get();
+    public string ConfigStepVariables => Get();
+    public string ConfigStepCheck => Get();
+    public string ConfigStartField => Get();
+    public string ConfigAdd => Get();
+    public string ConfigDone => Get();
     public string NewConfigurationName => Get();
     public string ConfigNameField => Get();
     public string ArgumentsField => Get();

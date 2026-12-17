@@ -52,6 +52,7 @@ test.describe('Shared memory: the agents\' own notes', () => {
         await page.importRun.click();
 
         await page.importDone.waitFor({ text: 'Imported: written 1, unchanged 0.', ...SLOW });
+        await page.backToChoose();
         await feedback.waitFor({ text: 'Claude · site · feedback · notes: 1, new: 0' });
         expect((await feedback.query())?.isChecked).toBe(false);
         const text = fs.readFileSync(imported, 'utf8');
@@ -74,6 +75,7 @@ test.describe('Shared memory: the agents\' own notes', () => {
       });
 
       await test.step('the store off: the import goes away', async () => {
+        await page.closeImport();
         await page.enable.click();
         await page.state.waitFor({ text: 'off', ...SLOW });
         await page.importFind.waitFor({ state: 'hidden' });
@@ -99,6 +101,7 @@ test.describe('Shared memory: the agents\' own notes', () => {
       await page.importRun.click();
       await page.importDone.waitFor({ text: 'Imported: written 1, unchanged 0.', ...SLOW });
       expect(fs.existsSync(imported)).toBe(true);
+      await page.closeImport();
 
       await test.step('a no to the question leaves everything', async () => {
         await page.clean.click();

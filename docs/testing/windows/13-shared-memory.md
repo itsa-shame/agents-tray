@@ -64,23 +64,23 @@ memory off and delete `<data>\memory`.
 **Needs:** Claude Code and Codex installed (their folders `<home>\.claude` and `<home>\.codex` exist), shared memory
 off.
 
-1. Open **Agents › Subscriptions**, choose **Codex** and select its main subscription.
+1. Open **Agents › Subscriptions**, choose **Codex**, select its main subscription and press ✎. Press **Cancel**.
 2. Open **Agents › Memory**, tick **Shared memory on this computer** and wait for `running`.
 3. Run `Select-String ai-memory <home>\.claude.json, <home>\.claude\settings.json, <home>\.codex\config.toml, <home>\.codex\hooks.json -List`.
-4. On **Agents › Subscriptions**, with Codex's main subscription selected, untick **Connect to common memory**.
-   Run step 3's command again.
+4. On **Agents › Subscriptions** open Codex's main subscription's sheet (✎), untick **Connect to common memory**
+   and press **Save**. Run step 3's command again.
 5. On **Agents › Memory**, untick the switch. Run step 3's command again.
 
 **Expect:**
-- After step 1 **Connect to common memory** is ticked, and the line under it ends with
+- After step 1 the subscription's sheet shows **Connect to common memory** ticked, and the line under it ends with
   `Shared memory is off on this computer (Agents › Memory): nothing is written until it is turned on.`
 - After step 3 all four files are listed: `.claude.json` has the MCP server `ai-memory` (a `stdio` server whose
   command is `<data>\memory\<version>\ai-memory.exe` with `mcp-bridge --data-dir <data>\memory\data`),
   `settings.json` a hook of that program for twelve events, `config.toml` the table `[mcp_servers.ai-memory]`,
   `hooks.json` a hook for eight events. No address and no token is in any of them.
 - Whatever these files held before is still there (other MCP servers, other hooks, the status line).
-- After step 4 the tick is gone, the line under it no longer mentions Codex's `/hooks`, and only the two Claude
-  files are listed.
+- In step 4 the line under the switch stops mentioning Codex's `/hooks` as soon as it is unticked; nothing is
+  written before **Save**. After **Save** the sheet closes and only the two Claude files are listed.
 - After step 5 none is listed.
 - An agent that is not installed (no folder of its own) gets no folder and no file.
 
@@ -139,35 +139,39 @@ computer; a folder kept in step with the server (REM-15).
 **Needs:** MEM-02 done, shared memory on. Claude Code that has written notes for at least one project
 (`<home>\.claude\projects\<project>\memory\*.md` besides `MEMORY.md`), with notes of two types among them.
 
-1. Open **Agents › Memory**. Under **Agents' built-in memories** press **Scan for built-in memories**.
+1. Open **Agents › Memory**. Under **Agents' built-in memories** press **Scan for built-in memories…**.
 2. Tick one group and press **Import**.
 3. Run `Get-ChildItem -Recurse <data>\memory\data\wiki -Filter *.md | Where-Object FullName -Match 'imported\\claude'`
    and open one of the files.
-4. Press **Import** with the same group ticked again.
-5. Change the text of one note file of that group, press **Scan for built-in memories**, tick the group and press **Import**.
-6. Untick **Shared memory on this computer**.
+4. Press **Back**, tick the same group again and press **Import**.
+5. Close the sheet. Change the text of one note file of that group, press **Scan for built-in memories…**, tick the
+   group and press **Import**.
+6. Close the sheet and untick **Shared memory on this computer**.
 
 **Expect:**
-- Step 1: one check box per agent, project and type, none ticked, each reading
+- Step 1: a sheet `Agents' built-in memories` opens over the settings with the steps `Find`, `Choose`, `Import`;
+  it reads the folders at once and goes on to `Choose`: one check box per agent, project and type, none ticked, each
+  reading
   `Claude · <project> · <type> · notes: <n>, new: <n>` with both numbers equal the first time; **Import** is greyed out until
   a box is ticked. The project is the name the store uses for that working folder (the folder's name, or the
   repository's `owner-name` when it has a remote), not Claude Code's folder name with dashes.
-- Step 2: while the notes are written a line with a spinner reads `Importing the ticked notes…` (an import
-  writes a note at a time: hundreds take minutes); then a line reads `Imported: written <n>, unchanged 0.`, the
-  group's row shows `new: 0` and is unticked. A note with text outside ASCII (Cyrillic, a dash) has it on its
-  page as it was.
+- Step 2: the sheet goes to `Import`; while the notes are written a line with a spinner reads `Importing the
+  ticked notes…` (an import writes a note at a time: hundreds take minutes); then a line reads
+  `Imported: written <n>, unchanged 0.` and the sheet offers **Back** and **Close**. After **Back** the group's row
+  shows `new: 0` and is unticked. A note with text outside ASCII (Cyrillic, a dash) has it on its page as it was.
 - Step 3: one page per note under the project's `imported\claude\`, named after the note file; it holds the note's
   description and text and ends with `Imported from Claude Code's memory (<type>), written <date>.` The note files
   and `MEMORY.md` under `<home>\.claude\projects` are as they were.
 - Step 4: `Imported: written 0, unchanged <n>.`
 - Step 5: the row shows `new: 1`; the import writes 1 and leaves the others, and the page has the new text.
-- Step 6: the section goes away with the store.
-- The rows are in a box that scrolls on its own: the page keeps its length however many there are. Words typed
+- Step 6: the section goes away with the store (an open import's sheet closes with it).
+- The rows fill the sheet and scroll inside it however many there are. Words typed
   into the filter (an agent, a project, a type, in any order and letter case) leave the rows that hold them all.
   **Select all** ticks the rows shown and then reads **Clear selection**; `Ticked: <n> of <m>` counts the ticked
   rows the filter hides too, and **Import** takes them all.
-- Without any note of any agent, **Scan for built-in memories** answers
-  `No built-in memories found on this computer.`
+- Without any note of any agent, the sheet stays on `Find` with `No built-in memories found on this computer.`
+  and **Close**.
+- **Cancel**, **Close** and Esc close the sheet; nothing is imported unless **Import** was pressed.
 
 ### MEM-09 · Clean all empties the shared memory
 `P2` · `config`
@@ -176,7 +180,7 @@ computer; a folder kept in step with the server (REM-15).
 
 1. Open **Agents › Memory** and press **Clean all…** under the store's facts. Answer **Cancel**.
 2. Press **Clean all…** again and answer **Clean all**.
-3. Press **Scan for built-in memories**.
+3. Press **Scan for built-in memories…**.
 
 **Expect:**
 - Step 1: a question `Clean the shared memory?` says that every page, session and observation of every agent
@@ -198,11 +202,11 @@ computer; a folder kept in step with the server (REM-15).
 (`<home>\.gemini\antigravity-cli\knowledge\<topic>\` with `metadata.json` and
 `artifacts\*.md`), or a made-up one.
 
-1. Open **Agents › Memory**. Under **Agents' built-in memories** press **Scan for built-in memories**.
+1. Open **Agents › Memory**. Under **Agents' built-in memories** press **Scan for built-in memories…**.
 2. Tick Codex's `handbook` and `session` rows and Antigravity's `knowledge` row and press **Import**.
 3. Run `Get-ChildItem -Recurse <data>\memory\data\wiki -Filter *.md | Where-Object FullName -Match 'imported'`
    and open the new files.
-4. Press **Scan for built-in memories** again.
+4. Press **Back** in the sheet.
 
 **Expect:**
 - Step 1: rows `Codex · all projects · summary`, `Codex · all projects · handbook`, a row

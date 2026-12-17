@@ -40,6 +40,23 @@ public sealed partial class Texts
     public string UninstallTitle => Get();
     public string UninstallText => Get();
     public string UninstallConfirm => Get();
+    public string SwitchVersionButton => Get();
+    public string InstallSheetTitle => Get();
+    public string SwitchSheetTitle => Get();
+    public string VersionsStepMethod => Get();
+    public string VersionsStepInstall => Get();
+    public string VersionsStepVersion => Get();
+    public string VersionsStepSwitch => Get();
+    public string VersionsStepCheck => Get();
+    public string VersionsStepUninstall => Get();
+    public string VersionsInstallRun => Get();
+    public string VersionsSwitchRun => Get();
+    public string VersionsWaitInstall => Get();
+    public string VersionsWaitSwitch => Get();
+    public string VersionsWaitUninstall => Get();
+    public string VersionsInstalled => Get();
+    public string VersionsSwitched => Get();
+    public string VersionsUninstalled => Get();
 
     // The card without any agent installed: no tiles and no launch line, the way to Installations instead.
     public string NoAgentsTitle => Get();

@@ -2749,7 +2749,7 @@
     <value>Копирует в общую память то, что агенты запомнили сами. Их файлы не меняются.</value>
   </data>
   <data name="MemoryImportFind" xml:space="preserve">
-    <value>Найти встроенную память агентов</value>
+    <value>Найти встроенную память агентов…</value>
   </data>
   <data name="MemoryImportGroup" xml:space="preserve">
     <value>{0} · {1} · {2} · заметок: {3}, новых: {4}</value>
@@ -2789,5 +2789,140 @@
   </data>
   <data name="MemoryImportFailed" xml:space="preserve">
     <value>Хранилище не приняло {0}: {1}</value>
+  </data>
+  <data name="MemoryImportStepFind" xml:space="preserve">
+    <value>Поиск</value>
+  </data>
+  <data name="MemoryImportStepChoose" xml:space="preserve">
+    <value>Выбор</value>
+  </data>
+  <data name="MemoryImportStepImport" xml:space="preserve">
+    <value>Импорт</value>
+  </data>
+  <data name="SheetStepChoose" xml:space="preserve">
+    <value>Выбор</value>
+  </data>
+  <data name="SheetStepReview" xml:space="preserve">
+    <value>Проверка</value>
+  </data>
+  <data name="SheetStepDone" xml:space="preserve">
+    <value>Итог</value>
+  </data>
+  <data name="SheetStepTarget" xml:space="preserve">
+    <value>Куда</value>
+  </data>
+  <data name="SheetReading" xml:space="preserve">
+    <value>Смотрю, что изменится…</value>
+  </data>
+  <data name="SheetWorking" xml:space="preserve">
+    <value>Записываю…</value>
+  </data>
+  <data name="SubscriptionSheetTitle" xml:space="preserve">
+    <value>Подписка {0} ({1})</value>
+  </data>
+  <data name="EditSubscription" xml:space="preserve">
+    <value>Изменить подписку…</value>
+  </data>
+  <data name="NewConfigurationTitle" xml:space="preserve">
+    <value>Новая конфигурация</value>
+  </data>
+  <data name="EditConfigurationTitle" xml:space="preserve">
+    <value>Конфигурация {0}</value>
+  </data>
+  <data name="EditConfiguration" xml:space="preserve">
+    <value>Изменить конфигурацию</value>
+  </data>
+  <data name="ConfigStepStart" xml:space="preserve">
+    <value>Начало</value>
+  </data>
+  <data name="ConfigStepName" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="ConfigStepFlags" xml:space="preserve">
+    <value>Флаги</value>
+  </data>
+  <data name="ConfigStepVariables" xml:space="preserve">
+    <value>Переменные</value>
+  </data>
+  <data name="ConfigStepCheck" xml:space="preserve">
+    <value>Проверка</value>
+  </data>
+  <data name="ConfigStartField" xml:space="preserve">
+    <value>Начать с:</value>
+  </data>
+  <data name="ConfigAdd" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="ConfigDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="SwitchVersionButton" xml:space="preserve">
+    <value>Сменить версию…</value>
+  </data>
+  <data name="InstallSheetTitle" xml:space="preserve">
+    <value>Установка {0}</value>
+  </data>
+  <data name="SwitchSheetTitle" xml:space="preserve">
+    <value>Смена версии {0}</value>
+  </data>
+  <data name="VersionsStepMethod" xml:space="preserve">
+    <value>Способ</value>
+  </data>
+  <data name="VersionsStepInstall" xml:space="preserve">
+    <value>Установка</value>
+  </data>
+  <data name="VersionsStepVersion" xml:space="preserve">
+    <value>Версия</value>
+  </data>
+  <data name="VersionsStepSwitch" xml:space="preserve">
+    <value>Переключение</value>
+  </data>
+  <data name="VersionsStepCheck" xml:space="preserve">
+    <value>Проверка</value>
+  </data>
+  <data name="VersionsStepUninstall" xml:space="preserve">
+    <value>Удаление</value>
+  </data>
+  <data name="VersionsInstallRun" xml:space="preserve">
+    <value>Установить</value>
+  </data>
+  <data name="VersionsSwitchRun" xml:space="preserve">
+    <value>Переключить</value>
+  </data>
+  <data name="VersionsWaitInstall" xml:space="preserve">
+    <value>Установка идёт в терминале. Таблица покажет её, когда скан её найдёт.</value>
+  </data>
+  <data name="VersionsWaitSwitch" xml:space="preserve">
+    <value>Переключение идёт в терминале. Таблица покажет версию, когда скан её найдёт.</value>
+  </data>
+  <data name="VersionsWaitUninstall" xml:space="preserve">
+    <value>Удаление идёт в терминале. Таблица уберёт установку, когда скан её больше не найдёт.</value>
+  </data>
+  <data name="VersionsInstalled" xml:space="preserve">
+    <value>{0} {1} установлен.</value>
+  </data>
+  <data name="VersionsSwitched" xml:space="preserve">
+    <value>{0} теперь в версии {1}.</value>
+  </data>
+  <data name="VersionsUninstalled" xml:space="preserve">
+    <value>{0} в {1} удалён.</value>
+  </data>
+  <data name="UpdateMachineOpen" xml:space="preserve">
+    <value>Обновить…</value>
+  </data>
+  <data name="UpdateSheetTitle" xml:space="preserve">
+    <value>Обновление {0}</value>
+  </data>
+  <data name="UpdateSheetHelp" xml:space="preserve">
+    <value>«Обновить» ставит на сервер серверную часть той же сборки, что у трея, по ключу, с которым сервер добавлен.</value>
+  </data>
+  <data name="IgnoresCount" xml:space="preserve">
+    <value>Свои шаблоны: {0}</value>
+  </data>
+  <data name="OpenIgnores" xml:space="preserve">
+    <value>Свои шаблоны…</value>
+  </data>
+  <data name="PatternsSheetTitle" xml:space="preserve">
+    <value>Свои шаблоны для {0}</value>
   </data>
 </root>

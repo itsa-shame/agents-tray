@@ -128,7 +128,11 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
 - **Settings laid out like an IDE's: pages on the left and a search that marks hits.** Every term must appear in one
   entry, in either language, case and ё/е aside.
 - **Subscriptions are managed in Settings › Subscriptions, a table per agent: add, rename, remove, sign in**; the card
-  keeps "+" for quick adding. Typing never rebuilds the table.
+  keeps "+" for quick adding, and both open the Add subscription window. Typing never rebuilds the table.
+- **A settings form that acts on a row opens in a sheet with steps over the settings window; a page keeps its tables
+  and single choices** ([settings-sheets/PLAN.md](settings-sheets/PLAN.md)). Forms under the tables pushed the page
+  past the window and needed scrolling to reach; a sheet stays with the settings, cannot fall behind another window,
+  and its Cancel takes back what it drafted.
 - **"Add subscription" is a window for one agent: the machine, the agent's install where it is missing, a new
   server's setup, then the subscription** ([remote-agents/ui.md](remote-agents/ui.md)).
 - **Global shortcuts with RegisterHotKey, recorded through a low-level keyboard hook**: recording must see Win+…

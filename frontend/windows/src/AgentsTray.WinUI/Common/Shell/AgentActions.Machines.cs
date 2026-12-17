@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Protocol;
@@ -22,6 +23,9 @@ public sealed partial class AgentActions
     /// <summary>Opens the Clean window of a stored server (the shell sets it).</summary>
     public Action<Machine> OpenCleanWindow { get; set; } = _ => { };
 
+    /// <summary>Opens the Add subscription window for an agent, a machine offered first (the shell sets it).</summary>
+    public Action<string?, AgentKind> OpenAddSubscriptionWindow { get; set; } = (_, _) => { };
+
     /// <summary>A step of a run as it goes, on the UI thread (the shell forwards <c>machines.progress</c>).</summary>
     public event Action<MachineProgress>? Progress;
 
@@ -33,6 +37,11 @@ public sealed partial class AgentActions
     public void OpenClean(Machine machine)
     {
         OpenCleanWindow(machine);
+    }
+
+    public void OpenAddSubscription(string? machineId, AgentKind agent)
+    {
+        OpenAddSubscriptionWindow(machineId, agent);
     }
 
     /// <summary>The shell hands on <c>machines.progress</c> here, on the UI thread.</summary>

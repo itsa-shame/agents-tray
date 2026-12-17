@@ -2,6 +2,7 @@ import type { TrayClient } from '../../services/clients';
 import type { Locator } from '../../services/engine/locator';
 import type { AgentChoice } from './installations-page';
 import { SettingsWindow } from './settings-window';
+import type { Sheet } from './sheet';
 
 /** A row of the configurations table (LaunchConfigRow). */
 export interface ConfigRow {
@@ -15,32 +16,43 @@ export interface ConfigRow {
 
 /**
  * Settings › Agents › Configurations: the agent select, the table (`config:<id>`, `config:none` for No configuration),
- * the toolbar, the selected configuration's editor (variables `env:<name>`), the subscriptions' own choices
- * (`subscription-config:<id>` → `choice`) and what the tray sets itself.
+ * the toolbar ("+", −, ⧉, ✎), the subscriptions' own choices (`subscription-config:<id>` → `choice`); a configuration
+ * is edited in its sheet (docs/settings-sheets/PLAN.md): Start (`config-start:<empty | preset id>`, the name),
+ * Flags, Variables (`env:<name>`), Check (the command line, what the tray sets itself), then `config-done`.
  */
 export class ConfigurationsPage {
   readonly settings: SettingsWindow;
   readonly agent: Locator;
-  readonly newConfig: Locator;
+  /** "+": a new configuration's sheet. */
+  readonly add: Locator;
   readonly remove: Locator;
   readonly copy: Locator;
+  /** ✎: the selected configuration's sheet. */
+  readonly edit: Locator;
   readonly help: Locator;
+  /** On the sheet's Check step. */
   readonly trayVariables: Locator;
+  /** On the sheet's Variables step. */
   readonly addVariable: Locator;
+  /** The sheet's Add / Done on its Check step. */
+  readonly done: Locator;
 
   constructor(app: TrayClient) {
     this.settings = new SettingsWindow(app);
     const id = (name: string): Locator => this.settings.byId(name);
     this.agent = id('configurations-agent');
-    this.newConfig = id('configurations-new');
+    this.add = id('configurations-add');
     this.remove = id('configurations-remove');
     this.copy = id('configurations-copy');
+    this.edit = id('configurations-edit');
+    this.done = id('config-done');
     this.help = id('configurations-help');
     this.trayVariables = id('configurations-tray-variables');
     this.addVariable = id('config-add-variable');
   }
 
   get ok(): Locator { return this.settings.ok; }
+  get sheet(): Sheet { return this.settings.sheet; }
   get apply(): Locator { return this.settings.apply; }
 
   /** Opens the settings from the tray menu on Agents › Configurations. */
@@ -81,6 +93,21 @@ export class ConfigurationsPage {
   /** A variable's value box in the selected configuration's editor. */
   variable(name: string): Locator {
     return this.settings.byId(`env:${name}`).byId('value');
+  }
+
+  /** "+", then the start in the sheet: `empty` or a preset's id. */
+  async newFrom(start: string): Promise<void> {
+    await this.add.click();
+    await this.sheet.waitOpen('config');
+    await this.settings.byId(`config-start:${start}`).click();
+    await this.settings.byId(`config-start:${start}`).waitFor({ match: { isChecked: true } });
+  }
+
+  /** The sheet's Add / Done on its Check step; the sheet goes and the draft keeps the configuration. */
+  async finish(): Promise<void> {
+    await this.sheet.nextTo('Check');
+    await this.done.click();
+    await this.sheet.waitClosed('config');
   }
 
   /** Makes a configuration the agent's default in the settings' draft (OK saves it). */

@@ -184,7 +184,8 @@ test.describe('Remote agents: folders', () => {
         await machines.folder.savePatternLines(['*.log']);
         await expect.poll(async () => (await api.call<Array<FolderInfo & { ignores: string[] }>>('folders.list'))[0].ignores)
           .toContain('*.log');
-        await machines.folder.savePatterns.waitFor({ state: 'disabled' });
+        await machines.settings.sheet.waitClosed('patterns');
+        await machines.folder.patternsSummary.waitFor({ text: 'Own patterns: 1' });
         // Saved, the session is made again with the patterns (Mutagen reads them when a session is made).
         await expect.poll(() => server.calls('mutagen', 'create').length, { timeout: SYNC_TIMEOUT_MS }).toBe(2);
         await waitForFolder(api, repo, (state) => state.activity === 'inStep');
@@ -194,12 +195,13 @@ test.describe('Remote agents: folders', () => {
         expect(fs.existsSync(path.join(copy, 'debug.log'))).toBe(false);
       });
 
-      await test.step('a line that is no pattern is refused on the page; nothing is saved', async () => {
+      await test.step('a line that is no pattern is refused in the sheet; nothing is saved, Cancel drops it', async () => {
         await machines.folder.savePatternLines(['*.log', '[broken']);
         await machines.folder.patternsError.waitFor({ state: 'visible', text: 'Not a pattern: [broken' });
         const saved = (await api.call<Array<{ ignores: string[] }>>('folders.list'))[0].ignores;
         expect(saved).not.toContain('[broken');
-        await machines.folder.patterns.fill('*.log');
+        await machines.settings.sheet.dismiss('patterns');
+        await machines.folder.patternsSummary.waitFor({ text: 'Own patterns: 1' });
       });
 
       await test.step('Sync now exchanges the history at once', async () => {

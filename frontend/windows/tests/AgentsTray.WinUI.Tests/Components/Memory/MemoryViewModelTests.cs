@@ -3,6 +3,7 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Memory;
 using AgentsTray.WinUI.Common;
+using AgentsTray.WinUI.Common.Sheets;
 using AgentsTray.WinUI.Components.Memory.ViewModels;
 using AgentsTray.WinUI.Resources;
 
@@ -25,9 +26,12 @@ public class MemoryViewModelTests
 
     private readonly FakeMemoryActions _actions = new();
 
+    /// <summary>The sheets the page opened, in order.</summary>
+    private readonly List<SheetViewModel> _sheets = [];
+
     private MemoryViewModel Page()
     {
-        return new MemoryViewModel(_actions, En);
+        return new MemoryViewModel(_actions, En, _sheets.Add);
     }
 
     [Fact]

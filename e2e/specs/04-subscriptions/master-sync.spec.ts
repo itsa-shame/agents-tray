@@ -52,17 +52,24 @@ test.describe('Subscriptions: the master and the sync with it', () => {
       await subscriptions.chooseAgent('Claude');
       const sync = subscriptions.syncForm;
 
-      await test.step('the preview lists what the ticked items change; a tick filters it', async () => {
+      await test.step('the sheet lists what the ticked items change; a tick filters it', async () => {
         await subscriptions.selectRow('team');
         await subscriptions.takeFromMaster.click();
-        await sync.form.waitFor({ state: 'visible' });
+        await subscriptions.sheet.waitOpen('sync');
         await sync.title.waitFor({ contains: 'Team' });
+        await sync.item('claude-rules').waitFor({ match: { isChecked: true }, timeoutMs: SYNC_TIMEOUT_MS });
+        await sync.review(SYNC_TIMEOUT_MS);
         await expect.poll(() => sync.changeLines(), { timeout: SYNC_TIMEOUT_MS })
           .toEqual(['added · rules/a.md', 'removed · rules/b.md']);
+        await sync.apply.waitFor({ state: 'enabled' });
+        await sync.backToItems();
         await sync.item('claude-rules').click();
+        await sync.review();
         await sync.nothing.waitFor({ state: 'visible' });
         await sync.apply.waitFor({ state: 'disabled' });
+        await sync.backToItems();
         await sync.item('claude-rules').click();
+        await sync.review();
         await sync.apply.waitFor({ state: 'enabled' });
       });
 
@@ -77,13 +84,15 @@ test.describe('Subscriptions: the master and the sync with it', () => {
         expect(fs.readFileSync(path.join(sandbox.dataDir, 'sync-backups', backups[0], 'rules', 'b.md'), 'utf8'))
           .toBe('only in Team\n');
         await sync.cancel.click();
-        await sync.form.waitFor({ state: 'hidden' });
+        await subscriptions.sheet.waitClosed('sync');
       });
 
       await test.step('Give to master copies Team\'s change into the main folder', async () => {
         fs.writeFileSync(path.join(team, 'rules', 'a.md'), 'changed in Team\n');
         await subscriptions.selectRow('team');
         await subscriptions.giveToMaster.click();
+        await subscriptions.sheet.waitOpen('sync');
+        await sync.review(SYNC_TIMEOUT_MS);
         await expect.poll(() => sync.changeLines(), { timeout: SYNC_TIMEOUT_MS }).toEqual(['replaced · rules/a.md']);
         await sync.apply.click();
         await sync.done.waitFor({ state: 'visible', timeoutMs: SYNC_TIMEOUT_MS });

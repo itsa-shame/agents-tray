@@ -5,6 +5,25 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 
 ## Unreleased
 
+### Settings: forms in sheets
+
+- The forms that sat under a settings table open in a sheet over the settings window: a card with its steps across
+  the top, Back, the step's action and Cancel / Close; Esc closes it. A page keeps its tables, its help and the single
+  choices, so it needs no scrolling at the window's first size.
+- Memory: **Scan for built-in memories…** reads the agents' folders and lists the groups to import in a sheet that
+  the list fills (Find, Choose, Import).
+- Configurations: "+" starts a new configuration from an empty one or a preset; ✎ and a double click open one. Its
+  sheet walks the name, the flags, the variables and a check with the command line, its problems and the variables
+  the tray sets itself. Cancel takes back what the sheet drafted.
+- Subscriptions: "+" opens the Add subscription window for the page's agent and machine. ✎ and a double click open a
+  subscription's sheet with its name, browser profile and **Connect to common memory**. Take from / Give to master
+  and **Copy to another agent…** walk choose, review and done in a sheet.
+- Installations: **Install…**, **Switch version…** and **Uninstall…** over the table each open a sheet with the
+  method or the version and the command it runs; it then waits until the page's scan shows the result. The sheet of
+  Uninstall… is its question.
+- Machines: **Update…** runs a server's update in a sheet with its steps; closing it leaves the update running.
+  Folder sync: **Own patterns…** edits a folder's patterns in a sheet beside git's rules.
+
 ### Shared memory
 
 - Optional, off at first: one memory for every subscription and agent, so what an agent wrote down in one session
@@ -12,7 +31,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   ([ai-memory](https://github.com/akitaonrails/ai-memory), a pinned version, about 30 MB, checked against its SHA-256)
   and runs it on this computer on a loopback port while the tray runs. The page shows the store's state, version,
   program, data folder with its size and address; a download that fails is told there with **Try again**.
-- Each subscription has **Connect to common memory** under the table of Settings › Subscriptions, ticked at first
+- Each subscription has **Connect to common memory** in its sheet on Settings › Subscriptions, ticked at first
   (this computer's subscriptions). While shared memory is on, the tray keeps the store's MCP server and hooks in a
   connected subscription's folder and takes them out when the box is unticked or shared memory is turned off. The
   entries hold no address and no token; an `ai-memory` entry of your own is left alone. Codex asks to review new
@@ -28,7 +47,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - The agents' built-in memories can be imported into the shared memory from the same page: Claude Code's notes
   (`projects/<project>/memory/`), the memories Codex generates while its memory feature is on (`memories/`: the
   handbook, the summary, a summary per session) and Antigravity's knowledge items (`knowledge/<topic>/`).
-  **Scan for built-in memories** lists them by agent, project and type in a box with a filter and **Select all**,
+  **Scan for built-in memories…** lists them by agent, project and type with a filter and **Select all**,
   and the ticked groups are written as pages of their
   project, or for all projects when they are about none. The agents' files are not changed, and a note imported
   before is written again only when it changed.

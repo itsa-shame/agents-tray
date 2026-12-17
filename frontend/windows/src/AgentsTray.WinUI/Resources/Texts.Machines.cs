@@ -37,6 +37,9 @@ public sealed partial class Texts
     public string MachineSubscriptionsLink => Get();
     public string MachineInstallsLink => Get();
     public string UpdateMachine => Get();
+    public string UpdateMachineOpen => Get();
+    public string UpdateSheetTitle => Get();
+    public string UpdateSheetHelp => Get();
     public string CleanMachine => Get();
     public string UpdateHelp => Get();
     public string CleanHelp => Get();

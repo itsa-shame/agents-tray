@@ -41,8 +41,9 @@ test.describe('Installations: the page', () => {
           expect((await page.rows()).filter((row) => row.IsTray)).toHaveLength(1);
           expect(await page.textOf(page.installsHelp))
             .toBe('The tray starts the marked install; PATH marks the one a terminal runs.');
-          await page.target.waitFor({ state: 'visible' });
-          await page.switchButton.waitFor({ state: 'attached' });
+          await page.switchButton.waitFor({ state: 'enabled' });
+          await page.uninstall.waitFor({ state: 'enabled' });
+          await page.install.waitFor({ state: 'disabled' });
           await page.freeze.waitFor({ state: 'visible' });
 
           await page.chooseAgent('Codex');
@@ -52,16 +53,17 @@ test.describe('Installations: the page', () => {
           });
         });
 
-        await test.step('VER-36: the missing agent: no table, no Version section; its methods, its own installer first', async () => {
+        await test.step('VER-36: the missing agent: no table, no switch; Install… lists its methods, its own installer first', async () => {
           await page.chooseAgent('Antigravity');
           await page.notInstalled.waitFor({ state: 'visible', text: 'Not installed' });
-          await page.target.waitFor({ state: 'hidden' });
+          await page.switchButton.waitFor({ state: 'disabled' });
+          await page.openInstall();
           // The methods and their commands come from the backend once the page asks.
           await expect.poll(() => page.options(page.installMethod))
             .toEqual(installMethodOptions({ value: 'Script', text: 'install script' }, false));
           expect((await page.installMethod.query())?.selectedValue).toBe('Script');
           await expect.poll(() => page.textOf(page.installHelp)).toBe(scriptCommand(hub.url, 'agy'));
-          expect((await page.install.query())?.enabled).toBe(true);
+          expect((await page.installRun.query())?.enabled).toBe(true);
 
           // The OS's package manager: WinGet (in this sandbox) runs its install; Homebrew (not here) cannot.
           if (isWindows) {
@@ -75,14 +77,17 @@ test.describe('Installations: the page', () => {
           }
           // Picking a method drafts nothing.
           expect((await page.apply.query())?.enabled).toBe(false);
+          await page.closeSheet();
         });
 
         await test.step('Step 3: an installed agent shows its table again; back on the missing one, the recommended method', async () => {
           await page.chooseAgent('Claude');
           await page.waitForRow({ Method: 'native installer' });
-          await page.installMethod.waitFor({ state: 'hidden' });
+          await page.install.waitFor({ state: 'disabled' });
           await page.chooseAgent('Antigravity');
+          await page.openInstall();
           await page.installMethod.waitFor({ state: 'visible', match: { selectedValue: 'Script' } });
+          await page.closeSheet();
         });
       });
   });
@@ -129,8 +134,10 @@ test.describe('Installations: the page', () => {
         });
 
         await test.step('VER-08: where the list stands', async () => {
+          await page.openSwitch();
           await page.feedStatus.waitFor(FEED_CHECKED);
           expect((await page.feedStatus.query())?.text).toMatch(/^latest 2\.1\.0 · stable 2\.0\.8 · checked \d{1,2}:\d{2}$/);
+          await page.closeSheet();
         });
 
         await test.step('VER-39, VER-12, VER-09: each Claude install\'s uninstall and switch lines, its versions', async () => {
@@ -154,18 +161,21 @@ test.describe('Installations: the page', () => {
           for (const line of lines) {
             await page.selectRow(line.executable);
             await page.waitForRow({ Executable: line.executable, IsSelected: true });
+            await page.openUninstall();
             await page.uninstallHelp.waitFor({ text: line.uninstall });
-            expect((await page.uninstall.query())?.enabled).toBe(true);
+            expect((await page.uninstallRun.query())?.enabled).toBe(true);
+            await page.openSwitch();
             expect(await page.options(page.target)).toEqual([
               { value: '2.1.0', text: '2.1.0 (installed)' }, { value: '2.0.8', text: '2.0.8' }, { value: '2.0.5', text: '2.0.5' },
             ]);
             await page.selectTarget('2.0.8');
             await page.switchHelp.waitFor({ state: 'visible', text: line.switchTo });
-            expect((await page.switchButton.query())?.enabled).toBe(true);
+            expect((await page.switchRun.query())?.enabled).toBe(true);
             // The installed version: nothing to run.
             await page.selectTarget('2.1.0');
             await page.switchHelp.waitFor({ state: 'hidden' });
-            expect((await page.switchButton.query())?.enabled).toBe(false);
+            expect((await page.switchRun.query())?.enabled).toBe(false);
+            await page.closeSheet();
           }
         });
 
@@ -175,10 +185,12 @@ test.describe('Installations: the page', () => {
           const standalone = path.join(sandbox.home, '.codex', 'packages', 'standalone');
           await page.waitForRow({ Executable: codex, Method: 'standalone installer', Version: '0.172.0' });
           await page.selectRow(codex);
+          await page.openUninstall();
           await page.uninstallHelp.waitFor({
             text: `Uninstalling the selected install removes: ${standalone}, ` +
               (isWindows ? path.join(sandbox.localAppData, 'Programs', 'OpenAI', 'Codex') : codex),
           });
+          await page.openSwitch();
           await page.feedStatus.waitFor(FEED_CHECKED);
           expect((await page.feedStatus.query())?.text).toMatch(/^latest 0\.172\.0 · checked \d{1,2}:\d{2}$/);
           await page.selectTarget('0.171.0');
@@ -189,6 +201,7 @@ test.describe('Installations: the page', () => {
                 `'$env:CODEX_RELEASE='\\''0.171.0'\\''; irm ${hub.url}net/chatgpt.com/codex/install.ps1 | iex'`
               : `Opens a terminal running: /bin/sh -c 'curl -fsSL ${hub.url}net/chatgpt.com/codex/install.sh | sh -s -- --release 0.171.0'`,
           });
+          await page.closeSheet();
         });
 
         await test.step('VER-13: the Antigravity CLI\'s script install: its files; a switch swaps the binary', async () => {
@@ -197,9 +210,11 @@ test.describe('Installations: the page', () => {
           const agy = ownExecutable(sandbox, 'agy');
           await page.waitForRow({ Executable: agy, Method: 'install script', Version: '1.5.18' });
           await page.selectRow(agy);
+          await page.openUninstall();
           await page.uninstallHelp.waitFor({
             text: `Uninstalling the selected install removes: ${isWindows ? path.join(sandbox.localAppData, 'agy') : agy}`,
           });
+          await page.openSwitch();
           await page.feedStatus.waitFor(FEED_CHECKED);
           if (isWindows) {
             expect((await page.options(page.target)).map((option) => option.value)).toEqual(['1.5.18', '1.5.12', '1.4.9']);
@@ -208,6 +223,7 @@ test.describe('Installations: the page', () => {
           } else {
             expect((await page.options(page.target)).map((option) => option.value)).toEqual(['1.5.18']);
           }
+          await page.closeSheet();
         });
 
         await test.step('VER-09: each agent\'s feed, read from where the app reads it', async () => {
@@ -251,6 +267,7 @@ test.describe('Installations: the page', () => {
 
         await test.step('VER-36: Claude\'s methods, its own installer\'s command', async () => {
           await page.chooseAgent('Claude');
+          await page.openInstall();
           await expect.poll(() => page.options(page.installMethod))
             .toEqual(installMethodOptions({ value: 'Native', text: 'native installer' }, true));
           await expect.poll(() => page.textOf(page.installHelp)).toBe(scriptCommand(hub.url, 'claude'));
@@ -265,20 +282,22 @@ test.describe('Installations: the page', () => {
           } else {
             await page.installMethod.select('Npm');
             await page.installHelp.waitFor({ text: 'npm was not found.' });
-            expect((await page.install.query())?.enabled).toBe(false);
+            expect((await page.installRun.query())?.enabled).toBe(false);
           }
           if (CLIENT.osInstallMethod) {
             await page.installMethod.select(CLIENT.osInstallMethod.value);
             await page.installHelp.waitFor({ text: `${CLIENT.osInstallMethod.tool} was not found.` });
-            expect((await page.install.query())?.enabled).toBe(false);
+            expect((await page.installRun.query())?.enabled).toBe(false);
           }
           await page.installMethod.select('Native');
           await page.installHelp.waitFor({ text: scriptCommand(hub.url, 'claude') });
-          expect((await page.install.query())?.enabled).toBe(true);
+          expect((await page.installRun.query())?.enabled).toBe(true);
+          await page.closeSheet();
         });
 
         await test.step('VER-36: Codex\'s methods, its standalone installer\'s command', async () => {
           await page.chooseAgent('Codex');
+          await page.openInstall();
           await expect.poll(() => page.options(page.installMethod))
             .toEqual(installMethodOptions({ value: 'Standalone', text: 'standalone installer' }, true));
           await page.installHelp.waitFor({ text: scriptCommand(hub.url, 'codex') });

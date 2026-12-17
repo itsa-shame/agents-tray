@@ -3,6 +3,7 @@ using AgentsTray.Domain.Memory;
 using AgentsTray.Protocol;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Mvvm;
+using AgentsTray.WinUI.Common.Sheets;
 using AgentsTray.WinUI.Common.Text;
 using AgentsTray.WinUI.Resources;
 
@@ -86,11 +87,14 @@ public sealed class MemoryViewModel : ObservableObject
     /// <summary>The store failed and nothing is on its way: Try again starts it once more.</summary>
     public bool CanRetry => _info?.State == MemoryState.Failed && !_busy;
 
-    /// <summary>The store runs: Claude Code's own notes can be looked for and imported.</summary>
+    /// <summary>The store runs: the agents' own notes can be looked for and imported.</summary>
     public bool ShowImport => _info?.State == MemoryState.Running;
 
-    /// <summary>The import of Claude Code's own notes, under the facts.</summary>
+    /// <summary>The import of the agents' own notes, worked in its sheet.</summary>
     public MemoryImportViewModel Import { get; }
+
+    /// <summary>"Scan for built-in memories…": the import's sheet over the settings, which reads the folders at once.</summary>
+    public ICommand OpenImportCommand { get; }
 
     public ICommand ToggleCommand { get; }
 
@@ -109,19 +113,24 @@ public sealed class MemoryViewModel : ObservableObject
     public ICommand CleanCommand { get; }
 
     private readonly IMemoryActions _actions;
+    private readonly Action<SheetViewModel> _openSheet;
     private bool _busy;
     private bool _cleaned;
     private long? _dataBytes;
     private string? _error;
+    private MemoryImportSheetViewModel? _importSheet;
     private MemoryInfo? _info;
     private int _reads;
     private Texts _texts;
 
-    public MemoryViewModel(IMemoryActions actions, Texts texts)
+    /// <param name="openSheet">Opens a sheet over the settings window.</param>
+    public MemoryViewModel(IMemoryActions actions, Texts texts, Action<SheetViewModel> openSheet)
     {
         _actions = actions;
         _texts = texts;
+        _openSheet = openSheet;
         Import = new MemoryImportViewModel(actions, texts);
+        OpenImportCommand = new RelayCommand(OpenImport);
         ToggleCommand = new RelayCommand(() => _ = SetEnabledAsync(!IsEnabled));
         RetryCommand = new RelayCommand(() => _ = SetEnabledAsync(true));
         CleanCommand = new RelayCommand(() => _ = CleanAsync());
@@ -143,8 +152,12 @@ public sealed class MemoryViewModel : ObservableObject
     /// <summary>The facts as <c>memory.info</c> or <c>memory.changed</c> gave them.</summary>
     public void Show(MemoryInfo info)
     {
-        // What was found in Claude Code's folders belongs to a running store.
-        if (_info?.State == MemoryState.Running && info.State != MemoryState.Running) Import.Reset();
+        // What was found in the agents' folders belongs to a running store; so does the import's sheet.
+        if (_info?.State == MemoryState.Running && info.State != MemoryState.Running)
+        {
+            _importSheet?.Close();
+            Import.Reset();
+        }
         _info = info;
         if (info.DataBytes is { } bytes) _dataBytes = bytes;
         Error = info.State == MemoryState.Failed
@@ -226,6 +239,21 @@ public sealed class MemoryViewModel : ObservableObject
             Error = $"{T.ActionError}: {error.Message}";
             RaiseFacts();
         }
+    }
+
+    /// <summary>The import's sheet, reading the folders as it opens; only while the store runs.</summary>
+    private void OpenImport()
+    {
+        if (!ShowImport) return;
+
+        var sheet = new MemoryImportSheetViewModel(Import, T);
+        sheet.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_importSheet, sheet)) _importSheet = null;
+        };
+        _importSheet = sheet;
+        _openSheet(sheet);
+        _ = sheet.StartAsync();
     }
 
     private void RaiseFacts()

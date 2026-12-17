@@ -52,13 +52,18 @@ The look every client follows: Windows 11 on WinUI tokens. The numbers live in t
 - Laid out like a JetBrains IDE: a search box and the pages on the left (selected: a 3×16 accent bar and strong
   text), a divider, the page under its title on the right.
 - Choices are radio rows with a mark drawn like WinUI's; a search marks hits with the accent behind the words.
-- Subscriptions: a select for the agent, then a bordered table with a toolbar ("+ − ✎") and rows (default, name,
-  plan). A rename edits in the row; a new subscription's form sits under the table with a check box per item to copy
-  from the agent's master, and scrolls into sight when it opens.
-- Installations: the installs table with the tray's choice and a PATH mark, then switch, install or uninstall, each
-  with the line saying what it runs or why it cannot, and the freeze.
-- Configurations: the table with the default, the selected configuration's flags and variables as rows that survive
-  refreshes, the command line it adds, its problems, and the tray's own variables read-only.
+- A page holds its tables, their help and single choices; it fits the window's first size without scrolling. A form
+  that acts on a row (an edit, a sync, an install, an import) opens in a sheet over the window: the window dims, a
+  card (8 px corners, the surface colour, a hairline; at most 640 × 488, 24 from the edges) holds the title, the path
+  of steps as the Add machine window draws it, the step's page and the buttons (Back on the left; the step's action in
+  the accent and Cancel / Close on the right). Tab stays in the card, Esc closes it. docs/settings-sheets/PLAN.md.
+- Subscriptions: a select for the agent, then a bordered table with a toolbar ("+ − ✎", the master's and the copy's
+  buttons) and rows (default, name, plan). "+" opens the Add subscription window; ✎ and a double click open the
+  subscription's sheet (name, browser profile, common memory).
+- Installations: the installs table with the tray's choice and a PATH mark and Install… / Switch version… /
+  Uninstall… over it (their sheets say what each runs or why it cannot), and the freeze under it.
+- Configurations: the table with the default; a configuration's sheet holds its flags and variables as rows that
+  survive refreshes, the command line it adds, its problems, and the tray's own variables read-only.
 
 ## The mark and the tray icon
 

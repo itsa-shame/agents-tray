@@ -3,6 +3,7 @@ using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Machines;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Mvvm;
+using AgentsTray.WinUI.Common.Sheets;
 using AgentsTray.WinUI.Components.Machines.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
@@ -14,8 +15,9 @@ namespace AgentsTray.WinUI.Components.Machines.ViewModels;
 ///     Settings › Machines (docs/remote-agents/ui.md), like an IDE's table settings: the machines table (this computer
 ///     first, each server with its address and state; "+ − ✎" add, remove and rename a server), then the selected
 ///     server's details — its connection with the problem worded and when it is tried again, address, key and build,
-///     Update (inline, its steps under it) and Clean…, and links to its subscriptions, agents' CLIs and folders on their
-///     pages. Machines come from the backend's notifications through the shell.
+///     Update (in its sheet, which shows the run's steps; docs/settings-sheets/PLAN.md) and Clean…, and links to its
+///     subscriptions, agents' CLIs and folders on their pages. Machines come from the backend's notifications through
+///     the shell.
 /// </summary>
 public sealed partial class MachinesViewModel : ObservableObject
 {
@@ -72,13 +74,16 @@ public sealed partial class MachinesViewModel : ObservableObject
 
     public bool CanClean => IsServerSelected && !UpdateRun.IsRunning;
 
+    /// <summary>Update…: a server that can be updated, or whose update ran in this opening (its sheet shows the run).</summary>
+    public bool CanOpenUpdate => CanUpdate || (IsServerSelected && ShowsUpdate);
+
     public string SubscriptionsLink => Texts.Fill(T.MachineSubscriptionsLink, Selected.Name);
 
     public string InstallsLink => Texts.Fill(T.MachineInstallsLink, Selected.Name);
 
     public string FoldersLink => Texts.Fill(T.MachineFoldersLink, Selected.Name);
 
-    /// <summary>An update of the selected server, its steps under the details.</summary>
+    /// <summary>An update of the selected server, its steps in the update's sheet.</summary>
     public RunViewModel UpdateRun { get; }
 
     public string UpdateDoneText
@@ -98,13 +103,18 @@ public sealed partial class MachinesViewModel : ObservableObject
     public ICommand AddCommand { get; }
     public ICommand RemoveCommand { get; }
     public ICommand RenameCommand { get; }
+    /// <summary>Update…: the update's sheet.</summary>
     public ICommand UpdateCommand { get; }
+
+    /// <summary>The sheet's Update: this tray's build on the server.</summary>
+    public ICommand RunUpdateCommand { get; }
     public ICommand CleanCommand { get; }
     public ICommand SubscriptionsCommand { get; }
     public ICommand InstallsCommand { get; }
     public ICommand FoldersCommand { get; }
 
     private readonly IMachinesActions _actions;
+    private readonly Action<SheetViewModel> _openSheet;
     private readonly RenameEditor _renameEditor;
     private readonly ICommand _rename;
     private readonly ICommand _select;
@@ -120,9 +130,12 @@ public sealed partial class MachinesViewModel : ObservableObject
     /// <param name="showPage">
     ///     Opens another settings page with a machine chosen on it (Subscriptions, Installations, Folder sync).
     /// </param>
-    public MachinesViewModel(IMachinesActions actions, Texts texts, Action<SettingsPageId, string?> showPage)
+    /// <param name="openSheet">Opens a sheet over the settings window.</param>
+    public MachinesViewModel(IMachinesActions actions, Texts texts, Action<SettingsPageId, string?> showPage,
+        Action<SheetViewModel> openSheet)
     {
         _actions = actions;
+        _openSheet = openSheet;
         _texts = texts;
         _showPage = showPage;
         UpdateRun = new RunViewModel(texts);
@@ -135,7 +148,11 @@ public sealed partial class MachinesViewModel : ObservableObject
             if (CanRemove) _ = actions.RemoveAsync(Selected);
         });
         RenameCommand = new RelayCommand(() => StartRename(Selected.Id));
-        UpdateCommand = new RelayCommand(() => _ = UpdateAsync());
+        UpdateCommand = new RelayCommand(() =>
+        {
+            if (CanOpenUpdate) _openSheet(new UpdateSheetViewModel(this, T));
+        });
+        RunUpdateCommand = new RelayCommand(() => _ = UpdateAsync());
         CleanCommand = new RelayCommand(() =>
         {
             if (CanClean) actions.OpenClean(Selected);
@@ -219,6 +236,7 @@ public sealed partial class MachinesViewModel : ObservableObject
         Raise(nameof(CanRename));
         Raise(nameof(CanUpdate));
         Raise(nameof(CanClean));
+        Raise(nameof(CanOpenUpdate));
     }
 
     private static StateLevel LevelOf(Machine machine)
@@ -270,7 +288,7 @@ public sealed partial class MachinesViewModel : ObservableObject
         Show();
     }
 
-    /// <summary>Update: this tray's build on the server with the key; its steps under the details.</summary>
+    /// <summary>Update: this tray's build on the server with the key; its steps in the update's sheet.</summary>
     private async Task UpdateAsync()
     {
         if (!CanUpdate) return;

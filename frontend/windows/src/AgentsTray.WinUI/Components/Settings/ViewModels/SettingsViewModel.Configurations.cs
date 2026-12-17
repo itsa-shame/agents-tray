@@ -6,18 +6,18 @@ using AgentsTray.Domain.Launch.Configurations;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Rows;
+using AgentsTray.WinUI.Components.Settings.ViewModels.Sheets;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 
 /// <summary>
 ///     The launch configurations page, like an IDE's run configurations: a select picks the agent, a table lists its
-///     configurations ("without configuration" first; the radio is the one "New agent" uses; + − ⧉), and the selected one
-///     is
-///     edited under it: its name, its flags (the agent's known flags from a select, "other flag…" for any other; − ↑ ↓)
-///     and
-///     its environment variables, with the command line it adds and its problems. Everything is drafted like the other
-///     pages. The row editors live across refreshes and are rebuilt only when the configuration shown differs from them
-///     (another one selected, Cancel, a change from elsewhere), so typing never loses the caret.
+///     configurations ("without configuration" first; the radio is the one "New agent" uses; + − ⧉ ✎), and the selected
+///     one is edited in its sheet (docs/settings-sheets/PLAN.md): its name, its flags (the agent's known flags from a
+///     select, "other flag…" for any other; − ↑ ↓) and its environment variables, with the command line it adds and its
+///     problems. Everything is drafted like the other pages; the sheet's Cancel takes the draft back. The row editors
+///     live across refreshes and are rebuilt only when the configuration shown differs from them (another one selected,
+///     Cancel, a change from elsewhere), so typing never loses the caret.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
@@ -25,7 +25,9 @@ public sealed partial class SettingsViewModel
     private const string EmptyOption = "\u0001empty";
     private const string InheritOption = "\u0001inherit";
     private const char ChoiceSeparator = '\u0002';
-    private ICommand? _addConfigFrom;
+    private ICommand? _addConfig;
+    private ICommand? _editConfig;
+    private ICommand? _editConfigRow;
     private ICommand? _addFlag;
     private ICommand? _addVariable;
     private ICommand? _chooseConfig;
@@ -53,7 +55,6 @@ public sealed partial class SettingsViewModel
     private IReadOnlyList<SelectOption> _launchAgents = [];
     private ICommand? _moveFlagDown;
     private ICommand? _moveFlagUp;
-    private IReadOnlyList<SelectOption> _newConfigOptions = [];
     private ICommand? _removeConfig;
     private ICommand? _removeFlag;
     private ICommand? _removeVariable;
@@ -61,13 +62,6 @@ public sealed partial class SettingsViewModel
     private string? _selectedConfigId;
     private IReadOnlyList<SubscriptionConfigRow> _subscriptionConfigRows = [];
     private IReadOnlyList<TrayVariableRow> _trayVariableRows = [];
-
-    /// <summary>The "new configuration" picker: an empty one, or a copy of one of the agent's presets.</summary>
-    public IReadOnlyList<SelectOption> NewConfigOptions
-    {
-        get => _newConfigOptions;
-        private set => SetList(ref _newConfigOptions, value);
-    }
 
     /// <summary>The agent's subscriptions, each with the configuration it starts with.</summary>
     public IReadOnlyList<SubscriptionConfigRow> SubscriptionConfigRows
@@ -85,21 +79,18 @@ public sealed partial class SettingsViewModel
         private set => SetList(ref _trayVariableRows, value);
     }
 
-    public ICommand AddConfigFromCommand => _addConfigFrom ??= new RelayCommand<string>(choice =>
+    /// <summary>"+": a new configuration in its sheet, empty until another start is picked there.</summary>
+    public ICommand AddConfigCommand => _addConfig ??= new RelayCommand(() =>
     {
-        var configs = ShownAgentConfigs;
-        var preset = LaunchPresets.For(ShownLaunchAgent).FirstOrDefault(item => item.Id == choice);
-        var name = preset is null
-            ? UniqueName(n => string.Format(CultureInfo.InvariantCulture, T.NewConfigurationName, n), configs)
-            : UniqueName(n => n == 1 ? preset.Name : $"{preset.Name} ({n})", configs, 1);
-        var config = (preset ?? new LaunchConfig("", name, [], [])) with
-        {
-            Id = LaunchConfigs.NewId(preset?.Id ?? name, configs.Items.Select(item => item.Id)),
-            Name = name
-        };
-        _selectedConfigId = config.Id;
-        ChangeLaunch(configs.Add(config));
+        var snapshot = KeepConfigs();
+        AddConfigFrom(EmptyOption);
+        OpenConfigSheet(snapshot, EmptyOption);
     });
+
+    /// <summary>✎: the selected configuration in its sheet.</summary>
+    public ICommand EditConfigCommand => _editConfig ??= new RelayCommand(() => EditConfig(_selectedConfigId));
+
+    public bool CanEditConfig => SelectedConfig is not null;
 
     /// <summary>A subscription's select: its id and its choice joined; the agent's default clears its own choice.</summary>
     private ICommand ChooseSubscriptionConfigCommand => _chooseSubscriptionConfig ??= new RelayCommand<string>(value =>
@@ -267,6 +258,9 @@ public sealed partial class SettingsViewModel
         UpdateConfigurations();
     });
 
+    /// <summary>A double click on a configuration's row: its sheet ("No configuration" has none).</summary>
+    private ICommand EditConfigRowCommand => _editConfigRow ??= new RelayCommand<string?>(EditConfig);
+
     /// <summary>The agent the page shows: the chosen one, else the default agent, else the first one installed.</summary>
     private AgentKind ShownLaunchAgent
     {
@@ -287,6 +281,74 @@ public sealed partial class SettingsViewModel
     private AgentLaunchConfigs ShownAgentConfigs => ShownLaunch.For(ShownLaunchAgent);
 
     private LaunchConfig? SelectedConfig => ShownAgentConfigs.Find(_selectedConfigId);
+
+    /// <summary>A new configuration from a start (empty, or a copy of one of the agent's presets), selected and drafted.</summary>
+    private void AddConfigFrom(string choice)
+    {
+        var configs = ShownAgentConfigs;
+        var preset = LaunchPresets.For(ShownLaunchAgent).FirstOrDefault(item => item.Id == choice);
+        var name = preset is null
+            ? UniqueName(n => string.Format(CultureInfo.InvariantCulture, T.NewConfigurationName, n), configs)
+            : UniqueName(n => n == 1 ? preset.Name : $"{preset.Name} ({n})", configs, 1);
+        var config = (preset ?? new LaunchConfig("", name, [], [])) with
+        {
+            Id = LaunchConfigs.NewId(preset?.Id ?? name, configs.Items.Select(item => item.Id)),
+            Name = name
+        };
+        _selectedConfigId = config.Id;
+        ChangeLaunch(configs.Add(config));
+    }
+
+    private void EditConfig(string? id)
+    {
+        if (ShownAgentConfigs.Find(id) is null) return;
+
+        _selectedConfigId = id;
+        var snapshot = KeepConfigs();
+        UpdateConfigurations();
+        OpenConfigSheet(snapshot, null);
+    }
+
+    /// <summary>What a configuration's sheet takes the page back to on Cancel: the drafted configurations and the selection.</summary>
+    private (LaunchConfigs? Launch, string? Selected) KeepConfigs()
+    {
+        CloseSheet();
+        return (_draft.Launch, _selectedConfigId);
+    }
+
+    /// <param name="start">A new configuration's start (it is drafted already); null for one that is edited.</param>
+    private void OpenConfigSheet((LaunchConfigs? Launch, string? Selected) snapshot, string? start)
+    {
+        var agent = ShownLaunchAgent;
+        OpenSheet(new ConfigurationSheetViewModel(T, start is null ? [] : StartOptions(agent), start,
+            choice =>
+            {
+                RestoreConfigs(snapshot);
+                AddConfigFrom(choice);
+            },
+            () => RestoreConfigs(snapshot),
+            () => ConfigName));
+    }
+
+    private void RestoreConfigs((LaunchConfigs? Launch, string? Selected) snapshot)
+    {
+        _selectedConfigId = snapshot.Selected;
+        if (_draft.Launch != snapshot.Launch)
+            Change(draft => draft with { Launch = snapshot.Launch });
+        else
+            UpdateConfigurations();
+    }
+
+    /// <summary>A new configuration's starts: an empty one, or a copy of one of the agent's presets with its flags.</summary>
+    private IReadOnlyList<SelectOption> StartOptions(AgentKind agent)
+    {
+        return
+        [
+            new SelectOption(EmptyOption, T.EmptyConfiguration),
+            .. LaunchPresets.For(agent).Select(preset => new SelectOption(preset.Id,
+                $"{preset.Name}  ·  {string.Join(' ', LaunchConfigRules.Arguments(agent, preset))}"))
+        ];
+    }
 
     private void ChangeLaunch(AgentLaunchConfigs configs)
     {
@@ -329,10 +391,11 @@ public sealed partial class SettingsViewModel
         ConfigRows =
         [
             new LaunchConfigRow(null, T.NoConfiguration, "", configs.DefaultId is null, _selectedConfigId is null,
-                ChooseConfigCommand, SelectConfigCommand),
+                ChooseConfigCommand, SelectConfigCommand, EditConfigRowCommand),
             .. configs.Items.Select(item => new LaunchConfigRow(item.Id, item.Name,
                 string.Join(' ', LaunchConfigRules.Arguments(agent, item)),
-                item.Id == configs.DefaultId, item.Id == _selectedConfigId, ChooseConfigCommand, SelectConfigCommand))
+                item.Id == configs.DefaultId, item.Id == _selectedConfigId, ChooseConfigCommand, SelectConfigCommand,
+                EditConfigRowCommand))
         ];
 
         if (selected is null)
@@ -353,12 +416,6 @@ public sealed partial class SettingsViewModel
                 LaunchConfigRules.Check(agent, selected, configs.Items).Select(T.ProblemText));
         }
 
-        NewConfigOptions =
-        [
-            new SelectOption(EmptyOption, T.EmptyConfiguration),
-            .. LaunchPresets.For(agent).Select(preset => new SelectOption(preset.Id,
-                $"{preset.Name}  ·  {string.Join(' ', LaunchConfigRules.Arguments(agent, preset))}"))
-        ];
         SubscriptionConfigRows = SubscriptionRows(agent, configs);
         TrayVariableRows = TrayVariables.For(agent, Path.Combine(DataFolder, "codex", "<subscription>"))
             .Select(variable =>
@@ -381,6 +438,7 @@ public sealed partial class SettingsViewModel
         ];
         UpdateTelemetry();
         RaiseConfigurations();
+        (Sheet as ConfigurationSheetViewModel)?.Refresh();
     }
 
     /// <summary>Each subscription of the agent with a select: the agent's default (named), none, or one of its configurations.</summary>
@@ -481,6 +539,7 @@ public sealed partial class SettingsViewModel
         Raise(nameof(HasFlagRows));
         Raise(nameof(HasEnvRows));
         Raise(nameof(CanRemoveConfig));
+        Raise(nameof(CanEditConfig));
         Raise(nameof(CanRemoveFlag));
         Raise(nameof(CanRemoveVariable));
         Raise(nameof(HasConfigProblems));

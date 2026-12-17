@@ -36,6 +36,9 @@ public sealed class TransferEditor : ObservableObject
     /// <summary>The chosen target's key; empty before one is chosen.</summary>
     public object SelectedTarget => _target ?? "";
 
+    /// <summary>A target was chosen: its kinds can be ticked.</summary>
+    public bool HasTarget => _target is not null;
+
     public IReadOnlyList<TransferKindChoice> Kinds
     {
         get => _kinds;
@@ -152,6 +155,7 @@ public sealed class TransferEditor : ObservableObject
         Kinds = [];
         Clear();
         Raise(nameof(SelectedTarget));
+        Raise(nameof(HasTarget));
     }
 
     /// <summary>A target was chosen: its help and the kinds' check boxes, the changes on their way.</summary>
@@ -163,6 +167,7 @@ public sealed class TransferEditor : ObservableObject
         Kinds = Enum.GetValues<TransferKind>().Select(kind => new TransferKindChoice(kind, kindName(kind), Filter)).ToList();
         Clear();
         Raise(nameof(SelectedTarget));
+        Raise(nameof(HasTarget));
     }
 
     /// <summary>The backend's preview of every kind.</summary>

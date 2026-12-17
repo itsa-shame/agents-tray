@@ -3,6 +3,7 @@ using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Folders;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Mvvm;
+using AgentsTray.WinUI.Common.Sheets;
 using AgentsTray.WinUI.Components.Folders.Helpers;
 using AgentsTray.WinUI.Components.Folders.Models;
 using AgentsTray.WinUI.Resources;
@@ -147,12 +148,17 @@ public sealed class FolderDetailsViewModel : ObservableObject
 
     public bool HasGitRules => Folder?.Repository == true;
 
-    public ICommand SaveIgnoresCommand { get; }
+    /// <summary>"Own patterns: 3" on the page; the patterns themselves are in their sheet.</summary>
+    public string IgnoresSummary => Texts.Fill(_texts.IgnoresCount, Folder?.Ignores.Count ?? 0);
+
+    /// <summary>"Own patterns…": the patterns' sheet.</summary>
+    public ICommand OpenPatternsCommand { get; }
     public ICommand ExchangeCommand { get; }
     public ICommand UnmapCommand { get; }
     public ICommand OpenLocalCommand { get; }
 
     private readonly IFoldersActions _actions;
+    private readonly Action<SheetViewModel> _openSheet;
     private readonly ICommand _keepLocal;
     private readonly ICommand _keepServer;
     private IReadOnlyList<ConflictRow> _conflicts = [];
@@ -168,13 +174,18 @@ public sealed class FolderDetailsViewModel : ObservableObject
     private FolderStatus _status = new("", StateLevel.Normal);
     private Texts _texts;
 
-    public FolderDetailsViewModel(IFoldersActions actions, Texts texts)
+    /// <param name="openSheet">Opens a sheet over the settings window.</param>
+    public FolderDetailsViewModel(IFoldersActions actions, Texts texts, Action<SheetViewModel> openSheet)
     {
         _actions = actions;
+        _openSheet = openSheet;
         _texts = texts;
         _keepLocal = new RelayCommand<string>(key => _ = ResolveAsync(key, FolderKeep.Local));
         _keepServer = new RelayCommand<string>(key => _ = ResolveAsync(key, FolderKeep.Server));
-        SaveIgnoresCommand = new RelayCommand(() => _ = SaveIgnoresAsync());
+        OpenPatternsCommand = new RelayCommand(() =>
+        {
+            if (Folder is { } shown) _openSheet(new PatternsSheetViewModel(this, _texts, shown.LocalFolder));
+        });
         ExchangeCommand = new RelayCommand(() =>
         {
             if (Folder is { } folder) _ = _actions.ExchangeAsync(folder);
@@ -227,7 +238,31 @@ public sealed class FolderDetailsViewModel : ObservableObject
         if (!typed) _ignores = IgnoreLines.Text(folder.Ignores);
         Raise(nameof(Ignores));
         Raise(nameof(IgnoresChanged));
+        Raise(nameof(IgnoresSummary));
         Raise(nameof(GitRulesText));
+    }
+
+    /// <summary>Cancel in the patterns' sheet: what was typed goes, the saved patterns show again.</summary>
+    public void ResetIgnores()
+    {
+        Ignores = Folder is { } folder ? IgnoreLines.Text(folder.Ignores) : "";
+        IgnoresError = null;
+    }
+
+    /// <summary>The sheet's Save: the typed patterns checked, then saved; false with the reason in <see cref="IgnoresError" />.</summary>
+    public async Task<bool> SaveIgnoresAsync()
+    {
+        if (Folder is not { } folder) return false;
+
+        var patterns = IgnoreLines.Patterns(Ignores);
+        if (IgnoreLines.FirstInvalid(patterns) is { } invalid)
+        {
+            IgnoresError = Texts.Fill(_texts.IgnoreInvalid, invalid);
+            return false;
+        }
+
+        IgnoresError = await _actions.SetIgnoresAsync(folder, patterns);
+        return IgnoresError is null;
     }
 
     private static bool IsDiverged(FolderProblem problem)
@@ -260,17 +295,4 @@ public sealed class FolderDetailsViewModel : ObservableObject
         await _actions.ResolveAsync(folder, resolution);
     }
 
-    private async Task SaveIgnoresAsync()
-    {
-        if (Folder is not { } folder) return;
-
-        var patterns = IgnoreLines.Patterns(Ignores);
-        if (IgnoreLines.FirstInvalid(patterns) is { } invalid)
-        {
-            IgnoresError = Texts.Fill(_texts.IgnoreInvalid, invalid);
-            return;
-        }
-
-        IgnoresError = await _actions.SetIgnoresAsync(folder, patterns);
-    }
 }

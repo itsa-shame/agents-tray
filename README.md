@@ -66,6 +66,7 @@ Linux: start agents, watch every subscription's limits and every running session
 <img src="docs/screenshots/settings-tiles-dark.png" alt="Settings: tiles" width="720">
 <img src="docs/screenshots/settings-versions-dark.png" alt="Settings: an agent's installations" width="720">
 <img src="docs/screenshots/settings-configurations-dark.png" alt="Settings: launch configurations" width="720">
+<img src="docs/screenshots/settings-configuration-sheet-dark.png" alt="Settings: a launch configuration in its sheet, on its flags" width="720">
 <img src="docs/screenshots/settings-method-dark.png" alt="Settings: launch methods, terminals and IDEs" width="720">
 <img src="docs/screenshots/tray-icons.png" alt="Tray icon states at 16, 24 and 32 px on light and dark panels" width="480">
 

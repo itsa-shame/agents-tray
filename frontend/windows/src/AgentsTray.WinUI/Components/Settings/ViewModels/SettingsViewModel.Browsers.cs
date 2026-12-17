@@ -128,7 +128,6 @@ public sealed partial class SettingsViewModel
 
         BrowserOptions = BrowserProfilePage.Options(_browsers, BrowserProfileOf(SelectedTile), SelectedTile?.Agent, T);
         RaiseBrowser();
-        RaiseMemoryConnection();
     }
 
     private void RaiseBrowser()

@@ -92,6 +92,9 @@ public static class ThemeResources
 
         // Without acrylic the card is opaque in the theme's colour.
         Set(resources, "SurfaceSolidBrush", ToColor(colors.SurfaceFill.WithAlpha(255)));
+
+        // Under a sheet: the window dims, a little less in the light theme.
+        Set(resources, "ScrimBrush", Color.FromArgb(colors.IsLight ? (byte)0x4D : (byte)0x66, 0, 0, 0));
     }
 
     /// <summary>
