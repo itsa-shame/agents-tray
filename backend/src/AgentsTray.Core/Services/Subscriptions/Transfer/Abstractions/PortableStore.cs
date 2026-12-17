@@ -8,9 +8,13 @@ public abstract class PortableStore<T>(TransferKind kind) : IPortableStore where
 {
     public TransferKind Kind => kind;
 
+    public virtual string? NativeFormat => null;
+
     public abstract bool Has(string home, string name);
 
     public abstract void BackUp(string home, string name, string backupFolder);
+
+    public abstract void Remove(string home, string name);
 
     IReadOnlyList<PortableItem> IPortableStore.Read(string home)
     {

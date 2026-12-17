@@ -1,0 +1,189 @@
+using AgentsTray.Core.Services.Toolkit.Abstractions;
+using AgentsTray.Core.Services.Toolkit.Models;
+using AgentsTray.Core.Services.Toolkit.Store;
+using Microsoft.Extensions.Logging;
+
+namespace AgentsTray.Core.Services.Toolkit;
+
+/// <summary>
+///     Runs the shared toolkit's passes over its connected folders (docs/shared-toolkit/PLAN.md, K2, K3): reads every
+///     folder, plans with <see cref="ToolkitPlanner" />, writes the set's changes, asks each folder for its writes and
+///     removals, and keeps what they answered in the ledger. A folder that cannot be read or reached is left out of the
+///     pass and keeps its marks, so it catches up at a later one. One pass at a time.
+/// </summary>
+public sealed class ToolkitSync(ToolkitFiles files, TimeProvider time, ILogger<ToolkitSync> logger)
+{
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<ApplyOutcome>> NoOutcomes =
+        new Dictionary<string, IReadOnlyList<ApplyOutcome>>();
+
+    private readonly Lock _gate = new();
+
+    /// <summary>What a pass would do now, nothing written.</summary>
+    /// <exception cref="IOException">The toolkit's own files cannot be read.</exception>
+    public ToolkitPreview Preview(IReadOnlyList<IToolkitFolder> folders, IReadOnlyDictionary<string, string>? choices = null)
+    {
+        lock (_gate)
+        {
+            var (snapshots, unread) = ReadAll(folders);
+            var plan = ToolkitPlanner.Plan(files.Load(), snapshots, choices);
+            var notes = new Dictionary<string, IReadOnlyList<EntryNotes>>(StringComparer.Ordinal);
+            foreach (var folder in folders.Where(folder => !unread.ContainsKey(folder.Id)))
+                if (plan.Actions.TryGetValue(folder.Id, out var actions) && actions.Writes.Count > 0)
+                    try
+                    {
+                        notes[folder.Id] = folder.Check(actions.Writes);
+                    }
+                    catch (IOException error)
+                    {
+                        unread[folder.Id] = error.Message;
+                    }
+
+            return new ToolkitPreview(plan, notes, unread);
+        }
+    }
+
+    /// <summary>A pass: plans and writes what it decided.</summary>
+    /// <param name="merge">
+    ///     The first merge or a subscription joining (docs/shared-toolkit/PLAN.md, U2, K9): while a conflict is open
+    ///     nothing is written, and the conflicts come back to be chosen.
+    /// </param>
+    /// <exception cref="IOException">The toolkit's own files cannot be read or written.</exception>
+    public ToolkitPassResult Run(IReadOnlyList<IToolkitFolder> folders, IReadOnlyDictionary<string, string>? choices = null,
+        bool merge = false)
+    {
+        lock (_gate)
+        {
+            var (snapshots, unread) = ReadAll(folders);
+            var state = files.Load();
+            var plan = ToolkitPlanner.Plan(state, snapshots, choices);
+            if (merge && plan.Conflicts.Count > 0) return new ToolkitPassResult(false, plan.Conflicts, NoOutcomes, unread);
+
+            var set = state.Set.ToDictionary();
+            foreach (var (key, item) in plan.Set)
+                if (item is null) set.Remove(key);
+                else set[key] = item;
+
+            // The set first: a pass cut off before the folders are written is completed by the next one.
+            files.Save(state with { Set = set }, plan.Set);
+            var outcomes = ApplyAll(folders, plan, unread);
+            files.Save(new ToolkitState(set, Ledger(state, plan, outcomes)), new Dictionary<ToolkitKey, ToolkitItem?>());
+            var result = new ToolkitPassResult(true, plan.Conflicts, outcomes, unread);
+            Log(result);
+            return result;
+        }
+    }
+
+    /// <summary>Forgets a folder's marks: its subscription was unticked or removed (docs/shared-toolkit/PLAN.md, K9).</summary>
+    public void Forget(string folderId)
+    {
+        lock (_gate)
+        {
+            var state = files.Load();
+            if (!state.Ledger.ContainsKey(folderId)) return;
+
+            var ledger = state.Ledger.Where(pair => pair.Key != folderId).ToDictionary(StringComparer.Ordinal);
+            files.Save(state with { Ledger = ledger }, new Dictionary<ToolkitKey, ToolkitItem?>());
+        }
+    }
+
+    /// <summary>Forgets the whole toolkit: it was disabled (docs/shared-toolkit/PLAN.md, K9).</summary>
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            files.Delete();
+        }
+    }
+
+    private static (List<FolderSnapshot> Snapshots, Dictionary<string, string> Unread) ReadAll(
+        IReadOnlyList<IToolkitFolder> folders)
+    {
+        var snapshots = new List<FolderSnapshot>();
+        var unread = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var folder in folders)
+            try
+            {
+                snapshots.Add(folder.Read());
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                unread[folder.Id] = error.Message;
+            }
+
+        return (snapshots, unread);
+    }
+
+    private Dictionary<string, IReadOnlyList<ApplyOutcome>> ApplyAll(IReadOnlyList<IToolkitFolder> folders,
+        ToolkitPlan plan, Dictionary<string, string> unread)
+    {
+        var label = ToolkitBackups.LabelOf(time.GetLocalNow());
+        var outcomes = new Dictionary<string, IReadOnlyList<ApplyOutcome>>(StringComparer.Ordinal);
+        foreach (var folder in folders.Where(folder => !unread.ContainsKey(folder.Id)))
+            if (plan.Actions.TryGetValue(folder.Id, out var actions) && !actions.IsEmpty)
+                try
+                {
+                    outcomes[folder.Id] = folder.Apply(actions, label);
+                }
+                catch (IOException error)
+                {
+                    unread[folder.Id] = error.Message;
+                }
+
+        return outcomes;
+    }
+
+    /// <summary>The ledger after the pass: the plan's own marks, then what each folder answered.</summary>
+    private static Dictionary<string, IReadOnlyDictionary<ToolkitKey, LedgerMark>> Ledger(ToolkitState state,
+        ToolkitPlan plan, IReadOnlyDictionary<string, IReadOnlyList<ApplyOutcome>> outcomes)
+    {
+        var ledger = state.Ledger.ToDictionary(pair => pair.Key, pair => pair.Value.ToDictionary(), StringComparer.Ordinal);
+        foreach (var (folder, marks) in plan.Marks)
+        foreach (var (key, mark) in marks)
+            Set(ledger, folder, key, mark);
+
+        foreach (var (folder, done) in outcomes)
+        {
+            var writes = plan.Actions[folder].Writes.ToDictionary(item => item.Key);
+            foreach (var outcome in done)
+                switch (outcome.Result)
+                {
+                    case ApplyResult.Written:
+                        Set(ledger, folder, outcome.Key, new LedgerMark(outcome.NativeHash, writes[outcome.Key].NeutralHash));
+                        break;
+                    case ApplyResult.NotHere:
+                        Set(ledger, folder, outcome.Key,
+                            new LedgerMark(null, writes[outcome.Key].NeutralHash) { NotHere = outcome.NotHere });
+                        break;
+                    case ApplyResult.Removed:
+                        Set(ledger, folder, outcome.Key, null);
+                        break;
+                }
+        }
+
+        return ledger.Where(pair => pair.Value.Count > 0)
+            .ToDictionary(pair => pair.Key, pair => (IReadOnlyDictionary<ToolkitKey, LedgerMark>)pair.Value,
+                StringComparer.Ordinal);
+    }
+
+    private static void Set(Dictionary<string, Dictionary<ToolkitKey, LedgerMark>> ledger, string folder, ToolkitKey key,
+        LedgerMark? mark)
+    {
+        if (!ledger.TryGetValue(folder, out var marks)) ledger[folder] = marks = [];
+        if (mark is null) marks.Remove(key);
+        else marks[key] = mark;
+    }
+
+    private void Log(ToolkitPassResult result)
+    {
+        foreach (var (folder, outcomes) in result.Outcomes)
+        foreach (var failed in outcomes.Where(outcome => outcome.Result == ApplyResult.Failed))
+            logger.LogWarning("toolkit: {Key} could not be written in {Folder}: {Error}", failed.Key, folder, failed.Error);
+
+        foreach (var (folder, error) in result.Unread)
+            logger.LogWarning("toolkit: {Folder} was left out of the pass: {Error}", folder, error);
+
+        if (result.Changed > 0 || result.Conflicts.Count > 0)
+            logger.LogInformation("toolkit: a pass changed {Changed} entries; {Conflicts} conflicts are open",
+                result.Changed, result.Conflicts.Count);
+    }
+}

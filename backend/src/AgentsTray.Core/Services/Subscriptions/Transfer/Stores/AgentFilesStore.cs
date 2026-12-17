@@ -18,6 +18,8 @@ namespace AgentsTray.Core.Services.Subscriptions.Transfer.Stores;
 public sealed class AgentFilesStore(string relativePath, IAgentFileFormat format)
     : PortableStore<PortableAgent>(TransferKind.Agents)
 {
+    public override string NativeFormat => format.Name;
+
     public override IReadOnlyList<PortableAgent> ReadItems(string home)
     {
         return Entries(home).Select(entry => entry.Agent).OrderBy(agent => agent.Name, StringComparer.Ordinal).ToList();
@@ -44,6 +46,19 @@ public sealed class AgentFilesStore(string relativePath, IAgentFileFormat format
     {
         var entry = EntryOf(home, item.Name);
         SharedFile.WriteAllTextAtomic(entry?.Location ?? NewFile(home, item.Name), TextOf(item, entry?.Text));
+    }
+
+    /// <summary>Deletes the agent's file, and the agent's own folder when that leaves it empty.</summary>
+    public override void Remove(string home, string name)
+    {
+        if (EntryOf(home, name) is not { } entry) return;
+
+        File.Delete(entry.Location);
+        var folder = Path.GetDirectoryName(entry.Location)!;
+        if (!string.Equals(Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar),
+                Path.GetFullPath(RootIn(home)).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) &&
+            !Directory.EnumerateFileSystemEntries(folder).Any())
+            Directory.Delete(folder);
     }
 
     protected override IReadOnlyList<TransferNote> NotesFor(PortableAgent item)

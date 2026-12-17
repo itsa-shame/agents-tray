@@ -44,6 +44,13 @@ public sealed class InstructionsStore(string fileName, IReadOnlyList<MarkedBlock
         SharedFile.WriteAllTextAtomic(FileIn(home), Composed(home, item));
     }
 
+    /// <summary>The instructions are never taken out: a folder has them whatever it holds.</summary>
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override void Remove(string home, string name)
+    {
+        throw new NotSupportedException("The instructions are not removed.");
+    }
+
     protected override IReadOnlyList<IReadOnlyList<TransferNote>> NotesFor(string home, IReadOnlyList<PortableText> items)
     {
         return items.Select(IReadOnlyList<TransferNote> (PortableText item) =>

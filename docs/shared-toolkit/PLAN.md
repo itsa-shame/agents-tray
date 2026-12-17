@@ -100,8 +100,8 @@ stage, local; nothing is pushed until asked.
 | Stage | What | Done when |
 |---|---|---|
 | K1 | Subagents as a portable kind: three stores, `TomlLite` multi-line strings, notes for the keys not carried. A live check on scratch folders (sign-in copies with the user's OK): each agent lists or runs a subagent the store wrote. | Round trips Claude Code → Codex → Antigravity → Claude Code in unit tests with Cyrillic text; the three live checks. |
-| K2 | Core `Services/Toolkit`: the set on disk, the ledger, the merge (variants, conflicts, choices), the pass (K3, K5, K6, K7), backups and their limit (K8); the stores moved in (K12). | Unit tests: merge of three folders of three kinds, a conflict frozen and settled, an edit carried, a removal carried, the mass-removal guard, a lossy conversion that is not an edit, the OS check, non-ASCII text everywhere. |
-| K3 | Settings and the old features: the two flags and the migration, the master sync's exclusions (K11), a new connected subscription filled from the toolkit, the transfer and the sources removed from Core, Backend, Protocol (version 5) and the C# client. | Core, Persistence, Backend, Protocol tests; no reference to the transfer left. |
+| K2 | Core `Services/Toolkit`: the set on disk, the ledger, the merge (variants, conflicts, choices), the pass (K3, K5, K6, K7), backups and their limit (K8). | Unit tests: merge of three folders of three kinds, a conflict frozen and settled, an edit carried, a removal carried, the mass-removal guard, a lossy conversion that is not an edit, the OS check, non-ASCII text everywhere. |
+| K3 | Settings and the old features: the two flags and the migration, the master sync's exclusions (K11), a new connected subscription filled from the toolkit, the transfer and the sources removed from Core, Backend, Protocol (version 5) and the C# client, the stores moved into `Services/Toolkit` (K12). | Core, Persistence, Backend, Protocol tests; no reference to the transfer left. |
 | K4 | Backend `Toolkit/`: the host that watches the connected folders and runs passes (K4), the API and the notification, the endpoints, `docs/protocol`. | Backend tests with scratch agent folders (`BackendOptions.Agents`); a change in one folder reaches the others within seconds. |
 | K5 | Servers: the machine contract's toolkit part, the server part's watch and fingerprint, passes at link and on change, the owner of a server (K13), backups on the server. | The Docker remote tests; one run on the App Sandbox Ubuntu VM: an edit there reaches this computer and back, a change made while the link is down arrives after it, a Windows-only MCP server is not written there. |
 | K6 | Windows client: the Toolkit page, the merge sheet, the conflict sheet, the flag in the properties sheet and in the Add subscription window, the removal of Copy to another agent… and of the sources; sandbox stand-ins; e2e area `14-shared-toolkit` (KIT cases), SUB-47 and SUB-48 removed; the Windows manual plan. | WinUI tests; e2e 04 and 14 green on the win11 VM; screenshots of the new page and sheets. |
@@ -135,6 +135,40 @@ stage, local; nothing is pushed until asked.
   starts with it up to "Not logged in"; Codex 0.178.0 (`CODEX_HOME`, `codex debug prompt-input`) puts it with its
   description beside `default` and `explorer` in what the model sees, so the model can spawn it by name; the
   Antigravity CLI 1.5.32 (`--gemini_dir`, `agy agents`) lists it.
+
+**K2: done on Windows.**
+
+- Core `Services/Toolkit`. `ToolkitPlanner` is pure: the state (the set and the ledger) and the folders' snapshots
+  come in, a plan comes out (the set's changes, each folder's writes and removals, the marks known without a write,
+  the open conflicts). `ToolkitSync` reads the folders, plans, saves the set's entries, asks each folder for its
+  part, records the answers in the ledger and saves the state, one pass at a time. A folder that cannot be read or
+  reached is left out and keeps its marks.
+- A folder is `IToolkitFolder`: `LocalToolkitFolder` works through the agent's stores; a server's comes in K5. Each
+  store got `Remove` and `NativeFormat`. Fixed on the way: Claude Code's rules in subfolders were found by name but
+  replaced as a new file at the top; the rule's own file is now replaced, removed and backed up.
+- An entry has two hashes: the native one (any edit) and the neutral one (what another agent takes; the same for
+  the copies of one entry in three kinds). A mark keeps the native hash a folder held and the set's neutral hash it
+  matched (`Base`); an entry is an edit when its native hash differs from its mark.
+- The options of an entry (`KeyOptions`): each different edit, the set's own value when an edit or a removal was
+  made against an older one (a folder that was offline, a subscription joining), and the removal. Edits with one
+  neutral value are one option whose texts are put together, unless two of them hold different texts in one format
+  (an edit of a Claude agent's `model` in two Claude folders): then each is its own option. A variant's id is a hash
+  of its value and texts, so a choice still names it at the next pass.
+- Conflicts are not stored: the ledger is not moved for a conflicted entry, so every pass finds the conflict again
+  and a choice settles it when its variant is still there. A conflict with a folder that is offline goes quiet until
+  the folder is back, then comes up again as its edit against the set.
+- The first merge and a subscription joining run with `merge`: nothing is written while a conflict is open, and the
+  toolkit's files are not even made.
+- Files: `<data>/toolkit/state.json` (the set's keys and origins, the ledger) and `items/<hash of the key>.json`
+  (the entry as `ItemJson`, which a server's part will get too, and its texts). Backups:
+  `<sync-backups>/toolkit-<yyyyMMdd-HHmmss>/<folder id>/`, removed after 30 days by `ToolkitBackups.Prune`.
+- Tests (Core 1328, all green; the backend solution builds): a merge of three agents gives every folder every entry
+  and the next pass changes nothing (no round trip counts as an edit); a merge conflict waits for a choice and backs
+  up what it replaced; an edit reaches every folder and a Codex agent keeps its `model`; a removal; two different
+  edits frozen until chosen; the mass removal (restore and remove); a Windows program and an SSE server not written
+  to a Linux Codex folder and not asked again; an offline folder catching up, and its own edit against a newer value
+  as a conflict; a subscription joining; copies of one agent in two kinds that merge while two Claude texts conflict;
+  the OS check, the entries' JSON, the files, the backups; every store's removal.
 
 ## To settle inside the stages
 

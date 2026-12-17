@@ -13,6 +13,8 @@ namespace AgentsTray.Core.Services.Subscriptions.Transfer.Codex;
 /// </summary>
 public sealed class CodexServersStore : PortableStore<PortableServer>
 {
+    public override string NativeFormat => CodexServerTables.Format;
+
     public const string FileName = "config.toml";
 
     public CodexServersStore() : base(TransferKind.Servers)
@@ -60,6 +62,14 @@ public sealed class CodexServersStore : PortableStore<PortableServer>
     public override void WriteItem(string home, PortableServer item)
     {
         SharedFile.WriteAllTextAtomic(FileIn(home), Tables(home).With(item.Name, LinesOf(item)));
+    }
+
+    public override void Remove(string home, string name)
+    {
+        var tables = Tables(home);
+        if (tables.LinesOf(name).Count == 0) return;
+
+        SharedFile.WriteAllTextAtomic(FileIn(home), tables.With(name, []));
     }
 
     protected override IReadOnlyList<TransferNote> NotesFor(PortableServer item)

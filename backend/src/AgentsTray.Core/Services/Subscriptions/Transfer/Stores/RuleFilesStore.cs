@@ -9,45 +9,54 @@ namespace AgentsTray.Core.Services.Subscriptions.Transfer.Stores;
 /// <summary>
 ///     An agent's rules kept as a Markdown file each under <paramref name="relativePath" /> of its folder (Claude
 ///     Code's <c>rules</c>, Antigravity's <c>config/rules</c>): read through the agent's frontmatter
-///     (<paramref name="format" />) and written as <c>&lt;name&gt;.md</c> at the top of that folder.
+///     (<paramref name="format" />). A rule the folder has is replaced and removed where its file is, a subfolder's
+///     included; a new one is written as <c>&lt;name&gt;.md</c> at the top of that folder.
 /// </summary>
 public sealed class RuleFilesStore(string relativePath, IRuleFileFormat format)
     : PortableStore<PortableRule>(TransferKind.Rules)
 {
+    public override string NativeFormat => format.Name;
+
     private const string Extension = ".md";
 
     public override IReadOnlyList<PortableRule> ReadItems(string home)
     {
-        var root = new DirectoryInfo(RootIn(home));
-        if (!root.Exists || root.LinkTarget is not null) return [];
-
-        var files = new List<(string Name, string Path)>();
-        Collect(root, "", files);
-        return files.OrderBy(file => file.Name, StringComparer.Ordinal)
-            .DistinctBy(file => file.Name)
-            .Select(file => Read(file.Name, file.Path))
-            .ToList();
+        return Files(home).Select(file => Read(file.Name, file.Path)).ToList();
     }
 
     public override bool Has(string home, string name)
     {
-        return File.Exists(FileIn(home, name));
+        return PathOf(home, name) is not null;
     }
 
     public override bool HoldsItem(string home, PortableRule item)
     {
-        var file = FileIn(home, item.Name);
-        return File.Exists(file) && PortableNames.SameText(SharedFile.ReadAllText(file), TextOf(item));
+        return PathOf(home, item.Name) is { } file && PortableNames.SameText(SharedFile.ReadAllText(file), TextOf(item));
     }
 
     public override void BackUp(string home, string name, string backupFolder)
     {
-        BackUpFile(FileIn(home, name), backupFolder, $"{relativePath.Replace('\\', '/')}/{PortableNames.FileName(name)}{Extension}");
+        if (PathOf(home, name) is not { } file) return;
+
+        BackUpFile(file, backupFolder, Path.GetRelativePath(Path.GetFullPath(home), file).Replace('\\', '/'));
     }
 
     public override void WriteItem(string home, PortableRule item)
     {
-        SharedFile.WriteAllTextAtomic(FileIn(home, item.Name), TextOf(item));
+        SharedFile.WriteAllTextAtomic(PathOf(home, item.Name) ?? FileIn(home, item.Name), TextOf(item));
+    }
+
+    /// <summary>Deletes the rule's file, and the subfolders that leaves empty.</summary>
+    public override void Remove(string home, string name)
+    {
+        if (PathOf(home, name) is not { } file) return;
+
+        File.Delete(file);
+        var root = Path.GetFullPath(RootIn(home)).TrimEnd(Path.DirectorySeparatorChar);
+        for (var folder = Path.GetDirectoryName(file);
+             folder is not null && folder.Length > root.Length && !Directory.EnumerateFileSystemEntries(folder).Any();
+             folder = Path.GetDirectoryName(folder))
+            Directory.Delete(folder);
     }
 
     protected override IReadOnlyList<TransferNote> NotesFor(PortableRule item)
@@ -65,6 +74,25 @@ public sealed class RuleFilesStore(string relativePath, IRuleFileFormat format)
     private string TextOf(PortableRule item)
     {
         return item.NativeIn(format.Name) ?? format.Compose(item);
+    }
+
+    /// <summary>The rules' files by name, in name order; of two files that give one name the first counts.</summary>
+    private List<(string Name, string Path)> Files(string home)
+    {
+        var root = new DirectoryInfo(RootIn(home));
+        if (!root.Exists || root.LinkTarget is not null) return [];
+
+        var files = new List<(string Name, string Path)>();
+        Collect(root, "", files);
+        return files.OrderBy(file => file.Name, StringComparer.Ordinal)
+            .ThenBy(file => file.Path, StringComparer.Ordinal)
+            .DistinctBy(file => file.Name)
+            .ToList();
+    }
+
+    private string? PathOf(string home, string name)
+    {
+        return Files(home).Find(file => file.Name == name).Path;
     }
 
     private void Collect(DirectoryInfo folder, string prefix, List<(string Name, string Path)> files)

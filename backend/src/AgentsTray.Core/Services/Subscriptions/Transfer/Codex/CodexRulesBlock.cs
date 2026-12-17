@@ -66,6 +66,17 @@ public static class CodexRulesBlock
             : changed;
     }
 
+    /// <summary>The text without the rule of that name; without the block when it was the last.</summary>
+    public static string Without(string text, string name)
+    {
+        var rules = Read(text).Where(rule => rule.Name != name).ToList();
+        var plain = text.Replace("\r\n", "\n");
+        var changed = rules.Count == 0
+            ? Markers.Without(plain)
+            : Markers.With(plain, Heading + "\n\n" + string.Join("\n\n", rules.Select(Part)));
+        return text.Contains("\r\n", StringComparison.Ordinal) ? changed.Replace("\n", "\r\n") : changed;
+    }
+
     /// <summary>Whether the block's rule of that name says what the rule says.</summary>
     public static bool Holds(string? text, PortableRule rule)
     {

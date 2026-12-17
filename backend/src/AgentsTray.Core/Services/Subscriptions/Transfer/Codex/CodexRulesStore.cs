@@ -48,6 +48,13 @@ public sealed class CodexRulesStore : PortableStore<PortableRule>
         SharedFile.WriteAllTextAtomic(FileIn(home), CodexRulesBlock.With(TextOf(home), item));
     }
 
+    public override void Remove(string home, string name)
+    {
+        if (TextOf(home) is not { } text || !Has(home, name)) return;
+
+        SharedFile.WriteAllTextAtomic(FileIn(home), CodexRulesBlock.Without(text, name));
+    }
+
     /// <summary>The rules are added one after another to the file as it is: each learns whether it still fits.</summary>
     protected override IReadOnlyList<IReadOnlyList<TransferNote>> NotesFor(string home, IReadOnlyList<PortableRule> items)
     {

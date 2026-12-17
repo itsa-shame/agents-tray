@@ -81,6 +81,13 @@ public sealed class SkillFolderStore(string relativePath, SkillTraits traits, Fu
                 file.Content);
     }
 
+    /// <summary>Deletes the skill's folder; one the folder leaves alone (synced from claude.ai, a link) stays.</summary>
+    public override void Remove(string home, string name)
+    {
+        var folder = FolderIn(home, name);
+        if (Directory.Exists(folder) && !IsLeftAlone(home, name)) Directory.Delete(folder, true);
+    }
+
     /// <summary>A skill the folder keeps under that name and leaves alone (one synced from claude.ai) is not replaced.</summary>
     protected override IReadOnlyList<IReadOnlyList<TransferNote>> NotesFor(string home, IReadOnlyList<PortableSkill> items)
     {

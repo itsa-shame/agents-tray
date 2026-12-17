@@ -18,6 +18,8 @@ namespace AgentsTray.Core.Services.Subscriptions.Transfer.Stores;
 public sealed class JsonServersStore(Func<string, string> fileOf, IServerJsonFormat format)
     : PortableStore<PortableServer>(TransferKind.Servers)
 {
+    public override string NativeFormat => format.Name;
+
     private static readonly JsonSerializerOptions Indented = new()
     {
         WriteIndented = true,
@@ -68,6 +70,13 @@ public sealed class JsonServersStore(Func<string, string> fileOf, IServerJsonFor
         }
 
         servers[item.Name] = EntryOf(item);
+        SharedFile.WriteAllTextAtomic(fileOf(home), root.ToJsonString(Indented));
+    }
+
+    public override void Remove(string home, string name)
+    {
+        if (Root(home) is not { } root || root[Key] is not JsonObject servers || !servers.Remove(name)) return;
+
         SharedFile.WriteAllTextAtomic(fileOf(home), root.ToJsonString(Indented));
     }
 

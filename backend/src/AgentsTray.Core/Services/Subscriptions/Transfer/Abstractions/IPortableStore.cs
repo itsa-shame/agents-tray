@@ -13,6 +13,12 @@ public interface IPortableStore
 {
     TransferKind Kind { get; }
 
+    /// <summary>
+    ///     The format of the native text this store reads and writes (<see cref="PortableItem.Native" />); null when an
+    ///     entry has no text of its own beside its form (a skill's files, a part of Codex's rules block).
+    /// </summary>
+    string? NativeFormat { get; }
+
     /// <summary>The folder's entries, by name; none when it has not got any.</summary>
     /// <exception cref="IOException">The entries are there but cannot be read (a file that is not JSON), or are too many.</exception>
     IReadOnlyList<PortableItem> Read(string home);
@@ -35,4 +41,7 @@ public interface IPortableStore
 
     /// <summary>Puts the item in, in place of the entry of its name; every other entry stays.</summary>
     void Write(string home, PortableItem item);
+
+    /// <summary>Takes the entry of that name out; every other entry stays. Nothing happens when there is none.</summary>
+    void Remove(string home, string name);
 }
