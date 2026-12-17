@@ -247,8 +247,8 @@ stage, local; nothing is pushed until asked.
   wrote nothing there and listed the Windows-only MCP server as not for that OS, the merge brought each side's skill
   to the other, an edit there arrived in 46 s (the minute's poll) and one here at once, a skill made there while the
   link was down arrived with the new link, disabling let the server go; the full clean left no difference of the
-  tray's. `RemoteToolkitTests` (the same in Docker) is written; its run waits for Docker's containers to reach the
-  package mirrors again (they had no network on the day). Backend 166 with the owner's contract test.
+  tray's. `RemoteToolkitTests`, the same against a Docker server, passed (the server's edit in 38 s). Backend 166
+  with the owner's contract test.
 
 **K6: done on Windows.**
 
