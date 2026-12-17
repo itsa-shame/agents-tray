@@ -24,7 +24,7 @@ public sealed partial class SettingsViewModel
 
     public ICommand TransferCommand { get; }
 
-    private static readonly TransferKind[] AllKinds = Enum.GetValues<TransferKind>();
+    private static readonly IReadOnlyList<TransferKind> AllKinds = TransferEditor.Offered;
 
     private string? _transferKey;
     private string? _transferTarget;

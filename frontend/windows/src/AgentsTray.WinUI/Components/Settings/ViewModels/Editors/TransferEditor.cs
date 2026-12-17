@@ -122,6 +122,10 @@ public sealed class TransferEditor : ObservableObject
 
     private IReadOnlyList<TransferChange> _all = [];
     private bool _busy;
+    /// <summary>The kinds the copy offers, in their order; subagents are the shared toolkit's.</summary>
+    public static readonly IReadOnlyList<TransferKind> Offered =
+        [TransferKind.Skills, TransferKind.Rules, TransferKind.Servers, TransferKind.Instructions];
+
     private IReadOnlyList<string> _changes = [];
     private string _done = "";
     private string? _error;
@@ -164,7 +168,7 @@ public sealed class TransferEditor : ObservableObject
     {
         _target = target;
         Help = help;
-        Kinds = Enum.GetValues<TransferKind>().Select(kind => new TransferKindChoice(kind, kindName(kind), Filter)).ToList();
+        Kinds = Offered.Select(kind => new TransferKindChoice(kind, kindName(kind), Filter)).ToList();
         Clear();
         Raise(nameof(SelectedTarget));
         Raise(nameof(HasTarget));

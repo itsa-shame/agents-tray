@@ -40,7 +40,8 @@ public class TomlLiteTests
     }
 
     [Theory]
-    [InlineData("text = \"\"\"\nmany\nlines\n\"\"\"")]
+    [InlineData("text = \"\"\"\nmany\nlines, never closed\n")]
+    [InlineData("text = '''\nnever closed")]
     [InlineData("text = \"open")]
     [InlineData("= \"no key\"")]
     [InlineData("key \"no equals\"")]
@@ -48,6 +49,58 @@ public class TomlLiteTests
     public void What_is_not_read_is_refused(string body)
     {
         Assert.Throws<FormatException>(() => TomlLite.Table(body));
+    }
+
+    [Fact]
+    public void A_file_is_read_with_its_tables_and_the_spans_of_its_keys()
+    {
+        var text = """""
+            name = 'reviewer'  # the agent
+            developer_instructions = """
+            Line "one" \
+                still one
+            Проверяй тесты""""
+            literal = '''
+            C:\path\n'''
+            [features]
+            shell_tool = false
+            [[skills.config]]
+            path = "x"
+            """"";
+
+        var document = TomlLite.Read(text);
+
+        Assert.Equal(["name", "developer_instructions", "literal", "shell_tool", "path"],
+            document.Entries.Select(entry => entry.Pair.Path[0]));
+        Assert.Equal(["", "", "", "features", "skills.config"],
+            document.Entries.Select(entry => string.Join('.', entry.Table)));
+        Assert.Equal(["features", "skills.config"], document.Tables.Select(table => string.Join('.', table)));
+        Assert.Equal("Line \"one\" still one\nПроверяй тесты\"", document.Entries[1].Pair.Value);
+        Assert.Equal(@"C:\path\n", document.Entries[2].Pair.Value);
+        var name = document.Entries[0];
+        Assert.Equal("name = 'reviewer'", text[name.Start..name.End]);
+    }
+
+    [Fact]
+    public void A_line_end_right_after_the_opening_quotes_is_not_in_the_string()
+    {
+        var document = TomlLite.Read("a = '''\r\nfirst\r\nsecond'''\nb = \"\"\"one\"\"\"");
+
+        Assert.Equal("first\nsecond", document.Entries[0].Pair.Value);
+        Assert.Equal("one", document.Entries[1].Pair.Value);
+    }
+
+    [Theory]
+    [InlineData("Ты проверяешь изменения.\nПотом тесты.\n", "'''\n")]
+    [InlineData("It's fine'", "'''\n")]
+    [InlineData("Has ''' inside and a \\ backslash \"quoted\"\n", "\"\"\"\n")]
+    [InlineData("A bell \a here", "\"\"\"\n")]
+    public void A_string_over_several_lines_reads_back(string value, string opening)
+    {
+        var written = TomlLite.MultilineText(value);
+
+        Assert.StartsWith(opening, written, StringComparison.Ordinal);
+        Assert.Equal(value, TomlLite.Read($"key = {written}").Entries[0].Pair.Value);
     }
 
     [Theory]

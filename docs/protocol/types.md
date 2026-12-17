@@ -538,6 +538,7 @@ A kind of entries a copy between agents carries (`subscriptions.transfer`); a tr
 |---|---|
 | `skills` | Skill folders (the Agent Skills format all three agents read). |
 | `rules` | Rules: a file each for Claude Code and Antigravity, a block of `AGENTS.md` for Codex. |
+| `agents` | Subagents: a file each (`agents/*.md`, `agents/*.toml`, `config/agents/*.md`). The shared toolkit's; no client asks a copy for them. |
 | `servers` | MCP servers. |
 | `instructions` | The instructions for every project: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`. |
 
