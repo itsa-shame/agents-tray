@@ -64,6 +64,22 @@ public class ToolkitHelpersTests
         }
     }
 
+    [Theory]
+    [InlineData("../outside")]
+    [InlineData("/etc/passwd")]
+    [InlineData("scripts/../../outside")]
+    [InlineData("C:/Windows/x")]
+    [InlineData(@"scripts\run.ps1")]
+    [InlineData("scripts//run.sh")]
+    [InlineData("")]
+    public void A_skill_s_file_that_would_leave_its_folder_is_refused(string path)
+    {
+        var json = ItemJson.Write(new PortableSkill("s", [new PortableFile("SKILL.md", [1])]));
+        json["files"]![0]!["path"] = path;
+
+        Assert.Throws<FormatException>(() => ItemJson.Read(json));
+    }
+
     [Fact]
     public void The_toolkits_files_read_back_the_set_and_the_ledger()
     {

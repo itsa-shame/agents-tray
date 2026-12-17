@@ -1,32 +1,36 @@
 using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Settings.State;
-using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Core.Services.Toolkit;
+using AgentsTray.Core.Services.Toolkit.Abstractions;
 using AgentsTray.Core.Services.Toolkit.Files;
 using AgentsTray.Core.Services.Toolkit.Local;
 using AgentsTray.Core.Services.Toolkit.Models;
 using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Toolkit;
-using AgentsTray.MachineHost.Errors;
+using AgentsTray.MachineHost;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Backend.Toolkit;
 
 /// <summary>
-///     This computer's shared toolkit (docs/shared-toolkit/PLAN.md, K4): while it is enabled, a pass runs at the
-///     backend's first client, whenever the setting or the subscriptions change, and two seconds after the last change
-///     in a connected folder's toolkit paths. One pass at a time; one asked while another runs follows it once. Each
-///     pass is told to the clients (<see cref="Changed" />).
+///     This computer's shared toolkit (docs/shared-toolkit/PLAN.md, K4, K5): while it is enabled, a pass runs at the
+///     backend's first client, whenever the setting or this computer's subscriptions change, two seconds after the last
+///     change in a connected folder of this computer, when a server's link comes up, and every minute while a server is
+///     linked. A pass takes this computer's connected folders and the linked servers' (<see cref="ServerToolkitFolders" />).
+///     One pass at a time; one asked while another runs follows it once. Each pass is told to the clients
+///     (<see cref="Changed" />).
 /// </summary>
+/// <param name="servers">The servers' folders; null where no server is followed.</param>
 internal sealed class ToolkitHost(
     AppState state,
     ISettingsService settings,
-    ISubscriptionsService subscriptions,
     ToolkitFolders folders,
     ToolkitSync sync,
     TimeProvider time,
-    ILogger<ToolkitHost> logger) : IDisposable
+    ILogger<ToolkitHost> logger,
+    ServerToolkitFolders? servers = null) : IDisposable
 {
     public ToolkitInfo Info
     {
@@ -44,9 +48,13 @@ internal sealed class ToolkitHost(
     /// <summary>How long a connected folder stays quiet after a change before a pass reads it.</summary>
     public static readonly TimeSpan Quiet = TimeSpan.FromSeconds(2);
 
+    /// <summary>How often a pass looks at the servers' folders, which no watch here follows.</summary>
+    public static readonly TimeSpan ServerPoll = TimeSpan.FromMinutes(1);
+
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _passes = new(1, 1);
     private ToolkitInfo _info = new();
+    private Timer? _poll;
     private bool _queued;
     private string? _signature;
     private bool _started;
@@ -54,6 +62,7 @@ internal sealed class ToolkitHost(
 
     public void Dispose()
     {
+        _poll?.Dispose();
         _watch?.Dispose();
         _passes.Dispose();
     }
@@ -67,6 +76,7 @@ internal sealed class ToolkitHost(
 
             _started = true;
             _watch = new ToolkitWatch(Quiet, RequestPass);
+            _poll = new Timer(_ => PollServers(), null, ServerPoll, ServerPoll);
         }
 
         _ = Task.Run(PruneBackups);
@@ -74,6 +84,7 @@ internal sealed class ToolkitHost(
         {
             if (Signature() != _signature) RequestPass();
         };
+        if (servers is not null) servers.LinksChanged += (_, _) => RequestPass();
         Publish(Info with { Enabled = settings.Config.SharedToolkit });
         RequestPass();
     }
@@ -107,12 +118,16 @@ internal sealed class ToolkitHost(
         });
     }
 
-    /// <summary>What a merge would do: the first one, or <paramref name="joining" /> joining the enabled toolkit.</summary>
+    /// <summary>
+    ///     What a merge would do: the first one, or a subscription (<paramref name="machineId" />, <paramref name="joining" />)
+    ///     joining the enabled toolkit.
+    /// </summary>
     /// <exception cref="IOException">The toolkit's own files cannot be read.</exception>
-    public ToolkitPreviewInfo Preview(string? joining, IReadOnlyDictionary<string, string>? choices)
+    public ToolkitPreviewInfo Preview(string? machineId, string? joining, IReadOnlyDictionary<string, string>? choices)
     {
         var enabled = settings.Config.SharedToolkit;
-        return ToolkitInfoMap.Preview(sync.Preview(folders.Connected(enabled ? joining : null), choices, !enabled));
+        var folders = All(enabled ? machineId : null, enabled ? joining : null);
+        return ToolkitInfoMap.Preview(sync.Preview(folders, choices, !enabled));
     }
 
     /// <summary>The first merge, then the setting; nothing changes while a conflict has no choice.</summary>
@@ -124,7 +139,7 @@ internal sealed class ToolkitHost(
             if (settings.Config.SharedToolkit) return new ToolkitMergeResult(true, Info.Conflicts) { Info = Info };
 
             sync.Clear();
-            var connected = folders.Connected();
+            var connected = All();
             var result = sync.Run(connected, choices, true);
             if (!result.Done)
             {
@@ -150,6 +165,7 @@ internal sealed class ToolkitHost(
         {
             settings.SetSharedToolkit(false);
             sync.Clear();
+            servers?.Disable();
             _watch?.Watch([]);
             _signature = Signature();
             return Publish(new ToolkitInfo());
@@ -176,29 +192,36 @@ internal sealed class ToolkitHost(
     }
 
     /// <summary>
-    ///     A subscription of this computer connected or taken off. Connected while the toolkit is enabled, its folder
-    ///     joins it as a merge first; taken off, its marks are forgotten and its folder keeps what it holds.
+    ///     A subscription of any machine connected or taken off; <paramref name="setFlag" /> changes its switch where it
+    ///     lives. Connected while the toolkit is enabled, its folder joins it as a merge first; taken off, its marks are
+    ///     forgotten and its folder keeps what it holds.
     /// </summary>
     /// <exception cref="BackendException">A conflict of the joining folder has no choice.</exception>
-    public async Task<AccountsChange> SetConnectedAsync(string id, bool connected, IReadOnlyDictionary<string, string>? choices)
+    public async Task<AccountsChange> SetConnectedAsync(string? machineId, string id, bool connected,
+        IReadOnlyDictionary<string, string>? choices, Func<bool, Task<AccountsChange>> setFlag)
     {
+        var folderId = FolderId(machineId, id);
         if (!connected || !settings.Config.SharedToolkit)
         {
-            var change = subscriptions.SetSharedToolkit(id, connected);
-            if (change.IsOk && !connected) sync.Forget(ToolkitFolders.IdOf(id));
+            var change = await setFlag(connected).ConfigureAwait(false);
+            if (change.IsOk && !connected) sync.Forget(folderId);
             return change;
         }
 
         await _passes.WaitAsync().ConfigureAwait(false);
         try
         {
-            var joined = folders.Connected(id);
+            var joined = All(machineId, id);
+            if (joined.All(folder => folder.Id != folderId))
+                throw new BackendException(BackendErrorCode.InvalidArgument,
+                    "The subscription's folder is not there, or its machine is not linked.");
+
             var result = sync.Run(joined, choices, true);
             if (!result.Done)
                 throw new BackendException(BackendErrorCode.InvalidArgument,
                     "The subscription's folder has entries that differ from the toolkit's: choose a variant for each first.");
 
-            var change = subscriptions.SetSharedToolkit(id, true);
+            var change = await setFlag(true).ConfigureAwait(false);
             Passed(result, joined);
             return change;
         }
@@ -219,10 +242,10 @@ internal sealed class ToolkitHost(
             return;
         }
 
-        var connected = folders.Connected();
         Publish(Info with { Enabled = true, Busy = true });
         try
         {
+            var connected = All();
             Passed(sync.Run(connected, choices), connected);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -232,12 +255,32 @@ internal sealed class ToolkitHost(
         }
     }
 
-    /// <summary>The watch follows the folders a pass took, and the clients learn what it did.</summary>
-    private ToolkitInfo Passed(ToolkitPassResult result, IReadOnlyList<LocalToolkitFolder> connected)
+    /// <summary>This computer's connected folders and the linked servers'; the joining subscription's too.</summary>
+    private List<IToolkitFolder> All(string? machineId = null, string? joining = null)
+    {
+        var local = MachineIds.IsLocal(machineId);
+        var all = new List<IToolkitFolder>(folders.Connected(local ? joining : null));
+        if (servers is not null)
+            all.AddRange(servers.Connected(!local && joining is not null ? (machineId!, joining) : null));
+        return all;
+    }
+
+    /// <summary>The watch follows this computer's folders a pass took, and the clients learn what it did.</summary>
+    private ToolkitInfo Passed(ToolkitPassResult result, IReadOnlyList<IToolkitFolder> connected)
     {
         _signature = Signature();
-        _watch?.Watch(ToolkitFolders.Watched(connected));
+        _watch?.Watch(ToolkitFolders.Watched(connected.OfType<LocalToolkitFolder>().ToList()));
         return Publish(ToolkitInfoMap.Of(true, result, connected.Select(folder => folder.Id).ToList(), time.GetUtcNow()));
+    }
+
+    private void PollServers()
+    {
+        if (settings.Config.SharedToolkit && servers?.Any() == true) RequestPass();
+    }
+
+    private string FolderId(string? machineId, string id)
+    {
+        return MachineIds.IsLocal(machineId) ? folders.IdOf(id) : $"{machineId}/{id}";
     }
 
     private ToolkitInfo Publish(ToolkitInfo info)
@@ -251,7 +294,7 @@ internal sealed class ToolkitHost(
         return info;
     }
 
-    /// <summary>What the passes depend on beside the folders' files: the setting and the connected subscriptions.</summary>
+    /// <summary>What the passes depend on beside the folders' files: the setting and this computer's connected subscriptions.</summary>
     private string Signature()
     {
         return (settings.Config.SharedToolkit ? "on" : "off") + "|" + string.Join(',', state.Accounts.Accounts

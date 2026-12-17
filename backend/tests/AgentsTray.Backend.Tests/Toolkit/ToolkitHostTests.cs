@@ -12,6 +12,7 @@ using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Core.Services.Toolkit;
 using AgentsTray.Core.Services.Toolkit.Files;
+using AgentsTray.Core.Services.Toolkit.Local;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
@@ -46,7 +47,7 @@ public sealed class ToolkitHostTests : IDisposable
             NullLogger<SubscriptionsService>.Instance);
         var sync = new ToolkitSync(new ToolkitFiles(_state.Paths.ToolkitDir), TimeProvider.System,
             NullLogger<ToolkitSync>.Instance);
-        _host = new ToolkitHost(_state, _settings, _subscriptions, new ToolkitFolders(_state, agents, HostOs.Windows), sync,
+        _host = new ToolkitHost(_state, _settings, new ToolkitFolders(_state, agents, HostOs.Windows), sync,
             TimeProvider.System, NullLogger<ToolkitHost>.Instance);
     }
 
@@ -71,7 +72,7 @@ public sealed class ToolkitHostTests : IDisposable
         Write(".codex/skills/review/SKILL.md", Review.Replace("дифф", "весь дифф", StringComparison.Ordinal));
         _host.Start();
 
-        var preview = _host.Preview(null, null);
+        var preview = _host.Preview(null, null, null);
         var refused = await _host.EnableAsync(new Dictionary<string, string>());
         var conflict = Assert.Single(preview.Conflicts);
         var claude = conflict.Variants.Single(variant => variant.Folders.Contains("local/main")).Id;
@@ -118,11 +119,11 @@ public sealed class ToolkitHostTests : IDisposable
         var team = Path.Combine("data", "claude", "team");
         Write($"{team}/skills/review/SKILL.md", "---\nname: review\ndescription: Своя\n---\n\nСвоё.\n");
 
-        var refused = await Assert.ThrowsAsync<BackendException>(() => _host.SetConnectedAsync("team", true, null));
-        var conflict = Assert.Single(_host.Preview("team", null).Conflicts);
+        var refused = await Assert.ThrowsAsync<BackendException>(() => Connect("team", true, null));
+        var conflict = Assert.Single(_host.Preview(null, "team", null).Conflicts);
         var keep = conflict.Variants.Single(variant => variant.Folders.Contains("toolkit")).Id;
-        var joined = await _host.SetConnectedAsync("team", true, new Dictionary<string, string> { [conflict.Id] = keep });
-        var left = await _host.SetConnectedAsync("team", false, null);
+        var joined = await Connect("team", true, new Dictionary<string, string> { [conflict.Id] = keep });
+        var left = await Connect("team", false, null);
 
         Assert.Equal(BackendErrorCode.InvalidArgument, refused.Code);
         Assert.True(joined.IsOk);
@@ -130,6 +131,12 @@ public sealed class ToolkitHostTests : IDisposable
         Assert.True(left.IsOk);
         Assert.False(_state.Accounts.Find("team")!.SharedToolkit);
         Assert.Equal(Review, Read($"{team}/skills/review/SKILL.md"));
+    }
+
+    private Task<AccountsChange> Connect(string id, bool connected, IReadOnlyDictionary<string, string>? choices)
+    {
+        return _host.SetConnectedAsync(null, id, connected, choices,
+            flag => Task.FromResult(_subscriptions.SetSharedToolkit(id, flag)));
     }
 
     private void Write(string relativePath, string text)

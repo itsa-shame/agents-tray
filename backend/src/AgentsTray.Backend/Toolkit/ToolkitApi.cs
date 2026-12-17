@@ -8,8 +8,7 @@ namespace AgentsTray.Backend.Toolkit;
 
 /// <summary>
 ///     The shared toolkit of a desktop's backend (docs/protocol/methods.md, Toolkit) over <see cref="ToolkitHost" />; a
-///     backend without it (a screenshot run) has none and refuses to enable it. A subscription of a server joins the
-///     toolkit with stage K5 of docs/shared-toolkit/PLAN.md; until then only this computer's take part.
+///     backend without it (a screenshot run) has none and refuses to enable it.
 /// </summary>
 internal sealed class ToolkitApi(ToolkitHost? host) : IToolkitApi
 {
@@ -34,10 +33,9 @@ internal sealed class ToolkitApi(ToolkitHost? host) : IToolkitApi
     public Task<ToolkitPreviewInfo> MergePreviewAsync(string? machineId, string? joining,
         IReadOnlyDictionary<string, string>? choices, CancellationToken cancel = default)
     {
-        if (host is null) return Task.FromException<ToolkitPreviewInfo>(NoToolkit());
-        if (!IsLocal(machineId)) return Task.FromException<ToolkitPreviewInfo>(ServersLater());
-
-        return BackendErrors.OffThread(() => host.Preview(joining, choices), cancel);
+        return host is null
+            ? Task.FromException<ToolkitPreviewInfo>(NoToolkit())
+            : BackendErrors.OffThread(() => host.Preview(machineId, joining, choices), cancel);
     }
 
     public Task<ToolkitMergeResult> EnableAsync(IReadOnlyDictionary<string, string> choices,
@@ -60,17 +58,6 @@ internal sealed class ToolkitApi(ToolkitHost? host) : IToolkitApi
         return host is null
             ? Task.FromException<ToolkitInfo>(NoToolkit())
             : BackendErrors.RunAsync(() => Task.Run(() => host.ResolveAsync(choices), cancel));
-    }
-
-    internal static bool IsLocal(string? machineId)
-    {
-        return MachineRouter.IsLocal(machineId);
-    }
-
-    internal static BackendException ServersLater()
-    {
-        return new BackendException(BackendErrorCode.Unsupported,
-            "A server's subscriptions do not take part in the shared toolkit yet.");
     }
 
     private static BackendException NoToolkit()

@@ -25,6 +25,7 @@ using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Core.Services.Toolkit;
 using AgentsTray.Core.Services.Toolkit.Files;
+using AgentsTray.Core.Services.Toolkit.Local;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -101,21 +102,26 @@ internal static class ServerLinkServices
     }
 
     /// <summary>
-    ///     The shared memory (docs/shared-memory/PLAN.md): the store in the data folder, run while the setting is on.
+    ///     The shared toolkit (docs/shared-toolkit/PLAN.md): its files in the data folder, its passes over this
+    ///     computer's folders and the linked servers'.
     /// </summary>
-    /// <summary>The shared toolkit (docs/shared-toolkit/PLAN.md): its files in the data folder, its passes over the folders.</summary>
     private static ToolkitHost Toolkit(IServiceProvider services, BackendOptions options)
     {
         var state = services.GetRequiredService<AppState>();
         var loggers = services.GetRequiredService<ILoggerFactory>();
         var sync = new ToolkitSync(new ToolkitFiles(state.Paths.ToolkitDir), options.Time,
             loggers.CreateLogger<ToolkitSync>());
+        var installId = new InstallId(state.Paths.InstallIdFile, loggers.CreateLogger<InstallId>());
+        var servers = new ServerToolkitFolders(services.GetRequiredService<MachineLinks>(), () => installId.Value,
+            loggers.CreateLogger<ServerToolkitFolders>());
         return new ToolkitHost(state, services.GetRequiredService<ISettingsService>(),
-            services.GetRequiredService<ISubscriptionsService>(),
             new ToolkitFolders(state, services.GetRequiredService<IAgentsService>(), options.Os), sync, options.Time,
-            loggers.CreateLogger<ToolkitHost>());
+            loggers.CreateLogger<ToolkitHost>(), servers);
     }
 
+    /// <summary>
+    ///     The shared memory (docs/shared-memory/PLAN.md): the store in the data folder, run while the setting is on.
+    /// </summary>
     private static MemoryHost Memory(IServiceProvider services, BackendOptions options)
     {
         var state = services.GetRequiredService<AppState>();

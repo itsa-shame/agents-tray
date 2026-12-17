@@ -31,7 +31,7 @@ Nothing here is implemented yet.
 | K1 | The toolkit is stored on this computer in `<data>/toolkit/`: each entry in the neutral form the transfer already reads (`PortableItem`), plus the newest native text the entry had in each agent kind. | One place that holds the agreed set lets a folder that was offline (a server, a subscription unticked for a while) catch up, and the natives keep what one agent's format has and the neutral form drops (an agent's `model`, a Claude rule's own frontmatter keys). |
 | K2 | A ledger (`<data>/toolkit/ledger.json`) keeps, per folder (machine, subscription) and per entry, the hash of the native entry as the tray last read or wrote it there, or "not here" with the reason. | The ledger tells a change made in a folder apart from the tray's own write and from a lossy conversion, so a rule converted into Codex's `AGENTS.md` block and read back never counts as an edit (no ping-pong). |
 | K3 | A **pass** compares every connected folder with the ledger and the toolkit: changed in one folder → taken and written to the others; equal changes in several → taken once; different changes, or a change against a removal → a conflict, and that entry is frozen everywhere until it is settled; a new entry → added everywhere; a removed one → removed everywhere. | The rules of U3, applied per entry, so one conflict blocks one entry and nothing else. |
-| K4 | A pass runs at the backend's first client, when the toolkit or a subscription's flag is switched, when the list of subscriptions changes, after a sync with the master, and two seconds after the last file event in a connected folder (`FileSystemWatcher` on the entries' folders and files). A server's folders are compared when its link comes up and whenever its published fingerprint changes. | Watching gives the "automatic" of U3 without polling; the pass at start covers changes made while the tray was not running. |
+| K4 | A pass runs at the backend's first client, when the toolkit or a subscription's flag is switched, when the list of subscriptions changes, after a sync with the master, and two seconds after the last file event in a connected folder (`FileSystemWatcher` on the entries' folders and files). A server's folders are compared when its link comes up, every minute while it is linked, and at every pass of this computer's changes (decided in K5: no watch runs on a server). | Watching gives the "automatic" of U3 without polling; the pass at start covers changes made while the tray was not running. |
 | K5 | A pass that would remove more than 5 entries, or a whole kind, from one folder's change does not run: it becomes one conflict, "removed in <subscription>": remove everywhere, or put back into that folder. | A wiped folder, a reinstalled agent or a server folder made anew must not empty every other subscription. |
 | K6 | An entry the target agent will not honour (`Unsupported`, `Protected` in the transfer's notes) or that will not run on the target's OS is not written there and is marked "not here" in the ledger; its absence there is not a removal. OS check for MCP servers: a stdio command that is a Windows path (drive letter, UNC, `.exe` / `.cmd` / `.bat`, `cmd`) is not for Linux or macOS; an absolute POSIX path is not for Windows. Skills are copied as they are. | U5 asks for the mark, and a server's MCP list with a `C:\` command would only fail at every start. |
 | K7 | Writing an entry into an agent of the kind it came from writes its native text; into another kind, the neutral form is written over the folder's own file of that entry, whose other settings stay (built into the subagents' stores in K1). A folder that lacks the entry gets the toolkit's native of its kind when there is one, else the neutral form. | A copy inside one kind loses nothing (as the transfer does today); an edit made in another kind changes what the agents share and keeps what only this kind understands (a Claude agent's `model` and `tools`, a Codex agent's `[features]`). |
@@ -216,6 +216,28 @@ stage, local; nothing is pushed until asked.
   enabled with it; an edit of a rule in the Claude folder reaching Codex's `AGENTS.md` through the watch; disabling;
   a subscription joining once its conflict is chosen and leaving); the protocol's JSON. Core 1314, Backend 162,
   Protocol 38, WinUI 464, MAUI UI 255, all green.
+
+**K5: code done on Windows; the runs against a real server are open.**
+
+- Machine contract `IMachineToolkit` (`docs/protocol/relay.md`, Toolkit): `machine.toolkit.folders`, `read`, `apply`,
+  `check`, `claim`, `setEnabled`, and `machine.subscriptions.setSharedToolkit`. The server's part is
+  `LocalMachineToolkit`: Core's `ToolkitFolders` (moved from the backend) with the server's own OS and backups; the
+  label of a backup must be a pass's time and the subscription one of the machine's, or the call is refused. An entry
+  travels as `ItemJson` in `Domain/Toolkit`'s wire types (`ToolkitWire`); a skill's file path that would leave its
+  folder is refused.
+- Backend: `RemoteToolkitFolder` reads and writes a server's folder through its link (a lost link or a refusal is an
+  `IOException`, so a pass leaves the folder out); `ServerToolkitFolders` takes the linked servers that follow this
+  computer's toolkit (asked once per link; the owner a server keeps is the first computer that asked, K13), tells each
+  that a toolkit follows it (K11 on the server), and takes the subscriptions it calls connected. `ToolkitHost` passes
+  over this computer's folders and the servers', runs one when a link comes up and every minute while a server is
+  linked, tells the servers when the toolkit is disabled, and joins a server's subscription as a merge
+  (`subscriptions.setSharedToolkit` with its `machineId`).
+- Tests: the contract through a real local channel (a Linux machine's folder listed, read with a Cyrillic skill and
+  written; a Windows program not written there; a backup label that is no time and an unknown subscription refused;
+  the first claim kept; the switch set); a skill's path out of its folder refused. Core 1321, Backend 165, Protocol 38.
+- Open: the Docker remote test and the run on the App Sandbox Ubuntu VM (an edit on the server reaching this computer
+  and back, a change made while the link is down arriving after it). A server that follows another computer's
+  toolkit is only logged; the Windows page shows it in K6.
 
 ## To settle inside the stages
 

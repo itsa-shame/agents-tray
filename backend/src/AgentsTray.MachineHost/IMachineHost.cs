@@ -29,4 +29,6 @@ public interface IMachineHost
     IMachineCopies Copies { get; }
 
     IMachineMemory Memory { get; }
+
+    IMachineToolkit Toolkit { get; }
 }

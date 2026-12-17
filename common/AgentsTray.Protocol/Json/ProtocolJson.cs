@@ -71,7 +71,7 @@ public static class ProtocolJson
             Camel<SetupAuth>(), Camel<SetupFailureReason>(), Camel<SetupStep>(), Camel<StepState>(),
             Camel<StopAction>(), Camel<SwitchBlock>(), Camel<SyncChangeKind>(), Camel<SyncDirection>(),
             Camel<TerminalTarget>(),
-            Camel<TileColor>(), Camel<TileMode>(), Camel<ToolkitKind>(), Camel<ToolkitNoteKind>(), Camel<ToolkitVariantKind>(), Camel<ToolkitChangeKind>(), Camel<NotHereReason>(),
+            Camel<TileColor>(), Camel<TileMode>(), Camel<ToolkitKind>(), Camel<ToolkitNoteKind>(), Camel<ToolkitVariantKind>(), Camel<ToolkitChangeKind>(), Camel<ToolkitApplyResult>(), Camel<NotHereReason>(),
             Camel<TrayVariableWhen>(), Camel<UpdateOwner>()
         ];
     }

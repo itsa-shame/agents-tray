@@ -46,6 +46,12 @@ internal sealed class RemoteMachineSubscriptions(RpcConnection machine) : IMachi
             RpcArgs.Of("id", id, "connected", connected));
     }
 
+    public Task<AccountsChange> SetSharedToolkitAsync(string id, bool connected)
+    {
+        return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsSetSharedToolkit,
+            RpcArgs.Of("id", id, "connected", connected));
+    }
+
     public Task<SyncReport> SyncPreviewAsync(string id, SyncDirection direction, IReadOnlyCollection<SeedItem>? items)
     {
         return machine.CallAsync<SyncReport>(MachineProtocol.SubscriptionsSyncPreview,

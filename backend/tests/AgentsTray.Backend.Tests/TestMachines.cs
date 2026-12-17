@@ -10,7 +10,7 @@ internal static class TestMachines
 {
     public static LocalMachineHost Local(IMachineScans? scans = null, IMachineSubscriptions? subscriptions = null)
     {
-        return new LocalMachineHost(null!, scans!, null!, subscriptions!, null!, null!, null!, null!, null!);
+        return new LocalMachineHost(null!, scans!, null!, subscriptions!, null!, null!, null!, null!, null!, null!);
     }
 
     /// <summary>A machine whose sessions come from <paramref name="source" />.</summary>

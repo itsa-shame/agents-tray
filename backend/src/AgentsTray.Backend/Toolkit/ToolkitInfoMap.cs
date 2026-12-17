@@ -1,4 +1,5 @@
 using AgentsTray.Core.Services.Toolkit.Helpers;
+using AgentsTray.Core.Services.Toolkit.Local;
 using AgentsTray.Core.Services.Toolkit.Models;
 using AgentsTray.Domain.Toolkit;
 
@@ -59,8 +60,8 @@ internal static class ToolkitInfoMap
     public static ToolkitFolderInfo Folder(string folder)
     {
         var slash = folder.IndexOf('/');
-        var machine = slash < 0 ? ToolkitFolders.Machine : folder[..slash];
-        return new ToolkitFolderInfo(folder, machine == ToolkitFolders.Machine ? null : machine, folder[(slash + 1)..]);
+        var machine = slash < 0 ? ToolkitFolders.Local : folder[..slash];
+        return new ToolkitFolderInfo(folder, machine == ToolkitFolders.Local ? null : machine, folder[(slash + 1)..]);
     }
 
     private static IReadOnlyList<ToolkitChange> Changes(ToolkitPreview preview, string folder, FolderActions actions)

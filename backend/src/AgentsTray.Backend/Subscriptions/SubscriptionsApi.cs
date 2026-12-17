@@ -68,15 +68,14 @@ internal sealed class SubscriptionsApi(MachineHosts hosts, ISubscriptionsService
         return hosts.Subscriptions(machineId).SetSharedMemoryAsync(id, connected);
     }
 
-    /// <summary>A server's subscriptions join the toolkit with stage K5 (docs/shared-toolkit/PLAN.md).</summary>
+    /// <summary>The switch is the subscription's own, on its machine; the toolkit merges a joining folder first.</summary>
     public Task<AccountsChange> SetSharedToolkitAsync(string? machineId, string id, bool connected,
         IReadOnlyDictionary<string, string>? choices = null)
     {
-        if (!MachineRouter.IsLocal(machineId)) return Task.FromException<AccountsChange>(ToolkitApi.ServersLater());
-
         return toolkit is null
-            ? BackendErrors.Now(() => subscriptions.SetSharedToolkit(id, connected))
-            : BackendErrors.RunAsync(() => Task.Run(() => toolkit.SetConnectedAsync(id, connected, choices)));
+            ? hosts.Subscriptions(machineId).SetSharedToolkitAsync(id, connected)
+            : BackendErrors.RunAsync(() => Task.Run(() => toolkit.SetConnectedAsync(machineId, id, connected, choices,
+                flag => hosts.Subscriptions(machineId).SetSharedToolkitAsync(id, flag))));
     }
 
     public Task<SyncReport> SyncPreviewAsync(string? machineId, string id, SyncDirection direction,

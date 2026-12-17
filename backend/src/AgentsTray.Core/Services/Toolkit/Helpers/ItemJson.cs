@@ -56,7 +56,7 @@ public static class ItemJson
         PortableItem item = Text(json, TypeKey) switch
         {
             "skill" => new PortableSkill(name, Array(json, "files").Select(file => new PortableFile(
-                Text(file, "path"), Convert.FromBase64String(Text(file, "content")))).ToList()),
+                InsideSkill(Text(file, "path")), Convert.FromBase64String(Text(file, "content")))).ToList()),
             "rule" => new PortableRule(name, Text(json, "body"), StringsOf(json, "globs"))
             {
                 OnDemand = json["onDemand"]?.GetValue<bool>() ?? false
@@ -99,6 +99,20 @@ public static class ItemJson
             Headers = PairsOf(json, "headers"),
             Extras = StringsOf(json, "extras")
         };
+    }
+
+    /// <summary>
+    ///     A skill's file path as it came over the wire: relative, '/' between the parts, none of them empty or a dot
+    ///     folder, so a written skill never reaches out of its own folder.
+    /// </summary>
+    /// <exception cref="FormatException">The path would leave the skill's folder.</exception>
+    private static string InsideSkill(string path)
+    {
+        var parts = path.Split('/');
+        return path.Length > 0 && !path.Contains('\\') && !path.Contains(':') &&
+               parts.All(part => part.Length > 0 && part is not ("." or ".."))
+            ? path
+            : throw new FormatException($"'{path}' is no path inside a skill.");
     }
 
     private static JsonArray Strings(IEnumerable<string> values)
