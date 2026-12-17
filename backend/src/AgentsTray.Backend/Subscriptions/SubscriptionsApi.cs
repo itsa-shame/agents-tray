@@ -1,10 +1,9 @@
 using AgentsTray.Backend.Machines;
-using AgentsTray.MachineHost;
-using AgentsTray.MachineHost.Errors;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Transfer;
+using AgentsTray.MachineHost;
+using AgentsTray.MachineHost.Errors;
 using AgentsTray.Protocol.Api;
 
 namespace AgentsTray.Backend.Subscriptions;
@@ -52,21 +51,9 @@ internal sealed class SubscriptionsApi(MachineHosts hosts, ISubscriptionsService
     }
 
     public Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true)
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true)
     {
-        return hosts.Subscriptions(machineId).AddWithFolderAsync(agent, name, items, sources, sharedMemory);
-    }
-
-    public Task<TransferReport> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
-        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds)
-    {
-        return hosts.Subscriptions(machineId).TransferPreviewAsync(id, agent, sources, kinds);
-    }
-
-    public Task<TransferReport> TransferAsync(string? machineId, string id, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds)
-    {
-        return hosts.Subscriptions(machineId).TransferAsync(id, sources, kinds);
+        return hosts.Subscriptions(machineId).AddWithFolderAsync(agent, name, items, sharedMemory);
     }
 
     public Task<AccountsChange> SetMasterAsync(string? machineId, string id)

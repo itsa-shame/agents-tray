@@ -17,6 +17,16 @@ public abstract class FolderSubscriptions : IAgentSubscriptions
 
     public IReadOnlyList<SeedItem> SeedItems => Items.Select(item => item.Seed).ToList();
 
+    public IAgentSubscriptions BesideToolkit => _besideToolkit ??= new Beside(this);
+
+    /// <summary>
+    ///     The items a copy takes beside the shared toolkit, in the agent's order (docs/shared-toolkit/PLAN.md, K11):
+    ///     without the toolkit's kinds, and a file that holds a part of them copied without that part.
+    /// </summary>
+    protected abstract IReadOnlyList<SyncItem> ItemsBesideToolkit { get; }
+
+    private IAgentSubscriptions? _besideToolkit;
+
     /// <summary>The items the main folder has to copy.</summary>
     public IReadOnlyList<SeedItem> SeedChoices()
     {
@@ -61,6 +71,21 @@ public abstract class FolderSubscriptions : IAgentSubscriptions
     /// </summary>
     protected virtual void Prepare(string folder, TrayCli cli)
     {
+    }
+
+    /// <summary>The agent's copies with <see cref="ItemsBesideToolkit" /> for its items and the agent's own folder work.</summary>
+    private sealed class Beside(FolderSubscriptions agent) : FolderSubscriptions
+    {
+        public override string MainFolder => agent.MainFolder;
+
+        public override IReadOnlyList<SyncItem> Items => agent.ItemsBesideToolkit;
+
+        protected override IReadOnlyList<SyncItem> ItemsBesideToolkit => Items;
+
+        protected override void Prepare(string folder, TrayCli cli)
+        {
+            agent.Prepare(folder, cli);
+        }
     }
 
     /// <summary>The agent's items among those asked for, by key, in the agent's order.</summary>

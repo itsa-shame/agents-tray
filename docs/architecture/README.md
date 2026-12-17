@@ -62,7 +62,7 @@ measured). It is optional and off at first.
 | A server | Runs the store's Linux build as a client only. The relay's `ssh` carries a forward (`-R`) from a loopback port of the server to the store's loopback port here; the server's data folder holds that address and a key of its own, which the backend issues for the machine and revokes when shared memory is turned off or the server is removed. A folder's copy on the server is filed under the project its local folder has, through routes in the service user's `~/.ai-memory.toml` |
 
 The store is reachable only while the link is up: on a server an agent's tool call then fails within seconds, the
-session goes on, and what the hooks recorded waits in a local queue until the link is back. Skills, rules, MCP servers
-and instructions are not the store's: they are files of each agent's folder, which the tray can copy from one agent's
-subscription into another's, each written the way the target agent keeps it
-([methods](../protocol/methods.md#subscriptionstransfer)).
+session goes on, and what the hooks recorded waits in a local queue until the link is back. Skills, rules, subagents
+and MCP servers are not the store's: they are files of each agent's folder, which the shared toolkit keeps in step
+across the connected subscriptions, each written the way its agent keeps it
+([docs/shared-toolkit](../shared-toolkit/PLAN.md)).

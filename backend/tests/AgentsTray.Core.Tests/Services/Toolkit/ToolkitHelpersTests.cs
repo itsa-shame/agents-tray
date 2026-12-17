@@ -1,10 +1,9 @@
 using System.Text.Json.Nodes;
 using AgentsTray.Core.Platform;
-using AgentsTray.Core.Services.Subscriptions.Transfer.Models;
+using AgentsTray.Core.Services.Toolkit.Files;
 using AgentsTray.Core.Services.Toolkit.Helpers;
 using AgentsTray.Core.Services.Toolkit.Models;
-using AgentsTray.Core.Services.Toolkit.Store;
-using AgentsTray.Domain.Transfer;
+using AgentsTray.Domain.Toolkit;
 
 namespace AgentsTray.Core.Tests.Services.Toolkit;
 
@@ -70,7 +69,7 @@ public class ToolkitHelpersTests
     {
         using var dir = new TempDir();
         var files = new ToolkitFiles(dir.Combine("toolkit"));
-        var key = new ToolkitKey(TransferKind.Agents, "проверка");
+        var key = new ToolkitKey(ToolkitKind.Agents, "проверка");
         var agent = new PortableAgent("проверка", "Проверяет", "Пиши.\n");
         var item = new ToolkitItem(key, agent, ToolkitHashes.Neutral(agent))
         {
@@ -79,7 +78,7 @@ public class ToolkitHelpersTests
         var marks = new Dictionary<ToolkitKey, LedgerMark>
         {
             [key] = new("h1", item.NeutralHash),
-            [new ToolkitKey(TransferKind.Servers, "my docs")] = new(null, "b2") { NotHere = NotHereReason.OtherOs }
+            [new ToolkitKey(ToolkitKind.Servers, "my docs")] = new(null, "b2") { NotHere = NotHereReason.OtherOs }
         };
         var state = new ToolkitState(new Dictionary<ToolkitKey, ToolkitItem> { [key] = item },
             new Dictionary<string, IReadOnlyDictionary<ToolkitKey, LedgerMark>> { ["server/x1"] = marks });

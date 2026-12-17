@@ -170,6 +170,31 @@ stage, local; nothing is pushed until asked.
   as a conflict; a subscription joining; copies of one agent in two kinds that merge while two Claude texts conflict;
   the OS check, the entries' JSON, the files, the backups; every store's removal.
 
+**K3: done on Windows.**
+
+- Removed: `subscriptions.transferPreview`, `subscriptions.transfer`, `sources` of `subscriptions.addWithFolder` and
+  their `machine.*` calls, from Core to the C# client; the Windows client's Copy to another agent… (its sheet, editor,
+  texts) and the Add subscription window's sources; `SubscriptionTransfer`, the instructions' store and
+  `ManagedBlocks`; `TransferReport` and `TransferChange`; the e2e spec of SUB-47 and SUB-48 and their page objects;
+  SUB-47 and SUB-48 in the Windows manual plan. `BackendProtocol.Version` is 5. The macOS and Linux clients keep
+  their copy until stages M and L: a client of 4 is told the backend is of another version.
+- Moved (K12): the stores and formats are in `Services/Toolkit` (`Abstractions`, `Claude`, `Codex`, `Antigravity`,
+  `Formats`, `Helpers`, `Models`, `Stores`; the toolkit's own files in `Files`), and `Domain/Toolkit` holds
+  `ToolkitKind` (Skills, Rules, Agents, Servers), `ToolkitNote` and `ToolkitNoteKind` (without `shadowed`, which only
+  the copy's several sources had).
+- Settings: `general_settings.shared_toolkit` (off) and `accounts.shared_toolkit` (on, the rows of before too; the
+  migration's default for `accounts` is set to true by hand, as for `shared_memory`), schema 12; `AppConfig`,
+  `Account`, `AccountsState.SetSharedToolkit`, `ISubscriptionsService.SetSharedToolkit`.
+- K11: `IAgentSubscriptions.BesideToolkit`, the agent's copies without the toolkit's kinds: Claude Code without
+  `skills`, `rules`, `agents` and `mcpServers`; Codex without `skills`, with `config.toml` and `AGENTS.md` copied
+  whole but for the `[mcp_servers.*]` tables and the rules block, which stay as the target has them
+  (`PartsKeptSyncItem` with `CodexServerParts`, `CodexRulesParts`); Antigravity without `mcp_config.json`. The
+  subscriptions service takes them for a sync with the master when the toolkit is enabled and either side is
+  connected, and for a new subscription (its seed choices, its copy) when it is to be connected:
+  `AddWithFolderAsync(…, sharedToolkit)`, `SeedChoices(agent, sharedToolkit)`. The toolkit's next pass fills the new
+  folder (K4).
+- Tests: Core 1314, Persistence 113, Backend 159, Protocol 37, WinUI 464, all green; e2e type-checks.
+
 ## To settle inside the stages
 
 - Codex rewrites `config.toml` as a whole when it saves it: a pass that writes an `[mcp_servers.*]` table at the same

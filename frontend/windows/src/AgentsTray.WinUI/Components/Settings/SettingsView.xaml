@@ -393,11 +393,6 @@
                                                              AutomationProperties.AutomationId="subscriptions-give-to-master"
                                                              Command="{x:Bind ViewModel.GiveToMasterCommand}"
                                                              IsEnabled="{x:Bind ViewModel.CanSync, Mode=OneWay}" />
-                                        <!-- Skills, rules, MCP servers and the instructions into a subscription of another agent. -->
-                                        <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.TransferButton, Mode=OneWay}"
-                                                             AutomationProperties.AutomationId="subscriptions-transfer"
-                                                             Command="{x:Bind ViewModel.TransferCommand}"
-                                                             IsEnabled="{x:Bind ViewModel.CanTransfer, Mode=OneWay}" />
                                     </StackPanel>
                                     <Rectangle Style="{StaticResource TableLine}" />
 

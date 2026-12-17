@@ -1,11 +1,11 @@
-using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Sessions;
-using AgentsTray.Domain.Transfer;
+using AgentsTray.Domain.Toolkit;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Subscriptions.Models;
@@ -217,65 +217,13 @@ public class AddSubscriptionViewModelTests
     }
 
     [Fact]
-    public void A_new_subscription_takes_skills_rules_and_servers_from_the_subscriptions_ticked_and_shows_what_first()
-    {
-        _actions.Preview = new TransferAnswer(new TransferReport(
-        [
-            new TransferChange(TransferKind.Skills, "review", SyncChangeKind.Added, "team"),
-            new TransferChange(TransferKind.Rules, "api", SyncChangeKind.Added, "main")
-                { Notes = [new TransferNote(TransferNoteKind.ScopeLost)] },
-            new TransferChange(TransferKind.Skills, "review", SyncChangeKind.Added, "main")
-                { Skipped = true, Notes = [new TransferNote(TransferNoteKind.Shadowed, "team")] }
-        ], null), null);
-        var wizard = Wizard(AgentKind.Codex, Facts());
-        Choose(wizard, MachineIds.Local);
-        wizard.NextCommand.Execute(null);
-
-        Assert.Equal(["Main (Claude)", "Main (Codex)", "Team (Codex)"],
-            wizard.Folder.Sources.Select(source => source.Text));
-        Assert.All(wizard.Folder.Sources, source => Assert.False(source.IsChecked));
-        Assert.False(wizard.Folder.HasSourcesPreview);
-        Assert.True(wizard.Folder.ShowMemory);
-        Assert.True(wizard.Folder.ConnectMemory);
-
-        wizard.Folder.Sources[2].ToggleCommand.Execute(null);
-        wizard.Folder.Sources[0].ToggleCommand.Execute(null);
-
-        var asked = _actions.Previews[^1];
-        Assert.Equal((null, null, AgentKind.Codex), (asked.Machine, asked.Id, asked.Agent));
-        Assert.Equal(["main", "team"], asked.Sources);
-        Assert.Equal([TransferKind.Skills, TransferKind.Rules, TransferKind.Servers], asked.Kinds);
-        Assert.Equal(string.Join(Environment.NewLine,
-            $"{En.SyncAdded} · {Texts.Fill(En.TransferFrom, Texts.Fill(En.TransferEntrySkill, "review"), "Team (Codex)")}",
-            $"{En.SyncAdded} · {Texts.Fill(En.TransferFrom, Texts.Fill(En.TransferEntryRule, "api"), "Main (Claude)")}",
-            "    " + Texts.Fill(En.TransferNoteScopeLost, "Codex"),
-            $"{En.TransferSkipped} · {Texts.Fill(En.TransferFrom, Texts.Fill(En.TransferEntrySkill, "review"), "Main (Claude)")}",
-            "    " + Texts.Fill(En.TransferNoteShadowed, "Team (Codex)")), wizard.Folder.SourcesPreview);
-
-        wizard.Folder.ToggleMemoryCommand.Execute(null);
-        wizard.Folder.Name = "Second";
-        wizard.AddCommand.Execute(null);
-
-        var added = Assert.Single(_actions.FolderSources);
-        Assert.Equal(["main", "team"], added.Sources);
-        Assert.False(added.SharedMemory);
-    }
-
-    [Fact]
-    public void A_server_s_new_subscription_has_no_memory_switch_and_sources_that_copy_nothing_say_so()
+    public void A_server_s_new_subscription_has_no_memory_switch()
     {
         var wizard = Wizard(AgentKind.Codex, Facts());
         Choose(wizard, Build);
         wizard.NextCommand.Execute(null);
 
-        wizard.Folder.Sources[0].ToggleCommand.Execute(null);
-
         Assert.False(wizard.Folder.ShowMemory);
-        Assert.Equal(Build, _actions.Previews[^1].Machine);
-        Assert.True(wizard.Folder.ShowSourcesNothing);
-        Assert.False(wizard.Folder.HasSourcesPreview);
-        wizard.Folder.Sources[0].ToggleCommand.Execute(null);
-        Assert.False(wizard.Folder.ShowSourcesNothing);
     }
 
     [Fact]

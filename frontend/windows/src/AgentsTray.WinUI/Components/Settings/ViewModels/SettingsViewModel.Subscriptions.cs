@@ -160,7 +160,6 @@ public sealed partial class SettingsViewModel
     private void StopSubscriptionEdits()
     {
         CancelSync();
-        CancelTransfer();
     }
 
     private void SelectRow(string key)
@@ -235,10 +234,6 @@ public sealed partial class SettingsViewModel
     private void UpdateSubscriptions()
     {
         if (_syncKey is { } syncing && Tile(syncing) is null) CloseSheet();
-        if (_transferKey is { } copying &&
-            (Tile(copying) is null || (_transferTarget is { } into && Tile(into) is null)))
-            // The source or the target was removed meanwhile.
-            CloseSheet();
 
         MachineOptions = MachineChoices();
         FollowSearch();
@@ -261,7 +256,6 @@ public sealed partial class SettingsViewModel
         Raise(nameof(CanRemoveRow));
         Raise(nameof(CanEditRow));
         RaiseMaster();
-        RaiseTransfer();
         UpdateBrowser();
     }
 

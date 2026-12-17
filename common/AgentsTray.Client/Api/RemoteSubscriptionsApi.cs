@@ -1,6 +1,5 @@
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Transfer;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 
@@ -40,25 +39,11 @@ internal sealed class RemoteSubscriptionsApi(RemoteBackend backend) : ISubscript
     }
 
     public Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true)
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true)
     {
         return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsAddWithFolder,
-            RpcArgs.Of("machineId", machineId, "agent", agent, "name", name, "items", items, "sources", sources,
-                "sharedMemory", sharedMemory));
-    }
-
-    public Task<TransferReport> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
-        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds)
-    {
-        return backend.CallAsync<TransferReport>(BackendProtocol.SubscriptionsTransferPreview,
-            RpcArgs.Of("machineId", machineId, "id", id, "agent", agent, "sources", sources, "kinds", kinds));
-    }
-
-    public Task<TransferReport> TransferAsync(string? machineId, string id, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds)
-    {
-        return backend.CallAsync<TransferReport>(BackendProtocol.SubscriptionsTransfer,
-            RpcArgs.Of("machineId", machineId, "id", id, "sources", sources, "kinds", kinds));
+            RpcArgs.Of("machineId", machineId, "agent", agent, "name", name, "items", items, "sharedMemory",
+                sharedMemory));
     }
 
     public Task<AccountsChange> SetMasterAsync(string? machineId, string id)

@@ -1,6 +1,6 @@
 using AgentsTray.Core.Services.Toolkit.Abstractions;
+using AgentsTray.Core.Services.Toolkit.Files;
 using AgentsTray.Core.Services.Toolkit.Models;
-using AgentsTray.Core.Services.Toolkit.Store;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Core.Services.Toolkit;

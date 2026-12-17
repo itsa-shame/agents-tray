@@ -1,4 +1,4 @@
-using AgentsTray.Domain.Transfer;
+using AgentsTray.Domain.Toolkit;
 
 namespace AgentsTray.Core.Services.Toolkit.Models;
 
@@ -12,4 +12,4 @@ namespace AgentsTray.Core.Services.Toolkit.Models;
 public sealed record FolderSnapshot(
     string FolderId,
     IReadOnlyDictionary<ToolkitKey, FolderEntry> Entries,
-    IReadOnlyDictionary<TransferKind, string?> Formats);
+    IReadOnlyDictionary<ToolkitKind, string?> Formats);

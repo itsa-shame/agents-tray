@@ -1,5 +1,6 @@
 using AgentsTray.Core.Services.Subscriptions.Folders;
 using AgentsTray.Core.Services.Subscriptions.Sync;
+using AgentsTray.Core.Services.Toolkit.Codex;
 using AgentsTray.Domain.Accounts;
 
 namespace AgentsTray.Core.Services.Agents.Codex;
@@ -26,5 +27,15 @@ public sealed class CodexSubscriptions(CodexPaths main) : FolderSubscriptions
     [
         new FileSyncItem(Config), new FileSyncItem(Instructions), new TreeSyncItem(Skills), new TreeSyncItem(Prompts),
         new TreeSyncItem(Rules)
+    ];
+
+    /// <summary>
+    ///     config.toml without its MCP servers' tables, AGENTS.md without its rules block, no skills; the prompts and
+    ///     <c>rules/</c>, Codex's command approval policy, as they are.
+    /// </summary>
+    protected override IReadOnlyList<SyncItem> ItemsBesideToolkit { get; } =
+    [
+        new PartsKeptSyncItem(Config, new CodexServerParts()), new PartsKeptSyncItem(Instructions, new CodexRulesParts()),
+        new TreeSyncItem(Prompts), new TreeSyncItem(Rules)
     ];
 }

@@ -1,5 +1,5 @@
 using AgentsTray.Domain.Config;
-using AgentsTray.Domain.Transfer;
+using AgentsTray.Domain.Toolkit;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Design;
@@ -151,18 +151,6 @@ public static class SettingsUi
     public static string SeedId(string key)
     {
         return "seed:" + key;
-    }
-
-    /// <summary>A check box of a new subscription's sources, by the source subscription's id.</summary>
-    public static string SourceId(string id)
-    {
-        return "source:" + id;
-    }
-
-    /// <summary>A kind's check box in the copy to another agent: <c>transfer-kind:skills</c>.</summary>
-    public static string TransferKindId(TransferKind kind)
-    {
-        return "transfer-kind:" + kind.ToString().ToLowerInvariant();
     }
 
     /// <summary>A shortcut row's action as its command's parameter (a group row has none).</summary>

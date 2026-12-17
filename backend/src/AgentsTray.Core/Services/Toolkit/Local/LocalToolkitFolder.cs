@@ -1,10 +1,8 @@
 using AgentsTray.Core.Platform;
-using AgentsTray.Core.Services.Subscriptions.Transfer.Abstractions;
-using AgentsTray.Core.Services.Subscriptions.Transfer.Models;
 using AgentsTray.Core.Services.Toolkit.Abstractions;
 using AgentsTray.Core.Services.Toolkit.Helpers;
 using AgentsTray.Core.Services.Toolkit.Models;
-using AgentsTray.Domain.Transfer;
+using AgentsTray.Domain.Toolkit;
 
 namespace AgentsTray.Core.Services.Toolkit.Local;
 
@@ -33,7 +31,7 @@ public sealed class LocalToolkitFolder(
     public FolderSnapshot Read()
     {
         var entries = new Dictionary<ToolkitKey, FolderEntry>();
-        var formats = new Dictionary<TransferKind, string?>();
+        var formats = new Dictionary<ToolkitKind, string?>();
         foreach (var store in _stores)
         {
             formats[store.Kind] = store.NativeFormat;
@@ -122,11 +120,11 @@ public sealed class LocalToolkitFolder(
         if (ToolkitPlacement.Check(item, os) is { } reason) return reason;
 
         var notes = store.Notes(home, [item])[0];
-        if (notes.Any(note => note.Kind == TransferNoteKind.Protected)) return NotHereReason.Protected;
-        return notes.Any(note => note.Kind == TransferNoteKind.Unsupported) ? NotHereReason.Unsupported : null;
+        if (notes.Any(note => note.Kind == ToolkitNoteKind.Protected)) return NotHereReason.Protected;
+        return notes.Any(note => note.Kind == ToolkitNoteKind.Unsupported) ? NotHereReason.Unsupported : null;
     }
 
-    private IPortableStore? StoreOf(TransferKind kind)
+    private IPortableStore? StoreOf(ToolkitKind kind)
     {
         return _stores.FirstOrDefault(store => store.Kind == kind);
     }

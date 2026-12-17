@@ -11,7 +11,7 @@ public static class BackendProtocol
 {
     /// <summary>Raised on any change of a method's name, parameters or result.</summary>
     /// <remarks>4: subscriptions named by machine and id in the settings and the scans (docs/protocol/README.md).</remarks>
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>The folder (in the data folder) of the backend's lock and channel.</summary>
     public const string InstanceFolder = "backend";
@@ -67,8 +67,6 @@ public static class BackendProtocol
     public const string SubscriptionsSetSharedMemory = "subscriptions.setSharedMemory";
     public const string SubscriptionsSyncPreview = "subscriptions.syncPreview";
     public const string SubscriptionsSync = "subscriptions.sync";
-    public const string SubscriptionsTransferPreview = "subscriptions.transferPreview";
-    public const string SubscriptionsTransfer = "subscriptions.transfer";
 
     // ISettingsApi.
     public const string SettingsApply = "settings.apply";

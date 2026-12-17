@@ -1,5 +1,4 @@
 using AgentsTray.Core.Platform;
-using AgentsTray.Core.Services.Subscriptions.Transfer.Models;
 using AgentsTray.Core.Services.Toolkit.Models;
 
 namespace AgentsTray.Core.Tests.Services.Toolkit;

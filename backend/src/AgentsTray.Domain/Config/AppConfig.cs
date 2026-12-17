@@ -82,6 +82,12 @@ public sealed record AppConfig(
     /// </summary>
     public bool SharedMemory { get; init; }
 
+    /// <summary>
+    ///     The shared toolkit is enabled on this computer (general_settings.shared_toolkit; docs/shared-toolkit/PLAN.md,
+    ///     U2): the backend keeps the connected subscriptions' folders in step while this is set.
+    /// </summary>
+    public bool SharedToolkit { get; init; }
+
     /// <summary>Each subscription's browser profile, opened by the tray (<see cref="BrowserProfiles" />; browser_profiles).</summary>
     public BrowserProfiles Browsers { get; init; } = BrowserProfiles.None;
 

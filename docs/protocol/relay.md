@@ -204,13 +204,11 @@ server's id on what it merges and takes it off what it sends.
 | `machine.subscriptions.remove` | `id` | `AccountsChange` |
 | `machine.subscriptions.deleteFolder` | `agent`, `id` | — |
 | `machine.subscriptions.seedChoices` | `agent` | `SeedItem[]` |
-| `machine.subscriptions.addWithFolder` | `agent`, `name`, `items`, `sources` (optional), `sharedMemory` (optional, true when absent) | `AccountsChange`; the sources are the machine's own subscriptions |
+| `machine.subscriptions.addWithFolder` | `agent`, `name`, `items`, `sharedMemory` (optional, true when absent) | `AccountsChange`; the sources are the machine's own subscriptions |
 | `machine.subscriptions.setMaster` | `id` | `AccountsChange` |
 | `machine.subscriptions.setSharedMemory` | `id`, `connected` | `AccountsChange`; the switch is the machine's own (a server writes no entries yet: `docs/shared-memory/PLAN.md`, stage M3) |
 | `machine.subscriptions.syncPreview` | `id`, `direction`, `items` | `SyncReport` |
 | `machine.subscriptions.sync` | `id`, `direction`, `items` | `SyncReport`; the backup folder is the server's |
-| `machine.subscriptions.transferPreview` | `id` (optional), `agent`, `sources`, `kinds` | `TransferReport`; a server's subscriptions are copied on the server, among its own |
-| `machine.subscriptions.transfer` | `id`, `sources`, `kinds` | `TransferReport`; the backup folder is the server's |
 | `machine.installations.snapshot` | | `VersionsSnapshot` |
 | `machine.installations.scan` | `agent` | `AgentInstalls` |
 | `machine.installations.cachedFeed` | `agent` | `AgentFeed` or null |

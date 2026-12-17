@@ -1,9 +1,9 @@
 using System.Windows.Input;
-using AgentsTray.Protocol;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Protocol;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Card.Models;
@@ -163,8 +163,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         RemoveRowCommand = new RelayCommand(RemoveRow);
         EditRowCommand = new RelayCommand(EditRow);
         Sync = new SyncEditor(texts, ConfirmSyncAsync, CancelSync);
-        Transfer = new TransferEditor(texts, ConfirmTransferAsync, CancelTransfer, ChooseTransferTarget);
-        TransferCommand = new RelayCommand(StartTransfer);
         MakeMasterCommand = new RelayCommand(() => _ = MakeMasterAsync());
         TakeFromMasterCommand = new RelayCommand(() => StartSync(SyncDirection.FromMaster));
         GiveToMasterCommand = new RelayCommand(() => StartSync(SyncDirection.ToMaster));

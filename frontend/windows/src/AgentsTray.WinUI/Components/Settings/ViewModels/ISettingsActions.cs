@@ -1,11 +1,10 @@
-using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch.Methods;
-using AgentsTray.Domain.Transfer;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
@@ -61,17 +60,6 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryAc
     /// <summary>Mirrors the chosen items between the subscription and the master.</summary>
     Task<SyncAnswer> SyncAsync(string? machineId, string id, SyncDirection direction,
         IReadOnlyCollection<SeedItem> items);
-
-    /// <summary>
-    ///     What copying the kinds from the machine's subscriptions <paramref name="sources" /> would change in the
-    ///     subscription (null: a new one of <paramref name="agent" />).
-    /// </summary>
-    Task<TransferAnswer> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
-        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds);
-
-    /// <summary>Copies the kinds from the machine's subscriptions <paramref name="sources" /> into the subscription.</summary>
-    Task<TransferAnswer> TransferAsync(string? machineId, string id, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds);
 
     /// <summary>"+": the Add subscription window for the agent, the machine offered first (null: this computer).</summary>
     void OpenAddSubscription(string? machineId, AgentKind agent);

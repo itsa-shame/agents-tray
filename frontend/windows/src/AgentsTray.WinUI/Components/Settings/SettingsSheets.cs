@@ -22,7 +22,6 @@ public static class SettingsSheets
         {
             MemoryImportSheetViewModel import => new MemoryImportSheet(import),
             SyncSheetViewModel sync => new SyncSheet(sync),
-            TransferSheetViewModel transfer => new TransferSheet(transfer),
             SubscriptionSheetViewModel subscription => new SubscriptionSheet(subscription, settings),
             ConfigurationSheetViewModel configuration => new ConfigurationSheet(configuration, settings),
             VersionsSheetViewModel versions => new VersionsSheet(versions, settings),

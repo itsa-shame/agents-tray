@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using AgentsTray.Core.Services.Subscriptions.Transfer.Helpers;
-using AgentsTray.Core.Services.Subscriptions.Transfer.Models;
+using AgentsTray.Core.Services.Toolkit.Models;
 
 namespace AgentsTray.Core.Services.Toolkit.Helpers;
 
@@ -31,7 +30,6 @@ public static class ToolkitHashes
             PortableAgent agent => $"agent\n{agent.Description.Trim()}\0{Text(agent.Instructions)}",
             PortableServer server => $"server\n{server.Kind}\0{server.Command}\0{string.Join('\0', server.Arguments)}\0" +
                                      $"{Pairs(server.Environment)}\0{server.Url}\0{Pairs(server.Headers)}",
-            PortableText text => "text\n" + Text(text.Text),
             _ => throw new ArgumentException($"No hash for a {item.GetType().Name}.", nameof(item))
         });
     }

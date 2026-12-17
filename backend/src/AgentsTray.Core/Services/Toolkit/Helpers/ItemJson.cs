@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using AgentsTray.Core.Services.Subscriptions.Transfer.Models;
+using AgentsTray.Core.Services.Toolkit.Models;
 
 namespace AgentsTray.Core.Services.Toolkit.Helpers;
 

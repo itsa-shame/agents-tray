@@ -53,6 +53,10 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("shared_memory");
 
+                    b.Property<bool>("SharedToolkit")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("shared_toolkit");
+
                     b.HasKey("AccountId")
                         .HasName("pk_accounts");
 
@@ -403,6 +407,10 @@ namespace AgentsTray.Persistence.Migrations
                     b.Property<bool>("SharedMemory")
                         .HasColumnType("INTEGER")
                         .HasColumnName("shared_memory");
+
+                    b.Property<bool>("SharedToolkit")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("shared_toolkit");
 
                     b.Property<string>("StopAction")
                         .HasColumnType("TEXT")

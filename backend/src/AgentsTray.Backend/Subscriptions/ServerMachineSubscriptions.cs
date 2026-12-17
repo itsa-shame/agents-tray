@@ -1,8 +1,7 @@
 using AgentsTray.Backend.Machines;
-using AgentsTray.MachineHost;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Transfer;
+using AgentsTray.MachineHost;
 
 namespace AgentsTray.Backend.Subscriptions;
 
@@ -36,25 +35,11 @@ internal sealed class ServerMachineSubscriptions(ServerMachineHost server) : IMa
     }
 
     public async Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true)
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true)
     {
         return Stamped(await server
-            .AskAsync((machine, _) =>
-                machine.Subscriptions.AddWithFolderAsync(agent, name, items, sources, sharedMemory))
+            .AskAsync((machine, _) => machine.Subscriptions.AddWithFolderAsync(agent, name, items, sharedMemory))
             .ConfigureAwait(false));
-    }
-
-    /// <summary>A server's subscriptions are copied on the server, among its own.</summary>
-    public Task<TransferReport> TransferPreviewAsync(string? id, AgentKind agent, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds)
-    {
-        return server.AskAsync((machine, _) => machine.Subscriptions.TransferPreviewAsync(id, agent, sources, kinds));
-    }
-
-    public Task<TransferReport> TransferAsync(string id, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds)
-    {
-        return server.AskAsync((machine, _) => machine.Subscriptions.TransferAsync(id, sources, kinds));
     }
 
     public async Task<AccountsChange> SetMasterAsync(string id)

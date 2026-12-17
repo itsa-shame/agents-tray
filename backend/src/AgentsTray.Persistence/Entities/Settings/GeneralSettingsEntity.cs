@@ -38,6 +38,9 @@ internal sealed class GeneralSettingsEntity
     /// <summary>Shared memory is enabled on this computer.</summary>
     public bool SharedMemory { get; set; }
 
+    /// <summary>The shared toolkit is enabled on this computer (schema 12).</summary>
+    public bool SharedToolkit { get; set; }
+
     public const int SingleId = 1;
 
     /// <summary>The settings; each value that is not valid reads as its <see cref="GeneralSettings.Default" />.</summary>
@@ -54,7 +57,8 @@ internal sealed class GeneralSettingsEntity
             SubscriptionViews.Parse(SubscriptionView),
             LaunchAppIds.IsId(LaunchApp) ? LaunchApp : null,
             StopActions.Parse(StopAction) ?? defaults.StopAction,
-            SharedMemory);
+            SharedMemory,
+            SharedToolkit);
     }
 
     public static GeneralSettingsEntity From(GeneralSettings settings)
@@ -70,7 +74,8 @@ internal sealed class GeneralSettingsEntity
             SubscriptionView = settings.SubscriptionView is { } view ? SubscriptionViews.Code(view) : null,
             LaunchApp = settings.LaunchApp,
             StopAction = StopActions.Code(settings.StopAction),
-            SharedMemory = settings.SharedMemory
+            SharedMemory = settings.SharedMemory,
+            SharedToolkit = settings.SharedToolkit
         };
     }
 }

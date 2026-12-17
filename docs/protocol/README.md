@@ -43,7 +43,10 @@ the API. It sits in its feature's `Endpoints` folder of `AgentsTray.Backend`, na
 of its assembly by reflection at its start, and two classes of one method stop it there. A test holds the constants
 of `BackendProtocol` against the methods served, so a constant without its class fails it.
 
-Version now: **4** (4: a server's data in the answers, [below](#machines): the subscription keys of tile looks,
+Version now: **5** (5: the copy between agents and a new subscription's sources are gone, replaced by the shared
+toolkit (`docs/shared-toolkit/PLAN.md`, U6): `subscriptions.transferPreview`, `subscriptions.transfer` and the
+`sources` of [`subscriptions.addWithFolder`](methods.md#subscriptionsaddwithfolder); a client of 4 would call them.
+4: a server's data in the answers, [below](#machines): the subscription keys of tile looks,
 launch-method choices, default subscriptions and a scan's usage, `machineId` on pins, `servers` in
 [PublishedState](types.md#publishedstate) and [SessionsSnapshot](types.md#sessionssnapshot), a machine's `connection`
 on `machines.list` and `machines.changed`, `machineId` on `installations.cachedFeed` and `installations.feed`, the
@@ -72,9 +75,7 @@ stage R7): [`machines.rename`](methods.md#machinesrename). Added to 4 without a 
 the notification `memory.changed`, [AppConfig](types.md#appconfig)'s `sharedMemory`,
 [`subscriptions.setSharedMemory`](methods.md#subscriptionssetsharedmemory) and [Account](types.md#account)'s
 `sharedMemory` (a client that does not know them calls none and reads the settings and the subscriptions as before).
-Added to 4 without a version change (skills, rules and MCP servers across agents, the same plan's stage T):
-[`subscriptions.transferPreview`](methods.md#subscriptionstransferpreview),
-[`subscriptions.transfer`](methods.md#subscriptionstransfer), and the optional `sources` and `sharedMemory` of
+Added to 4 without a version change (the same plan's stage T): the optional `sharedMemory` of
 [`subscriptions.addWithFolder`](methods.md#subscriptionsaddwithfolder) (left out, a subscription is added as before).
 Added to 4 without a version change (the shared memory on a server, stage M3): [Machine](types.md#machine)'s
 `memory` ([MachineMemory](types.md#machinememory)), told with `machines.changed`. Added to 4 without a version change
