@@ -3,7 +3,8 @@ part of SettingsPage.xaml.cs).
 
 On the left a search box and the tree of sections and pages (a section's chevron opens or closes it; the selected row
 is filled across), on the right the breadcrumbs of the selected page with back / forward over the page, OK / Cancel /
-Apply at the bottom (choices wait in a draft until OK or Apply). Only the page scrolls, in one scroller for every
+Apply at the bottom (choices wait in a draft until OK or Apply); a page's form opens in a sheet over the window
+(sheet_frame.py). Only the page scrolls, in one scroller for every
 page, so its position stays while lists in it are rebuilt. The search keeps the pages with a hit (and the sections
 above them) and marks the hits. This is the window's layout (SettingsView.InWindow); the card shows the settings
 itself. The controller puts the view in a PanelWindow and handles Esc: dismiss_popup(), then the view model's
@@ -12,7 +13,7 @@ cancel_editing(), then close().
 
 from __future__ import annotations
 
-from gi.repository import Gdk, Gtk
+from gi.repository import Gtk
 
 from agents_tray.design import icons
 from agents_tray.presentation.settings.rows import SettingsNavItem
@@ -59,6 +60,8 @@ from agents_tray.ui.settings.pages_shortcuts import ShortcutsPage
 from agents_tray.ui.settings.pages_subscriptions import SubscriptionsPage
 from agents_tray.ui.settings.pages_tiles import TilesPage
 from agents_tray.ui.settings.pages_versions import VersionsPage
+from agents_tray.ui.settings.sheet_bodies import body_for
+from agents_tray.ui.settings.sheet_frame import SheetFrame
 from agents_tray.ui.theme import Theme
 from agents_tray.ui.widgets import fill, hbox, label, on_click, vbox
 
@@ -79,8 +82,6 @@ _PAGE_FLAGS = (
     "is_history_page",
     "is_shortcuts_page",
 )
-_REVEAL_FRAMES = 10
-"""How many frames a form that opened may take to be laid out before the reveal gives up."""
 
 
 class SettingsView(Gtk.Box):
@@ -89,6 +90,8 @@ class SettingsView(Gtk.Box):
         install_style()
         self._model = model
         self._binder = Binder()
+        self._sheet_frame: SheetFrame | None = None
+        self._sheet_binder: Binder | None = None
         body = hbox(0, self._build_nav(), _vertical_line(), self._build_content(theme))
         body.set_vexpand(True)
         self.append(body)
@@ -104,6 +107,7 @@ class SettingsView(Gtk.Box):
         binder.watch(model, "can_apply", lambda: self._apply.set_sensitive(model.can_apply))
         binder.watch(model, "can_save", lambda: self._ok.set_sensitive(model.can_save))
         binder.watch(model, _PAGE_FLAGS, self._show_pages)
+        binder.watch(model, "sheet", self._show_sheet)
 
     def focus_query(self) -> None:
         """Puts the caret in the search box, so typing searches right away."""
@@ -119,7 +123,31 @@ class SettingsView(Gtk.Box):
 
     def release(self) -> None:
         """Lets go of the view model (its watchers): call it when the view is dropped while the view model lives on."""
+        self._drop_sheet()
         self._binder.release()
+
+    def _show_sheet(self) -> None:
+        """The view model's sheet over the window (sheet_frame.py): a new one is presented, a gone one taken away."""
+        sheet = self._model.sheet
+        if self._sheet_frame is not None and self._sheet_frame.sheet is sheet:
+            return
+        self._drop_sheet()
+        if sheet is None:
+            return
+        binder = Binder()
+        frame = SheetFrame(sheet, body_for(sheet, self._model, binder), binder)
+        self._sheet_binder = binder
+        self._sheet_frame = frame
+        frame.present(self)
+
+    def _drop_sheet(self) -> None:
+        frame, binder = self._sheet_frame, self._sheet_binder
+        self._sheet_frame = None
+        self._sheet_binder = None
+        if frame is not None:
+            frame.dismiss()
+        if binder is not None:
+            binder.release()
 
     # Building.
 
@@ -166,7 +194,7 @@ class SettingsView(Gtk.Box):
             (LanguagePage(model, binder), "is_language_page"),
             (TilesPage(theme, model, binder), "is_tiles_page"),
             (SystemPage(model, binder), "is_system_page"),
-            (SubscriptionsPage(model, binder, self._reveal), "is_subscriptions_page"),
+            (SubscriptionsPage(model, binder), "is_subscriptions_page"),
             (VersionsPage(model, binder), "is_versions_page"),
             (ConfigurationsPage(model, binder), "is_configurations_page"),
             (MemoryPage(model.memory, binder), "is_memory_page"),
@@ -259,21 +287,6 @@ class SettingsView(Gtk.Box):
         model = self._model
         for page, flag in self._pages:
             page.set_visible(bool(getattr(model, flag)))
-
-    def _reveal(self, widget: Gtk.Widget) -> None:
-        """ScrollReveal: scrolls a form that opened into sight as a whole, once it is laid out."""
-        viewport = self._viewport
-        frames = _REVEAL_FRAMES
-
-        def tick(_widget: Gtk.Widget, _clock: Gdk.FrameClock) -> bool:
-            nonlocal frames
-            frames -= 1
-            if widget.get_mapped() and widget.get_height() > 0:
-                viewport.scroll_to(widget, None)
-                return False
-            return frames > 0
-
-        widget.add_tick_callback(tick)
 
 
 def _vertical_line() -> Gtk.Widget:

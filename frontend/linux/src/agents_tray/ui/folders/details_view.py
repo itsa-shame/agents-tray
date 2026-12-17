@@ -2,11 +2,13 @@
 Components/Folders/FolderDetailsView.xaml;
 FolderDetailsViewModel): its state (and a bar while the first copy goes on), the copy's path, the line endings and the
 last history sync; Sync now and Open folder; the conflicts and the branches that moved on both sides, each with "Keep
-this computer's" and "Keep the server's"; the problems worded with their raw detail; the own patterns (editable, Save
-patterns) and git's rules.
+this computer's" and "Keep the server's"; the problems worded with their raw detail; how many own patterns it has with
+"Own patterns…", which edits them beside git's rules in a sheet (patterns_sheet.py).
 """
 
 from __future__ import annotations
+
+from collections.abc import Callable
 
 from gi.repository import Gtk, Pango
 
@@ -19,7 +21,6 @@ from agents_tray.ui.machines.form import unselect_on_blur
 from agents_tray.ui.machines.style import install_styles, show_level
 from agents_tray.ui.settings.controls import Binder
 from agents_tray.ui.settings.layout import (
-    EDITOR_MARGIN,
     FORM_MARGIN,
     TABLE_CELL_PADDING,
     TABLE_HELP_MARGIN,
@@ -36,12 +37,13 @@ BUTTON_SPACING = 4
 
 
 class FolderDetailsView(Gtk.Box):
-    def __init__(self, theme: Theme, model: FolderDetailsViewModel, binder: Binder) -> None:
+    def __init__(
+        self, theme: Theme, model: FolderDetailsViewModel, binder: Binder, open_patterns: Callable[[], None]
+    ) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         install_styles()
         self.set_name("folder-details")
         self._model = model
-        self._typing = False
         self._state = label("", "at-body", "at-strong", wrap=True, name="folder-state")
         self._state.set_max_width_chars(1)
         self._state.set_hexpand(True)
@@ -74,48 +76,15 @@ class FolderDetailsView(Gtk.Box):
         self._problem_rows.set_name("folder-problems")
         self._problems = vbox(0, self._problems_label, self._problem_rows)
         self.append(self._problems)
-        self._build_patterns(binder)
+        self._build_patterns(open_patterns)
         self._watch(binder)
 
-    def _build_patterns(self, binder: Binder) -> None:
-        model = self._model
-        self._patterns_label = spaced(label("", "at-body"), TABLE_LABEL_MARGIN)
-        self._patterns = Gtk.TextView(monospace=True, wrap_mode=Gtk.WrapMode.NONE)
-        self._patterns.set_name("folder-patterns")
-        self._patterns.add_css_class("at-mono")
-        spaced(self._patterns, (8, 6, 8, 6))
-        scroll = Gtk.ScrolledWindow()
-        scroll.set_child(self._patterns)
-        scroll.set_min_content_height(PATTERNS_HEIGHT)
-        scroll.set_max_content_height(PATTERNS_HEIGHT)
-        scroll.add_css_class("at-output")
-        self._patterns.get_buffer().connect("changed", self._on_patterns_changed)
-        self._patterns_help = label("", "at-caption", wrap=True)
-        self._patterns_help.set_hexpand(True)
-        self._save = CardButton(ButtonKind.STANDARD, name="folder-save-patterns", on_click=model.save_ignores)
-        self._save.set_valign(Gtk.Align.START)
-        self._patterns_error = caption(EDITOR_MARGIN, "at-critical", name="folder-patterns-error")
-        self._git_label = spaced(label("", "at-body"), TABLE_LABEL_MARGIN)
-        self._git_rules = Gtk.Label(xalign=0.0, yalign=0.0, selectable=True)
-        self._git_rules.add_css_class("at-mono")
-        self._git_rules.set_name("folder-git-rules")
-        unselect_on_blur(self._git_rules)
-        spaced(self._git_rules, (8, 6, 8, 6))
-        git_scroll = Gtk.ScrolledWindow()
-        git_scroll.set_child(self._git_rules)
-        git_scroll.set_min_content_height(PATTERNS_HEIGHT)
-        git_scroll.set_max_content_height(PATTERNS_HEIGHT)
-        git_scroll.add_css_class("at-output")
-        self._git = vbox(0, self._git_label, git_scroll)
-        for child in (
-            self._patterns_label,
-            scroll,
-            spaced(hbox(8, self._patterns_help, self._save), FORM_MARGIN),
-            self._patterns_error,
-            self._git,
-        ):
-            self.append(child)
-        binder.watch(self._model, "ignores", self._show_patterns)
+    def _build_patterns(self, open_patterns: Callable[[], None]) -> None:
+        """How many own patterns the folder has, and "Own patterns…", which opens their sheet (patterns_sheet.py)."""
+        self._patterns_summary = label("", "at-body", name="folder-patterns-summary")
+        self._patterns_summary.set_valign(Gtk.Align.CENTER)
+        self._patterns_open = CardButton(ButtonKind.STANDARD, name="folder-patterns-open", on_click=open_patterns)
+        self.append(spaced(hbox(8, self._patterns_summary, self._patterns_open), FORM_MARGIN))
 
     def _watch(self, binder: Binder) -> None:
         model = self._model
@@ -126,9 +95,7 @@ class FolderDetailsView(Gtk.Box):
         binder.watch(model, "facts", lambda: self._facts.set_label(model.facts))
         binder.watch(model, ("conflicts", "has_conflicts"), self._show_conflicts)
         binder.watch(model, ("problems", "has_problems"), self._show_problems)
-        binder.watch(model, "ignores_changed", lambda: self._save.set_sensitive(model.ignores_changed))
-        binder.watch(model, ("ignores_error", "has_ignores_error"), self._show_error)
-        binder.watch(model, ("git_rules_text", "has_git_rules"), self._show_git_rules)
+        binder.watch(model, "ignores_summary", lambda: self._patterns_summary.set_label(model.ignores_summary))
 
     def _texts(self) -> None:
         t = self._model.t
@@ -137,10 +104,7 @@ class FolderDetailsView(Gtk.Box):
         self._conflicts_label.set_label(t.conflicts_field)
         self._conflicts_help.set_label(t.conflicts_help)
         self._problems_label.set_label(t.problems_field)
-        self._patterns_label.set_label(t.ignores_field)
-        self._patterns_help.set_label(t.ignores_help)
-        self._save.set_text(t.save_ignores)
-        self._git_label.set_label(t.git_rules_field)
+        self._patterns_open.set_text(t.open_ignores)
         self._show_conflicts()
 
     def _show_status(self) -> None:
@@ -181,37 +145,6 @@ class FolderDetailsView(Gtk.Box):
         model = self._model
         self._problems.set_visible(model.has_problems)
         fill(self._problem_rows, [_problem(item) for item in model.problems])
-
-    def _show_error(self) -> None:
-        model = self._model
-        self._patterns_error.set_label(model.ignores_error or "")
-        self._patterns_error.set_visible(model.has_ignores_error)
-
-    def _show_git_rules(self) -> None:
-        model = self._model
-        self._git.set_visible(model.has_git_rules)
-        self._git_rules.set_label(model.git_rules_text)
-
-    def _show_patterns(self) -> None:
-        """The box follows the saved patterns, never while the person types into it."""
-        if self._typing:
-            return
-        buffer = self._patterns.get_buffer()
-        if buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False) != self._model.ignores:
-            self._typing = True
-            try:
-                buffer.set_text(self._model.ignores)
-            finally:
-                self._typing = False
-
-    def _on_patterns_changed(self, buffer: Gtk.TextBuffer) -> None:
-        if self._typing:
-            return
-        self._typing = True
-        try:
-            self._model.ignores = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
-        finally:
-            self._typing = False
 
 
 def _problem(item: ProblemRow) -> Gtk.Widget:

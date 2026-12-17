@@ -25,7 +25,9 @@ end.
 - **Found on this computer:** is a table with **Tray**, **Installed with**, **Version**, **Path**; exactly one row's radio is checked.
 - The install a terminal runs carries the **PATH** tag; the help reads "The tray starts the marked install; PATH marks the
   one a terminal runs."
-- Under it: **Version** with **Switch the selected install to:**, a select and **Switch…**; **Updates** with **Freeze updates**.
+- Over it: **Install…** (greyed: the agent is installed), **Switch version…** and **Uninstall…** for the selected row,
+  each opening a sheet over the settings; under it **Updates** with **Freeze updates**. Nothing else is under the table:
+  the page needs no scrolling at the window's first size.
 
 ### VER-02 · Every install method is told apart
 `P2` · `safe`
@@ -52,9 +54,9 @@ end.
 1. Open **Installations**, pick **Codex**.
 
 **Expect:**
-- The select lists `Codex (not installed)`; the table area says **Not installed**; the **Version** section (with
-  **Switch…**) is gone and the **Install** section shows in its place (VER-36). The card keeps the Codex tile (its data
-  folder exists).
+- The select lists `Codex (not installed)`; the table area says **Not installed**; **Switch version…** and
+  **Uninstall…** are greyed and **Install…** is enabled (VER-36). The card keeps the Codex tile (its data folder
+  exists).
 - Put the executable back afterwards.
 
 ### VER-04 · The page scans again by itself and on ↻
@@ -113,13 +115,14 @@ executable moved away), and record which agent was used.
 
 1. Open the settings, **Agents › Installations**. Open the **Agent:** select; pick the agent marked
    `(not installed)`.
-2. Read the page. Open the **Install with:** select; pick each method in turn and read the line under it.
-3. Pick an installed agent, then the missing one again.
+2. Read the page. Click **Install…** over the table. Open the **Install with:** select; pick each method in turn and
+   read the line under it. Press **Cancel**.
+3. Pick an installed agent, then the missing one again, and click **Install…**.
 
 **Expect:**
-- The table area says **Not installed**; there is no **Version** section (no **Switch the selected install to:**, no
-  **Switch…**); an **Install** section stands in its place: **Install with:**, a select of methods, an accent button
-  **Install…**, and under them the line `Opens a terminal running: <command>`. **Updates** stays below.
+- The table area says **Not installed**; **Switch version…** and **Uninstall…** are greyed and **Install…** is enabled.
+  **Install…** opens a sheet `Install <Agent>` with the steps **Method** and **Install**: **Install with:**, a select
+  of methods, the line `Opens a terminal running: <command>`, and the accent **Install**. **Updates** stays on the page.
 - The methods, in this order, the agent's own installer first and marked `(recommended)`; the select starts on it:
   - Claude: **native installer (recommended)**, **npm**.
   - Codex: **standalone installer (recommended)**, **npm**.
@@ -131,9 +134,9 @@ executable moved away), and record which agent was used.
   - Antigravity's install script: `/bin/sh -c 'curl -fsSL https://antigravity.google/cli/install.sh | bash'`
     (the three need `curl` and `bash` or `sh` found)
   - npm: `<npm> install --global @anthropic-ai/claude-code` (Codex: `@openai/codex`)
-- **Install…** is enabled while the line shows a command. Picking a method drafts nothing: **Apply** stays greyed out.
-- Step 3: an installed agent shows its table and the **Version** section, no **Install** section; back on the missing
-  agent the **Install** section returns, on the recommended method.
+- **Install** is enabled while the line shows a command. Picking a method drafts nothing: **Apply** stays greyed out.
+- Step 3: an installed agent shows its table with **Install…** greyed; back on the missing agent the sheet opens on the
+  recommended method.
 
 ### VER-37 · A method whose tool is missing cannot run
 `P2` · `safe`
@@ -142,25 +145,27 @@ executable moved away), and record which agent was used.
 the own installer on a system without `curl`. Record the case as `blocked` where every tool is present; do not
 uninstall a tool for it.
 
-1. On **Agents › Installations**, pick the agent without installs; in **Install with:** pick that method.
+1. On **Agents › Installations**, pick the agent without installs, click **Install…**; in **Install with:** pick that
+   method.
 2. Pick the recommended method again.
 
 **Expect:**
-- Step 1: the line reads `npm was not found.` (or `curl was not found.`) instead of a command; **Install…** is
+- Step 1: the line reads `npm was not found.` (or `curl was not found.`) instead of a command; **Install** is
   greyed out.
-- Step 2: the command line comes back and **Install…** is enabled again (unless the recommended method lacks a tool
+- Step 2: the command line comes back and **Install** is enabled again (unless the recommended method lacks a tool
   too).
 
-### VER-38 · "Install…" installs the agent, and the page and the card pick it up
+### VER-38 · "Install…" installs the agent, and the sheet, the page and the card pick it up
 `P2` · `system` `net`
 
 **Needs:** VER-36's agent without installs; the person's OK to install it. Prefer a scratch user or a VM snapshot. Write
 down what gets installed (agent, method, the path the terminal reports) so it can be removed afterwards.
 
-1. Pick the agent; keep its recommended method; read the line; click **Install…**.
+1. Pick the agent; click **Install…**; keep its recommended method; read the line; click **Install**.
 2. Read the terminal. Let the installer finish; the person answers any question it asks. Read its last lines; press
    Enter.
-3. Look at the page without closing the settings. Then open the card, again within a minute if needed.
+3. Look at the sheet without closing it, then **Close** it and look at the page. Then open the card, again within a
+   minute if needed.
 4. Remove what was installed the way its documentation says, or roll the VM back.
 
 **Expect:**
@@ -177,8 +182,10 @@ down what gets installed (agent, method, the path the terminal reports) so it ca
   add a folder to PATH, do that; the tray looks again by itself.`; then `Press Enter to close this window.`
   `<data>/logs/cli-*.log` holds the same lines under `AgentsTray.Cli.Commands.InstallCommand` (the installer's own
   output aside), e.g. `INF AgentsTray.Cli.Commands.InstallCommand: Done: <Agent> <version> at <path>. …`.
-- Step 3: within about 5 s the page shows the new install in the table (it scans again while shown), the select no
-  longer marks the agent `(not installed)`, and the **Version** section replaces the **Install** section.
+- Step 3: the sheet's **Install** step reads, with a spinner, `A terminal is installing it. The table shows it once
+  the scan finds it.`, then within about 5 s of the install `<Agent> <version> is installed.` After **Close** the page
+  shows the new install in the table, the select no longer marks the agent `(not installed)`, **Switch version…** and
+  **Uninstall…** are enabled and **Install…** is greyed.
 - Within a minute the card offers the agent: its main tile, signed in or not (SUB-22); a card that showed **No coding agents installed** shows its launch line and tiles again (CARD-35).
 
 ### VER-39 · Each install says what "Uninstall…" would do
@@ -186,34 +193,36 @@ down what gets installed (agent, method, the path the terminal reports) so it ca
 
 **Needs:** at least one agent with an install (the **three agents** fixture shows more kinds).
 
-1. Open **Agents › Installations**. For each agent, click each row of the table (a click selects the row) and read the
-   line under the table.
+1. Open **Agents › Installations**. For each agent, click each row of the table (a click selects the row), click
+   **Uninstall…**, read the sheet and press **Cancel**.
 
 **Expect:**
-- Under the table, beside **Uninstall…**, a line for the selected row:
+- The sheet `Uninstall <Agent>?` reads `<Agent> at <path> is removed in a terminal. Its settings, sign-ins and sessions
+  stay.`, then a line for the selected row:
   - the agent's own installer: `Uninstalling the selected install removes: <paths>`: Claude Code's native installer
     `<home>/.local/bin/claude, <home>/.local/share/claude` (`$XDG_DATA_HOME/claude` when it is set); Codex's standalone installer `<home>/.codex/packages/standalone, <home>/.local/bin/codex`; the Antigravity CLI's install script `<home>/.local/bin/agy`;
   - a package manager: `Uninstalling the selected install opens a terminal running: <command>`: `npm uninstall --global --prefix <its prefix> <package>` for npm, `bun remove
     --global <package>` for bun;
   - a distribution package (apt, dnf, apk): `The selected install belongs to the system's package manager; remove it
     there.`; an unknown binary on PATH: `The tray does not know how the selected install got here, so it cannot remove
-    it.`; a package manager that is not found: `<tool> was not found.`; **Uninstall…** is disabled for these.
-- An agent without installs shows no such line and no **Uninstall…** (its **Install** section instead, VER-36).
+    it.`; a package manager that is not found: `<tool> was not found.`; **Uninstall** is disabled for these.
+- An agent without installs has **Uninstall…** greyed (VER-36).
 
-### VER-40 · "Uninstall…" removes the selected install after asking
+### VER-40 · "Uninstall…" removes the selected install after its sheet asks
 `P2` · `system`
 
 **Needs:** an install that may go: best the one VER-38 installed, else a scratch user or a VM snapshot; the person's OK.
 Write down the agent's settings folder (for example `<home>/.claude`, `<home>/.codex`) to check it stays.
 
-1. Select the install's row; read the line; click **Uninstall…**; answer **Cancel**.
-2. Click **Uninstall…** again; answer **Uninstall**.
+1. Select the install's row; click **Uninstall…**; read the sheet; press **Cancel**.
+2. Click **Uninstall…** again; press **Uninstall**.
 3. Read the terminal; press Enter.
 4. Look at the page without closing the settings; open the card within a minute.
 
 **Expect:**
-- Step 1: a question titled `Uninstall <Agent>?` with `<Agent> at <path> is removed in a terminal. Its settings, sign-ins
-  and sessions stay.` and **Uninstall** / **Cancel**, over the settings window (not in the card); Cancel starts nothing.
+- Step 1: the sheet `Uninstall <Agent>?` over the settings window with `<Agent> at <path> is removed in a terminal.
+  Its settings, sign-ins and sessions stay.`, VER-39's line and **Uninstall** / **Cancel**; Cancel starts nothing. No
+  other question follows.
 - Step 2: a new terminal window opens in `<home>`, running `agents-tray-cli uninstall --agent <agent> --install <path>`; `<data>/logs/app-*.log` has
   `uninstall: <agent> <Method> <path>` (the method as in `versions`: `Native`, `Npm`…).
 - It prints `Agents tray: uninstalling <Agent> <version> (<method name>)` and the path, then either `> <command>` and the
@@ -221,8 +230,9 @@ Write down the agent's settings folder (for example `<home>/.claude`, `<home>/.c
   was not there); then `Done: <Agent> is no longer installed at <path>.` and `Press Enter to close this window.`
   `<data>/logs/cli-*.log` holds the same lines under `AgentsTray.Cli.Commands.UninstallCommand` (the package manager's
   output aside), e.g. `INF AgentsTray.Cli.Commands.UninstallCommand: Done: <Agent> is no longer installed at <path>.`
-- Step 4: within about 5 s the row is gone from the table; with no install left the select marks the agent
-  `(not installed)` and the **Install** section returns. The settings folder written down is still there, and so is
+- Step 4: the sheet reads `<Agent> at <path> is removed.` once the scan no longer finds it; within about 5 s the row
+  is gone from the table; with no install left the select marks the agent `(not installed)` and **Install…** is
+  enabled. The settings folder written down is still there, and so is
   the agent's sign-in (a new install starts signed in). Within a minute the card drops the agent; with no agent left
   it shows **No coding agents installed** (CARD-35).
 
@@ -231,7 +241,7 @@ Write down the agent's settings folder (for example `<home>/.claude`, `<home>/.c
 ### VER-08 · Where the list stands
 `P2` · `net`
 
-1. Open **Installations** for each agent and read the line under the version select.
+1. Open **Installations** for each agent, click **Switch version…** and read the line under the version select.
 
 **Expect:**
 - While loading: **Loading the versions…**; then for Claude Code `latest X · stable Y · checked HH:MM`, for the others
@@ -240,7 +250,7 @@ Write down the agent's settings folder (for example `<home>/.claude`, `<home>/.c
 ### VER-09 · The versions offered
 `P2` · `net`
 
-1. Open the version select for Claude Code, then for the Antigravity CLI.
+1. In **Switch version…** open the version select for Claude Code, then for the Antigravity CLI.
 
 **Expect:**
 - Newest first; the selected install's own version reads `X (installed)`; versions kept on disk (Claude's native
@@ -273,20 +283,21 @@ Write down the agent's settings folder (for example `<home>/.claude`, `<home>/.c
 ### VER-12 · The line names the exact command
 `P1` · `safe`
 
-1. For each install that has another version to go to, select it and pick a version that is not **(installed)**.
+1. For each install that has another version to go to, select it, click **Switch version…** and pick a version that
+   is not **(installed)**.
 
 **Expect:**
-- **Switch…** is enabled and the line reads `Opens a terminal running: <command>`, with tools by their full path:
+- **Switch** is enabled and the line reads `Opens a terminal running: <command>`, with tools by their full path:
   - native installer: `<executable> install <version>`
   - npm: `<npm> install --global --prefix <prefix> <package>@<version>`, the prefix being the folder above the install's `bin`
   - bun: `<bun> add --global @openai/codex@<version>`
   - Codex standalone: `/bin/sh -c 'curl -fsSL https://chatgpt.com/codex/install.sh | sh -s -- --release <version>'`
-- Picking the **(installed)** version greys **Switch…** out and empties the line.
+- Picking the **(installed)** version greys **Switch** out and empties the line.
 
 ### VER-13 · The Antigravity CLI's script install says it swaps the binary
 `P2` · `safe`
 
-1. Select the **install script** row of the Antigravity CLI, pick another version.
+1. Select the **install script** row of the Antigravity CLI, click **Switch version…**, pick another version.
 
 **Expect:**
 - The line says the tray downloads the build, checks its hash and replaces `<the agy path>`, keeping the old binary.
@@ -296,10 +307,10 @@ Write down the agent's settings folder (for example `<home>/.claude`, `<home>/.c
 
 **Needs:** a copy of an agent's executable in a folder early on PATH, outside every install folder; app restarted.
 
-1. Select its **other** row, open the version select.
+1. Select its **other** row, click **Switch version…**, open the version select.
 
 **Expect:**
-- The line reads "The tray does not know how this install got here, so it cannot change its version."; **Switch…** is greyed out.
+- The line reads "The tray does not know how this install got here, so it cannot change its version."; **Switch** is greyed out.
 - Remove the copy afterwards.
 
 ### VER-15 · Homebrew keeps only the newest version
@@ -329,15 +340,16 @@ Write down the agent's settings folder (for example `<home>/.claude`, `<home>/.c
 **Needs:** an npm install of an agent whose `npm` is gone from the machine (Node.js removed after `npm install --global`;
 the tray also looks beside the install, on PATH and in npm's usual folders); app restarted.
 
-1. Select the npm row, pick another version.
+1. Select the npm row, click **Switch version…**, pick another version.
 
 **Expect:**
-- The line reads `npm was not found.`; **Switch…** is greyed out.
+- The line reads `npm was not found.`; **Switch** is greyed out.
 
 ### VER-18 · Who updates the install
 `P3` · `safe`
 
-1. Look at the line under **Updates** for each agent's tray install, then pick another version for a Claude native install.
+1. Look at the line under **Updates** for each agent's tray install, then pick another version for a Claude native
+   install in **Switch version…** and close the sheet.
 
 **Expect:**
 - An install a package manager owns (Homebrew, system package) reads
@@ -354,8 +366,8 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 
 **Needs:** Codex installed with npm; the person's OK to move it one version and back.
 
-1. Select the npm row, pick the version above or below the installed one, click **Switch…**.
-2. Read the terminal. Press Enter. Look at the page.
+1. Select the npm row, click **Switch version…**, pick the version above or below the installed one, click **Switch**.
+2. Read the terminal. Press Enter. Look at the sheet, close it and look at the page.
 3. Switch back to the version noted before.
 
 **Expect:**
@@ -363,15 +375,15 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
   `agents-tray-cli switch --agent codex --install <path> --to <version>`.
 - It prints `Agents tray: Codex (npm) <old> -> <new>`, the path, `> <the npm command>`, npm's own output, then
   `Done: Codex <new>.` and `Press Enter to close this window.`
-- Without closing the settings, the table shows the new version within about 10 s; `logs/app-*.log` has
-  `switch: codex Npm <old> -> <new>`.
+- Without closing the settings, the sheet reads `Codex is at <new> now.` and the table shows the new version within
+  about 10 s; `logs/app-*.log` has `switch: codex Npm <old> -> <new>`.
 
 ### VER-20 · A switch of a frozen agent moves its pinned version
 `P3` · `system` `net`
 
 **Needs:** Claude Code frozen (VER-25), installed natively.
 
-1. Switch the native install to another version (Switch…), then back.
+1. Switch the native install to another version (**Switch version…**), then back.
 
 **Expect:**
 - `agent_versions.pinned` for `claude` follows each target version; no drift warning appears.
@@ -381,7 +393,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 
 **Needs:** the Antigravity CLI from its install script; a version to go to that the list offers and that is not **(on disk)**.
 
-1. Select the script row, pick that version, **Switch…**. Read the terminal, press Enter.
+1. Select the script row, click **Switch version…**, pick that version, **Switch**. Read the terminal, press Enter.
 
 **Expect:**
 - The terminal prints `> download <url>`, progress in MB, `<hash kind> checked.`, `Replacing <path>`, then `Done: Antigravity <version>.`
@@ -395,7 +407,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 
 **Needs:** VER-21 done.
 
-1. Pick the version marked **(on disk)**, **Switch…**.
+1. Click **Switch version…**, pick the version marked **(on disk)**, **Switch**.
 
 **Expect:**
 - The terminal prints `Using the copy of <version> kept by the tray.` and no download; the install is back at that version.
@@ -415,7 +427,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 
 **Needs:** a version in the list that is neither **(on disk)** nor known to a source (any version but the manifest's latest and builds seen before).
 
-1. Pick it, **Switch…**.
+1. Click **Switch version…**, pick it, **Switch**.
 
 **Expect:**
 - The terminal prints `No download of the Antigravity CLI <version> is known for this system.`; the binary is untouched.

@@ -10,11 +10,14 @@ when the page shows.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 from agents_tray.presentation import formatting
 from agents_tray.presentation.memory.actions import MemoryActions
+from agents_tray.presentation.memory.import_sheet import MemoryImportSheet
 from agents_tray.presentation.memory.import_view_model import MemoryImportViewModel
 from agents_tray.presentation.settings.vm_support import NotifyingModel, start
+from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
 from agents_tray.presentation.state_level import StateLevel
 from agents_tray.presentation.texts import Texts
 from agents_tray.protocol.models import MemoryInfo, MemoryState
@@ -57,6 +60,9 @@ class MemoryViewModel(NotifyingModel):
         """The data folder's size as memory.info last measured it (a change tells none)."""
         self._reads = 0
         self._importer = MemoryImportViewModel(actions, texts)
+        self._import_sheet: MemoryImportSheet | None = None
+        self.open_sheet: Callable[[SheetViewModel], None] | None = None
+        """Shows a sheet over the settings window (set by the settings)."""
 
     @property
     def t(self) -> Texts:
@@ -194,6 +200,16 @@ class MemoryViewModel(NotifyingModel):
     def retry(self) -> None:
         start(self.set_enabled_async(True), _log, "memory: trying the store again")
 
+    def open_import(self) -> None:
+        """ "Scan for built-in memories…": the import's sheet, which reads the folders at once; only while the store
+        runs."""
+        if not self.show_import or self.open_sheet is None:
+            return
+        sheet = MemoryImportSheet(self._importer, self._t)
+        self._import_sheet = sheet
+        self.open_sheet(sheet)
+        start(sheet.start_async(), _log, "memory: looking for the agents' notes")
+
     def refresh(self) -> None:
         """The page shows: the facts are read again, with the data folder's size."""
         start(self.read_async(), _log, "memory: reading the store's facts")
@@ -209,6 +225,9 @@ class MemoryViewModel(NotifyingModel):
         # What was found in Claude Code's folders belongs to a running store.
         was_running = self._info is not None and self._info.state == MemoryState.RUNNING
         if was_running and info.state != MemoryState.RUNNING:
+            if self._import_sheet is not None:
+                self._import_sheet.close()
+                self._import_sheet = None
             self._importer.reset()
         self._info = info
         if info.data_bytes is not None:

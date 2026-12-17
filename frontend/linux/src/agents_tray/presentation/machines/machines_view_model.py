@@ -1,21 +1,24 @@
 """Settings › Machines (docs/remote-agents/ui.md; the Windows client's
 Components/Machines/ViewModels/MachinesViewModel.cs), like an IDE's table settings: the machines table (this computer
 first, each server with its address and state; "+ − ✎" add, remove and rename a server), then the selected server's
-details — its connection with the problem worded and when it is tried again, address, key and build, Update (inline,
-its steps under it) and Clean…, links to its subscriptions and agents' CLIs on their pages — and its folders
-(machines_folders.py). Machines and folders come from the backend's notifications through the shell.
+details — its connection with the problem worded and when it is tried again, address, key and build, Update… (a
+sheet with the run's steps, UpdateSheet) and Clean…, links to its subscriptions and agents' CLIs on their pages — and
+its folders (machines_folders.py). Machines and folders come from the backend's notifications through the shell.
 
 What a view watches: t, rows (MachineRow: id, row_id, name, address, state, level, is_selected, is_editing, is_shown;
 the renamed row's `editor`, a RenameEditor), selected (Machine), is_server_selected, is_local_selected, can_remove,
 can_rename, connection_text, problem_text, has_problem, address_text, key_text, build_text, update_help,
-has_update_help, can_update, can_clean, can_map_folder, subscriptions_link, installs_link, update_done_text,
-has_update_done, shows_update; `update_run` is a RunViewModel. Folders: folder_rows (FolderRow: row_id, local_folder,
-server_folder, state, level, is_selected), has_no_folders; `folder_details` is a FolderDetailsViewModel.
+has_update_help, can_update, can_open_update, can_clean, can_map_folder, subscriptions_link, installs_link,
+update_done_text, has_update_done, shows_update; `update_run` is a RunViewModel. Folders: folder_rows (FolderRow:
+row_id, local_folder, server_folder, state, level, is_selected), has_no_folders; `folder_details` is a
+FolderDetailsViewModel.
 
 Its controls: add() (+), remove() (−), rename() (✎), start_rename(id) (a double click on a row), select(id) (a row),
-update(), clean() (Clean…), show_subscriptions(), show_installs() (the links), add_folder() (the folders' +),
-select_folder(local_folder), and the folders' − is folder_details.unmap(). The settings call show_machines(machines),
-show_folders(folders), show_folder(machine_id, local_folder), show_texts(texts) and cancel_editing() (Esc).
+open_update() (Update…; its sheet runs update()), clean() (Clean…), show_subscriptions(), show_installs() (the
+links), add_folder() (the folders' +), select_folder(local_folder), open_patterns() (Own patterns…, a sheet), and the
+folders' − is folder_details.unmap(). `open_sheet` (set by the settings) shows a sheet over the window. The settings
+call show_machines(machines), show_folders(folders), show_folder(machine_id, local_folder), show_texts(texts) and
+cancel_editing() (Esc).
 """
 
 from __future__ import annotations
@@ -27,15 +30,18 @@ from collections.abc import Callable, Sequence
 from agents_tray.domain import machines as machine_rules
 from agents_tray.presentation.folders.actions import FoldersActions
 from agents_tray.presentation.folders.details_view_model import FolderDetailsViewModel
+from agents_tray.presentation.folders.patterns_sheet import PatternsSheet
 from agents_tray.presentation.machines import machine_states, run_steps
 from agents_tray.presentation.machines.actions import MachinesActions
 from agents_tray.presentation.machines.clean_view_model import failed_outcome
 from agents_tray.presentation.machines.machines_folders import FoldersPart
 from agents_tray.presentation.machines.models import MachineRow
 from agents_tray.presentation.machines.run_view_model import RunViewModel
+from agents_tray.presentation.machines.update_sheet import UpdateSheet
 from agents_tray.presentation.settings.editors import RenameEditor
 from agents_tray.presentation.settings.page_ids import SettingsPageId
 from agents_tray.presentation.settings.vm_support import start
+from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
 from agents_tray.presentation.state_level import StateLevel
 from agents_tray.presentation.texts import Texts
 from agents_tray.protocol.models import LOCAL_MACHINE_ID, Machine, MachineConnectionState
@@ -61,7 +67,7 @@ _DETAILS = (
     "shows_update",
     "has_update_done",
 )
-_ACTIONS = ("can_remove", "can_rename", "can_update", "can_clean", "can_map_folder")
+_ACTIONS = ("can_remove", "can_rename", "can_update", "can_open_update", "can_clean", "can_map_folder")
 
 
 class MachinesViewModel(FoldersPart):
@@ -90,6 +96,8 @@ class MachinesViewModel(FoldersPart):
         self._rename_editor = RenameEditor(self._save, self._cancel_rename)
         actions.progress.connect(self.update_run.apply)
         self.update_run.watch_all(lambda _: self.changed(*_ACTIONS, "shows_update", "has_update_done"))
+        self.open_sheet: Callable[[SheetViewModel], None] | None = None
+        """Shows a sheet over the settings window (set by the settings)."""
 
     @property
     def t(self) -> Texts:
@@ -256,8 +264,24 @@ class MachinesViewModel(FoldersPart):
         self._rename_editor.error = None
         self._show()
 
+    @property
+    def can_open_update(self) -> bool:
+        """Update…: the update can run, or the selected server's update ran in this opening (the sheet shows it)."""
+        return self.can_update or (self.is_server_selected and self.shows_update)
+
+    def open_update(self) -> None:
+        """Update…: the update's sheet for the selected server."""
+        if self.can_open_update and self.open_sheet is not None:
+            self.open_sheet(UpdateSheet(self, self._texts))
+
+    def open_patterns(self) -> None:
+        """Own patterns…: the selected folder's patterns in their sheet."""
+        folder = self.folder_details.folder
+        if folder is not None and self.open_sheet is not None:
+            self.open_sheet(PatternsSheet(self.folder_details, self._texts, folder.local_folder))
+
     def update(self) -> None:
-        """Update: this tray's build on the server with the key; its steps under the details."""
+        """Update in its sheet: this tray's build on the server with the key; its steps in the sheet."""
         start(self._update(), _log, "machines: update")
 
     def clean(self) -> None:

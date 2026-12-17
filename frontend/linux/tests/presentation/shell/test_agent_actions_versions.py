@@ -105,19 +105,14 @@ def test_install_opens_a_terminal_and_tells_why_it_did_not_open() -> None:
     asyncio.run(scenario())
 
 
-def test_uninstall_asks_first() -> None:
+def test_uninstall_runs_without_a_question_of_its_own() -> None:
+    """Its sheet in the settings is the question (docs/settings-sheets/PLAN.md)."""
+
     async def scenario() -> None:
         shell = make_shell()
-        shell.dialogs.confirm_answer = False
-        await shell.actions.uninstall(CODEX)
-        shell.dialogs.confirm_answer = True
         await shell.actions.uninstall(CODEX)
 
-        question = shell.dialogs.questions[0]
-        assert question.title == T.format_with(T.uninstall_title, "Codex")
-        assert question.message == T.format_with(T.uninstall_text, "Codex", CODEX.executable)
-        assert question.accept == T.uninstall_confirm
-        assert question.cancel == T.cancel
+        assert shell.dialogs.questions == []
         assert shell.backend.calls == [(api.LAUNCH_UNINSTALL, {"install": to_json(obj(AgentInstall), CODEX)})]
 
     asyncio.run(scenario())

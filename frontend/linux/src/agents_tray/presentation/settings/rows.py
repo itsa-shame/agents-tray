@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from agents_tray.presentation.settings.editors import RenameEditor
 from agents_tray.presentation.settings.models import ShortcutGroup
 from agents_tray.presentation.settings.page_ids import SettingsPageId
 from agents_tray.presentation.settings.select_option import SelectOption
@@ -48,8 +47,8 @@ class SettingsCrumb:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SubscriptionRow:
     """A row of the agents table: a subscription or login of the selected agent type with its name and plan, the radio
-    for the default (choose_default(id)), the selection the toolbar acts on (select_row(id)), or the inline editor while
-    it is renamed (a double click: start_rename(id)). Only the row being renamed holds the editor."""
+    for the default (choose_default(id)), the selection the toolbar acts on (select_row(id)); a double click opens its
+    sheet (open_subscription(id))."""
 
     id: str
     name: str
@@ -57,14 +56,8 @@ class SubscriptionRow:
     is_default: bool
     is_selected: bool
     is_match: bool
-    is_editing: bool
-    editor: RenameEditor | None
     t: Texts
     is_master: bool = False
-
-    @property
-    def is_shown(self) -> bool:
-        return not self.is_editing
 
     @property
     def master_text(self) -> str:

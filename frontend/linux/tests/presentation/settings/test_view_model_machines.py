@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from agents_tray.presentation.settings.page_ids import SettingsPageId
+from agents_tray.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
 from agents_tray.protocol.models import (
     LOCAL_MACHINE_ID,
     AgentFeed,
@@ -135,20 +136,16 @@ def test_a_server_s_subscriptions_are_listed_and_changed_on_that_server() -> Non
         assert [(row.id, row.plan) for row in view_model.rows] == [("build-box/main", "Pro")]
         assert not view_model.has_subscriptions_machine_note
 
-        view_model.start_rename("build-box/main")
-        assert view_model.rows[0].editor is not None
-        view_model.rows[0].editor.name = "Server"
-        view_model.rows[0].editor.save()
-        await settle()
+        view_model.open_subscription("build-box/main")
+        sheet = view_model.sheet
+        assert isinstance(sheet, SubscriptionSheet) and not sheet.is_local
+        sheet.name = "Server"
+        await sheet.save()
         view_model.add_row()
-        await settle()
-        view_model.add_folder.name = "Team"
-        view_model.add_folder.confirm()
-        await settle()
 
         assert opened.actions.named("rename_account") == [(SERVER, "main", "Server")]
-        assert opened.actions.named("seed_choices") == [(SERVER, AgentKind.CLAUDE)]
-        assert opened.actions.named("add_folder_account") == [(SERVER, AgentKind.CLAUDE, "Team", ())]
+        assert opened.actions.named("set_shared_memory") == []
+        assert opened.actions.named("open_add_subscription") == [(SERVER, AgentKind.CLAUDE)]
 
     run(scenario)
 
@@ -178,11 +175,11 @@ def test_a_server_s_agent_is_signed_in_only_when_the_server_s_scan_says_so() -> 
         view_model.choose_subscriptions_machine(SERVER)
         view_model.choose_agent_type(AgentKind.CODEX)
 
-        assert view_model.add_tip == "Sign in"
+        assert view_model.add_tip == "Add Codex subscription"
         view_model.add_row()
         await settle()
-        assert fake.named("sign_in") == [(SERVER, AgentKind.CODEX)]
-        assert not view_model.show_folder_add_form
+        assert fake.named("open_add_subscription") == [(SERVER, AgentKind.CODEX)]
+        assert fake.named("sign_in") == []
 
         signed_in = ServerScan(
             machine_id=SERVER, read_at=NOW, installed=(AgentKind.CLAUDE, AgentKind.CODEX), signed_in=(AgentKind.CODEX,)

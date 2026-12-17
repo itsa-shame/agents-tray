@@ -14,6 +14,7 @@ from agents_tray.events import Event
 from agents_tray.presentation.shell.agent_actions_versions import VersionActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.protocol.models import (
+    AgentKind,
     CleanData,
     HostKeyOffer,
     Machine,
@@ -50,6 +51,10 @@ class MachineActions(VersionActions):
 
     def open_add_machine(self) -> None:
         self.open_add_machine_window()
+
+    def open_add_subscription(self, machine_id: str | None, agent: AgentKind) -> None:
+        """The Subscriptions page's "+": the Add subscription window with the page's machine chosen."""
+        self.open_add_subscription_window(agent, machine_id)
 
     def open_clean(self, machine: Machine) -> None:
         self.open_clean_window(machine)

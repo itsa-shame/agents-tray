@@ -2,9 +2,8 @@
 (docs/shared-memory/PLAN.md; the Windows client's Components/Settings/ViewModels/SettingsViewModel.Transfer.cs and
 SettingsViewModel.SharedMemory.cs).
 
-The toolbar opens the copy form for the selected subscription, with the machine's subscriptions of other agents as
-targets; a new subscription's form lists the machine's subscriptions as sources. The switch under the table says
-whether the selected subscription of this computer is connected to the common memory; it saves at once.
+The toolbar opens the copy's sheet for the selected subscription (docs/settings-sheets/PLAN.md), with the machine's
+subscriptions of other agents as targets. A subscription's sheet has its switch of the common memory, saved by Save.
 """
 
 from __future__ import annotations
@@ -14,6 +13,7 @@ import logging
 from agents_tray.domain import agents
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.select_option import SelectOption
+from agents_tray.presentation.settings.sheets.transfer_sheet import TransferSheet
 from agents_tray.presentation.settings.transfer_editor import TransferEditor
 from agents_tray.presentation.settings.vm_base import SettingsBase
 from agents_tray.presentation.settings.vm_support import start
@@ -22,7 +22,6 @@ from agents_tray.protocol.models import AgentKind, TransferKind
 _log = logging.getLogger(__name__)
 
 _ALL_KINDS: tuple[TransferKind, ...] = tuple(TransferKind)
-_NEW_FOLDER_KINDS: tuple[TransferKind, ...] = (TransferKind.SKILLS, TransferKind.RULES, TransferKind.SERVERS)
 
 
 class TransferPart(SettingsBase):
@@ -37,38 +36,15 @@ class TransferPart(SettingsBase):
 
     # Connect to common memory.
 
-    @property
-    def show_memory_connection(self) -> bool:
-        """The selected subscription is this computer's: it has the switch."""
-        tile = self._selected_tile
-        return tile is not None and tile.machine_id is None
-
-    @property
-    def is_memory_connected(self) -> bool:
-        tile = self._selected_tile
-        return tile is not None and tile.shared_memory
-
-    @property
-    def memory_connection_help(self) -> str:
-        """What the switch does; that nothing is written while shared memory is off on this computer; for Codex, that
-        the new hooks wait for a review there."""
+    def _memory_connection_help(self, tile: AccountRow, connected: bool) -> str:
+        """What the switch does, with the switch as ticked in the subscription's sheet; that nothing is written while
+        shared memory is off on this computer; for Codex, that the new hooks wait for a review there."""
         t = self._t
         if self._config is None or not self._config.shared_memory:
             return f"{t.memory_connect_help} {t.memory_connect_off}"
-        tile = self._selected_tile
-        if self.is_memory_connected and tile is not None and tile.agent == AgentKind.CODEX:
+        if connected and tile.agent == AgentKind.CODEX:
             return f"{t.memory_connect_help} {t.memory_connect_codex}"
         return t.memory_connect_help
-
-    def toggle_memory_connection(self) -> None:
-        tile = self._selected_tile
-        if tile is not None and tile.machine_id is None:
-            start(self._toggle_memory_async(tile), _log, "changing a subscription's shared memory switch")
-
-    async def _toggle_memory_async(self, tile: AccountRow) -> None:
-        self._set_subscriptions_error(
-            await self._actions.set_shared_memory(tile.machine_id, tile.id, not tile.shared_memory)
-        )
 
     # Copy to another agent.
 
@@ -79,18 +55,16 @@ class TransferPart(SettingsBase):
         return self._transfer_key is None and tile is not None and len(self._transfer_targets(tile)) > 0
 
     @property
-    def show_transfer_form(self) -> bool:
-        return self._transfer_key is not None
-
-    @property
     def transfer(self) -> TransferEditor:
         return self._transfer
 
     def start_transfer(self) -> None:
+        """Opens the copy from the selected subscription in its sheet; its only possible target is chosen at once."""
         tile = self._selected_tile
         targets = self._transfer_targets(tile) if tile is not None else ()
         if tile is None or not targets:
             return
+        self._close_sheet()
         self._stop_subscription_edits()
         self._set_subscriptions_error(None)
         self._transfer_key = tile.key
@@ -101,6 +75,7 @@ class TransferPart(SettingsBase):
             t.format_with(t.transfer_title, tile.name),
             tuple(SelectOption(target.key, self._source_text(target)) for target in targets),
         )
+        self._open_sheet(TransferSheet(self._transfer, t))
         self._update_subscriptions()
         if len(targets) == 1:
             self._choose_target(targets[0].key)
@@ -129,7 +104,7 @@ class TransferPart(SettingsBase):
             answer = await self._actions.transfer_preview(
                 target.machine_id, target.id, target.agent, (source.id,), _ALL_KINDS
             )
-            # The form was closed or another target chosen meanwhile.
+            # The sheet was closed or another target chosen meanwhile.
             if self._transfer_key != source_key or self._transfer_target != target_key:
                 return
             if answer.report is not None:
@@ -171,27 +146,6 @@ class TransferPart(SettingsBase):
         self._transfer_target = None
         self._update_subscriptions()
 
-    # A new subscription's sources.
-
-    async def _preview_add_sources(self, agent: AgentKind, sources: tuple[str, ...]) -> tuple[str, ...] | None:
-        """What the ticked sources would copy into a new folder of the agent on the machine shown, in lines; None when
-        the backend refused."""
-        machine = self._shown_subscriptions_machine
-        answer = await self._actions.transfer_preview(machine, None, agent, sources, _NEW_FOLDER_KINDS)
-        if answer.report is None:
-            return None
-        t = self._t
-        several = len(sources) > 1
-        return tuple(
-            line
-            for change in answer.report.changes
-            for line in t.transfer_lines(change, agent, lambda id: self._source_name(machine, id), several)
-        )
-
-    def _add_sources(self, machine: str | None) -> tuple[tuple[str, str], ...]:
-        """The machine's subscriptions a new one can take from, as the form lists them: (id, text)."""
-        return tuple((tile.id, self._source_text(tile)) for tile in self._tiles if tile.machine_id == machine)
-
     def _transfer_targets(self, source: AccountRow) -> tuple[AccountRow, ...]:
         """The machine's subscriptions of other agents."""
         return tuple(
@@ -208,8 +162,7 @@ class TransferPart(SettingsBase):
         return self._source_text(tile) if tile is not None else id
 
     def _raise_transfer(self) -> None:
-        self.changed("can_transfer", "show_transfer_form")
-        self.changed("show_memory_connection", "is_memory_connected", "memory_connection_help")
+        self.changed("can_transfer")
 
     def _show_transfer_texts(self) -> None:
         self._cancel_transfer()

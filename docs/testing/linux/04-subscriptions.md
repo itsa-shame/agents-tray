@@ -535,7 +535,8 @@ claude.ai, one with a `.bucket-…` file inside).
 **Needs:** "Team" (SUB-43), a second folder subscription "Work".
 
 1. Settings › Agents › Subscriptions, agent **Claude**. Select each row in turn and read the toolbar.
-2. Select "Team", click **Make master**. Then "+" and read the folder form's copy line; **Cancel**.
+2. Select "Team", click **Make master**. Then "+", **Next** in the Add subscription window, read the form's copy line;
+   **Cancel**.
 3. Remove "Team" (keep its folder).
 
 **Expect:**
@@ -551,15 +552,18 @@ claude.ai, one with a `.bucket-…` file inside).
 **Needs:** "Team" (SUB-43); "Main" is the master. In `~/.claude/rules/` add `a.md`; in the Team folder's `rules/` add
 `b.md`; in its `skills/` change a skill's `SKILL.md`.
 
-1. Select "Team", click **Take from master**. Read the form; untick **Skills**, then tick it again.
-2. Click **Sync**. Read the form and the folders.
-3. Change `a.md` in the Team folder; select "Team", **Give to master**, tick only **Rules**, **Sync**.
+1. Select "Team", click **Take from master**. Read **Choose**, press **Next** and read **Review**. Press **Back**, untick
+   **Skills**, **Next**; **Back**, tick it again, **Next**.
+2. Click **Sync**. Read the sheet and the folders.
+3. Change `a.md` in the Team folder; select "Team", **Give to master**, tick only **Rules**, **Next**, **Sync**.
 
 **Expect:**
-- The form under the table: "From Main (master) into Team", what it does ("Team becomes a copy of Main for the ticked
-  items: what Main lacks is removed from Team…"), the agent's items with **Skills** and **Rules** ticked, and the
-  changes: "added · rules/a.md", "removed · rules/b.md", "replaced · skills/<skill>/SKILL.md". Unticking **Skills**
-  drops its line; nothing to change reads "Nothing to change." with **Sync** greyed.
+- A sheet over the settings: "From Main (master) into Team" with the steps **Choose**, **Review**, **Done**. **Choose**:
+  what it does ("Team becomes a copy of Main for the ticked items: what Main lacks is removed from Team…") and the
+  agent's items with **Skills** and **Rules** ticked; **Next** waits for the preview. **Review**: the changes
+  "added · rules/a.md", "removed · rules/b.md", "replaced · skills/<skill>/SKILL.md". Without **Skills** its line is
+  gone; with nothing ticked **Next** is greyed; ticked items that change nothing read "Nothing to change." with **Sync**
+  greyed. **Cancel** or Esc closes the sheet with nothing written.
 - Step 2: "Done: 3 changes. Backup: <data>/sync-backups/<time>-claude-team"; the Team folder has `a.md`, no
   `b.md`, the master's skill; the backup holds `rules/b.md` and the old `SKILL.md`. The button reads **Close**.
 - Step 3: "From Team into Main (master)"; afterwards `~/.claude/rules/a.md` is Team's; the main folder's own
@@ -575,19 +579,21 @@ frontmatter has `allowed-tools`, a rule `rules/api.md` with `paths: ["src/api/**
 
 1. Settings › Agents › Subscriptions, agent **Claude**. Read the toolbar with no row selected, then select "Main" and
    click **Copy to another agent…**.
-2. Read the form. Untick **Skills**, tick it again; tick **Instructions for every project**, untick it again.
-3. Click **Copy**. Read the form, `~/.codex/` and `<data>/sync-backups/`.
-4. **Close**, then open the form for "Main" again.
+2. Read **Target**, **Next**; read **Choose**, **Next**; read **Review**. Back on **Choose** untick **Skills** and read
+   **Review**, then tick it again; tick **Instructions for every project** and read **Review**, then untick it.
+3. On **Review** click **Copy**. Read the sheet, `~/.codex/` and `<data>/sync-backups/`.
+4. **Close**, then open the sheet for "Main" again and go on to **Review**.
 
 **Expect:**
 - **Copy to another agent…** is greyed until a subscription is selected, and stays greyed on a machine with
   subscriptions of one agent only.
-- The form under the table: "From Main to a subscription of another agent", **Copy into** (Codex's main
-  subscription chosen at once, being the only one; with several, the changes appear after one is chosen), what the
-  copy does, the kinds with **Skills**, **Rules** and **MCP servers** ticked and **Instructions for every project
-  (CLAUDE.md → AGENTS.md)** not, and the changes: "replaced · skill review" with "Codex does not read:
-  allowed-tools" under it, "added · rule api" with "Codex will read it in every session…" under it, "added · MCP
-  server docs". A tick adds or drops its kind's lines; the instructions read "replaced · instructions".
+- A sheet over the settings: "From Main to a subscription of another agent" with the steps **Target**, **Choose**,
+  **Review**, **Done**. **Target**: **Copy into** (Codex's main subscription chosen at once, being the only one; with
+  several, **Next** waits for a choice) and what the copy does. **Choose**: the kinds with **Skills**, **Rules** and
+  **MCP servers** ticked and **Instructions for every project (CLAUDE.md → AGENTS.md)** not. **Review**: "replaced ·
+  skill review" with "Codex does not read: allowed-tools" under it, "added · rule api" with "Codex will read it in
+  every session…" under it, "added · MCP server docs". A tick adds or drops its kind's lines; the instructions read
+  "replaced · instructions".
 - Step 3: "Done: 3 copied. Backup: <data>/sync-backups/<time>-codex-codex". `~/.codex/skills/review/` is Claude's
   skill, unchanged; `skills/own/` is still there; `AGENTS.md` starts with your own line and ends with a block
   between `<!-- rules block: begin -->` and `<!-- rules block: end -->` that holds the rule with "Applies to files
@@ -605,10 +611,9 @@ frontmatter has `allowed-tools`, a rule `rules/api.md` with `paths: ["src/api/**
 
 **Needs:** the folders of SUB-47 before its copy, with a second Claude skill `plan`.
 
-1. Settings › Agents › Subscriptions, agent **Codex**, "+". Read the form under the table.
+1. Settings › Agents › Subscriptions, agent **Codex**, "+": the Add subscription window opens; **Next**. Read the form.
 2. Tick "Main (Claude)" under **Skills, rules and MCP servers from other subscriptions**. Read **Will be copied**.
 3. Untick **Connect to common memory**, name it "Work", **Add and sign in**. Read `<data>/codex/work/`.
-4. On the card "+" → Codex, this computer: read the same form in the Add subscription window.
 
 **Expect:**
 - The form lists every subscription of the machine with its agent ("Main (Claude)", "Main (Codex)"), none ticked,
@@ -620,7 +625,6 @@ frontmatter has `allowed-tools`, a rule `rules/api.md` with `paths: ["src/api/**
 - Step 3: `skills/review/` is the master's (Codex's own, copied first: the ticked **Skills** item), `skills/plan/`
   is Claude's; `AGENTS.md` holds the rules block, `config.toml` the server. `accounts.shared_memory` is 0 for
   `work`, and its folder has no `ai-memory` entry while shared memory is on. No backup folder is made.
-- Step 4: the Add subscription window's form has the same list, preview and switch.
 
 ## Codex and Antigravity forms
 
@@ -690,11 +694,13 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 
 **Expect:**
 - The select lists the installed agents (and any agent with saved subscriptions).
-- Under **Subscriptions:** a toolbar "+ − ✎" and a table with the columns **Default**, **Name**, **Plan**; the help
+- Under **Subscriptions:** a toolbar "+ − ✎" with the master's and the copy's buttons, and a table with the columns
+  **Default**, **Name**, **Plan**; the help
   "The marked one is the default: the tray menu, Resume and the tile selected when the card opens use it."
 - Claude: "Main" (its plan or "Signed in") and "Work" (its plan, or "Not signed in"). The default row's radio is checked.
 - Selecting "Main" disables "−" (the main one cannot be removed); "Work" enables it. Tooltips: "+" **Add Claude
-  subscription** (Codex: **Add Codex subscription**; not signed in: **Sign in**), "−" **Remove**, "✎" **Rename**.
+  subscription** (Codex: **Add Codex subscription**), "−" **Remove**, "✎" **Edit subscription…**.
+- Nothing under the table: the page needs no scrolling at the window's first size.
 - A Codex not signed in shows an empty table reading "Not signed in".
 
 ### SUB-34 · The default goes through OK / Cancel / Apply
@@ -713,38 +719,41 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 - After **OK**: `general_settings.default_agent` is `codex`, `default_accounts` has `codex` → `codex`; the dot
   moves to Codex's "Main"; the settings close.
 
-### SUB-35 · Rename in place
+### SUB-35 · Rename in the subscription's sheet
 `P2` · `config`
 
 **Needs:** as SUB-33.
 
-1. Double-click "Work"'s name: it becomes a text box with **Save** and **Cancel**, the caret inside.
+1. Double-click "Work"'s name: its sheet opens with **Name**, the caret inside, **Save** and **Cancel**.
 2. Type `Office`, press Enter.
 3. Select "Office", click "✎", type `X`, press Esc. Click "✎" again, type `Y`, click **Cancel**.
-4. Rename "Office" to `main`, **Save**.
+4. Open "Office"'s sheet, rename it to `main`, **Save**.
 5. Rename Claude's "Main" to `Personal`.
 
 **Expect:**
 - Steps 1 and 3: the caret is in the box at once: typing reaches it without a click into it first.
-- Step 2: the row and the tile read "Office"; `accounts.name` is `Office` (the `account_id` stays `work`).
-- Step 3: Esc and **Cancel** each drop the rename; the window stays open (Esc stopped the edit first).
-- Step 4: the row shows "This name is already used" and stays in edit mode.
+- Step 2: Enter saves and the sheet closes; the row and the tile read "Office"; `accounts.name` is `Office` (the
+  `account_id` stays `work`).
+- Step 3: Esc and **Cancel** each close the sheet without the rename; the settings window stays open (Esc closed the
+  sheet only).
+- Step 4: the sheet shows "This name is already used" and stays open.
 - Step 5: the main subscription is renamed (it then shows "Personal" in every language).
 - Renaming acts at once, without **Apply**.
 
-### SUB-36 · Claude's form under the table
+### SUB-36 · "+" on the page opens the Add subscription window
 `P2` · `account` `config`
 
-1. Agent **Claude**, click "+": Claude's folder form opens under the table, scrolled into sight (SUB-43), the same
-   form as for Codex's other subscriptions: **Name**, the copy line with its ticks, **Add and sign in**, **Cancel**.
+1. Agent **Claude**, click "+": the Add subscription window opens for Claude with this computer chosen; **Next** shows
+   the same form as the card's "+" (SUB-43): **Name**, the copy line with its ticks, **Add and sign in**, **Cancel**.
 2. Check the same validation as SUB-25 (for a new subscription use a name no subscription has, such as `Spare`),
-   then add a subscription with **Add and sign in**.
-3. Open the form again and press Esc.
+   then add a subscription with **Add and sign in**; close the browser profile's form.
+3. With a server stored: choose it in **Machine:** on the page, click "+".
 
 **Expect:**
 - Same messages as SUB-25; a valid name adds the row and the tile at once, without **Apply**, and opens the sign-in
   terminal (SUB-43).
-- Esc closes the form and leaves the settings window open; a second Esc closes the window.
+- Step 3: the window opens with that server chosen. An agent that is not signed in on the machine shown gets the same
+  window, whose last step signs its main subscription in.
 
 ## Removing
 

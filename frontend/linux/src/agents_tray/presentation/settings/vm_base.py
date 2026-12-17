@@ -27,6 +27,7 @@ from agents_tray.presentation.settings import settings_search, settings_tree
 from agents_tray.presentation.settings.models import NO_MATCH, SettingsHighlight, SettingsMatch, highlight_from
 from agents_tray.presentation.settings.page_ids import SettingsPageId, TerminalSetting
 from agents_tray.presentation.settings.vm_support import NotifyingModel
+from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
 from agents_tray.presentation.shell.actions import SettingsActions
 from agents_tray.presentation.texts import Texts
 from agents_tray.protocol.models import (
@@ -262,12 +263,26 @@ class SettingsBase(NotifyingModel):
         """The language changed: the copy form's texts (transfer)."""
         raise NotImplementedError
 
-    def _add_sources(self, machine: str | None) -> tuple[tuple[str, str], ...]:
-        """The machine's subscriptions a new one can take skills, rules and MCP servers from: (id, text) (transfer)."""
+    @property
+    def sheet(self) -> SheetViewModel | None:
+        """The sheet open over the window (sheets)."""
         raise NotImplementedError
 
-    async def _preview_add_sources(self, agent: AgentKind, sources: tuple[str, ...]) -> tuple[str, ...] | None:
-        """What the ticked sources would copy into a new folder of the agent, in lines (transfer)."""
+    @property
+    def has_sheet(self) -> bool:
+        """A sheet is open over the window (sheets)."""
+        raise NotImplementedError
+
+    def _memory_connection_help(self, tile: AccountRow, connected: bool) -> str:
+        """The memory switch's help with the switch as ticked (transfer)."""
+        raise NotImplementedError
+
+    def _open_sheet(self, sheet: SheetViewModel) -> None:
+        """Opens a sheet over the window, closing the one open (sheets)."""
+        raise NotImplementedError
+
+    def _close_sheet(self) -> None:
+        """The open sheet closes as Cancel would close it (sheets)."""
         raise NotImplementedError
 
     def _show_memory_texts(self, texts: Texts) -> None:

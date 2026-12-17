@@ -1,10 +1,10 @@
-"""The copy to another agent under the subscriptions table, and what a new subscription's form has besides the
-master's items (docs/shared-memory/PLAN.md, T1 to T7; the Windows client's SettingsView.xaml, the transfer form and the
-folder form's sources).
+"""The copy to another agent in its sheet, and what a new subscription's form has besides the master's items
+(docs/shared-memory/PLAN.md, T1 to T7; the Windows client's TransferSheet.xaml and the Add subscription window's
+sources).
 
-The copy form: the title, the target select, the help, the kinds to tick, the changes they make one to a line with what
-the target agent will not honour of each, then Copy and what it did. A new subscription's extras: the machine's
-subscriptions as sources with what the ticked ones would copy, and Connect to common memory.
+The copy's sheet: the target select with the help, the kinds to tick, the changes they make one to a line with what
+the target agent will not honour of each, then what it did. A new subscription's extras: the machine's subscriptions as
+sources with what the ticked ones would copy, and Connect to common memory.
 """
 
 from __future__ import annotations
@@ -12,33 +12,33 @@ from __future__ import annotations
 from gi.repository import Gtk
 
 from agents_tray.presentation.settings.editors import AddFolderEditor, SourceChoice
-from agents_tray.presentation.settings.transfer_editor import TransferEditor, TransferKindChoice
+from agents_tray.presentation.settings.sheets.transfer_sheet import TransferSheet, TransferStep
+from agents_tray.presentation.settings.transfer_editor import TransferKindChoice
 from agents_tray.presentation.texts import Texts
 from agents_tray.ui.automation import tag_model
-from agents_tray.ui.controls import ButtonKind
 from agents_tray.ui.machines.form import mono
 from agents_tray.ui.machines.style import install_styles
 from agents_tray.ui.settings.controls import Binder, Check, Select, check_button
 from agents_tray.ui.settings.layout import (
     EDITOR_MARGIN,
     FIELD_LABEL_MARGIN,
-    FORM_BUTTON_SPACING,
-    FORM_BUTTONS_MARGIN,
     SELECT_WIDTH,
     caption,
     field_row,
-    form_button,
     spaced,
-    tree_form,
 )
-from agents_tray.ui.widgets import fill, hbox, label, vbox
+from agents_tray.ui.widgets import fill, label, vbox
 
 
-class TransferForm:
-    def __init__(self, editor: TransferEditor, binder: Binder) -> None:
-        self._editor = editor
+class TransferSheetView:
+    """The copy's sheet (docs/settings-sheets/PLAN.md; the Windows client's Settings/Sheets/TransferSheet.xaml): Target
+    picks the subscription written to with the help, Choose the kinds, Review and Done what they change and then what
+    the copy did. The frame (sheet_frame.py) has the title, the path and the buttons."""
+
+    def __init__(self, sheet: TransferSheet, binder: Binder) -> None:
+        self._sheet = sheet
+        editor = sheet.transfer
         self._kind_binder = binder.child()
-        self._title = label("", "at-body", "at-strong", name="transfer-form-title")
         self._target_label = label("", "at-body")
         self._target = Select(
             lambda: editor.targets,
@@ -48,73 +48,66 @@ class TransferForm:
             width=SELECT_WIDTH,
         )
         self._help = caption(EDITOR_MARGIN)
+        self._target_step = vbox(0, field_row(self._target_label, self._target.widget), self._help)
         self._kinds_label = spaced(label("", "at-body"), FIELD_LABEL_MARGIN)
         self._kinds = vbox(0)
+        self._choose_step = vbox(0, self._kinds_label, self._kinds)
         self._changes_label = spaced(label("", "at-body"), FIELD_LABEL_MARGIN)
         install_styles()
         self._changes = spaced(mono("transfer-form-changes", wrap=True), EDITOR_MARGIN)
         self._nothing = caption(EDITOR_MARGIN, name="transfer-form-nothing")
-        self._error = caption(EDITOR_MARGIN, "at-critical", name="transfer-form-error")
         self._done = caption(EDITOR_MARGIN, "at-accent-text", name="transfer-form-done")
-        self._apply = form_button(ButtonKind.ACCENT, editor.apply, "transfer-form-apply")
-        self._cancel = form_button(ButtonKind.STANDARD, editor.cancel, "transfer-form-cancel")
-        buttons = spaced(hbox(FORM_BUTTON_SPACING, self._apply, self._cancel), FORM_BUTTONS_MARGIN)
-        buttons.set_halign(Gtk.Align.END)
-        self.widget = tree_form(
-            self._title,
-            field_row(self._target_label, self._target.widget),
-            self._help,
-            self._kinds_label,
-            self._kinds,
-            self._changes_label,
-            self._changes,
-            self._nothing,
-            self._error,
-            self._done,
-            buttons,
-        )
-        self.widget.set_name("transfer-form")
-        binder.watch(editor, ("title", "help"), self._show_heading)
-        binder.watch(editor, ("targets", "selected_target"), self._target.refresh)
-        binder.watch(editor, "kinds", self._rebuild_kinds)
-        binder.watch(editor, ("changes", "changes_text", "has_changes", "show_nothing"), self._show_changes)
-        binder.watch(editor, ("error", "has_error"), self._show_error)
-        binder.watch(editor, ("done", "has_done", "close_text"), self._show_done)
-        binder.watch(editor, ("busy", "can_apply"), lambda: self._apply.set_sensitive(editor.can_apply))
-
-    def set_texts(self, t: Texts) -> None:
+        self._result_step = vbox(0, self._changes_label, self._changes, self._nothing, self._done)
+        self._error = caption(EDITOR_MARGIN, "at-critical", name="transfer-form-error")
+        content = vbox(0, self._target_step, self._choose_step, self._result_step, self._error)
+        content.set_name("transfer-form")
+        self.widget = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        self.widget.set_child(content)
+        t = sheet.t
         self._target_label.set_label(t.transfer_target_field)
         self._kinds_label.set_label(t.transfer_kinds_field)
         self._changes_label.set_label(t.sync_changes_field)
         self._nothing.set_label(t.sync_nothing)
-        self._apply.set_text(t.transfer_apply)
+        binder.watch(editor, "help", self._show_help)
+        binder.watch(editor, ("targets", "selected_target"), self._target.refresh)
+        binder.watch(editor, "kinds", self._rebuild_kinds)
+        binder.watch(editor, ("changes", "changes_text", "has_changes", "show_nothing"), self._show_changes)
+        binder.watch(editor, ("error", "has_error"), self._show_error)
+        binder.watch(editor, ("done", "has_done"), self._show_done)
+        binder.watch(sheet, "step", self._show_step)
 
-    def _show_heading(self) -> None:
-        self._title.set_label(self._editor.title)
-        self._help.set_label(self._editor.help)
-        self._help.set_visible(len(self._editor.help) > 0)
+    def _show_step(self) -> None:
+        step = self._sheet.step
+        self._target_step.set_visible(step == TransferStep.TARGET)
+        self._choose_step.set_visible(step == TransferStep.CHOOSE)
+        self._result_step.set_visible(self._sheet.is_result_step)
+
+    def _show_help(self) -> None:
+        editor = self._sheet.transfer
+        self._help.set_label(editor.help)
+        self._help.set_visible(len(editor.help) > 0)
 
     def _show_changes(self) -> None:
-        editor = self._editor
+        editor = self._sheet.transfer
         self._changes.set_label(editor.changes_text)
         self._changes.set_visible(editor.has_changes)
         self._changes_label.set_visible(editor.has_changes)
         self._nothing.set_visible(editor.show_nothing)
 
     def _show_error(self) -> None:
-        self._error.set_label(self._editor.error or "")
-        self._error.set_visible(self._editor.has_error)
+        editor = self._sheet.transfer
+        self._error.set_label(editor.error or "")
+        self._error.set_visible(editor.has_error)
 
     def _show_done(self) -> None:
-        editor = self._editor
+        editor = self._sheet.transfer
         self._done.set_label(editor.done)
         self._done.set_visible(editor.has_done)
-        self._cancel.set_text(editor.close_text)
         self._show_changes()
 
     def _rebuild_kinds(self) -> None:
         self._kind_binder.release()
-        kinds = self._editor.kinds
+        kinds = self._sheet.transfer.kinds
         self._kinds_label.set_visible(len(kinds) > 0)
         fill(self._kinds, [self._kind(choice) for choice in kinds])
 

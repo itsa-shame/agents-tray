@@ -373,6 +373,9 @@ class FakeSettingsActions:
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
         self.calls.append(("sign_in", (machine_id, agent)))
 
+    def open_add_subscription(self, machine_id: str | None, agent: AgentKind) -> None:
+        self.calls.append(("open_add_subscription", (machine_id, agent)))
+
     def open_data_folder(self) -> None:
         self.calls.append(("open_data_folder", ()))
 

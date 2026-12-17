@@ -109,6 +109,8 @@ class AgentActionsCore:
         """A machine's name by its id, as the machines list has it (the controller sets it); the id while unknown."""
         self.open_add_machine_window: Callable[[], None] = lambda: None
         """Opens the Add machine window (the controller sets it)."""
+        self.open_add_subscription_window: Callable[[AgentKind, str | None], None] = lambda _agent, _machine: None
+        """Opens the Add subscription window for an agent, a machine chosen first (the controller sets it)."""
         self.open_clean_window: Callable[[Machine], None] = lambda _machine: None
         """Opens the Clean window of a stored server (the controller sets it)."""
         self._machine_progress = Event[MachineProgress]()

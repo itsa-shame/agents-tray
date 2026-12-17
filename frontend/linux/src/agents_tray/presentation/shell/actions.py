@@ -162,6 +162,10 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         """Signs Codex or Antigravity in on the machine, in a terminal."""
         ...
 
+    def open_add_subscription(self, machine_id: str | None, agent: AgentKind) -> None:
+        """The Add subscription window for the agent, the machine offered first (the Subscriptions page's "+")."""
+        ...
+
     def open_data_folder(self) -> None: ...
 
     async def launch_apps(self, fresh: bool) -> LaunchAppsSnapshot:

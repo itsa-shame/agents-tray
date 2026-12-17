@@ -3,8 +3,10 @@ switch, the store's facts and what keeps it from running in words, and the impor
 
 from __future__ import annotations
 
+from agents_tray.presentation.memory.import_sheet import ImportStep, MemoryImportSheet
 from agents_tray.presentation.memory.import_view_model import MemoryImportViewModel
 from agents_tray.presentation.memory.memory_view_model import MemoryViewModel
+from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
 from agents_tray.presentation.state_level import StateLevel
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
@@ -454,5 +456,54 @@ def test_a_new_language_keeps_the_ticks_and_a_stopped_store_forgets_what_was_fou
         importer.reset()
 
         assert not importer.has_rows and not importer.show_none and not importer.can_import
+
+    run(scenario)
+
+
+def test_the_import_sheet_reads_the_folders_as_it_opens_imports_and_back_goes_to_choose() -> None:
+    async def scenario() -> None:
+        actions = FakeSettingsActions(import_groups=(FEEDBACK,))
+        page = MemoryViewModel(actions, EN)
+        opened: list[SheetViewModel] = []
+        page.open_sheet = opened.append
+        page.open_import()
+        assert opened == []
+
+        page.show(RUNNING)
+        page.open_import()
+        await settle()
+        sheet = opened[0]
+        assert isinstance(sheet, MemoryImportSheet) and sheet.card_id == "memory-import-sheet"
+        assert [step.key for step in sheet.steps] == ["Find", "Choose", "Import"]
+        assert sheet.step == ImportStep.CHOOSE and sheet.primary_id == "memory-import-run" and not sheet.can_primary
+        assert sheet.close_text == EN.cancel
+
+        page.importer.rows[0].toggle()
+        sheet.primary()
+        await settle()
+        assert sheet.step == ImportStep.IMPORT and sheet.can_go_back and sheet.primary_text is None
+        assert sheet.close_text == EN.close
+        sheet.back()
+        assert sheet.step == ImportStep.CHOOSE
+
+        closed: list[bool] = []
+        sheet.closed.connect(lambda: closed.append(True))
+        page.show(MemoryInfo(version="3.7.5", installed=True))
+        assert closed == [True] and sheet.is_closed
+
+    run(scenario)
+
+
+def test_nothing_found_ends_the_import_sheet_on_find_with_close() -> None:
+    async def scenario() -> None:
+        page = MemoryViewModel(FakeSettingsActions(import_groups=()), EN)
+        opened: list[SheetViewModel] = []
+        page.open_sheet = opened.append
+        page.show(RUNNING)
+        page.open_import()
+        await settle()
+        sheet = opened[0]
+        assert isinstance(sheet, MemoryImportSheet)
+        assert sheet.step == ImportStep.FIND and sheet.primary_text is None and sheet.close_text == EN.close
 
     run(scenario)

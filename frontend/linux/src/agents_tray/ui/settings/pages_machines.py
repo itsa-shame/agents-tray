@@ -1,7 +1,7 @@
 """Settings › Machines (the Windows client's Components/Machines/MachinesPage.xaml; MachinesViewModel;
 docs/remote-agents/ui.md), like an IDE's table settings: the help, the machines table ("+ − ✎"; this computer first,
 each server with its address and state, a double click renames a server), then the selected server's details
-(connection with the problem worded, address, key, build; Update with its steps under it, Clean…; links to its
+(connection with the problem worded, address, key, build; Update… in a sheet with its steps, Clean…; links to its
 subscriptions and agents' CLIs), and its folders: a table ("+ −") and the selected mapping's details.
 """
 
@@ -20,7 +20,6 @@ from agents_tray.ui.automation import tag_model
 from agents_tray.ui.controls import ButtonKind, CardButton, Glyph
 from agents_tray.ui.folders.details_view import FolderDetailsView
 from agents_tray.ui.machines.form import unselect_on_blur
-from agents_tray.ui.machines.run_steps import RunStepsView
 from agents_tray.ui.machines.style import install_styles, show_level
 from agents_tray.ui.settings.controls import (
     Binder,
@@ -190,7 +189,7 @@ class MachinesPage(Gtk.Box):
 
 
 class _ServerDetails(Gtk.Box):
-    """The selected server: its facts, Update (its steps under it) and Clean…, the links, its folders."""
+    """The selected server: its facts, Update… (a sheet with its steps) and Clean…, the links, its folders."""
 
     def __init__(self, theme: Theme, model: MachinesViewModel, binder: Binder) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
@@ -215,15 +214,12 @@ class _ServerDetails(Gtk.Box):
         for index, caption_label in zip((0, 2, 3, 4, 5), self._labels, strict=True):
             self._facts.attach(caption_label, 0, index, 1, 1)
         self._update_help = caption(EDITOR_MARGIN, "at-caution", name="machine-update-help")
-        self._update = CardButton(ButtonKind.STANDARD, name="machine-update", on_click=model.update)
+        self._update = CardButton(ButtonKind.STANDARD, name="machine-update", on_click=model.open_update)
         self._update.set_size_request(FORM_BUTTON_WIDTH, -1)
         self._clean = CardButton(ButtonKind.STANDARD, name="machine-clean", on_click=model.clean)
         self._clean.set_size_request(FORM_BUTTON_WIDTH, -1)
         buttons = spaced(hbox(8, self._update, self._clean), EDITOR_MARGIN)
         self._clean_help = caption(TABLE_HELP_MARGIN)
-        self._update_done = caption((0, 4, 0, 0), "at-success", name="machine-update-done")
-        self._steps = RunStepsView(binder, model.update_run)
-        self._update_box = spaced(vbox(0, self._update_done, self._steps), EDITOR_MARGIN)
         self._subscriptions = _link(model.show_subscriptions, "machine-subscriptions")
         self._installs = _link(model.show_installs, "machine-installs")
         self._folders = _Folders(theme, model, binder)
@@ -232,7 +228,6 @@ class _ServerDetails(Gtk.Box):
             self._update_help,
             buttons,
             self._clean_help,
-            self._update_box,
             self._subscriptions,
             self._installs,
             self._folders,
@@ -244,8 +239,7 @@ class _ServerDetails(Gtk.Box):
             ("connection_text", "problem_text", "has_problem", "address_text", "key_text", "build_text", "memory_text"),
             self._show_facts,
         )
-        binder.watch(model, ("update_help", "has_update_help", "can_update", "can_clean"), self._show_update)
-        binder.watch(model, ("shows_update", "update_done_text", "has_update_done"), self._show_run)
+        binder.watch(model, ("update_help", "has_update_help", "can_open_update", "can_clean"), self._show_update)
         binder.watch(model, ("subscriptions_link", "installs_link"), self._show_links)
 
     def _texts(self) -> None:
@@ -262,7 +256,7 @@ class _ServerDetails(Gtk.Box):
             strict=True,
         ):
             caption_label.set_label(text)
-        self._update.set_text(t.update_machine)
+        self._update.set_text(t.update_machine_open)
         self._clean.set_text(t.clean_machine)
         self._clean_help.set_label(t.clean_help)
 
@@ -283,14 +277,8 @@ class _ServerDetails(Gtk.Box):
         self._update_help.set_visible(model.has_update_help)
         # Update stands out (the accent) while the server part needs it (WinUI's MachinesUi.UpdateKind).
         self._update.set_kind(ButtonKind.ACCENT if model.has_update_help else ButtonKind.STANDARD)
-        self._update.set_sensitive(model.can_update)
+        self._update.set_sensitive(model.can_open_update)
         self._clean.set_sensitive(model.can_clean)
-
-    def _show_run(self) -> None:
-        model = self._model
-        self._update_box.set_visible(model.shows_update)
-        self._update_done.set_label(model.update_done_text)
-        self._update_done.set_visible(model.has_update_done)
 
     def _show_links(self) -> None:
         self._subscriptions.set_text(self._model.subscriptions_link)
@@ -321,7 +309,7 @@ class _Folders(Gtk.Box):
             self._empty,
         )
         self._help = caption(TABLE_HELP_MARGIN)
-        self._details = spaced(FolderDetailsView(theme, details, binder), EDITOR_MARGIN)
+        self._details = spaced(FolderDetailsView(theme, details, binder, model.open_patterns), EDITOR_MARGIN)
         for child in (self._label, folders, self._help, self._details):
             self.append(child)
         binder.watch(model, "t", self._texts)

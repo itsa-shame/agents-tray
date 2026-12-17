@@ -1,8 +1,8 @@
 """The agents page's master subscription (UI/Components/Settings/ViewModels/SettingsViewModel.Master.cs).
 
 Each agent's master on the machine shown is marked in the table; the toolbar makes the selected subscription the master,
-or syncs it with the master either way (Take from / Give to) in the form under the table, which lists what the ticked
-items change before anything is written.
+or syncs it with the master either way (Take from / Give to) in its sheet (docs/settings-sheets/PLAN.md), which lists
+what the ticked items change before anything is written.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 
 from agents_tray.presentation.card.models import AccountRow
+from agents_tray.presentation.settings.sheets.sync_sheet import SyncSheet
 from agents_tray.presentation.settings.sync_editor import SyncEditor
 from agents_tray.presentation.settings.vm_base import SettingsBase
 from agents_tray.presentation.settings.vm_support import start
@@ -41,16 +42,12 @@ class MasterPart(SettingsBase):
         return self.can_make_master
 
     @property
-    def show_sync_form(self) -> bool:
-        return self._sync_key is not None
-
-    @property
     def _syncing(self) -> bool:
         return self._sync_key is not None
 
     @property
     def sync(self) -> SyncEditor:
-        """The sync with the master under the table."""
+        """The sync with the master, worked in its sheet."""
         return self._sync
 
     @property
@@ -82,6 +79,7 @@ class MasterPart(SettingsBase):
         tile = self._selected_tile
         if tile is None or tile.is_master:
             return
+        self._close_sheet()
         self._stop_subscription_edits()
         self._set_subscriptions_error(None)
         self._sync_key = tile.key
@@ -95,6 +93,7 @@ class MasterPart(SettingsBase):
             title = t.format_with(t.sync_title_to, tile.name, master)
             target, source = master, tile.name
         self._sync.open(t, title, t.format_with(t.sync_help, target, source))
+        self._open_sheet(SyncSheet(self._sync, t))
         self._update_subscriptions()
         start(self._preview_sync_async(tile.key), _log, "comparing with the master")
 
@@ -143,7 +142,7 @@ class MasterPart(SettingsBase):
             self.changed("has_subscriptions_error")
 
     def _raise_master(self) -> None:
-        self.changed("can_make_master", "can_sync", "show_sync_form")
+        self.changed("can_make_master", "can_sync")
 
     def _show_master_texts(self) -> None:
         """The language changed: an open sync closes (its title and lines are in the old language)."""
