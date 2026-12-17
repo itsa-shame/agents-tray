@@ -239,6 +239,7 @@ server's id on what it merges and takes it off what it sends.
 | `machine.toolkit.apply` | `accountId`, `writes`, `removes`, `label` | `ToolkitOutcomeData[]` |
 | `machine.toolkit.check` | `accountId`, `items` | `ToolkitNotesData[]` |
 | `machine.toolkit.claim` | `installId` | string: the owner's install id |
+| `machine.toolkit.owner` | — | string or null: the owner's install id, nothing written |
 | `machine.toolkit.setEnabled` | `enabled` | — |
 | `machine.subscriptions.setSharedToolkit` | `id`, `connected` | `AccountsChange`; the switch is the machine's own |
 
@@ -299,7 +300,8 @@ leave the skill's folder is refused).
 | `machine.toolkit.apply` | writes and removes as asked, with the server's OS (a program named by a Windows path is not written: `notHere` `otherOs`), copying what it replaces or removes first into its own `sync-backups/toolkit-<label>/`; `label` must be `yyyyMMdd-HHmmss` |
 | `machine.toolkit.check` | what the folder would make of each entry, nothing written |
 | `machine.toolkit.claim` | the install id of the computer whose toolkit the server follows, kept in `…/AgentsTray/toolkit/owner`: the asking one's when it follows none yet. Another computer's toolkit leaves the server's folders alone |
-| `machine.toolkit.setEnabled` | the server's own setting: while a toolkit follows it, its syncs with a master and a new folder's copy leave the toolkit's kinds alone |
+| `machine.toolkit.owner` | whose toolkit the server follows, without claiming it: a preview of the first merge asks this, so that opening the sheet changes nothing there |
+| `machine.toolkit.setEnabled` | the server's own setting: while a toolkit follows it, its syncs with a master and a new folder's copy leave the toolkit's kinds alone. Disabled by its owner, the server lets the owner go: the next computer that links it claims it |
 
 A pass reads the servers' folders when it runs: at the passes of this computer's changes, when a server's link comes
 up, and every minute while one is linked. A server whose link is down keeps its marks and catches up at a later pass.

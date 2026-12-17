@@ -126,7 +126,7 @@ internal sealed class ToolkitHost(
     public ToolkitPreviewInfo Preview(string? machineId, string? joining, IReadOnlyDictionary<string, string>? choices)
     {
         var enabled = settings.Config.SharedToolkit;
-        var folders = All(enabled ? machineId : null, enabled ? joining : null);
+        var folders = All(enabled ? machineId : null, enabled ? joining : null, enabled);
         return ToolkitInfoMap.Preview(sync.Preview(folders, choices, !enabled));
     }
 
@@ -139,7 +139,8 @@ internal sealed class ToolkitHost(
             if (settings.Config.SharedToolkit) return new ToolkitMergeResult(true, Info.Conflicts) { Info = Info };
 
             sync.Clear();
-            var connected = All();
+            // The servers are claimed once the merge is done: a refused one leaves them as they were.
+            var connected = All(claim: false);
             var result = sync.Run(connected, choices, true);
             if (!result.Done)
             {
@@ -148,6 +149,7 @@ internal sealed class ToolkitHost(
             }
 
             settings.SetSharedToolkit(true);
+            servers?.ClaimAll();
             var info = Passed(result, connected);
             return new ToolkitMergeResult(true, info.Conflicts) { Info = info };
         }
@@ -256,12 +258,13 @@ internal sealed class ToolkitHost(
     }
 
     /// <summary>This computer's connected folders and the linked servers'; the joining subscription's too.</summary>
-    private List<IToolkitFolder> All(string? machineId = null, string? joining = null)
+    /// <param name="claim">Whether the servers become this computer's (<see cref="ServerToolkitFolders.Connected" />).</param>
+    private List<IToolkitFolder> All(string? machineId = null, string? joining = null, bool claim = true)
     {
         var local = MachineIds.IsLocal(machineId);
         var all = new List<IToolkitFolder>(folders.Connected(local ? joining : null));
         if (servers is not null)
-            all.AddRange(servers.Connected(!local && joining is not null ? (machineId!, joining) : null));
+            all.AddRange(servers.Connected(!local && joining is not null ? (machineId!, joining) : null, claim));
         return all;
     }
 

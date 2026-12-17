@@ -42,16 +42,19 @@ internal sealed class ServerToolkitFolders(MachineLinks links, Func<string> inst
     ///     The servers' connected folders, and <paramref name="joining" />'s (machine and subscription) when it is to
     ///     join; a server that does not answer is left out of this pass.
     /// </summary>
-    public IReadOnlyList<RemoteToolkitFolder> Connected((string Machine, string Account)? joining = null)
+    /// <param name="claim">
+    ///     A pass of the enabled toolkit: a server that follows no computer's toolkit becomes this one's and is told so.
+    ///     False for a look before the toolkit is enabled (a preview, the first merge until it is done): nothing is
+    ///     written on the servers, and one that follows another computer is left out.
+    /// </param>
+    public IReadOnlyList<RemoteToolkitFolder> Connected((string Machine, string Account)? joining = null,
+        bool claim = true)
     {
         var folders = new List<RemoteToolkitFolder>();
         foreach (var server in Linked())
             try
             {
-                if (!Follows(server)) continue;
-
-                server.AskAsync((machine, cancel) => machine.Toolkit.SetEnabledAsync(true, cancel), Limit)
-                    .GetAwaiter().GetResult();
+                if (!(claim ? Claim(server) : IsFree(server))) continue;
                 var ids = server.AskAsync((machine, cancel) => machine.Toolkit.FoldersAsync(cancel), Limit)
                     .GetAwaiter().GetResult().ToList();
                 if (joining is var (machine, account) && machine == server.MachineId && !ids.Contains(account))
@@ -67,15 +70,38 @@ internal sealed class ServerToolkitFolders(MachineLinks links, Func<string> inst
         return folders;
     }
 
-    /// <summary>The toolkit was disabled: every linked server that followed it is told so.</summary>
+    /// <summary>The first merge is done: each linked server that follows no other computer's toolkit becomes this one's.</summary>
+    public void ClaimAll()
+    {
+        foreach (var server in Linked())
+            try
+            {
+                Claim(server);
+            }
+            catch (BackendException error)
+            {
+                logger.LogWarning("toolkit: the server {Server} could not be claimed: {Error}", server.MachineId,
+                    error.Message);
+            }
+    }
+
+    /// <summary>
+    ///     The toolkit was disabled: every linked server that followed it is told so, which lets it go (the next
+    ///     computer to link it claims it, this one again included).
+    /// </summary>
     public void Disable()
     {
         foreach (var server in Linked())
             try
             {
-                if (Follows(server))
-                    server.AskAsync((machine, cancel) => machine.Toolkit.SetEnabledAsync(false, cancel), Limit)
-                        .GetAwaiter().GetResult();
+                if (!Follows(server)) continue;
+
+                server.AskAsync((machine, cancel) => machine.Toolkit.SetEnabledAsync(false, cancel), Limit)
+                    .GetAwaiter().GetResult();
+                lock (_gate)
+                {
+                    _owners.Remove(server.MachineId);
+                }
             }
             catch (BackendException error)
             {
@@ -95,6 +121,24 @@ internal sealed class ServerToolkitFolders(MachineLinks links, Func<string> inst
         return links.All.Where(connection => connection.Link is not null)
             .Select(connection => new ServerMachineHost(connection.Link!))
             .ToList();
+    }
+
+    /// <summary>The server follows this computer's toolkit, claimed now if it followed none, and is told that one follows it.</summary>
+    private bool Claim(ServerMachineHost server)
+    {
+        if (!Follows(server)) return false;
+
+        server.AskAsync((machine, cancel) => machine.Toolkit.SetEnabledAsync(true, cancel), Limit)
+            .GetAwaiter().GetResult();
+        return true;
+    }
+
+    /// <summary>The server follows no computer's toolkit, or this one's: asked, nothing written there.</summary>
+    private bool IsFree(ServerMachineHost server)
+    {
+        var owner = server.AskAsync((machine, cancel) => machine.Toolkit.OwnerAsync(cancel), Limit)
+            .GetAwaiter().GetResult();
+        return owner is null || owner == installId();
     }
 
     /// <summary>Asked once per link: the owner a server keeps does not change while the link lasts.</summary>

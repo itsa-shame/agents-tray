@@ -33,8 +33,15 @@ public interface IMachineToolkit
     Task<string> ClaimAsync(string installId, CancellationToken cancel);
 
     /// <summary>
+    ///     The install id of the computer whose toolkit the machine's folders follow; null when they follow none. Nothing
+    ///     is written: a preview asks this before the toolkit is enabled.
+    /// </summary>
+    Task<string?> OwnerAsync(CancellationToken cancel);
+
+    /// <summary>
     ///     Whether a toolkit follows the machine: its own copies between folders (a sync with a master, a new folder)
-    ///     then leave the toolkit's kinds alone (K11).
+    ///     then leave the toolkit's kinds alone (K11). Disabled by its owner, the machine follows no computer's
+    ///     toolkit any more: the next one to link it claims it.
     /// </summary>
     Task SetEnabledAsync(bool enabled, CancellationToken cancel);
 }

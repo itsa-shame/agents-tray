@@ -40,7 +40,7 @@ Nothing here is implemented yet.
 | K10 | Subagents become a fourth portable kind (`ToolkitKind.Agents`): Claude Code `agents/<name>.md`, Codex `agents/<name>.toml`, Antigravity `config/agents/<name>.md` (and `<name>/agent.md` when reading). Neutral form: name, description, instructions. Across kinds `model`, `tools` and the other keys are not carried and the preview says so. | All three agents read custom subagents now (formats below); the model names and tool names differ per provider. |
 | K11 | The sync with a master leaves out the toolkit's kinds when the source or the target is connected: Claude Code's `skills`, `rules`, `agents` and `mcpServers`; Codex's `skills` and `agents`, the `[mcp_servers.*]` tables of `config.toml` (the rest of the file is copied, the target's tables kept) and the rules block of `AGENTS.md` (the rest copied, the target's block kept); Antigravity's `mcp_config.json`. | A mirror from an unconnected master would otherwise remove the target's shared entries, and the next pass would carry those removals everywhere. |
 | K12 | The transfer's code becomes the toolkit's: the stores and formats move from `Services/Subscriptions/Transfer` into `Services/Toolkit`, `TransferKind` becomes `ToolkitKind` (Skills, Rules, Agents, Servers), and what only the removed features used goes (`SubscriptionTransfer`, `InstructionsStore`, the `Instructions` kind). The protocol version becomes 5: methods are removed. | Layering of AGENTS.md; a client of version 4 would call methods that are gone. |
-| K13 | A server's subscriptions follow the toolkit of one computer: the server keeps the install id of the computer whose toolkit linked it first, and another computer's toolkit leaves that server's folders alone and says whose they follow. | Two computers with their own sets would undo each other's writes on a shared server. |
+| K13 | A server's subscriptions follow the toolkit of one computer: the server keeps the install id of the computer whose toolkit linked it first, until that toolkit is disabled, and another computer's toolkit leaves that server's folders alone and says whose they follow. | Two computers with their own sets would undo each other's writes on a shared server. |
 
 ## Formats of the subagents
 
@@ -239,6 +239,16 @@ stage, local; nothing is pushed until asked.
 - Open: the Docker remote test and the run on the App Sandbox Ubuntu VM (an edit on the server reaching this computer
   and back, a change made while the link is down arriving after it). A server that follows another computer's
   toolkit is only logged; the Windows page shows it in K6.
+- Changed after K6: a look before the toolkit is enabled (the first merge's preview, and the first merge until it is
+  done) asks a server whose toolkit it follows through the read-only `machine.toolkit.owner` and writes nothing
+  there; the servers are claimed once the first merge is done. Disabled by its owner, a server lets the owner go
+  (`setEnabled false` drops it), so the next computer that links it claims it: K13's "first" counts from there.
+- Runs: `RealRemoteToolkitTests` on the App Sandbox Ubuntu VM passed (3.7 min): set up with Claude Code, the preview
+  wrote nothing there and listed the Windows-only MCP server as not for that OS, the merge brought each side's skill
+  to the other, an edit there arrived in 46 s (the minute's poll) and one here at once, a skill made there while the
+  link was down arrived with the new link, disabling let the server go; the full clean left no difference of the
+  tray's. `RemoteToolkitTests` (the same in Docker) is written; its run waits for Docker's containers to reach the
+  package mirrors again (they had no network on the day). Backend 166 with the owner's contract test.
 
 **K6: done on Windows.**
 

@@ -35,6 +35,11 @@ internal sealed class RemoteMachineToolkit(RpcConnection machine) : IMachineTool
         return machine.CallAsync<string>(MachineProtocol.ToolkitClaim, RpcArgs.Of("installId", installId), cancel);
     }
 
+    public Task<string?> OwnerAsync(CancellationToken cancel)
+    {
+        return machine.CallOptionalAsync<string>(MachineProtocol.ToolkitOwner, RpcArgs.Empty, cancel);
+    }
+
     public Task SetEnabledAsync(bool enabled, CancellationToken cancel)
     {
         return machine.CallAsync(MachineProtocol.ToolkitSetEnabled, RpcArgs.Of("enabled", enabled), cancel);

@@ -69,5 +69,6 @@ public static class MachineProtocol
     public const string ToolkitApply = "machine.toolkit.apply";
     public const string ToolkitCheck = "machine.toolkit.check";
     public const string ToolkitClaim = "machine.toolkit.claim";
+    public const string ToolkitOwner = "machine.toolkit.owner";
     public const string ToolkitSetEnabled = "machine.toolkit.setEnabled";
 }

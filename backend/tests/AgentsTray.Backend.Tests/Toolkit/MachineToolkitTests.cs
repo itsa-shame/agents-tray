@@ -114,6 +114,29 @@ public sealed class MachineToolkitTests : IAsyncLifetime
         Assert.True(_settings.Config.SharedToolkit);
     }
 
+    [Fact]
+    public async Task The_owner_is_read_without_a_claim_and_let_go_when_its_toolkit_is_disabled()
+    {
+        const string first = "0123456789abcdef0123456789abcdef";
+        const string second = "fedcba9876543210fedcba9876543210";
+
+        var before = await _remote.Toolkit.OwnerAsync(CancellationToken.None);
+        var stillNone = await _remote.Toolkit.OwnerAsync(CancellationToken.None);
+        await _remote.Toolkit.ClaimAsync(first, CancellationToken.None);
+        var owned = await _remote.Toolkit.OwnerAsync(CancellationToken.None);
+        await _remote.Toolkit.SetEnabledAsync(true, CancellationToken.None);
+        await _remote.Toolkit.SetEnabledAsync(false, CancellationToken.None);
+        var released = await _remote.Toolkit.OwnerAsync(CancellationToken.None);
+        var next = await _remote.Toolkit.ClaimAsync(second, CancellationToken.None);
+
+        Assert.Null(before);
+        Assert.Null(stillNone);
+        Assert.Equal(first, owned);
+        Assert.Null(released);
+        Assert.False(_settings.Config.SharedToolkit);
+        Assert.Equal(second, next);
+    }
+
     private static ToolkitItem Value(PortableItem item)
     {
         return new ToolkitItem(new ToolkitKey(item switch

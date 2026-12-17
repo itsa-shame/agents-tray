@@ -74,9 +74,24 @@ public sealed partial class LocalMachineToolkit(AppState state, IAgentsService a
         }, cancel);
     }
 
+    public Task<string?> OwnerAsync(CancellationToken cancel)
+    {
+        return BackendErrors.OffThread(() =>
+        {
+            var file = Path.Combine(state.Paths.ToolkitDir, OwnerFile);
+            var owner = File.Exists(file) ? SharedFile.ReadAllText(file).Trim() : null;
+            return InstallId.IsId(owner) ? owner : null;
+        }, cancel);
+    }
+
     public Task SetEnabledAsync(bool enabled, CancellationToken cancel)
     {
-        return BackendErrors.Now(() => settings.SetSharedToolkit(enabled));
+        return BackendErrors.Now(() =>
+        {
+            settings.SetSharedToolkit(enabled);
+            // Only the owner's toolkit tells the machine anything: off, it lets the machine go.
+            if (!enabled) File.Delete(Path.Combine(state.Paths.ToolkitDir, OwnerFile));
+        });
     }
 
     /// <exception cref="ArgumentException">The machine has no folder of that subscription.</exception>
