@@ -127,7 +127,6 @@ extension SettingsModel {
         guard let tile = tiles.first(where: { $0.key == key }) else { return }
         closeSheet()
         cancelSync()
-        cancelTransfer()
         selectedRowId = key
         let browsers = draft.browsers
         openSheet(SubscriptionSheet(tile: tile, texts: { [unowned self] in texts },
@@ -139,7 +138,6 @@ extension SettingsModel {
     func cancelEditing() {
         closeSheet()
         cancelSync()
-        cancelTransfer()
     }
 
     /// The sheet's Save: the new name, then the memory switch; the first refusal in words.
@@ -162,9 +160,9 @@ extension SettingsModel {
     }
 
     func updateSubscriptions() {
-        // The sync's or the copy's subscription was removed meanwhile: its sheet goes.
+        toolkit.showSubscriptions(tiles)
+        // The sync's subscription was removed meanwhile: its sheet goes.
         if let syncing = syncKey, !tiles.contains(where: { $0.key == syncing }) { closeSheet() }
-        if let source = transferKey, !tiles.contains(where: { $0.key == source }) { closeSheet() }
         if let selected = selectedRowId,
            shownTiles.first(where: { $0.key == selected })?.agent != shownAgentType
         {

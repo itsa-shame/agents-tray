@@ -1,4 +1,5 @@
 import type { AppWindow, ElementProps, Locator } from '../../services/engine/locator';
+import { byTop } from './settings-window';
 import { Sheet } from './sheet';
 
 /** A merge's preview reads every connected folder; a pass waits two quiet seconds after a change. */
@@ -56,11 +57,11 @@ export class ToolkitPage {
     return this.window.byId(`toolkit-conflict:${id}`);
   }
 
-  /** A conflict's variants, in the order shown. */
+  /** A conflict's variants, top to bottom as shown (the engine lists them in no set order). */
   async variants(conflictId: string): Promise<ToolkitVariant[]> {
     const prefix = `toolkit-variant:${conflictId}:`;
     const rows: ElementProps[] = await this.window.byId(`${prefix}*`).queryAll();
-    return rows.filter((row) => row.visible).map((row) => ({ id: (row.id ?? '').slice(prefix.length), label: row.text ?? '' }));
+    return byTop(rows.filter((row) => row.visible)).map((row) => ({ id: (row.id ?? '').slice(prefix.length), label: row.text ?? '' }));
   }
 
   /** Chooses the variant whose label contains the words. */

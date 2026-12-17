@@ -155,6 +155,35 @@ struct AddSubscriptionModelTests {
         #expect(call?.params.contains(#""name":"Second""#) == true)
     }
 
+    @Test func theToolkitSwitchShowsWhileTheToolkitIsOnAsksTheItemsAgainAndGoesWithTheNewSubscription() async {
+        var facts = Self.facts()
+        let off = wizard(.codex, facts)
+        off.chooseMachine("build-box")
+        off.next()
+        await settle { off.canAdd }
+        #expect(!off.extras.showsToolkit)
+
+        facts.toolkitEnabled = true
+        let on = wizard(.codex, facts)
+        on.chooseMachine("build-box")
+        on.next()
+        await settle { on.canAdd }
+        #expect(on.extras.showsToolkit)
+        #expect(on.extras.connectToolkit)
+        let asked = rpc.calls.filter { $0.method == "subscriptions.seedChoices" }.count
+
+        on.extras.toggleToolkit()
+        await settle { rpc.calls.filter { $0.method == "subscriptions.seedChoices" }.count > asked }
+        let again = rpc.calls.last { $0.method == "subscriptions.seedChoices" }
+        #expect(again?.params.contains(#""sharedToolkit":false"#) == true)
+
+        on.folderName = "Third"
+        on.add()
+        await settle { rpc.calls.contains { $0.method == "subscriptions.addWithFolder" } }
+        let added = rpc.calls.first { $0.method == "subscriptions.addWithFolder" }
+        #expect(added?.params.contains(#""sharedToolkit":false"#) == true)
+    }
+
     @Test func aMissingAgentIsInstalledWithTheRecommendedMethodThenTheWindowGoesOnOnceItIsFound() async {
         let wizard = wizard(.codex, Self.facts(here: [.claude]))
         wizard.chooseMachine(MachineIds.local)

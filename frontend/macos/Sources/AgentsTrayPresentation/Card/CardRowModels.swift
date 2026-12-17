@@ -43,6 +43,8 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
     public var isMaster = false
     /// Connected to the common memory (Account.sharedMemory).
     public var sharedMemory = true
+    /// Connected to the shared toolkit (Account.sharedToolkit).
+    public var sharedToolkit = true
     /// The machine of the subscription; nil = this computer. Calls about it name it.
     public var machineId: String?
     /// The subscription across machines (its id on this computer): what the card keys the tile, its look, its selection

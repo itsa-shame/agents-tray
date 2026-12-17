@@ -2,8 +2,8 @@
 
 /// The protocol's version, the backend's folder in the data folder and its socket there.
 public enum BackendProtocol {
-    /// 4: subscriptions named by machine and id in the settings and the scans (docs/protocol/README.md).
-    public static let version = 4
+    /// 5: the shared toolkit; the transfer between subscriptions and a new folder's sources gone (docs/protocol/README.md).
+    public static let version = 5
     public static let instanceFolder = "backend"
     public static let socketName = "backend.sock"
 }
@@ -93,14 +93,19 @@ public enum BackendMethod {
     public static let foldersExchange = "folders.exchange"
     public static let foldersMutagen = "folders.mutagen"
     public static let subscriptionsSetSharedMemory = "subscriptions.setSharedMemory"
-    public static let subscriptionsTransferPreview = "subscriptions.transferPreview"
-    public static let subscriptionsTransfer = "subscriptions.transfer"
+    public static let subscriptionsSetSharedToolkit = "subscriptions.setSharedToolkit"
     public static let memoryChanged = "memory.changed"
     public static let memoryInfo = "memory.info"
     public static let memorySetEnabled = "memory.setEnabled"
     public static let memoryImportPreview = "memory.importPreview"
     public static let memoryImport = "memory.import"
     public static let memoryClear = "memory.clear"
+    public static let toolkitChanged = "toolkit.changed"
+    public static let toolkitInfo = "toolkit.info"
+    public static let toolkitMergePreview = "toolkit.mergePreview"
+    public static let toolkitEnable = "toolkit.enable"
+    public static let toolkitDisable = "toolkit.disable"
+    public static let toolkitResolve = "toolkit.resolve"
     // What the local backend asks of a server (what its terminals would run, its copies of folders) is the machine
     // protocol's (docs/protocol/relay.md), which no client speaks.
 }

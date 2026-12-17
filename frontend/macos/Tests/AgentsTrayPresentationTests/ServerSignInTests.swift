@@ -31,7 +31,7 @@ struct ServerSignInTests {
 
     private func settings(_ actions: RecordingActions, serverSignedIn: [AgentKind]) -> SettingsModel {
         let model = SettingsModel(actions: actions, api: BackendAPI(rpc: RecordingRpc()), machines: FakeMachineActions(),
-                                  folders: FakeFolderActions(), memory: FakeMemoryActions())
+                                  folders: FakeFolderActions(), memory: FakeMemoryActions(), toolkit: FakeToolkitActions())
         let server = Machine(id: "build-server", name: "build box",
                              connection: MachineConnection(state: .connected, since: now))
         model.showMachines([MachineSamples.local, server])

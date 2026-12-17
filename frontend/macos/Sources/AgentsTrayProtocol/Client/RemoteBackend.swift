@@ -34,6 +34,9 @@ public final class RemoteBackend: RpcCalling {
     /// The shared memory's store changed (`memory.changed`): a download's progress, a start, a stop, a failure.
     public var onMemoryChanged: ((MemoryInfo) -> Void)?
 
+    /// The shared toolkit changed (`toolkit.changed`): a pass, its start, the setting.
+    public var onToolkitChanged: ((ToolkitInfo) -> Void)?
+
     /// The connection was made again (a new backend, maybe): what was waited on before is not coming.
     public var onReconnected: (() -> Void)?
 
@@ -148,6 +151,8 @@ public final class RemoteBackend: RpcCalling {
                 onFoldersChanged?(change)
             case .memoryChanged(let info):
                 onMemoryChanged?(info)
+            case .toolkitChanged(let info):
+                onToolkitChanged?(info)
             case nil:
                 ClientLog.shared.debug("backend: a \(notification.method) notification this client does not know")
             }

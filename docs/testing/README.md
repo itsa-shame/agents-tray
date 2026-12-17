@@ -46,7 +46,7 @@ Every OS folder has the same files; a feature that an OS lacks is simply absent 
 | `11-launch-methods.md` | Launch › Method: terminals and IDEs, the default and per subscription, tile icons, IDE plugins, launches in IDEs | `LCH` |
 | `12-remote-agents.md` | remote agents: Settings › Machines, Add machine, a server's subscriptions and CLIs, tiles and sessions, folders, update, clean; each plan's "Automated" table lists what `e2e/specs/12-remote-agents` covers on that OS | `REM` |
 | `13-shared-memory.md` | Agents › Memory: the shared memory's store, a subscription's switch, the import of the agents' own notes | `MEM` |
-| `14-shared-toolkit.md` | Agents › Shared toolkit: the first merge and its conflicts, keeping the folders in step, a subscription's box, the Add subscription window's switch; Windows only until the macOS and Linux clients have the page | `KIT` |
+| `14-shared-toolkit.md` | Agents › Shared toolkit: the first merge and its conflicts, keeping the folders in step, a subscription's box, the Add subscription window's switch; Windows and macOS until the Linux client has the page | `KIT` |
 | `09-cli.md` | `agents-tray-cli` commands, and the status-line payloads other files use | `CLI` |
 | `10-robustness.md` | broken input, missing folders, secrets, environment leaks, performance, language, themes, displays | `ROB` |
 

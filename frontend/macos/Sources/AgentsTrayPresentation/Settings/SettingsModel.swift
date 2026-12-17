@@ -10,6 +10,8 @@ public struct SettingsNavItem: Sendable, Hashable, Identifiable {
     public let isGroup: Bool
     public let isExpanded: Bool
     public let isSelected: Bool
+    /// Something there waits for a choice (the shared toolkit's conflicts): a dot after the title.
+    public var hasMark = false
 
     public var id: SettingsPage { page }
 }
@@ -61,10 +63,6 @@ public final class SettingsModel {
     // Subscriptions.
     public internal(set) var agentType: AgentKind?
     public internal(set) var selectedRowId: String? { didSet { loadBrowsersIfNeeded() } }
-    /// The copy to another agent in its sheet: the source subscription's key while it is open, then the target's.
-    public internal(set) var transferKey: String?
-    var transferTarget: String?
-    public let transfer = TransferFormModel()
     /// The sync with the master in its sheet: the subscription's key while it is open.
     public internal(set) var syncKey: String?
     var syncDirection = SyncDirection.fromMaster
@@ -133,6 +131,8 @@ public final class SettingsModel {
     public let mutagen: MutagenModel
     /// Settings › Agents › Memory.
     public let memory: MemoryModel
+    /// Settings › Agents › Shared toolkit.
+    public let toolkit: ToolkitModel
     /// This computer, then each stored server, as `machines.list` / `machines.changed` gave them.
     public internal(set) var allMachines: [Machine] = []
     /// The server the Subscriptions page shows; nil for this computer.
@@ -150,8 +150,9 @@ public final class SettingsModel {
     let nodes: [SettingsNode]
 
     public init(actions: any CardActions, api: BackendAPI, machines: any MachinesActions, folders: any FoldersActions,
-                memory: any MemoryActions, shortcuts: Bool = false) {
+                memory: any MemoryActions, toolkit: any ToolkitActions, shortcuts: Bool = false) {
         self.memory = MemoryModel(actions: memory, texts: .english)
+        self.toolkit = ToolkitModel(actions: toolkit, texts: .english)
         self.actions = actions
         self.api = api
         nodes = SettingsTree.nodes(shortcuts: shortcuts)
@@ -162,6 +163,9 @@ public final class SettingsModel {
         machinesPage.showPage = { [weak self] page, machineId in self?.showPage(page, machineId: machineId) }
         folderSync.openMachines = { [weak self] in self?.select(.machines) }
         self.memory.openSheet = { [weak self] sheet in self?.openSheet(sheet) }
+        self.toolkit.openSheet = { [weak self] sheet in self?.openSheet(sheet) }
+        self.toolkit.folderName = { [weak self] id in self?.toolkitFolderName(id) ?? id }
+        self.toolkit.conflictsChanged = { [weak self] in self?.updateNav() }
         machinesPage.openSheet = { [weak self] sheet in self?.openSheet(sheet) }
         folderSync.openSheet = { [weak self] sheet in self?.openSheet(sheet) }
         updateSearch()
@@ -177,6 +181,7 @@ public final class SettingsModel {
             folderSync.showTexts(shownTexts)
             mutagen.showTexts(shownTexts)
             memory.showTexts(shownTexts)
+            toolkit.showTexts(shownTexts)
         }
         texts = shownTexts
         dataFolder = info.dataDir
@@ -240,13 +245,16 @@ public final class SettingsModel {
         if page == .folderSync { folderSync.refresh() }
         if page == .mutagen { Task { await mutagen.read() } }
         if page == .memory { Task { await memory.read() } }
+        if page == .toolkit { Task { await toolkit.read() } }
     }
 
     func updateNav() {
         let kept = Set(match.pages)
         nav = nodes.filter { kept.contains($0.page) }.map { node in
-            SettingsNavItem(page: node.page, title: SettingsTree.title(texts, node.page), depth: node.depth,
-                            isGroup: node.isGroup, isExpanded: true, isSelected: node.page == selectedPage)
+            var item = SettingsNavItem(page: node.page, title: SettingsTree.title(texts, node.page), depth: node.depth,
+                                       isGroup: node.isGroup, isExpanded: true, isSelected: node.page == selectedPage)
+            item.hasMark = node.page == .toolkit && toolkit.hasConflicts
+            return item
         }
         let path = SettingsTree.path(nodes, selectedPage)
         sectionCrumb = path.count > 1 ? path[path.count - 2] : nil

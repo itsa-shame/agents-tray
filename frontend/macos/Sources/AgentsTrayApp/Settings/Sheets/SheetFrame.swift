@@ -117,9 +117,9 @@ private struct SheetBody: View {
     var body: some View {
         switch sheet {
         case let importing as MemoryImportSheet: MemoryImportSheetView(sheet: importing)
+        case let toolkit as ToolkitMergeSheet: ToolkitMergeSheetView(sheet: toolkit, texts: model.texts)
         case let config as ConfigurationSheet: ConfigurationSheetView(sheet: config, model: model)
         case let sync as SyncSheet: SyncSheetView(sheet: sync, model: model)
-        case let transfer as TransferSheet: TransferSheetView(sheet: transfer, model: model)
         case let subscription as SubscriptionSheet: SubscriptionSheetView(sheet: subscription, model: model)
         case let versions as VersionsSheet: VersionsSheetView(sheet: versions, model: model)
         case let update as UpdateSheet: UpdateSheetView(sheet: update)

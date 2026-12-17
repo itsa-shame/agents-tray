@@ -39,10 +39,6 @@ struct SubscriptionsPage: View {
                 LinkButton(id: "subscriptions-give-to-master", text: texts.giveToMaster, enabled: model.canSync) {
                     model.giveToMaster()
                 }
-                // Skills, rules, MCP servers and the instructions into a subscription of another agent.
-                LinkButton(id: "subscriptions-transfer", text: texts.transferButton, enabled: model.canTransfer) {
-                    model.startTransfer()
-                }
             }
             table
             if let error = model.subscriptionsError { HelpText(id: "subscriptions-error", text: error, color: .red) }

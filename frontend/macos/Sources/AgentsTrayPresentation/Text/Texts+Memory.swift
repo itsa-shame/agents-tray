@@ -32,39 +32,6 @@ extension Texts {
     public var memoryConnectHelp: String { text("MemoryConnectHelp") }
     public var memoryConnectOff: String { text("MemoryConnectOff") }
     public var memoryConnectCodex: String { text("MemoryConnectCodex") }
-    public var transferButton: String { text("TransferButton") }
-    public var transferTitle: String { text("TransferTitle") }
-    public var transferHelp: String { text("TransferHelp") }
-    public var transferTargetField: String { text("TransferTargetField") }
-    public var transferKindsField: String { text("TransferKindsField") }
-    public var transferKindSkills: String { text("TransferKindSkills") }
-    public var transferKindRules: String { text("TransferKindRules") }
-    public var transferKindServers: String { text("TransferKindServers") }
-    public var transferKindInstructions: String { text("TransferKindInstructions") }
-    public var transferApply: String { text("TransferApply") }
-    public var transferNoTargets: String { text("TransferNoTargets") }
-    public var transferSkipped: String { text("TransferSkipped") }
-    public var transferEntrySkill: String { text("TransferEntrySkill") }
-    public var transferEntryRule: String { text("TransferEntryRule") }
-    public var transferEntryServer: String { text("TransferEntryServer") }
-    public var transferEntryInstructions: String { text("TransferEntryInstructions") }
-    public var transferFrom: String { text("TransferFrom") }
-    public var transferNoteAgentOnlyFields: String { text("TransferNoteAgentOnlyFields") }
-    public var transferNoteShellInjection: String { text("TransferNoteShellInjection") }
-    public var transferNoteAgentVariables: String { text("TransferNoteAgentVariables") }
-    public var transferNoteCodexMetadata: String { text("TransferNoteCodexMetadata") }
-    public var transferNoteScopeLost: String { text("TransferNoteScopeLost") }
-    public var transferNoteTooLarge: String { text("TransferNoteTooLarge") }
-    public var transferNoteShadowed: String { text("TransferNoteShadowed") }
-    public var transferNoteUnsupported: String { text("TransferNoteUnsupported") }
-    public var transferDone: String { text("TransferDone") }
-    public var transferDoneNoBackup: String { text("TransferDoneNoBackup") }
-    public var addSourcesField: String { text("AddSourcesField") }
-    public var addSourcesHelp: String { text("AddSourcesHelp") }
-    public var addSourcesPreviewField: String { text("AddSourcesPreviewField") }
-    public var addSourcesNothing: String { text("AddSourcesNothing") }
-    public var addSourceName: String { text("AddSourceName") }
-    public var transferNoteProtected: String { text("TransferNoteProtected") }
     public var machineMemoryField: String { text("MachineMemoryField") }
     public var machineMemoryConnected: String { text("MachineMemoryConnected") }
     public var machineMemoryUnreachable: String { text("MachineMemoryUnreachable") }

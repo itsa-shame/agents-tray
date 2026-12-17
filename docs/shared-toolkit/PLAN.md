@@ -177,7 +177,7 @@ stage, local; nothing is pushed until asked.
   their `machine.*` calls, from Core to the C# client; the Windows client's Copy to another agent… (its sheet, editor,
   texts) and the Add subscription window's sources; `SubscriptionTransfer`, the instructions' store and
   `ManagedBlocks`; `TransferReport` and `TransferChange`; the e2e spec of SUB-47 and SUB-48 and their page objects;
-  SUB-47 and SUB-48 in the Windows manual plan. `BackendProtocol.Version` is 5. The macOS and Linux clients keep
+  SUB-47 and SUB-48 in the Windows manual plan. `BackendProtocol.Version` is 5. The macOS and Linux clients kept
   their copy until stages M and L: a client of 4 is told the backend is of another version.
 - Moved (K12): the stores and formats are in `Services/Toolkit` (`Abstractions`, `Claude`, `Codex`, `Antigravity`,
   `Formats`, `Helpers`, `Models`, `Stores`; the toolkit's own files in `Files`), and `Domain/Toolkit` holds
@@ -272,6 +272,22 @@ stage, local; nothing is pushed until asked.
   `04-subscriptions` and `06-settings`: 25 tests green on the win11 VM. The Windows manual plan
   `14-shared-toolkit.md`; the screenshots `settings-toolkit-dark.png` and `settings-toolkit-sheet-dark.png` (the
   screenshot run shows made-up facts and ignores `toolkit.changed`).
+
+**M: done on macOS.**
+
+- The Swift client at protocol 5: the toolkit's models (`Models/Toolkit.swift`, in `WireTypes`), `ToolkitAPI`,
+  `toolkit.changed`, `subscriptions.setSharedToolkit`, the two flags, `sharedToolkit` on `seedChoices` and
+  `addWithFolder`; the transfer, its sheet, Copy to another agent… and a new folder's sources gone. The fixtures
+  carry the new flag, and five new ones come from the C# types themselves.
+- Settings › Agents › Shared toolkit (`ToolkitModel`, `ToolkitPageView`) and one sheet for the three merges
+  (`ToolkitMergeSheet`, `ToolkitMergeSheetView`), ported from the Windows view models with the same ids; a dot after
+  the page in the tree while conflicts wait (the macOS tree does not fold its sections). The Add subscription window
+  has Connect to shared toolkit and asks the master's items again when it moves. The texts come from the Windows
+  resx (`ToolkitTexts.swift`, `Texts+Toolkit.swift`).
+- Tests on the Mac: `swift test` 59 protocol and 238 presentation tests green; e2e areas 04, 06 and 14 green there
+  (14: 7 of 7; the order of a conflict's variants on screen is now read top to bottom, as the Mac engine lists rows in
+  no set order). The macOS manual plan has area 14; SUB-47 and SUB-48 are gone from it. The screenshots render the
+  page and the sheet from a debug bundle (a test bundle has no backend of its own and would start the installed one).
 
 ## To settle inside the stages
 

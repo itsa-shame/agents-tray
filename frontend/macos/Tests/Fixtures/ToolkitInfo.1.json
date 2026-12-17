@@ -1,0 +1,94 @@
+{
+  "enabled": true,
+  "busy": false,
+  "counts": [
+    {
+      "kind": "skills",
+      "count": 4
+    },
+    {
+      "kind": "rules",
+      "count": 2
+    },
+    {
+      "kind": "agents",
+      "count": 1
+    },
+    {
+      "kind": "servers",
+      "count": 3
+    }
+  ],
+  "folders": [
+    {
+      "folder": "local/main",
+      "accountId": "main",
+      "failed": 0
+    },
+    {
+      "folder": "local/codex",
+      "accountId": "codex",
+      "failed": 1
+    },
+    {
+      "folder": "build-box/main",
+      "machineId": "build-box",
+      "accountId": "main",
+      "unread": "the server is not connected",
+      "failed": 0
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "skills/review",
+      "variants": [
+        {
+          "id": "0a1b2c3d4e5f6a7b",
+          "folders": [
+            "local/main",
+            "local/work"
+          ],
+          "kind": "value",
+          "text": "---\nname: review\n---\n\nRead the diff."
+        },
+        {
+          "id": "removed",
+          "folders": [
+            "build-box/main"
+          ],
+          "kind": "removed"
+        }
+      ],
+      "kind": "skills",
+      "name": "review",
+      "keys": []
+    },
+    {
+      "id": "removed:local/codex",
+      "variants": [
+        {
+          "id": "removed",
+          "folders": [
+            "local/codex"
+          ],
+          "kind": "removed"
+        },
+        {
+          "id": "restore",
+          "folders": [],
+          "kind": "restore"
+        }
+      ],
+      "removedIn": "local/codex",
+      "keys": [
+        "skills/a",
+        "skills/b",
+        "rules/c"
+      ]
+    }
+  ],
+  "foreign": [
+    "lab"
+  ],
+  "lastPass": "2026-11-17T12:03:20+00:00"
+}

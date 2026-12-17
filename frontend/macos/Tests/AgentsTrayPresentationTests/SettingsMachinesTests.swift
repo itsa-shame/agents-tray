@@ -45,7 +45,7 @@ struct SettingsMachinesTests {
 
     private func settings(_ rpc: RecordingRpc, lab: MachineConnectionState = .connected) -> SettingsModel {
         let model = SettingsModel(actions: RecordingActions(), api: BackendAPI(rpc: rpc), machines: FakeMachineActions(),
-                                  folders: FakeFolderActions(), memory: FakeMemoryActions())
+                                  folders: FakeFolderActions(), memory: FakeMemoryActions(), toolkit: FakeToolkitActions())
         let server = Machine(id: "build-server", name: "build box",
                              connection: MachineConnection(state: lab, since: MachineSamples.now, problem: .unreachable))
         model.showMachines([MachineSamples.local, server])

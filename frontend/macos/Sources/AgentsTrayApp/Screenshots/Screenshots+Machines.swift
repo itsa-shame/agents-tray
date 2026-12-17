@@ -65,7 +65,7 @@ extension Screenshots {
     {
         let none = NoActions()
         let settings = SettingsModel(actions: none, api: backend.api, machines: DemoMachineActions(build: ""),
-                                     folders: none, memory: none)
+                                     folders: none, memory: none, toolkit: none)
         settings.showMachines(machines)
         settings.apply(state, info: backend.info, snapshot: scan)
         settings.showFolders(folders)
