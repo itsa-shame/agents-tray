@@ -15,7 +15,7 @@ namespace AgentsTray.Core.Services.Toolkit;
 ///     every change of the set is recorded in the history (docs/toolkit-history/PLAN.md, T3, T4); a history that cannot
 ///     be written is logged and never stops a pass.
 /// </summary>
-public sealed class ToolkitSync(
+public sealed partial class ToolkitSync(
     ToolkitFiles files,
     TimeProvider time,
     ILogger<ToolkitSync> logger,
@@ -69,28 +69,7 @@ public sealed class ToolkitSync(
     {
         lock (_gate)
         {
-            var (snapshots, unread) = ReadAll(folders);
-            var state = files.Load();
-            var plan = ToolkitPlanner.Plan(state, snapshots, choices);
-            if (merge && plan.Conflicts.Count > 0)
-                return new ToolkitPassResult(false, plan.Conflicts, NoOutcomes, unread) { Counts = CountsOf(state.Set) };
-
-            var set = state.Set.ToDictionary();
-            foreach (var (key, item) in plan.Set)
-                if (item is null) set.Remove(key);
-                else set[key] = item;
-
-            // The set first: a pass cut off before the folders are written is completed by the next one.
-            WithJournal(history => history.Start(state.Set));
-            files.Save(state with { Set = set }, plan.Set);
-            if (plan.Set.Count > 0)
-                WithJournal(history => history.Record(cause ?? CauseOf(merge, choices), set, plan.RemovedBy));
-
-            var outcomes = ApplyAll(folders, plan, unread);
-            files.Save(new ToolkitState(set, Ledger(state, plan, outcomes)), new Dictionary<ToolkitKey, ToolkitItem?>());
-            var result = new ToolkitPassResult(true, plan.Conflicts, outcomes, unread) { Counts = CountsOf(set) };
-            Log(result);
-            return result;
+            return RunLocked(folders, choices, merge, cause ?? CauseOf(merge, choices));
         }
     }
 
@@ -161,6 +140,33 @@ public sealed class ToolkitSync(
         {
             if (journal is { IsEmpty: true } && files.Exists) WithJournal(history => history.Start(files.Load().Set));
         }
+    }
+
+    /// <summary>A pass; called while holding <see cref="_gate" />.</summary>
+    private ToolkitPassResult RunLocked(IReadOnlyList<IToolkitFolder> folders, IReadOnlyDictionary<string, string>? choices,
+        bool merge, ToolkitHistoryCause cause)
+    {
+        var (snapshots, unread) = ReadAll(folders);
+        var state = files.Load();
+        var plan = ToolkitPlanner.Plan(state, snapshots, choices);
+        if (merge && plan.Conflicts.Count > 0)
+            return new ToolkitPassResult(false, plan.Conflicts, NoOutcomes, unread) { Counts = CountsOf(state.Set) };
+
+        var set = state.Set.ToDictionary();
+        foreach (var (key, item) in plan.Set)
+            if (item is null) set.Remove(key);
+            else set[key] = item;
+
+        // The set first: a pass cut off before the folders are written is completed by the next one.
+        WithJournal(history => history.Start(state.Set));
+        files.Save(state with { Set = set }, plan.Set);
+        if (plan.Set.Count > 0) WithJournal(history => history.Record(cause, set, plan.RemovedBy));
+
+        var outcomes = ApplyAll(folders, plan, unread);
+        files.Save(new ToolkitState(set, Ledger(state, plan, outcomes)), new Dictionary<ToolkitKey, ToolkitItem?>());
+        var result = new ToolkitPassResult(true, plan.Conflicts, outcomes, unread) { Counts = CountsOf(set) };
+        Log(result);
+        return result;
     }
 
     private static ToolkitHistoryCause CauseOf(bool merge, IReadOnlyDictionary<string, string>? choices)

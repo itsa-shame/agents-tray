@@ -78,6 +78,44 @@ public sealed class ToolkitJournal(string root, TimeProvider time, Func<string, 
         return RecordIds().Reverse().Select(ReadRecord).ToList();
     }
 
+    /// <summary>
+    ///     Up to <paramref name="limit" /> records older than the record <paramref name="before" /> (all when null), the
+    ///     newest first; only those that changed <paramref name="key" /> when it is given (T9).
+    /// </summary>
+    /// <exception cref="IOException">A record cannot be read or is not understood.</exception>
+    public HistoryPage Page(string? before, int limit, ToolkitKey? key = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+
+        var found = new List<HistoryRecord>();
+        foreach (var id in RecordIds().Reverse().Where(id => before is null || string.CompareOrdinal(id, before) < 0))
+        {
+            var record = ReadRecord(id);
+            if (key is not null && record.Entries.All(entry => entry.Key != key)) continue;
+            if (found.Count == limit) return new HistoryPage(found, found[^1].Id);
+
+            found.Add(record);
+        }
+
+        return new HistoryPage(found, null);
+    }
+
+    /// <summary>The record of the id; null when there is none.</summary>
+    /// <exception cref="IOException">The record cannot be read or is not understood.</exception>
+    public HistoryRecord? Find(string id)
+    {
+        return IsRecordId(id) && File.Exists(RecordFile(id)) ? ReadRecord(id) : null;
+    }
+
+    /// <summary>
+    ///     Whether <paramref name="current" /> still holds <paramref name="value" />: both absent, or the same value with
+    ///     maybe an agent's own text added since (which is no change, <see cref="Record" />).
+    /// </summary>
+    public static bool Holds(ToolkitItem? value, ToolkitItem? current)
+    {
+        return value is null ? current is null : current is not null && OnlyNewTexts(value, current);
+    }
+
     /// <summary>The value a record names by its hash; null when it is gone.</summary>
     /// <exception cref="IOException">The value is there but not understood.</exception>
     public ToolkitItem? Value(string hash)

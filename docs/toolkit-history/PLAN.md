@@ -35,7 +35,7 @@ Nothing here is implemented yet.
 | T5 | A restore is a change of the set made by the user: under the pass's lock the older value (or its absence) goes into the set, a `restore` record is written, then an ordinary pass writes every folder with backups (K8). A folder edited since its last pass meets the restored value as an A/B conflict: `KeyOptions` already makes one when a folder's base differs from the set. A removal the user asked for is not held by the mass-removal guard (K5), which watches folders. | The planner needs no new path: a restored value is what a settled conflict already is, a value of the set the folders do not hold yet. |
 | T6 | An undo restores each entry of the change whose value is still the one the change left; an entry changed again later is listed and left as it is. | Undoing an old change must not silently drop newer edits. |
 | T7 | Diffs are made in the backend: each value is shown as named texts (a skill's files; a rule's body and its settings; an agent's instructions and its settings, then each agent's own text of it; a server's settings, one line per field) and the texts that differ are compared line by line (Myers, written in Core with tests, no package). A binary file shows as "binary, N → M bytes". The clients draw the lines in the theme's colours and hold no diff code. | Three clients in three languages: one diff, made once. An edit of a Claude agent's `model` lives only in its own text, so the own texts are shown too, else that record would show nothing. |
-| T8 | A server's own texts (`.claude.json`, `config.toml`, `mcp_config.json` parts) are not shown, as they hold the variables' values; a change only there reads "<agent>'s own settings changed". Variables and headers show their names, with values masked (H-U4). | The page must not put a token on the screen. |
+| T8 | A server's own texts (`.claude.json`, `config.toml`, `mcp_config.json` parts) are not shown, as they hold the variables' values: each is a `HiddenNative` text, `••••` and 8 hex of its SHA-256, so a change only there still shows as "<agent>'s own settings changed". Variables and headers show their names and `••••` with 4 hex of the value's SHA-256 (H-U4): a changed value is a changed line, the value never appears. | The page must not put a token on the screen. |
 | T9 | `toolkit.history` pages by 50 records with a cursor (a record id) and filters by key. | The journal of a busy set grows by many records a day. |
 | T10 | Pruning (H-U1) removes records older than the limit, then the values no record and no `head.json` names. Clear history removes everything and starts again with T4. | The values of a pruned record are not needed by any other. |
 | T11 | Servers change nothing: their folders follow this computer's set (K13), and a change that came from a server's folder shows that server and subscription as its origin. | One computer's set, one journal. |
@@ -107,6 +107,24 @@ local; nothing is pushed until asked.
 - Tests: 14 on the journal, 8 on passes with it (merge and edit, an agent carried into another kind makes no record,
   a removal's origin, a settled conflict, off and a new merge, a set older than the history, start and clear, a
   history that cannot be written); Core 1343 green.
+
+**H2: done.**
+
+- Domain: `ToolkitTextKind`, `ToolkitDiffLineKind`, `ToolkitDiffLine`, `ToolkitDiffHunk`, `ToolkitTextDiff`; Core
+  builds them and the protocol will carry them as they are.
+- Core helpers: `LineDiff` (Myers over the part between the common start and end, 3 lines of context, past 1000
+  edits the middle removed and added whole), `EntryTexts` (an entry's parts per kind, servers masked by T8; parts
+  compared by the SHA-256 of their bytes, so a binary file of the same size still differs), `EntryDiff`.
+- `ToolkitSync.History.cs`: `History` (pages by cursor, filter by key), `Change` (each entry's diff, whether it can be
+  restored, whether an undo takes it), `Restore` and `Undo` (T5, T6: the values into the set, a `Restore` or `Undo`
+  record, then an ordinary pass); `Run`'s body is `RunLocked`, shared with them. An undo of the history's start or of
+  turning off is refused; nothing is put back while the toolkit is off.
+- Tests: line diff (same lines whatever their endings, all new, all removed, context, a moved line, two hunks and
+  one, numbering at the end, past the edit limit, hunks applied give the new text), entry diff (a rule's body, a new
+  entry, a server's variable masked with the token nowhere in the lines, binary files by size and by content, line
+  endings only), restore and undo over three passes each (back into every folder, a removal restored and undone, a
+  folder edited meanwhile meets a conflict, an undo leaves an entry changed again, an addition undone, refusals,
+  diffs, pages and the filter); Core 1370 green.
 
 ## To settle inside the stages
 
