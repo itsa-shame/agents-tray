@@ -3,31 +3,7 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
-## Unreleased
-
-### Settings: forms in sheets
-
-- The forms that sat under a settings table open in a sheet over the settings window: a card with its steps across
-  the top, Back, the step's action and Cancel / Close; Esc closes it. A page keeps its tables, its help and the single
-  choices, so it needs no scrolling at the window's first size.
-- Memory: **Scan for built-in memories…** reads the agents' folders and lists the groups to import in a sheet that
-  the list fills (Find, Choose, Import).
-- Configurations: "+" starts a new configuration from an empty one or a preset; ✎ and a double click open one. Its
-  sheet walks the name, the flags, the variables and a check with the command line, its problems and the variables
-  the tray sets itself. Cancel takes back what the sheet drafted.
-- Subscriptions: "+" opens the Add subscription window for the page's agent and machine. ✎ and a double click open a
-  subscription's sheet with its name, browser profile and **Connect to common memory**. Take from / Give to master
-  walk choose, review and done in a sheet.
-- Installations: **Install…**, **Switch version…** and **Uninstall…** over the table each open a sheet with the
-  method or the version and the command it runs; it then waits until the page's scan shows the result. The sheet of
-  Uninstall… is its question.
-- Machines: **Update…** runs a server's update in a sheet with its steps; closing it leaves the update running.
-  Folder sync: **Own patterns…** edits a folder's patterns in a sheet beside git's rules.
-
-- A sheet grows when dragged by its corner (on macOS by its edges), up to the settings window; it keeps that size until
-  the app quits.
-- **Apply** no longer shows the old value for a moment before the new one (the default subscription's radio jumped
-  back and forth): the page keeps the drafted value until the saved settings arrive.
+## 0.12.0 — 2026-12-18
 
 ### Shared memory
 
@@ -52,10 +28,9 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - The agents' built-in memories can be imported into the shared memory from the same page: Claude Code's notes
   (`projects/<project>/memory/`), the memories Codex generates while its memory feature is on (`memories/`: the
   handbook, the summary, a summary per session) and Antigravity's knowledge items (`knowledge/<topic>/`).
-  **Scan for built-in memories…** lists them by agent, project and type with a filter and **Select all**,
-  and the ticked groups are written as pages of their
-  project, or for all projects when they are about none. The agents' files are not changed, and a note imported
-  before is written again only when it changed.
+  **Scan for built-in memories…** lists them by agent, project and type with a filter and **Select all**, and the
+  ticked groups are written as pages of their project, or for all projects when they are about none. The agents'
+  files are not changed, and a note imported before is written again only when it changed.
 
 ### Shared toolkit
 
@@ -90,28 +65,43 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   data folder) with a full sign-in: **Add and sign in** runs `claude auth login` there. Unlike a setup token, it works
   with Remote Control, Claude in Chrome and cloud sessions. Its sessions, history and plan are read from its folder,
   and Resume runs there.
-- A subscription can have a browser profile (Chrome or Edge), chosen in Settings › Subscriptions under the table and
-  opened from there or from the tile's menu (**Open browser**); **New profile** makes one for it. The Add subscription
-  window ends with this choice for a subscription added on this computer. Claude in Chrome
-  connects to the session of the account its extension is signed in to, so a Claude subscription with a profile starts
-  Claude Code with the browser tools on (`CLAUDE_CODE_ENABLE_CFC=1`); for Codex and Antigravity the profile is only
-  opened.
-- The card's subscription details no longer have a remove button: a subscription is removed in Settings ›
-  Subscriptions.
-- Windows: removing a subscription with a folder, and unmapping a folder, ask with options (keep the folder or the
-  copy, picked; delete it) above the dialog's row of **Remove** / **Stop** and **Cancel**, instead of a row of long
-  buttons the narrow card cut. The removal question no longer mentions a stored token.
-- Setup-token subscriptions are gone, with **Get a token…**, the token's encryption and its key in the Keychain or the
-  Secret Service; `secret-tool` is no longer needed on Linux. One added earlier keeps its name, default, tile colour
-  and launch method and becomes a folder subscription: its tile reads **Not signed in** until **New agent** on it signs
-  in. The token itself is dropped, with its encrypted copy: the settings database is compacted after the upgrade, and
-  `accounts.json.imported` (left by 0.8.0 and earlier) loses it. The token stays valid at Anthropic until it expires.
+- **Setup-token subscriptions are gone.** One added earlier keeps its name, default, tile colour and launch method and
+  becomes a folder subscription: its tile reads **Not signed in** until **New agent** on it signs in. The token is
+  dropped with its encrypted copy (the settings database is compacted after the upgrade); it stays valid at Anthropic
+  until it expires.
+- A subscription can have a browser profile (Chrome or Edge), chosen on its sheet and opened from there or from the
+  tile's menu (**Open browser**); **New profile** makes one. A Claude subscription with a profile starts Claude Code
+  with the browser tools on (`CLAUDE_CODE_ENABLE_CFC=1`); for Codex and Antigravity the profile is only opened.
 - Each agent has a **master** subscription, the main one at first. A new subscription's folder copies the ticked items
-  from it: Claude's settings, CLAUDE.md, rules, skills, subagents, commands, output styles and MCP servers; Codex's
-  config, AGENTS.md, skills, prompts and rules. Skills and rules are ticked at first.
-- Settings › Subscriptions: **Make master**, **Take from master** and **Give to master**. A sync lists what the ticked
-  items change, then makes the target a copy of the source for them; what it replaces or removes is copied to
-  `sync-backups` in the data folder first. Skills synced from claude.ai are left alone.
+  from it, and Settings › Subscriptions has **Make master**, **Take from master** and **Give to master**; what a sync
+  replaces or removes is copied to `sync-backups` in the data folder first.
+
+### Smaller changes in the look
+
+- Settings: the forms that sat under a table open in a sheet over the settings window, with the steps across the top,
+  Back, the step's action and Cancel / Close (Esc closes it), so a page fits the window's first size without
+  scrolling. Sheets: the memory import, a launch configuration, a subscription's name, browser profile and memory, the
+  sync with the master, Install / Switch version / Uninstall, a server's Update, a folder's own patterns. "+" on
+  Subscriptions opens the Add subscription window for the page's agent and machine.
+- A sheet grows when dragged by its corner (on macOS by its edges), up to the settings window, and keeps that size
+  until the app quits.
+- **Apply** no longer shows the old value for a moment before the new one (the default subscription's radio jumped
+  back and forth): the page keeps the drafted value until the saved settings arrive.
+- The card's subscription details have no remove button: a subscription is removed in Settings › Subscriptions.
+- Windows: four tiles fit the card's row without a scroll bar, which shows from the fifth. Removing a subscription
+  with a folder, and unmapping a folder, ask with options (keep the folder or the copy; delete it) above **Remove** /
+  **Stop** and **Cancel**, instead of a row of long buttons the narrow card cut.
+
+### Refactoring
+
+- The copy of skills, rules and MCP servers between agents gave way to the shared toolkit's engine. The backend's
+  protocol is version 5 (`subscriptions.transferPreview` and `subscriptions.transfer` are gone); the settings database
+  goes from schema 7 to 12 by itself on the first start.
+- The setup-token code is gone with the token's encryption and its key in the Keychain or the Secret Service;
+  `secret-tool` is no longer needed on Linux.
+- The import of the agents' own memories reads each agent through one interface (`IAgent.OwnMemory`), so a new agent
+  only adds its reader.
+- `AGENTS.md` keeps only what every change needs; the details moved to `docs/`.
 
 ## 0.11.1 — 2026-12-13
 
