@@ -126,7 +126,7 @@ def test_apply_saves_the_draft_then_makes_the_drafted_subscription_the_default()
     async def scenario() -> None:
         shell = make_shell()
         draft = SettingsDraft(language=Language.RU, default=DefaultChoice(id=TEAM.id, agent=AgentKind.CODEX))
-        shell.actions.apply_settings(draft)
+        assert await shell.actions.apply_settings(draft)
         await settle()
 
         assert shell.backend.calls == [
@@ -147,7 +147,7 @@ def test_apply_saves_the_draft_then_makes_the_drafted_subscription_the_default()
 def test_apply_leaves_the_default_alone_without_a_change_of_it(draft: SettingsDraft) -> None:
     async def scenario() -> None:
         shell = make_shell(accounts_state=make_accounts(default_id=WORK.id))
-        shell.actions.apply_settings(draft)
+        await shell.actions.apply_settings(draft)
         await settle()
 
         assert shell.backend.methods() == [api.SETTINGS_APPLY]
@@ -159,7 +159,8 @@ def test_apply_that_fails_tells_it_and_sets_no_default() -> None:
     async def scenario() -> None:
         shell = make_shell()
         shell.backend.answers[api.SETTINGS_APPLY] = raises("disk full")
-        shell.actions.apply_settings(SettingsDraft(default=DefaultChoice(id=WORK.id, agent=AgentKind.CLAUDE)))
+        draft = SettingsDraft(default=DefaultChoice(id=WORK.id, agent=AgentKind.CLAUDE))
+        assert not await shell.actions.apply_settings(draft)
         await settle()
 
         assert shell.backend.methods() == [api.SETTINGS_APPLY]
@@ -172,7 +173,8 @@ def test_a_refused_default_after_apply_is_told() -> None:
     async def scenario() -> None:
         shell = make_shell()
         shell.backend.answers[api.SUBSCRIPTIONS_SET_DEFAULT] = returns(AccountsChange(error=AccountError.NOT_FOUND))
-        shell.actions.apply_settings(SettingsDraft(default=DefaultChoice(id=WORK.id, agent=AgentKind.CLAUDE)))
+        draft = SettingsDraft(default=DefaultChoice(id=WORK.id, agent=AgentKind.CLAUDE))
+        assert not await shell.actions.apply_settings(draft)
         await settle()
 
         assert shell.dialogs.told() == [(T.error_text(AccountError.NOT_FOUND), "")]

@@ -8,7 +8,7 @@ The C# partial class is a base class here: MasterActions derives from FolderActi
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from agents_tray.domain import accounts
@@ -23,8 +23,12 @@ from agents_tray.protocol.models import (
     SeedItem,
     SyncDirection,
     SyncReport,
-    TransferKind,
-    TransferReport,
+    ToolkitChangeInfo,
+    ToolkitHistoryPageInfo,
+    ToolkitInfo,
+    ToolkitMergeResult,
+    ToolkitPreviewInfo,
+    ToolkitUndoResult,
     is_local_machine,
 )
 from agents_tray.protocol.rpc import BackendError
@@ -37,14 +41,6 @@ class SyncAnswer:
     """A sync's or its preview's answer: the report, or the error text."""
 
     report: SyncReport | None
-    error: str | None
-
-
-@dataclass(frozen=True, slots=True)
-class TransferAnswer:
-    """A copy between agents or its preview: the report, or the error text."""
-
-    report: TransferReport | None
     error: str | None
 
 
@@ -95,40 +91,63 @@ class MasterActions(FolderActions):
             return f"{self._texts.action_error}: {error.message}"
         return None if result.error is None else self._texts.error_text(result.error)
 
-    async def transfer_preview(
-        self,
-        machine_id: str | None,
-        account_id: str | None,
-        agent: AgentKind,
-        sources: Sequence[str],
-        kinds: Sequence[TransferKind],
-    ) -> TransferAnswer:
-        """What a copy from the sources would write into the subscription, or into a new folder of `agent` when
-        `account_id` is None; nothing is written."""
-        try:
-            report = await self._backend.subscriptions.transfer_preview(
-                machine_id, account_id, agent, tuple(sources), tuple(kinds)
-            )
-        except BackendError as error:
-            _log.exception("accounts: could not compare with another agent's subscription")
-            return TransferAnswer(None, f"{self._texts.action_error}: {error.message}")
-        return TransferAnswer(report, None)
-
-    async def transfer(
-        self, machine_id: str | None, account_id: str, sources: Sequence[str], kinds: Sequence[TransferKind]
-    ) -> TransferAnswer:
-        """Copies the kinds from the sources into the subscription: added and replaced, never removed."""
-        try:
-            report = await self._backend.subscriptions.transfer(machine_id, account_id, tuple(sources), tuple(kinds))
-        except BackendError as error:
-            _log.exception("accounts: could not copy from another agent's subscription")
-            return TransferAnswer(None, f"{self._texts.action_error}: {error.message}")
-        return TransferAnswer(report, None)
-
     def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
         """The machine's subscriptions (None: this computer's), as the backend last published them."""
         wanted = None if is_local_machine(machine_id) else machine_id
         return tuple(account for account in self._state.accounts.accounts if account.machine_id == wanted)
+
+    def toolkit_enabled(self) -> bool:
+        """The shared toolkit is on here: a new subscription is offered its switch."""
+        return self._state.config.shared_toolkit
+
+    async def toolkit_info(self) -> ToolkitInfo:
+        """The shared toolkit as the last pass left it; a refusal is the page's to word."""
+        return await self._backend.toolkit.info()
+
+    async def toolkit_preview(
+        self, machine_id: str | None, joining: str | None, choices: Mapping[str, str] | None
+    ) -> ToolkitPreviewInfo:
+        """What a merge would do: the first one (no `joining`), or a subscription joining."""
+        return await self._backend.toolkit.merge_preview(machine_id, joining, choices)
+
+    async def enable_toolkit(self, choices: Mapping[str, str]) -> ToolkitMergeResult:
+        """The first merge with the choices, then the setting."""
+        return await self._backend.toolkit.enable(choices)
+
+    async def disable_toolkit(self) -> ToolkitInfo:
+        """The setting off; the folders keep what they hold."""
+        return await self._backend.toolkit.disable()
+
+    async def resolve_toolkit(self, choices: Mapping[str, str]) -> ToolkitInfo:
+        """The open conflicts settled."""
+        return await self._backend.toolkit.resolve(choices)
+
+    async def set_shared_toolkit(
+        self, machine_id: str | None, account_id: str, connected: bool, choices: Mapping[str, str] | None = None
+    ) -> str | None:
+        """A subscription connected (joining as a merge with the choices) or taken off; the refusal in words."""
+        result = await self._backend.subscriptions.set_shared_toolkit(machine_id, account_id, connected, choices)
+        return None if result.error is None else self._texts.error_text(result.error)
+
+    async def toolkit_history(self, before: str | None, limit: int, key: str | None = None) -> ToolkitHistoryPageInfo:
+        """A page of the toolkit's history, the newest change first; a refusal is the page's to word."""
+        return await self._backend.toolkit.history(before, limit, key)
+
+    async def toolkit_change(self, record_id: str) -> ToolkitChangeInfo:
+        """One change with each entry's diff."""
+        return await self._backend.toolkit.change(record_id)
+
+    async def restore_toolkit(self, record_id: str, key: str) -> ToolkitInfo:
+        """The entry's value after the change, back in every connected folder."""
+        return await self._backend.toolkit.restore(record_id, key)
+
+    async def undo_toolkit(self, record_id: str) -> ToolkitUndoResult:
+        """The values before the change, back where nothing changed them since."""
+        return await self._backend.toolkit.undo(record_id)
+
+    async def clear_toolkit_history(self) -> ToolkitInfo:
+        """The history forgotten; it starts again from the present set."""
+        return await self._backend.toolkit.clear_history()
 
     async def memory_info(self) -> MemoryInfo:
         """The shared memory's store as it stands, with its data folder's size; a refusal is the page's to word."""

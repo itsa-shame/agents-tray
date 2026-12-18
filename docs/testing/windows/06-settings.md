@@ -563,3 +563,33 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 **Expect:**
 - **New agent** opens a terminal with the selected tile's agent in the default folder.
 - **Session history** opens the history window, and brings it to the front the second time (no second window).
+
+## Apply and sheets
+
+### SET-56 · Apply keeps the new choice on screen
+`P2` · `config`
+
+**Needs:** two Claude subscriptions.
+
+1. On **Agents › Subscriptions** choose the other subscription as the default and press **Apply**.
+2. Choose the first one again and press **Apply**.
+
+**Expect:**
+- After each **Apply** the default stays on the chosen row; the old default never shows again, not even for a moment.
+  Apply greys out.
+- The card marks the new default.
+
+### SET-57 · A sheet grows when dragged
+`P3` · `safe`
+
+**Needs:** the settings window larger than its first size.
+
+1. Open **Agents › Shared toolkit › All changes…** (or any other sheet). Drag the grip in the card's bottom-right corner down and to the right, then up
+   and to the left past where it started.
+2. Close the sheet and open it again. Make the settings window smaller.
+
+**Expect:**
+- In step 1 the sheet grows with the pointer; it stops at the settings window's size and never gets smaller than it
+  opened.
+- In step 2 it opens at the dragged size and fits the smaller window. After the app restarts it opens at its first
+  size.

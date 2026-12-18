@@ -473,3 +473,33 @@ prints an empty line or nothing).
 - Step 4: the field shows no `foot` (Cancel dropped it); `terminal_app` is still NULL.
 - Step 5: each word leaves **Terminal** (under **Launch**) in the tree with the field marked.
 - Step 6: the field is titled **Эмулятор терминала** and its hint reads `Автоматически: <terminal>`.
+
+## Apply and sheets
+
+### SET-56 · Apply keeps the new choice on screen
+`P2` · `config`
+
+**Needs:** two Claude subscriptions.
+
+1. On **Agents › Subscriptions** choose the other subscription as the default and press **Apply**.
+2. Choose the first one again and press **Apply**.
+
+**Expect:**
+- After each **Apply** the default stays on the chosen row; the old default never shows again, not even for a moment.
+  Apply greys out.
+- The card marks the new default.
+
+### SET-57 · A sheet grows when dragged
+`P3` · `safe`
+
+**Needs:** the settings window larger than its first size.
+
+1. Open **Agents › Shared toolkit › All changes…** (or any other sheet). Drag the grip in the sheet's bottom-right corner down and to the right, then up
+   and to the left past where it started.
+2. Close the sheet and open it again. Make the settings window smaller.
+
+**Expect:**
+- In step 1 the sheet grows with the pointer; it stops at the settings window's size and never gets smaller than it
+  opened.
+- In step 2 it opens at the dragged size and fits the smaller window. After the app restarts it opens at its first
+  size.

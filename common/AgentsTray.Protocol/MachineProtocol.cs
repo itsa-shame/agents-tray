@@ -29,10 +29,9 @@ public static class MachineProtocol
     public const string SubscriptionsAddWithFolder = "machine.subscriptions.addWithFolder";
     public const string SubscriptionsSetMaster = "machine.subscriptions.setMaster";
     public const string SubscriptionsSetSharedMemory = "machine.subscriptions.setSharedMemory";
+    public const string SubscriptionsSetSharedToolkit = "machine.subscriptions.setSharedToolkit";
     public const string SubscriptionsSyncPreview = "machine.subscriptions.syncPreview";
     public const string SubscriptionsSync = "machine.subscriptions.sync";
-    public const string SubscriptionsTransferPreview = "machine.subscriptions.transferPreview";
-    public const string SubscriptionsTransfer = "machine.subscriptions.transfer";
 
     public const string InstallationsSnapshot = "machine.installations.snapshot";
     public const string InstallationsScan = "machine.installations.scan";
@@ -63,4 +62,13 @@ public static class MachineProtocol
     public const string MemoryConnect = "machine.memory.connect";
     public const string MemorySetRoutes = "machine.memory.setRoutes";
     public const string MemoryDisconnect = "machine.memory.disconnect";
+
+    // The machine's folders in the shared toolkit of the computer that links it (docs/shared-toolkit/PLAN.md, K5).
+    public const string ToolkitFolders = "machine.toolkit.folders";
+    public const string ToolkitRead = "machine.toolkit.read";
+    public const string ToolkitApply = "machine.toolkit.apply";
+    public const string ToolkitCheck = "machine.toolkit.check";
+    public const string ToolkitClaim = "machine.toolkit.claim";
+    public const string ToolkitOwner = "machine.toolkit.owner";
+    public const string ToolkitSetEnabled = "machine.toolkit.setEnabled";
 }

@@ -58,30 +58,6 @@ public sealed class AddFolderEditor : ObservableObject
     public IReadOnlyList<SeedItem> Chosen =>
         Choices.Where(choice => choice.IsChecked).Select(choice => choice.Item).ToList();
 
-    /// <summary>The machine's subscriptions to take skills, rules and MCP servers from.</summary>
-    public IReadOnlyList<SourceChoice> Sources
-    {
-        get => _sources;
-        private set
-        {
-            if (SetList(ref _sources, value)) Raise(nameof(HasSources));
-        }
-    }
-
-    public bool HasSources => Sources.Count > 0;
-
-    /// <summary>The ticked sources' ids, in the order listed: of two entries of one name the first one's is taken.</summary>
-    public IReadOnlyList<string> ChosenSources =>
-        Sources.Where(source => source.IsChecked).Select(source => source.Id).ToList();
-
-    /// <summary>What the ticked sources would copy, a change to a line with its notes under it; empty for nothing.</summary>
-    public string SourcesPreview => _sourceLines is null ? "" : string.Join(Environment.NewLine, _sourceLines);
-
-    public bool HasSourcesPreview => _sourceLines is { Count: > 0 };
-
-    /// <summary>The preview came, and the ticked sources have nothing the new folder would take.</summary>
-    public bool ShowSourcesNothing => _sourceLines is { Count: 0 };
-
     /// <summary>The form has the common memory's switch (a subscription of this computer).</summary>
     public bool ShowMemory
     {
@@ -94,6 +70,20 @@ public sealed class AddFolderEditor : ObservableObject
     {
         get => _connectMemory;
         private set => Set(ref _connectMemory, value);
+    }
+
+    /// <summary>The form has the shared toolkit's switch: the toolkit is on.</summary>
+    public bool ShowToolkit
+    {
+        get => _showToolkit;
+        private set => Set(ref _showToolkit, value);
+    }
+
+    /// <summary>The new subscription is connected to the shared toolkit; ticked at first.</summary>
+    public bool ConnectToolkit
+    {
+        get => _connectToolkit;
+        private set => Set(ref _connectToolkit, value);
     }
 
     public string? Error
@@ -122,52 +112,53 @@ public sealed class AddFolderEditor : ObservableObject
 
     public ICommand ToggleMemoryCommand { get; }
 
-    private readonly Func<AgentKind, IReadOnlyList<string>, Task<IReadOnlyList<string>?>>? _preview;
+    public ICommand ToggleToolkitCommand { get; }
+
     private bool _busy;
     private IReadOnlyList<SeedChoice> _choices = [];
     private bool _connectMemory = true;
+    private bool _connectToolkit = true;
     private string? _error;
     private string _master = "";
     private string _name = "";
-    private int _previewAsked;
     private bool _showMemory;
-    private IReadOnlyList<string>? _sourceLines;
-    private IReadOnlyList<SourceChoice> _sources = [];
+    private bool _showToolkit;
     private (string Title, string Help, string Warning, string CopyField, string Nothing) _texts = ("", "", "", "", "");
 
-    /// <param name="preview">
-    ///     What the sources (their ids) would copy into a new subscription of the agent, worded a change to a line; null
-    ///     when it cannot be told. Without one the form lists no preview.
-    /// </param>
-    public AddFolderEditor(Func<Task> confirm, Action cancel,
-        Func<AgentKind, IReadOnlyList<string>, Task<IReadOnlyList<string>?>>? preview = null)
+    public AddFolderEditor(Func<Task> confirm, Action cancel)
     {
-        _preview = preview;
         ConfirmCommand = new RelayCommand(() => _ = confirm(), () => !Busy);
         CancelCommand = new RelayCommand(cancel);
         ToggleMemoryCommand = new RelayCommand(() => ConnectMemory = !ConnectMemory);
+        ToggleToolkitCommand = new RelayCommand(() => ConnectToolkit = !ConnectToolkit);
     }
 
     /// <summary>
     ///     An empty form for <paramref name="agent" /> offering <paramref name="choices" />, which are copied from the
-    ///     master <paramref name="master" /> (its name), and the machine's subscriptions as <paramref name="sources" />
-    ///     (each an id and the text of its check box).
+    ///     master <paramref name="master" /> (its name).
     /// </summary>
     /// <param name="showMemory">The subscription is this computer's: it has the common memory's switch.</param>
+    /// <param name="showToolkit">The shared toolkit is on: the form has its switch.</param>
     public void Reset(AgentKind agent, Texts texts, IReadOnlyList<SeedChoice> choices, string master = "",
-        IReadOnlyList<(string Id, string Text)>? sources = null, bool showMemory = false)
+        bool showMemory = false, bool showToolkit = false)
     {
         Agent = agent;
         Name = "";
         Error = null;
         Choices = choices;
-        Sources = (sources ?? []).Select(source => new SourceChoice(source.Id, source.Text, PreviewSources)).ToList();
         ShowMemory = showMemory;
         ConnectMemory = true;
+        ShowToolkit = showToolkit;
+        ConnectToolkit = true;
         _master = master;
-        ShowSourceLines(null);
         Raise(nameof(Agent));
         ShowTexts(texts);
+    }
+
+    /// <summary>Other choices for the same form (asked again after its toolkit switch moved); the rest is kept.</summary>
+    public void ShowChoices(IReadOnlyList<SeedChoice> choices)
+    {
+        Choices = choices;
     }
 
     /// <summary>The language changed: the agent's texts in it, the name and the choices kept.</summary>
@@ -181,34 +172,5 @@ public sealed class AddFolderEditor : ObservableObject
         Raise(nameof(HasWarning));
         Raise(nameof(CopyField));
         Raise(nameof(NothingText));
-        if (ChosenSources.Count > 0) PreviewSources();
-    }
-
-    private void PreviewSources()
-    {
-        _ = PreviewSourcesAsync();
-    }
-
-    /// <summary>Asks what the ticked sources would copy; an answer to an earlier set of ticks is dropped.</summary>
-    private async Task PreviewSourcesAsync()
-    {
-        var asked = ++_previewAsked;
-        var chosen = ChosenSources;
-        if (chosen.Count == 0 || _preview is null)
-        {
-            ShowSourceLines(null);
-            return;
-        }
-
-        var lines = await _preview(Agent, chosen);
-        if (asked == _previewAsked) ShowSourceLines(lines);
-    }
-
-    private void ShowSourceLines(IReadOnlyList<string>? lines)
-    {
-        _sourceLines = lines;
-        Raise(nameof(SourcesPreview));
-        Raise(nameof(HasSourcesPreview));
-        Raise(nameof(ShowSourcesNothing));
     }
 }

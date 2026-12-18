@@ -42,6 +42,9 @@ SMALL_ICONS: Final = (
 
 MINUS: Final = "M1.5,6 L10.5,6"
 
+RESIZE_GRIP: Final = "M10.5,4.5 L4.5,10.5 M10.5,8 L8,10.5"
+"""Two strokes across a corner: drag it to make a sheet bigger."""
+
 WARNING: Final = "M6,1.3 L11,10.3 L1,10.3 Z M6,4.6 L6,7.1 M6,8.7 L6,8.75"
 """A triangle with an exclamation mark: something wants the user (an IDE to restart)."""
 

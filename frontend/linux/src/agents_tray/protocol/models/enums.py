@@ -307,19 +307,82 @@ class MemoryProblem(enum.StrEnum):
     START = "start"
 
 
-class TransferKind(enum.StrEnum):
-    """AgentsTray.Domain.Transfer.TransferKind: what a subscription's folder can take from a subscription of another
-    agent."""
+class ToolkitKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitKind: what the shared toolkit keeps in step, in this order."""
 
     SKILLS = "skills"
     RULES = "rules"
+    AGENTS = "agents"
     SERVERS = "servers"
+
+
+class ToolkitVariantKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitVariantKind: what choosing a conflict's variant does."""
+
+    VALUE = "value"
+    REMOVED = "removed"
+    RESTORE = "restore"
+
+
+class ToolkitChangeKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitChangeKind: what a merge would do to an entry in a folder."""
+
+    ADDED = "added"
+    REPLACED = "replaced"
+    REMOVED = "removed"
+
+
+class NotHereReason(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.NotHereReason: why an entry is not written into a folder after all."""
+
+    UNSUPPORTED = "unsupported"
+    PROTECTED = "protected"
+    OTHER_OS = "otherOs"
+
+
+class ToolkitHistoryCause(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitHistoryCause: what made a recorded change of the toolkit's set."""
+
+    STARTED = "started"
+    PASS = "pass"
+    MERGE = "merge"
+    JOIN = "join"
+    RESOLVE = "resolve"
+    RESTORE = "restore"
+    UNDO = "undo"
+    OFF = "off"
+
+
+class ToolkitHistoryChange(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitHistoryChange: what a change did to one entry, or to one part of it."""
+
+    ADDED = "added"
+    CHANGED = "changed"
+    REMOVED = "removed"
+
+
+class ToolkitTextKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitTextKind: which part of an entry a text of its diff is."""
+
+    FILE = "file"
+    BODY = "body"
     INSTRUCTIONS = "instructions"
+    SETTINGS = "settings"
+    NATIVE = "native"
+    HIDDEN_NATIVE = "hiddenNative"
 
 
-class TransferNoteKind(enum.StrEnum):
-    """AgentsTray.Domain.Transfer.TransferNoteKind: what a preview tells about an entry that will not be the same under
-    the target agent; the client words each."""
+class ToolkitDiffLineKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitDiffLineKind."""
+
+    CONTEXT = "context"
+    ADDED = "added"
+    REMOVED = "removed"
+
+
+class ToolkitNoteKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitNoteKind: what a preview tells about an entry its agent will not take as it
+    is; the client words each."""
 
     AGENT_ONLY_FIELDS = "agentOnlyFields"
     SHELL_INJECTION = "shellInjection"
@@ -327,6 +390,5 @@ class TransferNoteKind(enum.StrEnum):
     CODEX_METADATA = "codexMetadata"
     SCOPE_LOST = "scopeLost"
     TOO_LARGE = "tooLarge"
-    SHADOWED = "shadowed"
     UNSUPPORTED = "unsupported"
     PROTECTED = "protected"

@@ -11,7 +11,7 @@ public static class BackendProtocol
 {
     /// <summary>Raised on any change of a method's name, parameters or result.</summary>
     /// <remarks>4: subscriptions named by machine and id in the settings and the scans (docs/protocol/README.md).</remarks>
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>The folder (in the data folder) of the backend's lock and channel.</summary>
     public const string InstanceFolder = "backend";
@@ -32,6 +32,7 @@ public static class BackendProtocol
     public const string MachinesChanged = "machines.changed";
     public const string FoldersChanged = "folders.changed";
     public const string MemoryChanged = "memory.changed";
+    public const string ToolkitChanged = "toolkit.changed";
 
     // IMachinesApi.
     public const string MachinesList = "machines.list";
@@ -65,10 +66,9 @@ public static class BackendProtocol
     public const string SubscriptionsAddWithFolder = "subscriptions.addWithFolder";
     public const string SubscriptionsSetMaster = "subscriptions.setMaster";
     public const string SubscriptionsSetSharedMemory = "subscriptions.setSharedMemory";
+    public const string SubscriptionsSetSharedToolkit = "subscriptions.setSharedToolkit";
     public const string SubscriptionsSyncPreview = "subscriptions.syncPreview";
     public const string SubscriptionsSync = "subscriptions.sync";
-    public const string SubscriptionsTransferPreview = "subscriptions.transferPreview";
-    public const string SubscriptionsTransfer = "subscriptions.transfer";
 
     // ISettingsApi.
     public const string SettingsApply = "settings.apply";
@@ -130,6 +130,20 @@ public static class BackendProtocol
     public const string MemoryImportPreview = "memory.importPreview";
     public const string MemoryImport = "memory.import";
     public const string MemoryClear = "memory.clear";
+
+    // The shared toolkit (docs/shared-toolkit/PLAN.md).
+    public const string ToolkitInfo = "toolkit.info";
+    public const string ToolkitMergePreview = "toolkit.mergePreview";
+    public const string ToolkitEnable = "toolkit.enable";
+    public const string ToolkitDisable = "toolkit.disable";
+    public const string ToolkitResolve = "toolkit.resolve";
+
+    // The shared toolkit's history (docs/toolkit-history/PLAN.md).
+    public const string ToolkitHistory = "toolkit.history";
+    public const string ToolkitChange = "toolkit.change";
+    public const string ToolkitRestore = "toolkit.restore";
+    public const string ToolkitUndo = "toolkit.undo";
+    public const string ToolkitClearHistory = "toolkit.clearHistory";
 
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads

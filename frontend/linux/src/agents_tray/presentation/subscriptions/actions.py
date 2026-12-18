@@ -7,9 +7,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
-from agents_tray.presentation.shell.agent_actions_master import TransferAnswer
 from agents_tray.protocol.models import (
-    Account,
     AgentKind,
     BrowserInventory,
     BrowserKind,
@@ -17,7 +15,6 @@ from agents_tray.protocol.models import (
     InstallMethod,
     SeedItem,
     SwitchPlan,
-    TransferKind,
 )
 
 
@@ -31,8 +28,11 @@ class AddSubscriptionActions(Protocol):
         """The main Codex or Antigravity subscription's sign-in in a terminal there."""
         ...
 
-    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
-        """What the agent's master there has to copy into a new subscription's folder."""
+    async def seed_choices(
+        self, machine_id: str | None, agent: AgentKind, shared_toolkit: bool = True
+    ) -> tuple[SeedItem, ...]:
+        """What the agent's master there has to copy into a new subscription's folder; without what the shared
+        toolkit brings when it is on and the subscription is to be connected (`shared_toolkit`)."""
         ...
 
     async def add_folder_account(
@@ -41,8 +41,8 @@ class AddSubscriptionActions(Protocol):
         agent: AgentKind,
         name: str,
         items: Sequence[SeedItem],
-        sources: Sequence[str] = (),
         shared_memory: bool = True,
+        shared_toolkit: bool = True,
     ) -> str | None:
         """A subscription with a folder of its own, then its sign-in; the error text, or None."""
         ...
@@ -51,19 +51,8 @@ class AddSubscriptionActions(Protocol):
         """The agent's master there, as the form's copy line names it; "" when none is listed."""
         ...
 
-    def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
-        """The machine's subscriptions: what a new one can take skills, rules and MCP servers from."""
-        ...
-
-    async def transfer_preview(
-        self,
-        machine_id: str | None,
-        account_id: str | None,
-        agent: AgentKind,
-        sources: Sequence[str],
-        kinds: Sequence[TransferKind],
-    ) -> TransferAnswer:
-        """What the sources would copy into a new folder of `agent` there (`account_id` None); nothing is written."""
+    def toolkit_enabled(self) -> bool:
+        """The shared toolkit is on here: a new subscription is offered its switch."""
         ...
 
     async def install_methods(self, machine_id: str | None, agent: AgentKind) -> tuple[InstallMethod, ...]: ...

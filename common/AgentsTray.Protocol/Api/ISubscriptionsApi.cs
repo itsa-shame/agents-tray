@@ -1,6 +1,5 @@
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Transfer;
 
 namespace AgentsTray.Protocol.Api;
 
@@ -19,36 +18,26 @@ public interface ISubscriptionsApi
     /// <summary>Deletes a removed subscription's folder.</summary>
     Task DeleteFolderAsync(string? machineId, AgentKind agent, string id);
 
-    /// <summary>What the agent's master can copy into a new subscription's folder.</summary>
-    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
+    /// <summary>
+    ///     What the agent's master can copy into a new subscription's folder; without the shared toolkit's kinds when
+    ///     the toolkit is enabled there and the new subscription is to be connected (<paramref name="sharedToolkit" />).
+    /// </summary>
+    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent, bool sharedToolkit = true);
 
     /// <summary>A subscription in a folder of its own (any agent), with the chosen items of the master copied in.</summary>
-    /// <param name="sources">
-    ///     Subscriptions of that machine, of any agent, whose skills, rules and MCP servers the folder takes after the
-    ///     master's items, in this order: what the folder has by then stays (docs/shared-memory/PLAN.md, T7).
-    /// </param>
     /// <param name="sharedMemory">Whether the new subscription is connected to the shared memory.</param>
+    /// <param name="sharedToolkit">Whether it is connected to the shared toolkit, whose next pass fills it.</param>
     Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true);
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true);
 
     /// <summary>
-    ///     What copying skills, rules, MCP servers or the instructions (<paramref name="kinds" />) from other
-    ///     subscriptions of the machine, of any agent, would change in the subscription: entries added, entries of the
-    ///     same name replaced, nothing removed; with what the target agent will not honour of each
-    ///     (<c>TransferChange.Notes</c>). Nothing is written.
+    ///     Connects the subscription to the shared toolkit or takes it off (docs/shared-toolkit/PLAN.md, U4, U7, K9).
+    ///     Taken off, its folder keeps what it holds. Connected while the toolkit is enabled, its folder joins it as a
+    ///     merge (<c>toolkit.mergePreview</c> with it as the joining one): every conflict needs a choice, or nothing
+    ///     changes and the call is refused.
     /// </summary>
-    /// <param name="id">The subscription written to; null for one not added yet, of <paramref name="agent" />.</param>
-    /// <param name="agent">Read only without an <paramref name="id" />.</param>
-    /// <param name="sources">In this order: of two entries of one name, the first source's is taken.</param>
-    Task<TransferReport> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
-        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds);
-
-    /// <summary>
-    ///     Copies what <see cref="TransferPreviewAsync" /> lists, every replaced entry backed up first
-    ///     (<c>TransferReport.BackupFolder</c>).
-    /// </summary>
-    Task<TransferReport> TransferAsync(string? machineId, string id, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds);
+    Task<AccountsChange> SetSharedToolkitAsync(string? machineId, string id, bool connected,
+        IReadOnlyDictionary<string, string>? choices = null);
 
     /// <summary>Makes the subscription its agent's master on its machine (a Claude token cannot be).</summary>
     Task<AccountsChange> SetMasterAsync(string? machineId, string id);

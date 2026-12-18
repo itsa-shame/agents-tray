@@ -322,12 +322,15 @@ Result: `null`.
 
 ### `subscriptions.seedChoices`
 
-What the agent's master (`subscriptions.setMaster`) can copy into a new subscription's folder.
+What the agent's master (`subscriptions.setMaster`) can copy into a new subscription's folder. While the shared
+toolkit is enabled there and the new subscription is to be connected to it, the toolkit's kinds (skills, rules,
+subagents, MCP servers) are left out: the toolkit brings them.
 
 | Parameter | Type |
 |---|---|
 | `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
+| `sharedToolkit` | boolean (optional): whether the new subscription is to be connected to the shared toolkit; absent or null = true |
 
 Result: [SeedItem](types.md#seeditem)[].
 
@@ -343,11 +346,10 @@ freeze.
 | `agent` | [AgentKind](types.md#agentkind) |
 | `name` | string |
 | `items` | [SeedItem](types.md#seeditem)[] |
-| `sources` | string[] (optional): subscriptions of that machine, of any agent, by id. After the master's items the folder takes their skills, rules and MCP servers, in this order, as [`subscriptions.transfer`](#subscriptionstransfer) writes them; an entry the folder has by then stays |
 | `sharedMemory` | boolean (optional): whether the new subscription is connected to the shared memory; absent or null = true |
+| `sharedToolkit` | boolean (optional): whether the new subscription is connected to the shared toolkit; absent or null = true. Connected while the toolkit is enabled, its folder gets the toolkit's entries at a pass right after the copy |
 
-Result: [AccountsChange](types.md#accountschange). Errors: `invalidArgument` for a source the machine has not (nothing
-is added).
+Result: [AccountsChange](types.md#accountschange).
 
 ### `subscriptions.setMaster`
 
@@ -381,6 +383,25 @@ new subscription, and a sync with the master. Entries that are not the tray's st
 
 Result: [AccountsChange](types.md#accountschange); `notFound` for an id the machine has not.
 
+### `subscriptions.setSharedToolkit`
+
+Connects the subscription to the shared toolkit or takes it off ([Account](types.md#account)'s `sharedToolkit`;
+`docs/shared-toolkit/PLAN.md`, U4, U7, K9). Taken off, its folder keeps what it holds and the toolkit forgets its
+ledger. Connected while the toolkit is disabled, only the switch changes. Connected while it is enabled, the folder
+joins as a merge first: preview it with [`toolkit.mergePreview`](#toolkitmergepreview) (`joining` = this id), then send
+a choice for every conflict; while one has none nothing changes and the call is refused. A server's subscription is
+refused as `unsupported` until servers take part (stage K5).
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
+| `id` | string |
+| `connected` | boolean |
+| `choices` | object (optional): variant ids by conflict id |
+
+Result: [AccountsChange](types.md#accountschange); `notFound` for an id the machine has not; `invalidArgument` while a
+joining folder's conflict has no choice.
+
 ### `subscriptions.syncPreview`
 
 What a sync of the subscription with its agent's master would change: the chosen items of the source mirrored into
@@ -407,58 +428,6 @@ claude.ai, Claude's `skills/.trash` and Codex's `skills/.system` are never compa
 
 Parameters: as `subscriptions.syncPreview`. Result: [SyncReport](types.md#syncreport). Errors: as
 `subscriptions.syncPreview`; `storage` when a write fails (what was written before stays, the backup holds the rest).
-
-### `subscriptions.transferPreview`
-
-What copying skills, rules, MCP servers or the instructions from other subscriptions of the machine would change in a
-subscription, whatever the agents (`docs/shared-memory/PLAN.md`, T1 to T7). Unlike the sync with the master this is
-no mirror: an entry the target lacks is added, an entry of the same name is replaced, and nothing of the target's
-own is removed. Nothing is written.
-
-Each agent keeps the kinds its own way, and an entry is rewritten for the target:
-
-| Kind | Claude Code | Codex | Antigravity |
-|---|---|---|---|
-| `skills` | `skills/<name>/` | `skills/<name>/` | `config/skills/<name>/` |
-| `rules` | `rules/**/*.md`, `paths` in the frontmatter | one block between marker lines in `AGENTS.md`, a part per rule | `config/rules/*.md`, `trigger` (and `globs`) in the frontmatter |
-| `servers` | `mcpServers` of `.claude.json` | the `[mcp_servers.<name>]` tables of `config.toml` | `mcpServers` of `config/mcp_config.json` |
-| `instructions` | `CLAUDE.md` | `AGENTS.md` without that block | `GEMINI.md` |
-
-A skill is its folder, copied whole and unchanged (the folder of that name in the target is replaced). A rule keeps
-its name, text and files. An MCP server keeps its program, arguments and variables, or its address and headers; a
-copy between two subscriptions of one agent carries every entry as it is. Skills synced from claude.ai, folders that
-start with a dot and an MCP server named `ai-memory` (the shared memory's own entry) are never copied. The
-instructions carry the text a person wrote: the blocks a program keeps in the file stay where they are.
-
-| Parameter | Type |
-|---|---|
-| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
-| `id` | string (optional): the subscription written to; absent or null = a subscription that is not added yet, of `agent` (an empty folder: every entry is `added`) |
-| `agent` | [AgentKind](types.md#agentkind): read only without an `id` |
-| `sources` | string[]: the subscriptions read, by id, of the same machine. In this order: of two entries of one name, the first source's is taken and the other is listed as skipped |
-| `kinds` | [TransferKind](types.md#transferkind)[] |
-
-Result: [TransferReport](types.md#transferreport) without a `backupFolder`. Errors: `invalidArgument` for an unknown
-id or a source that is the target; `storage` when a folder cannot be read (a file that is not JSON, an MCP server's
-table in `config.toml` that is not understood) or its skills hold more than 5000 files or 200 MB.
-
-### `subscriptions.transfer`
-
-Copies what `subscriptions.transferPreview` lists. Each entry about to be replaced is copied first into a new folder
-under the data folder's `sync-backups/`, named as a sync's: a skill's folder, a rule's file, an MCP server's entry
-(`<file>.mcpServers.<name>.json`, `config.toml.mcp_servers.<name>.toml`), the whole `AGENTS.md` for Codex's rules
-and anyone's instructions. Then the target takes the agent's update freeze, and the shared memory's entries are put
-back where the subscription is connected.
-
-| Parameter | Type |
-|---|---|
-| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
-| `id` | string: the subscription written to |
-| `sources` | string[] |
-| `kinds` | [TransferKind](types.md#transferkind)[] |
-
-Result: [TransferReport](types.md#transferreport). Errors: as `subscriptions.transferPreview`; `storage` when a
-write fails (what was written before stays, the backup holds what was replaced).
 
 ## Settings
 
@@ -950,6 +919,111 @@ refuses as `unsupported`.
 | `choices` | [MemoryImportChoice](types.md#memoryimportchoice)[] |
 
 Result: [MemoryImportResult](types.md#memoryimportresult).
+
+## Toolkit
+
+The shared toolkit (`docs/shared-toolkit/PLAN.md`): one set of skills, rules, subagents and MCP servers kept in step
+across the connected subscriptions while it is enabled. A pass reads every connected folder, takes what changed there
+since the last one, writes it into the others (with a backup of what it replaces or removes), and leaves an entry
+changed two ways as a conflict until a variant is chosen. Passes run at the backend's first client, when the setting
+or the subscriptions change, and two seconds after a change in a connected folder's toolkit paths. Every pass, and its
+start, comes as `toolkit.changed` ([ToolkitInfo](types.md#toolkitinfo)). A choice names a variant by its id under its
+conflict's id: `{"skills/review": "0a1b2c3d4e5f6a7b"}`. A screenshot run keeps no toolkit and refuses every change as
+`unsupported`.
+
+### `toolkit.info`
+
+The toolkit as the last pass left it. No parameters. Result: [ToolkitInfo](types.md#toolkitinfo).
+
+### `toolkit.mergePreview`
+
+What a merge would do, nothing written: while the toolkit is disabled, its first merge of every connected subscription
+of this computer; while it is enabled, `joining` joining it. Result: [ToolkitPreviewInfo](types.md#toolkitpreviewinfo).
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the joining subscription's machine; absent or null = this computer |
+| `joining` | string (optional): the subscription that would join; absent for the first merge |
+| `choices` | object (optional): variants already chosen, by conflict id; their conflicts are settled in the preview |
+
+### `toolkit.enable`
+
+The first merge with the chosen variants, then the setting ([AppConfig](types.md#appconfig)'s `sharedToolkit`).
+While a conflict has no choice nothing is written, the toolkit stays disabled and the answer lists the conflicts.
+Result: [ToolkitMergeResult](types.md#toolkitmergeresult).
+
+| Parameter | Type |
+|---|---|
+| `choices` | object: variant ids by conflict id |
+
+### `toolkit.disable`
+
+The setting off and the toolkit's set and ledger forgotten; every folder keeps what it holds, and enabling again is a
+new first merge. The history stays and records the turning off. No parameters. Result: [ToolkitInfo](types.md#toolkitinfo).
+
+### `toolkit.resolve`
+
+A pass with the chosen variants: a conflict whose variant is still one of its options is settled and written
+everywhere; one that changed meanwhile stays open. Result: [ToolkitInfo](types.md#toolkitinfo).
+
+| Parameter | Type |
+|---|---|
+| `choices` | object: variant ids by conflict id |
+
+### History
+
+Every change of the set is a record of the toolkit's history (`docs/toolkit-history/PLAN.md`): a pass that took an
+edit, addition or removal from a folder, the first merge, a subscription joining, a settled conflict, a restore, an
+undo, the toolkit turned off, and the history's start (the set as it was when the history began or was cleared).
+Records are kept 30 days. An entry is named `kind/name` (`skills/review`). [ToolkitInfo](types.md#toolkitinfo)'s
+`lastChange` names the newest record: a client reloads what it shows of the history when it changes. A screenshot run
+has an empty history and refuses the rest as `unsupported`; a refused request (a limit out of range, an unknown record
+or entry, the toolkit off) is `invalidArgument`.
+
+#### `toolkit.history`
+
+A page of records, the newest first. Result: [ToolkitHistoryPageInfo](types.md#toolkithistorypageinfo).
+
+| Parameter | Type |
+|---|---|
+| `before` | string (optional): the previous page's `next`; absent for the first page |
+| `limit` | number (optional): 1 to 200; 50 when absent |
+| `key` | string (optional): only the records that changed this entry |
+
+#### `toolkit.change`
+
+One record with each entry's diff: its parts that differ before and after the change. Result:
+[ToolkitChangeInfo](types.md#toolkitchangeinfo).
+
+| Parameter | Type |
+|---|---|
+| `id` | string: the record's id |
+
+#### `toolkit.restore`
+
+Puts the entry's value after the change back into the set (or takes it out, when the change removed it), then a pass
+writes it into every connected folder with backups. A folder edited since its last pass meets it as a conflict.
+Refused while the toolkit is off. Result: [ToolkitInfo](types.md#toolkitinfo).
+
+| Parameter | Type |
+|---|---|
+| `id` | string: the record's id |
+| `key` | string: an entry of that record |
+
+#### `toolkit.undo`
+
+Puts back each entry's value before the change where the set still holds what the change left; the others are left
+as they are and listed. Refused for the history's start, for turning off, and while the toolkit is off. Result:
+[ToolkitUndoResult](types.md#toolkitundoresult).
+
+| Parameter | Type |
+|---|---|
+| `id` | string: the record's id |
+
+#### `toolkit.clearHistory`
+
+Forgets every record; the history starts again from the present set. No parameters. Result:
+[ToolkitInfo](types.md#toolkitinfo).
 
 ## Folders
 

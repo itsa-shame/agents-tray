@@ -185,7 +185,8 @@ public class AppConfigMapperTests
                 .WithSubscription(AgentKind.Claude, "work", "vscode")
                 .WithSubscription(AgentKind.Codex, "codex", "rider"),
             StopAction = StopAction.CloseWindow,
-            SharedMemory = true
+            SharedMemory = true,
+            SharedToolkit = true
         };
     }
 }

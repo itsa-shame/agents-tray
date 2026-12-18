@@ -1,0 +1,50 @@
+{
+  "done": true,
+  "conflicts": [],
+  "info": {
+    "enabled": true,
+    "busy": false,
+    "counts": [
+      {
+        "kind": "skills",
+        "count": 4
+      },
+      {
+        "kind": "rules",
+        "count": 2
+      },
+      {
+        "kind": "agents",
+        "count": 1
+      },
+      {
+        "kind": "servers",
+        "count": 3
+      }
+    ],
+    "folders": [
+      {
+        "folder": "local/main",
+        "accountId": "main",
+        "failed": 0
+      },
+      {
+        "folder": "local/codex",
+        "accountId": "codex",
+        "failed": 1
+      },
+      {
+        "folder": "build-box/main",
+        "machineId": "build-box",
+        "accountId": "main",
+        "unread": "the server is not connected",
+        "failed": 0
+      }
+    ],
+    "conflicts": [],
+    "foreign": [
+      "lab"
+    ],
+    "lastPass": "2026-11-17T12:03:20+00:00"
+  }
+}

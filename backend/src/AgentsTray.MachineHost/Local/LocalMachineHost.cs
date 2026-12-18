@@ -14,4 +14,5 @@ public sealed record LocalMachineHost(
     IMachineSettings Settings,
     IMachineCommands Commands,
     IMachineCopies Copies,
-    IMachineMemory Memory) : IMachineHost;
+    IMachineMemory Memory,
+    IMachineToolkit Toolkit) : IMachineHost;

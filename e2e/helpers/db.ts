@@ -97,6 +97,13 @@ export function sharedMemory(sandbox: Sandbox, accountId: string): boolean | und
   return row === undefined ? undefined : row.shared_memory === 1;
 }
 
+/** Whether a subscription is connected to the shared toolkit (accounts.shared_toolkit); undefined while it is not saved. */
+export function sharedToolkit(sandbox: Sandbox, accountId: string): boolean | undefined {
+  const row = querySettings<{ shared_toolkit: number }>(sandbox,
+    'select a.shared_toolkit from accounts a where a.account_id = ?', accountId)[0];
+  return row === undefined ? undefined : row.shared_toolkit === 1;
+}
+
 /** A subscription of this computer's browser profile (browser_profiles), or undefined when it has none. */
 export function browserProfile(sandbox: Sandbox, accountId: string): { browser: string; folder: string } | undefined {
   return querySettings<{ browser: string; folder: string }>(sandbox,

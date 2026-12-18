@@ -22,6 +22,7 @@ CONFIGURATIONS = "configurations"
 METHODS = "methods"
 MACHINES = "machines"
 MEMORY = "memory"
+TOOLKIT = "toolkit"
 
 
 def agent(account_id: str) -> str:

@@ -20,6 +20,7 @@ public sealed partial class SettingsView : UserControl
         FolderSync.ViewModel = viewModel.FolderSync;
         Mutagen.ViewModel = viewModel.Mutagen;
         Memory.ViewModel = viewModel.Memory;
+        Toolkit.ViewModel = viewModel.Toolkit;
         viewModel.PropertyChanged += OnViewModelChanged;
         Unloaded += (_, _) => viewModel.PropertyChanged -= OnViewModelChanged;
         ShowSheet();

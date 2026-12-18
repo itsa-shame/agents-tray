@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-from collections.abc import Callable, Coroutine, Sequence
+from collections.abc import Callable, Coroutine, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from types import CoroutineType
 from typing import Any
 
 from agents_tray.domain import config as config_rules
@@ -20,7 +21,7 @@ from agents_tray.events import Event
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.view_model import SettingsViewModel
-from agents_tray.presentation.shell.agent_actions_master import SyncAnswer, TransferAnswer
+from agents_tray.presentation.shell.agent_actions_master import SyncAnswer
 from agents_tray.presentation.texts import texts_for
 from agents_tray.protocol.models import (
     Account,
@@ -66,8 +67,12 @@ from agents_tray.protocol.models import (
     SwitchPlanUnsupported,
     SyncDirection,
     SyncReport,
-    TransferKind,
-    TransferReport,
+    ToolkitChangeInfo,
+    ToolkitHistoryPageInfo,
+    ToolkitInfo,
+    ToolkitMergeResult,
+    ToolkitPreviewInfo,
+    ToolkitUndoResult,
     VersionChoices,
     VersionsSnapshot,
 )
@@ -168,12 +173,18 @@ def _memory_switched(enabled: bool) -> MemoryInfo | None:
     return MemoryInfo(version="3.7.5", enabled=enabled, state=MemoryState.DOWNLOADING if enabled else MemoryState.OFF)
 
 
+def _no_previews() -> list[ToolkitPreviewInfo]:
+    return []
+
+
 @dataclass
 class FakeSettingsActions:
     """Records what the settings ask and answers with the values set on it."""
 
     calls: list[tuple[str, tuple[object, ...]]] = field(default_factory=list[tuple[str, tuple[object, ...]]])
     applied: list[SettingsDraft] = field(default_factory=list[SettingsDraft])
+    apply_saves: bool = True
+    """What a save of the draft answers: False is a refusal the shell has told."""
     folder: str | None = None
     rename_error: str | None = None
     add_error: str | None = None
@@ -203,8 +214,24 @@ class FakeSettingsActions:
     sync_error: str | None = None
     memory_error: str | None = None
     """What set_shared_memory answers."""
-    transfer_report: TransferReport | None = None
-    transfer_error: str | None = None
+    toolkit: ToolkitInfo = field(default_factory=ToolkitInfo)
+    """What toolkit_info answers; its `enabled` is the Add window's toolkit_enabled."""
+    previews: list[ToolkitPreviewInfo] = field(default_factory=_no_previews)
+    """What toolkit_preview answers, in turn; none left: the backend refuses."""
+    merged: ToolkitMergeResult = field(
+        default_factory=lambda: ToolkitMergeResult(done=True, info=ToolkitInfo(enabled=True))
+    )
+    """What enable_toolkit answers."""
+    toolkit_error: str | None = None
+    """What set_shared_toolkit answers."""
+    pages: list[ToolkitHistoryPageInfo | None] = field(default_factory=lambda: [])
+    """What toolkit_history answers, in turn; None: the backend refuses; none left: an empty page."""
+    changes: dict[str, ToolkitChangeInfo] = field(default_factory=lambda: {})
+    """What toolkit_change answers by id; another id: the backend refuses."""
+    held_changes: dict[str, asyncio.Future[ToolkitChangeInfo]] = field(default_factory=lambda: {})
+    """Changes whose answer waits until the test gives it (before `changes`)."""
+    undo_left: tuple[str, ...] = ()
+    """What undo_toolkit answers it left as it is."""
     subscriptions: tuple[Account, ...] = ()
     """What subscriptions_on answers, for every machine."""
     memory: MemoryInfo | None = field(default_factory=lambda: MemoryInfo(version="3.7.5"))
@@ -237,8 +264,16 @@ class FakeSettingsActions:
     def recording(self) -> bool:
         return self._chord is not None
 
-    def apply_settings(self, draft: SettingsDraft) -> None:
+    def apply_settings(self, draft: SettingsDraft) -> CoroutineType[Any, Any, bool]:
+        """Records the draft at once (the tests read it without waiting), then answers `apply_saves`."""
         self.applied.append(draft)
+        saves = self.apply_saves
+
+        async def answer() -> bool:
+            await asyncio.sleep(0)
+            return saves
+
+        return answer()
 
     async def pick_folder(self) -> str | None:
         await asyncio.sleep(0)
@@ -253,8 +288,10 @@ class FakeSettingsActions:
         self.calls.append(("remove_account", (row,)))
         await asyncio.sleep(0)
 
-    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
-        self.calls.append(("seed_choices", (machine_id, agent)))
+    async def seed_choices(
+        self, machine_id: str | None, agent: AgentKind, shared_toolkit: bool = True
+    ) -> tuple[SeedItem, ...]:
+        self.calls.append(("seed_choices", (machine_id, agent, shared_toolkit)))
         await asyncio.sleep(0)
         return self.seeds
 
@@ -264,11 +301,11 @@ class FakeSettingsActions:
         agent: AgentKind,
         name: str,
         items: Sequence[SeedItem],
-        sources: Sequence[str] = (),
         shared_memory: bool = True,
+        shared_toolkit: bool = True,
     ) -> str | None:
         self.calls.append(("add_folder_account", (machine_id, agent, name, tuple(items))))
-        self.calls.append(("add_folder_extras", (tuple(sources), shared_memory)))
+        self.calls.append(("add_folder_extras", (shared_memory, shared_toolkit)))
         await asyncio.sleep(0)
         return self.add_error
 
@@ -277,24 +314,82 @@ class FakeSettingsActions:
         await asyncio.sleep(0)
         return self.memory_error
 
-    async def transfer_preview(
-        self,
-        machine_id: str | None,
-        account_id: str | None,
-        agent: AgentKind,
-        sources: Sequence[str],
-        kinds: Sequence[TransferKind],
-    ) -> TransferAnswer:
-        self.calls.append(("transfer_preview", (machine_id, account_id, agent, tuple(sources), tuple(kinds))))
-        await asyncio.sleep(0)
-        return TransferAnswer(self.transfer_report, self.transfer_error)
+    def toolkit_enabled(self) -> bool:
+        return self.toolkit.enabled
 
-    async def transfer(
-        self, machine_id: str | None, account_id: str, sources: Sequence[str], kinds: Sequence[TransferKind]
-    ) -> TransferAnswer:
-        self.calls.append(("transfer", (machine_id, account_id, tuple(sources), tuple(kinds))))
+    async def toolkit_info(self) -> ToolkitInfo:
+        self.calls.append(("toolkit_info", ()))
         await asyncio.sleep(0)
-        return TransferAnswer(self.transfer_report, self.transfer_error)
+        return self.toolkit
+
+    async def toolkit_preview(
+        self, machine_id: str | None, joining: str | None, choices: Mapping[str, str] | None
+    ) -> ToolkitPreviewInfo:
+        self.calls.append(("toolkit_preview", (machine_id, joining, dict(choices) if choices is not None else None)))
+        await asyncio.sleep(0)
+        if not self.previews:
+            raise BackendError(BackendErrorCode.FAILED, "the toolkit cannot be read")
+        return self.previews.pop(0)
+
+    async def enable_toolkit(self, choices: Mapping[str, str]) -> ToolkitMergeResult:
+        self.calls.append(("enable_toolkit", (dict(choices),)))
+        await asyncio.sleep(0)
+        return self.merged
+
+    async def disable_toolkit(self) -> ToolkitInfo:
+        self.calls.append(("disable_toolkit", ()))
+        await asyncio.sleep(0)
+        return ToolkitInfo()
+
+    async def resolve_toolkit(self, choices: Mapping[str, str]) -> ToolkitInfo:
+        self.calls.append(("resolve_toolkit", (dict(choices),)))
+        await asyncio.sleep(0)
+        return ToolkitInfo(enabled=True)
+
+    async def set_shared_toolkit(
+        self, machine_id: str | None, account_id: str, connected: bool, choices: Mapping[str, str] | None = None
+    ) -> str | None:
+        self.calls.append(
+            ("set_shared_toolkit", (machine_id, account_id, connected, dict(choices) if choices is not None else None))
+        )
+        await asyncio.sleep(0)
+        return self.toolkit_error
+
+    async def toolkit_history(self, before: str | None, limit: int, key: str | None = None) -> ToolkitHistoryPageInfo:
+        self.calls.append(("toolkit_history", (before, limit, key)))
+        await asyncio.sleep(0)
+        if not self.pages:
+            return ToolkitHistoryPageInfo()
+        page = self.pages.pop(0)
+        if page is None:
+            raise BackendError(BackendErrorCode.FAILED, "the history cannot be read")
+        return page
+
+    async def toolkit_change(self, record_id: str) -> ToolkitChangeInfo:
+        self.calls.append(("toolkit_change", (record_id,)))
+        held = self.held_changes.get(record_id)
+        if held is not None:
+            return await held
+        await asyncio.sleep(0)
+        change = self.changes.get(record_id)
+        if change is None:
+            raise BackendError(BackendErrorCode.FAILED, "the history cannot be read")
+        return change
+
+    async def restore_toolkit(self, record_id: str, key: str) -> ToolkitInfo:
+        self.calls.append(("restore_toolkit", (record_id, key)))
+        await asyncio.sleep(0)
+        return ToolkitInfo(enabled=True, last_change="restored")
+
+    async def undo_toolkit(self, record_id: str) -> ToolkitUndoResult:
+        self.calls.append(("undo_toolkit", (record_id,)))
+        await asyncio.sleep(0)
+        return ToolkitUndoResult(info=ToolkitInfo(enabled=True), left=self.undo_left)
+
+    async def clear_toolkit_history(self) -> ToolkitInfo:
+        self.calls.append(("clear_toolkit_history", ()))
+        await asyncio.sleep(0)
+        return ToolkitInfo(enabled=True, last_change="cleared")
 
     def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
         return self.subscriptions

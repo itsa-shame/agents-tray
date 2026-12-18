@@ -116,6 +116,22 @@ public class AccountsMapperTests
         Assert.True(loaded.Find("antigravity")!.SharedMemory);
     }
 
+    [Fact]
+    public void The_shared_toolkit_switch_reads_back_as_saved_for_main_and_folder_subscriptions()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
+        state = state.SetSharedToolkit("work", false).Value!.SetSharedToolkit("main", false).Value!;
+        using var db = new TestDatabase();
+
+        db.Commit(work => AccountsMapper.Write(work, state));
+        var loaded = db.Read(work => AccountsMapper.Read(work, Now))!;
+
+        Assert.False(loaded.Find("work")!.SharedToolkit);
+        Assert.False(loaded.Find("main")!.SharedToolkit);
+        Assert.True(loaded.Find("codex")!.SharedToolkit);
+        Assert.True(loaded.Find("work")!.SharedMemory);
+    }
+
     /// <summary>The main ones and a second Codex folder (default).</summary>
     [Fact]
     public void Codex_subscriptions_and_their_default_read_back_as_saved()

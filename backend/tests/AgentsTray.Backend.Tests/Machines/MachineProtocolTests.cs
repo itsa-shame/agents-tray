@@ -1,12 +1,10 @@
 using System.Reflection;
-using AgentsTray.Backend.Tests.Machines;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
-using AgentsTray.Domain.Transfer;
 using AgentsTray.MachineHost;
 using AgentsTray.MachineHost.Local;
 using AgentsTray.MachineHost.Remote;
@@ -143,30 +141,6 @@ public sealed class MachineProtocolTests : IAsyncLifetime
         Assert.Equal(BackendErrorCode.Unsupported, refused.Code);
         Assert.DoesNotContain("aim_", refused.Message);
         Assert.Equal(BackendErrorCode.Unsupported, routes.Code);
-    }
-
-    /// <summary>The sources are checked before a folder is read, so the refusals show that every argument arrived.</summary>
-    [Fact]
-    public async Task A_transfer_s_arguments_go_through_the_channel()
-    {
-        TransferKind[] kinds = [TransferKind.Skills, TransferKind.Servers];
-
-        var unknown = await Assert.ThrowsAsync<BackendException>(() =>
-            _remote.Subscriptions.TransferAsync(AccountsState.MainId, ["nobody"], kinds));
-        var itself = await Assert.ThrowsAsync<BackendException>(() =>
-            _remote.Subscriptions.TransferPreviewAsync(AccountsState.MainId, AgentKind.Claude, [AccountsState.MainId],
-                kinds));
-        var forNew = await Assert.ThrowsAsync<BackendException>(() =>
-            _remote.Subscriptions.TransferPreviewAsync(null, AgentKind.Codex, ["nobody"], kinds));
-        var added = await Assert.ThrowsAsync<BackendException>(() =>
-            _remote.Subscriptions.AddWithFolderAsync(AgentKind.Codex, "Team", [], ["nobody"], false));
-
-        Assert.Equal(BackendErrorCode.InvalidArgument, unknown.Code);
-        Assert.Contains("nobody", unknown.Message);
-        Assert.Equal(BackendErrorCode.InvalidArgument, itself.Code);
-        Assert.Contains("itself", itself.Message);
-        Assert.Equal(BackendErrorCode.InvalidArgument, forNew.Code);
-        Assert.Equal(BackendErrorCode.InvalidArgument, added.Code);
     }
 
     [Fact]

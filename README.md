@@ -29,17 +29,24 @@ Linux: start agents, watch every subscription's limits and every running session
   limits. Several accounts of one agent work side by side, each chosen per process: no credential files are swapped.
   "+" on the card asks for the agent and the machine (this computer, a server, or a new server set up on the way),
   installs the agent there if it is missing, then gives the subscription a folder of its own (with what to copy from
-  the agent's master: skills and rules ticked) and runs its sign-in. Settings › Subscriptions marks each agent's master and syncs a subscription with it either way, after
-  showing what changes. **Copy to another agent…** there copies skills, rules, MCP servers and the instructions into a
-  subscription of another agent (Claude Code's rules become a block of Codex's `AGENTS.md`, and so on), after listing
-  what changes and what the other agent will not honour; a new subscription can take the same from any of the
-  machine's subscriptions.
+  the agent's master: skills and rules ticked) and runs its sign-in. Settings › Subscriptions marks each agent's master
+  and syncs a subscription with it either way, after showing what changes.
 - **Shared memory** (optional): one memory for every subscription and agent, so what an agent wrote down in one
   session another finds in the next. Settings › Agents › Memory turns it on: the tray downloads the store
   ([ai-memory](https://github.com/akitaonrails/ai-memory), about 30 MB, checked against a pinned SHA-256) and runs it
   on this computer, on a loopback port. Each subscription has **Connect to common memory**, ticked at first; the same
   page imports the agents' own memory (Claude Code's notes, Codex's memories, Antigravity's knowledge items) by
   agent, project and type.
+- **Shared toolkit** (optional): one set of skills, rules, subagents and MCP servers for every subscription connected
+  to it, of any agent and on any machine. Settings › Agents › Shared toolkit turns it on: the first merge lists what
+  differs between the folders and waits for one variant of each to be chosen; from then on a change in a connected
+  folder reaches the others within seconds, written in each agent's own form (Claude Code's rules become a block of
+  Codex's `AGENTS.md`, and so on). An entry changed differently in two folders at once, or a folder that loses many
+  entries at once, waits on that page for a choice. Each subscription has its own box there; what a pass replaces or
+  removes is backed up first. Instructions files (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) are not shared. The page
+  keeps a history of the set's changes for 30 days: each change with the subscription it came from and the diff of
+  every entry it touched; **Restore this version** puts an entry's older value back in every folder, **Undo this
+  change** takes a whole change back. An MCP server's variables and headers show as changed, never their values.
 - **Active sessions**: every running session of every agent, also the ones started by hand, with its title, state
   (working, idle, waiting for approval) and context fill. A click brings its terminal tab forward; Stop ends it with
   everything it started.
@@ -68,6 +75,9 @@ Linux: start agents, watch every subscription's limits and every running session
 <img src="docs/screenshots/settings-configurations-dark.png" alt="Settings: launch configurations" width="720">
 <img src="docs/screenshots/settings-configuration-sheet-dark.png" alt="Settings: a launch configuration in its sheet, on its flags" width="720">
 <img src="docs/screenshots/settings-method-dark.png" alt="Settings: launch methods, terminals and IDEs" width="720">
+<img src="docs/screenshots/settings-toolkit-dark.png" alt="Settings: the shared toolkit with a conflict waiting for a choice" width="720">
+<img src="docs/screenshots/settings-toolkit-sheet-dark.png" alt="Settings: a toolkit conflict in its sheet, a variant chosen" width="720">
+<img src="docs/screenshots/settings-toolkit-history-dark.png" alt="Settings: the toolkit's history, a change open with its diff" width="720">
 <img src="docs/screenshots/tray-icons.png" alt="Tray icon states at 16, 24 and 32 px on light and dark panels" width="480">
 
 </details>
@@ -123,6 +133,11 @@ store goes to the server, the connection the tray keeps to it carries a forward 
 here, and the server gets a key of its own, revoked when shared memory is turned off or the server is removed. A
 folder's copy is filed under the same project as the local folder. The memory answers only while the server is
 connected; Settings › Machines shows how it stands for each server.
+
+**Shared toolkit**: a server's connected subscriptions take part while the server is connected, and what changed there
+meanwhile arrives with the next connection. A server follows one computer's toolkit: the first one that connects it
+while its toolkit is on, until that computer turns the toolkit off; the Shared toolkit page says when a server follows
+another computer. An MCP server whose program belongs to another OS is not written there.
 
 **Limits**: the agent on the server cannot reach this computer's other MCP servers, browser, clipboard images or the
 ports of a dev server it starts. A `Host` alias of your `~/.ssh/config` is not resolved as the address: type the server's host

@@ -47,6 +47,12 @@ public sealed class ClaudeSubscriptions(ClaudePaths main) : FolderSubscriptions
         new TreeSyncItem(OutputStyles), new JsonKeySyncItem(McpServers, McpServersKey, main.GlobalConfigFileOf)
     ];
 
+    /// <summary>The settings, the instructions, the commands and the output styles: the rest is the shared toolkit's.</summary>
+    protected override IReadOnlyList<SyncItem> ItemsBesideToolkit =>
+        Items.Where(item => item.Seed.Key != Rules.Key && item.Seed.Key != Skills.Key && item.Seed.Key != Agents.Key &&
+                            item.Seed.Key != McpServers.Key)
+            .ToList();
+
     /// <summary>
     ///     The app's status line for the CLI beside the running app (<paramref name="cli" />) where the settings have
     ///     none; one of the user's own stays.

@@ -18,6 +18,12 @@ public interface IAgentSubscriptions
 
     IReadOnlyList<SeedItem> SeedItems { get; }
 
+    /// <summary>
+    ///     The same copies without the shared toolkit's kinds (docs/shared-toolkit/PLAN.md, K11): what a sync with the
+    ///     master and a new folder take when a side of them is connected to the toolkit.
+    /// </summary>
+    IAgentSubscriptions BesideToolkit { get; }
+
     /// <summary>The items <paramref name="source" /> has to copy (one that cannot be read is left out).</summary>
     IReadOnlyList<SeedItem> SeedChoices(string source);
 

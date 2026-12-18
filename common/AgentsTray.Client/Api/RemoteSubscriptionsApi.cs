@@ -1,6 +1,5 @@
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Transfer;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 
@@ -33,32 +32,25 @@ internal sealed class RemoteSubscriptionsApi(RemoteBackend backend) : ISubscript
             RpcArgs.Of("machineId", machineId, "agent", agent, "id", id));
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent, bool sharedToolkit = true)
     {
         return backend.CallAsync<IReadOnlyList<SeedItem>>(BackendProtocol.SubscriptionsSeedChoices,
-            RpcArgs.Of("machineId", machineId, "agent", agent));
+            RpcArgs.Of("machineId", machineId, "agent", agent, "sharedToolkit", sharedToolkit));
     }
 
     public Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true)
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true)
     {
         return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsAddWithFolder,
-            RpcArgs.Of("machineId", machineId, "agent", agent, "name", name, "items", items, "sources", sources,
-                "sharedMemory", sharedMemory));
+            RpcArgs.Of("machineId", machineId, "agent", agent, "name", name, "items", items, "sharedMemory",
+                sharedMemory, "sharedToolkit", sharedToolkit));
     }
 
-    public Task<TransferReport> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
-        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds)
+    public Task<AccountsChange> SetSharedToolkitAsync(string? machineId, string id, bool connected,
+        IReadOnlyDictionary<string, string>? choices = null)
     {
-        return backend.CallAsync<TransferReport>(BackendProtocol.SubscriptionsTransferPreview,
-            RpcArgs.Of("machineId", machineId, "id", id, "agent", agent, "sources", sources, "kinds", kinds));
-    }
-
-    public Task<TransferReport> TransferAsync(string? machineId, string id, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds)
-    {
-        return backend.CallAsync<TransferReport>(BackendProtocol.SubscriptionsTransfer,
-            RpcArgs.Of("machineId", machineId, "id", id, "sources", sources, "kinds", kinds));
+        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsSetSharedToolkit,
+            RpcArgs.Of("machineId", machineId, "id", id, "connected", connected, "choices", choices));
     }
 
     public Task<AccountsChange> SetMasterAsync(string? machineId, string id)

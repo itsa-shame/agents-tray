@@ -1,0 +1,71 @@
+{
+  "conflicts": [
+    {
+      "id": "skills/review",
+      "variants": [
+        {
+          "id": "0a1b2c3d4e5f6a7b",
+          "folders": [
+            "local/main",
+            "local/work"
+          ],
+          "kind": "value",
+          "text": "---\nname: review\n---\n\nRead the diff."
+        },
+        {
+          "id": "removed",
+          "folders": [
+            "build-box/main"
+          ],
+          "kind": "removed"
+        }
+      ],
+      "kind": "skills",
+      "name": "review",
+      "keys": []
+    }
+  ],
+  "changes": [
+    {
+      "folder": "local/codex",
+      "changes": [
+        {
+          "kind": "skills",
+          "name": "notes",
+          "change": "added",
+          "notes": [
+            {
+              "kind": "agentOnlyFields",
+              "detail": "allowed-tools"
+            },
+            {
+              "kind": "shellInjection"
+            }
+          ]
+        },
+        {
+          "kind": "servers",
+          "name": "files",
+          "change": "replaced",
+          "notHere": "otherOs",
+          "notes": []
+        },
+        {
+          "kind": "rules",
+          "name": "sql",
+          "change": "removed",
+          "notes": []
+        }
+      ]
+    }
+  ],
+  "unread": [
+    {
+      "folder": "build-box/main",
+      "machineId": "build-box",
+      "accountId": "main",
+      "unread": "the server is not connected",
+      "failed": 0
+    }
+  ]
+}

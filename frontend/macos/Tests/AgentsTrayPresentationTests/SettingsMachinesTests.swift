@@ -45,7 +45,7 @@ struct SettingsMachinesTests {
 
     private func settings(_ rpc: RecordingRpc, lab: MachineConnectionState = .connected) -> SettingsModel {
         let model = SettingsModel(actions: RecordingActions(), api: BackendAPI(rpc: rpc), machines: FakeMachineActions(),
-                                  folders: FakeFolderActions(), memory: FakeMemoryActions())
+                                  folders: FakeFolderActions(), memory: FakeMemoryActions(), toolkit: FakeToolkitActions())
         let server = Machine(id: "build-server", name: "build box",
                              connection: MachineConnection(state: lab, since: MachineSamples.now, problem: .unreachable))
         model.showMachines([MachineSamples.local, server])
@@ -92,6 +92,30 @@ struct SettingsMachinesTests {
         let call = try #require(rpc.calls.first { $0.method == "subscriptions.setDefault" })
         #expect(call.params.contains(#""id":"main""#))
         #expect(!call.params.contains("build-server"))
+    }
+
+    @Test func anAppliedDefaultStaysShownUntilTheSavedStateHasIt() async throws {
+        let rpc = RecordingRpc(answers: ["installations.snapshot": #"{"installs":[],"freezes":{}}"#,
+                                         "subscriptions.setDefault": "{}"])
+        let model = settings(rpc)
+        let info = BackendInfo(dataDir: "/Users/user/data", savesChanges: true)
+        model.chooseSubscriptionsMachine(MachineIds.local)
+        model.chooseDefault("main")
+
+        model.applyChanges()
+        // Sent, the state still names the old default: the radio does not jump back to it.
+        #expect(model.subscriptionRows.first { $0.id == "main" }?.isDefault == true)
+        #expect(!model.canApply)
+        try await waitFor { rpc.calls.contains { $0.method == "subscriptions.setDefault" } }
+
+        let old = RemoteSamples.state()
+        let saved = PublishedState(config: old.config, accounts: RemoteSamples.accounts(defaultClaude: "main"),
+                                   servers: old.servers)
+        model.apply(saved, info: info, snapshot: RemoteSamples.snapshot())
+        #expect(model.subscriptionRows.first { $0.id == "main" }?.isDefault == true)
+        // The state had it, so the draft is gone: a later change made elsewhere shows.
+        model.apply(old, info: info, snapshot: RemoteSamples.snapshot())
+        #expect(model.subscriptionRows.first { $0.id == "main" }?.isDefault == false)
     }
 
     @Test func aServersVersionChoiceIsDraftedApartAndWrittenThere() async throws {

@@ -18,7 +18,8 @@ public sealed record GeneralSettings(
     TileMode? SubscriptionView,
     string? LaunchApp = null,
     StopAction StopAction = StopAction.CloseTab,
-    bool SharedMemory = false)
+    bool SharedMemory = false,
+    bool SharedToolkit = false)
 {
     /// <summary>What a value that is missing or not valid falls back to: the values of <see cref="AppConfig.Defaults" />.</summary>
     public static readonly GeneralSettings Default =
@@ -28,6 +29,6 @@ public sealed record GeneralSettings(
     {
         return new GeneralSettings(config.Language, config.Terminal, config.TerminalApp, config.DefaultAgent,
             config.PinnedFolder, config.LastFolder, config.SubscriptionView, config.LaunchMethods.DefaultId,
-            config.StopAction, config.SharedMemory);
+            config.StopAction, config.SharedMemory, config.SharedToolkit);
     }
 }

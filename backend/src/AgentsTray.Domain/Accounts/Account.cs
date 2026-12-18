@@ -25,6 +25,13 @@ public sealed record Account(string Id, string Name, bool IsMain, DateTimeOffset
     /// </summary>
     public bool SharedMemory { get; init; } = true;
 
+    /// <summary>
+    ///     Connected to the shared toolkit (docs/shared-toolkit/PLAN.md, U4): while the toolkit is enabled, the folder's
+    ///     skills, rules, agents and MCP servers are kept in step with the other connected folders. On for every
+    ///     subscription until it is switched off.
+    /// </summary>
+    public bool SharedToolkit { get; init; } = true;
+
     /// <summary>A folder of its own in the app's data folder: every subscription besides the main one.</summary>
     public bool HasFolder => !IsMain;
 

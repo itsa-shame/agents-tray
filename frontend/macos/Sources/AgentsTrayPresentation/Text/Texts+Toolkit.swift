@@ -1,0 +1,60 @@
+import Foundation
+
+/// The shared toolkit's texts (ToolkitTexts.swift; the Windows client's Texts.Toolkit.cs).
+extension Texts {
+    public var settingsToolkit: String { text("SettingsToolkit") }
+    public var searchWordsToolkit: String { text("SearchWordsToolkit") }
+    public var toolkitApplyButton: String { text("ToolkitApplyButton") }
+    public var toolkitBusy: String { text("ToolkitBusy") }
+    public var toolkitChangeAdded: String { text("ToolkitChangeAdded") }
+    public var toolkitChangeRemoved: String { text("ToolkitChangeRemoved") }
+    public var toolkitChangeReplaced: String { text("ToolkitChangeReplaced") }
+    public var toolkitChooseHelp: String { text("ToolkitChooseHelp") }
+    public var toolkitConflictsChanged: String { text("ToolkitConflictsChanged") }
+    public var toolkitConflictsHelp: String { text("ToolkitConflictsHelp") }
+    public var toolkitConflictsTitle: String { text("ToolkitConflictsTitle") }
+    public var toolkitConnect: String { text("ToolkitConnect") }
+    public var toolkitConnectButton: String { text("ToolkitConnectButton") }
+    public var toolkitCounts: String { text("ToolkitCounts") }
+    public var toolkitEnable: String { text("ToolkitEnable") }
+    public var toolkitEnableButton: String { text("ToolkitEnableButton") }
+    public var toolkitEnableTitle: String { text("ToolkitEnableTitle") }
+    public var toolkitEntriesField: String { text("ToolkitEntriesField") }
+    public var toolkitFailed: String { text("ToolkitFailed") }
+    public var toolkitFolderName: String { text("ToolkitFolderName") }
+    public var toolkitFolderOnServer: String { text("ToolkitFolderOnServer") }
+    public var toolkitForeign: String { text("ToolkitForeign") }
+    public var toolkitHelp: String { text("ToolkitHelp") }
+    public var toolkitJoinTitle: String { text("ToolkitJoinTitle") }
+    public var toolkitKindAgent: String { text("ToolkitKindAgent") }
+    public var toolkitKindRule: String { text("ToolkitKindRule") }
+    public var toolkitKindServer: String { text("ToolkitKindServer") }
+    public var toolkitKindSkill: String { text("ToolkitKindSkill") }
+    public var toolkitLastPassField: String { text("ToolkitLastPassField") }
+    public var toolkitMassRemoval: String { text("ToolkitMassRemoval") }
+    public var toolkitNever: String { text("ToolkitNever") }
+    public var toolkitNoChanges: String { text("ToolkitNoChanges") }
+    public var toolkitNoConflicts: String { text("ToolkitNoConflicts") }
+    public var toolkitNotHereOtherOs: String { text("ToolkitNotHereOtherOs") }
+    public var toolkitNotHereProtected: String { text("ToolkitNotHereProtected") }
+    public var toolkitNotHereUnsupported: String { text("ToolkitNotHereUnsupported") }
+    public var toolkitNoteAgentVariables: String { text("ToolkitNoteAgentVariables") }
+    public var toolkitNoteCodexMetadata: String { text("ToolkitNoteCodexMetadata") }
+    public var toolkitNoteOwnSettings: String { text("ToolkitNoteOwnSettings") }
+    public var toolkitNoteScopeLost: String { text("ToolkitNoteScopeLost") }
+    public var toolkitNoteShellInjection: String { text("ToolkitNoteShellInjection") }
+    public var toolkitNoteTooLarge: String { text("ToolkitNoteTooLarge") }
+    public var toolkitReading: String { text("ToolkitReading") }
+    public var toolkitResolve: String { text("ToolkitResolve") }
+    public var toolkitResolveTitle: String { text("ToolkitResolveTitle") }
+    public var toolkitStepChanges: String { text("ToolkitStepChanges") }
+    public var toolkitStepConflicts: String { text("ToolkitStepConflicts") }
+    public var toolkitSubscriptionsField: String { text("ToolkitSubscriptionsField") }
+    public var toolkitUnread: String { text("ToolkitUnread") }
+    public var toolkitVariantFrom: String { text("ToolkitVariantFrom") }
+    public var toolkitVariantRemoveAll: String { text("ToolkitVariantRemoveAll") }
+    public var toolkitVariantRemoved: String { text("ToolkitVariantRemoved") }
+    public var toolkitVariantRestore: String { text("ToolkitVariantRestore") }
+    public var toolkitVariantToolkit: String { text("ToolkitVariantToolkit") }
+    public var toolkitWriting: String { text("ToolkitWriting") }
+}

@@ -1,6 +1,5 @@
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Transfer;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Rpc;
 
@@ -23,32 +22,18 @@ internal sealed class RemoteMachineSubscriptions(RpcConnection machine) : IMachi
         return machine.CallAsync(MachineProtocol.SubscriptionsDeleteFolder, RpcArgs.Of("agent", agent, "id", id));
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent, bool sharedToolkit = true)
     {
         return machine.CallAsync<IReadOnlyList<SeedItem>>(MachineProtocol.SubscriptionsSeedChoices,
-            RpcArgs.Of("agent", agent));
+            RpcArgs.Of("agent", agent, "sharedToolkit", sharedToolkit));
     }
 
     public Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items,
-        IReadOnlyList<string>? sources = null, bool sharedMemory = true)
+        bool sharedMemory = true, bool sharedToolkit = true)
     {
         return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsAddWithFolder,
-            RpcArgs.Of("agent", agent, "name", name, "items", items, "sources", sources, "sharedMemory",
-                sharedMemory));
-    }
-
-    public Task<TransferReport> TransferPreviewAsync(string? id, AgentKind agent, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds)
-    {
-        return machine.CallAsync<TransferReport>(MachineProtocol.SubscriptionsTransferPreview,
-            RpcArgs.Of("id", id, "agent", agent, "sources", sources, "kinds", kinds));
-    }
-
-    public Task<TransferReport> TransferAsync(string id, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds)
-    {
-        return machine.CallAsync<TransferReport>(MachineProtocol.SubscriptionsTransfer,
-            RpcArgs.Of("id", id, "sources", sources, "kinds", kinds));
+            RpcArgs.Of("agent", agent, "name", name, "items", items, "sharedMemory", sharedMemory,
+                "sharedToolkit", sharedToolkit));
     }
 
     public Task<AccountsChange> SetMasterAsync(string id)
@@ -59,6 +44,12 @@ internal sealed class RemoteMachineSubscriptions(RpcConnection machine) : IMachi
     public Task<AccountsChange> SetSharedMemoryAsync(string id, bool connected)
     {
         return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsSetSharedMemory,
+            RpcArgs.Of("id", id, "connected", connected));
+    }
+
+    public Task<AccountsChange> SetSharedToolkitAsync(string id, bool connected)
+    {
+        return machine.CallAsync<AccountsChange>(MachineProtocol.SubscriptionsSetSharedToolkit,
             RpcArgs.Of("id", id, "connected", connected));
     }
 

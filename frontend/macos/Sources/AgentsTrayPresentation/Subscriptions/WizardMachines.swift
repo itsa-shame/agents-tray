@@ -9,11 +9,15 @@ public struct MachineFacts: Sendable {
     public var scan: SessionsSnapshot?
     /// The subscriptions as published: each machine's master, which a new folder copies from.
     public var accounts: AccountsState?
+    /// The shared toolkit is on: a new folder's form has its switch.
+    public var toolkitEnabled: Bool
 
-    public init(machines: [Machine] = [], scan: SessionsSnapshot? = nil, accounts: AccountsState? = nil) {
+    public init(machines: [Machine] = [], scan: SessionsSnapshot? = nil, accounts: AccountsState? = nil,
+                toolkitEnabled: Bool = false) {
         self.machines = machines
         self.scan = scan
         self.accounts = accounts
+        self.toolkitEnabled = toolkitEnabled
     }
 
     public static let none = MachineFacts()

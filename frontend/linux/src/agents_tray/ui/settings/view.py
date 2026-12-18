@@ -59,6 +59,7 @@ from agents_tray.ui.settings.pages_method import MethodPage
 from agents_tray.ui.settings.pages_shortcuts import ShortcutsPage
 from agents_tray.ui.settings.pages_subscriptions import SubscriptionsPage
 from agents_tray.ui.settings.pages_tiles import TilesPage
+from agents_tray.ui.settings.pages_toolkit import ToolkitPage
 from agents_tray.ui.settings.pages_versions import VersionsPage
 from agents_tray.ui.settings.sheet_bodies import body_for
 from agents_tray.ui.settings.sheet_frame import SheetFrame
@@ -74,6 +75,7 @@ _PAGE_FLAGS = (
     "is_versions_page",
     "is_configurations_page",
     "is_memory_page",
+    "is_toolkit_page",
     "is_machines_page",
     "is_method_page",
     "is_folders_page",
@@ -198,6 +200,7 @@ class SettingsView(Gtk.Box):
             (VersionsPage(model, binder), "is_versions_page"),
             (ConfigurationsPage(model, binder), "is_configurations_page"),
             (MemoryPage(model.memory, binder), "is_memory_page"),
+            (ToolkitPage(model.toolkit, binder), "is_toolkit_page"),
             (MachinesPage(theme, model.machines, binder), "is_machines_page"),
             (MethodPage(model, binder), "is_method_page"),
             (FoldersPage(model, binder), "is_folders_page"),
@@ -256,7 +259,10 @@ class SettingsView(Gtk.Box):
         title = label(item.title, "at-body", *(("at-strong",) if item.is_top_level else ()))
         title.set_max_width_chars(1)
         title.set_hexpand(True)
-        title_cell = spaced(hbox(0, title), TREE_TITLE_PADDING)
+        # Something there waits for a choice (the shared toolkit's conflicts): a dot after the title.
+        mark = label("●", "at-caution")
+        mark.set_visible(item.has_mark)
+        title_cell = spaced(hbox(0, title, mark), TREE_TITLE_PADDING)
         title_cell.set_hexpand(True)
         title_cell.set_name(f"settings-nav:{enum_id(page)}")
         on_click(title_cell, lambda: model.select_page(page))

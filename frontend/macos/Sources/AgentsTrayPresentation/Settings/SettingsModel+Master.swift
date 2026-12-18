@@ -85,7 +85,6 @@ extension SettingsModel {
         guard canSync, let tile = selectedSubscription else { return }
         closeSheet()
         cancelSync()
-        cancelTransfer()
         subscriptionsError = nil
         let key = tile.key
         syncKey = key

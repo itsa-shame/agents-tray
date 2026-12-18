@@ -63,10 +63,24 @@ class AgentActions(BrowserActions):
             return
         self._launch(tile.new_agent_request(folder if folder is not None else default_folder(self._state.config)))
 
-    def apply_settings(self, draft: SettingsDraft) -> None:
+    async def apply_settings(self, draft: SettingsDraft) -> bool:
         """OK / Apply in the settings: saves every drafted change at once (the controller then registers changed
-        shortcuts), then makes a drafted subscription its agent's default one."""
-        spawn(self._apply_settings(draft), _log, "settings: apply")
+        shortcuts), then makes a drafted subscription its agent's default one. False when either was refused (told
+        in a dialog)."""
+        if not await self._try_change(lambda: self._backend.settings.apply(draft)):
+            return False
+
+        # A drafted default is a subscription key: its id here, machine/id on a server.
+        choice = draft.default
+        key = subscription_keys.split(choice.id) if choice is not None else None
+        if (
+            choice is not None
+            and key is not None
+            and agents.has_subscriptions(choice.agent)
+            and accounts.default_for(self._state.accounts, choice.agent).key != choice.id
+        ):
+            return await self._apply(lambda: self._backend.subscriptions.set_default(key.machine_id, key.account_id))
+        return True
 
     async def record_hotkey(self) -> KeyChord | None:
         return await self._platform.record_hotkey()
@@ -224,10 +238,13 @@ class AgentActions(BrowserActions):
         ):
             await self._apply(lambda: self._backend.subscriptions.remove(row.machine_id, row.id))
 
-    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
-        """What the agent's master on the machine has to copy into a new subscription's folder."""
+    async def seed_choices(
+        self, machine_id: str | None, agent: AgentKind, shared_toolkit: bool = True
+    ) -> tuple[SeedItem, ...]:
+        """What the agent's master on the machine has to copy into a new subscription's folder; without the
+        toolkit's kinds for a folder to be connected while the toolkit is on (`shared_toolkit`)."""
         try:
-            return await self._backend.subscriptions.seed_choices(machine_id, agent)
+            return await self._backend.subscriptions.seed_choices(machine_id, agent, shared_toolkit)
         except BackendError:
             _log.exception("accounts: could not read the %s folder", agents.code(agent))
             return ()
@@ -238,16 +255,16 @@ class AgentActions(BrowserActions):
         agent: AgentKind,
         name: str,
         items: Sequence[SeedItem],
-        sources: Sequence[str] = (),
         shared_memory: bool = True,
+        shared_toolkit: bool = True,
     ) -> str | None:
         """Adds a subscription with a folder of its own: creates the folder with the chosen items copied from the
-        master (and the status line) and, after them, the skills, rules and MCP servers of the `sources`; saves it
-        (`shared_memory`: Connect to common memory), then opens its sign-in there (`claude auth login`, `codex login`;
+        master (and the status line); saves it (`shared_memory`: Connect to common memory; `shared_toolkit`:
+        Connect to shared toolkit), then opens its sign-in there (`claude auth login`, `codex login`;
         `agy`, which asks on start). Returns the error text, or None when it was added."""
         try:
             result = await self._backend.subscriptions.add_with_folder(
-                machine_id, agent, name, tuple(items), tuple(sources), shared_memory
+                machine_id, agent, name, tuple(items), shared_memory, shared_toolkit
             )
         except BackendError as error:
             _log.exception("accounts: could not set up the %s folder", agents.code(agent))
@@ -410,21 +427,6 @@ class AgentActions(BrowserActions):
             _log,
             "launch: tell the silent helper",
         )
-
-    async def _apply_settings(self, draft: SettingsDraft) -> None:
-        if not await self._try_change(lambda: self._backend.settings.apply(draft)):
-            return
-
-        # A drafted default is a subscription key: its id here, machine/id on a server.
-        choice = draft.default
-        key = subscription_keys.split(choice.id) if choice is not None else None
-        if (
-            choice is not None
-            and key is not None
-            and agents.has_subscriptions(choice.agent)
-            and accounts.default_for(self._state.accounts, choice.agent).key != choice.id
-        ):
-            await self._apply(lambda: self._backend.subscriptions.set_default(key.machine_id, key.account_id))
 
     async def _remove_folder_account(self, row: AccountRow) -> None:
         """Remove and keep the folder, remove and delete it, or cancel; a folder that cannot go is reported, the

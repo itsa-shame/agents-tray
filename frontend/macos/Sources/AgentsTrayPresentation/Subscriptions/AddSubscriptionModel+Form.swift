@@ -94,7 +94,7 @@ extension AddSubscriptionModel {
         folderError = nil
         seeds = []
         seedsRead = false
-        extras.reset(agent: agent)
+        extras.reset()
         signInStarted = false
         signedIn = false
         signInName = ""
@@ -133,36 +133,21 @@ extension AddSubscriptionModel {
             let items = (try? await api.subscriptions.seedChoices(machineId: machine, agent: agent)) ?? []
             guard isSubscriptionStep, machine == target, form == .folder else { return }
             seeds = items.map { (item: $0, text: texts.seedName($0), chosen: SeedRules.tickedAtFirst($0)) }
-            extras.reset(agent: agent, sources: sources(on: machine), showsMemory: MachineIds.isLocal(machine))
+            extras.reset(showsMemory: MachineIds.isLocal(machine), showsToolkit: facts.toolkitEnabled)
             seedsRead = true
         }
     }
 
-    /// The machine's subscriptions a new one can take skills, rules and MCP servers from: "Work (Codex)".
-    private func sources(on machine: String?) -> [(id: String, text: String)] {
-        (facts.accounts?.accounts ?? []).filter { SubscriptionKeys.sameMachine($0.machineId, machine) }
-            .map { ($0.id, sourceText($0)) }
-    }
-
-    private func sourceText(_ account: Account) -> String {
-        Texts.format(texts.addSourceName, texts.accountName(account), account.agent.displayName)
-    }
-
-    /// What the ticked sources would copy into the new folder, in lines; nil when the backend refused.
-    func previewSources(_ agent: AgentKind, _ sources: [String]) async -> [String]? {
+    /// Connect to shared toolkit moved: what the toolkit brings is offered for copying only to a folder that is not
+    /// connected, so the master's items are asked again (the ticks of those still offered kept).
+    func reloadSeeds(_ connected: Bool) {
         let machine = target
-        guard let report = try? await api.subscriptions.transferPreview(
-            machineId: machine, id: nil, agent: agent, sources: sources, kinds: [.skills, .rules, .servers])
-        else { return nil }
-        let texts = texts
-        let accounts = (facts.accounts?.accounts ?? []).filter { SubscriptionKeys.sameMachine($0.machineId, machine) }
-        let name: (String) -> String = { id in
-            accounts.first { $0.id == id }.map {
-                Texts.format(texts.addSourceName, texts.accountName($0), $0.agent.displayName)
-            } ?? id
-        }
-        return report.changes.flatMap {
-            texts.transferLines($0, target: agent, sourceName: name, namesSource: sources.count > 1)
+        Task {
+            let items = (try? await api.subscriptions.seedChoices(machineId: machine, agent: agent,
+                                                                  sharedToolkit: connected)) ?? []
+            guard isSubscriptionStep, machine == target, form == .folder, extras.connectToolkit == connected else { return }
+            let ticked = Dictionary(seeds.map { ($0.item.key, $0.chosen) }) { first, _ in first }
+            seeds = items.map { (item: $0, text: texts.seedName($0), chosen: ticked[$0.key] ?? SeedRules.tickedAtFirst($0)) }
         }
     }
 
@@ -171,7 +156,7 @@ extension AddSubscriptionModel {
         do {
             let change = try await api.subscriptions.addWithFolder(
                 machineId: machine, agent: agent, name: folderName, items: seeds.filter(\.chosen).map(\.item),
-                sources: extras.chosenSources, sharedMemory: extras.connectMemory)
+                sharedMemory: extras.connectMemory, sharedToolkit: extras.sharedToolkit)
             if let refused = change.error {
                 folderError = texts.errorText(refused)
                 return

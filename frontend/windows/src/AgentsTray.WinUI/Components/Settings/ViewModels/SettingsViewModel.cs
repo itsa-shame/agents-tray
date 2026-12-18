@@ -1,15 +1,16 @@
 using System.Windows.Input;
-using AgentsTray.Protocol;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Protocol;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Memory.ViewModels;
+using AgentsTray.WinUI.Components.Toolkit.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
@@ -151,6 +152,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         FolderSync = new FolderSyncViewModel(actions, texts, () => SelectPage(SettingsPageId.Machines), OpenSheet);
         Mutagen = new MutagenViewModel(actions, texts);
         Memory = new MemoryViewModel(actions, texts, OpenSheet);
+        Toolkit = new ToolkitViewModel(actions, texts, OpenSheet, ToolkitFolderName);
+        Toolkit.PropertyChanged += (_, change) => OnToolkitChanged(change.PropertyName);
         _choose = new RelayCommand<string>(Choose);
         _edit = new RelayCommand<string>(OpenSubscription);
         _selectRow = new RelayCommand<string>(SelectRow);
@@ -163,8 +166,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         RemoveRowCommand = new RelayCommand(RemoveRow);
         EditRowCommand = new RelayCommand(EditRow);
         Sync = new SyncEditor(texts, ConfirmSyncAsync, CancelSync);
-        Transfer = new TransferEditor(texts, ConfirmTransferAsync, CancelTransfer, ChooseTransferTarget);
-        TransferCommand = new RelayCommand(StartTransfer);
         MakeMasterCommand = new RelayCommand(() => _ = MakeMasterAsync());
         TakeFromMasterCommand = new RelayCommand(() => StartSync(SyncDirection.FromMaster));
         GiveToMasterCommand = new RelayCommand(() => StartSync(SyncDirection.ToMaster));
@@ -222,12 +223,13 @@ public sealed partial class SettingsViewModel : ObservableObject
             FolderSync.ShowTexts(state.Texts);
             Mutagen.ShowTexts(state.Texts);
             Memory.ShowTexts(state.Texts);
+            Toolkit.ShowTexts(state.Texts);
             Sheet?.ShowTexts(state.Texts);
         }
 
         T = state.Texts;
         DataFolder = state.Info.DataDir;
-        _draft = _draft.Against(state.Config, SavedDefaultId);
+        Narrow(state.Config);
         ShowSettings();
         if (IsVersionsPage) RefreshVersions(false);
         if (IsMethodPage) RefreshLaunchApps(false);
@@ -243,6 +245,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         StopRecording();
         _problems = new Dictionary<HotkeyAction, string>();
         _draft = SettingsDraft.None;
+        _applying = SettingsDraft.None;
         _serverVersions = new Dictionary<string, VersionChoices>();
         _selectedRowKey = null;
         _selectedTileId = null;

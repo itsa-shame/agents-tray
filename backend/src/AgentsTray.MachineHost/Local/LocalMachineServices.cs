@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
@@ -9,7 +10,6 @@ using AgentsTray.Core.Services.Installations.Feeds;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Core.Services.Launch.Models;
-using System.Runtime.InteropServices;
 using AgentsTray.Core.Services.Memory;
 using AgentsTray.Core.Services.Memory.Client;
 using AgentsTray.Core.Services.Memory.Store;
@@ -101,6 +101,8 @@ public static class LocalMachineServices
         services.TryAddSingleton<IMachineMemory>(sp => new LocalMachineMemory(options,
             sp.GetRequiredService<AppState>(), options.MemoryClient ? sp.GetService<IMemoryConnections>() : null,
             Host.HomeDirectory(), sp.GetRequiredService<ILogger<LocalMachineMemory>>()));
+        services.TryAddSingleton<IMachineToolkit>(sp => new LocalMachineToolkit(sp.GetRequiredService<AppState>(),
+            sp.GetRequiredService<IAgentsService>(), sp.GetRequiredService<ISettingsService>(), options.Os));
         services.TryAddSingleton<IMachineHost, LocalMachineHost>();
         return services;
     }

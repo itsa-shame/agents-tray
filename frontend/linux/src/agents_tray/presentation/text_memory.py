@@ -1,25 +1,12 @@
-"""The texts of the shared memory and of the copy between agents (docs/shared-memory/PLAN.md; the Windows client's
-Resources/Texts.Memory.cs and Texts.Transfer.cs): the Memory page with the store's states and what can keep it from
-running, a subscription's Connect to common memory, the copy form, a new subscription's sources and a server's memory
-line. The backend gives kinds and raw details; these word them."""
+"""The texts of the shared memory (docs/shared-memory/PLAN.md; the Windows client's Resources/Texts.Memory.cs): the
+Memory page with the store's states and what can keep it from running, a subscription's Connect to common memory and
+a server's memory line. The backend gives kinds and raw details; these word them."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
-from agents_tray.domain import agents
 from agents_tray.presentation.text_base import Text, TextsBase
-from agents_tray.protocol.models import (
-    AgentKind,
-    MemoryProblem,
-    SyncChangeKind,
-    TransferChange,
-    TransferKind,
-    TransferNote,
-    TransferNoteKind,
-)
+from agents_tray.protocol.models import MemoryProblem
 
-_INSTRUCTION_FILES = {AgentKind.CLAUDE: "CLAUDE.md", AgentKind.CODEX: "AGENTS.md"}
 _PROBLEMS = {
     MemoryProblem.UNSUPPORTED: "MemoryProblemUnsupported",
     MemoryProblem.DOWNLOAD: "MemoryProblemDownload",
@@ -28,27 +15,6 @@ _PROBLEMS = {
     MemoryProblem.SETUP: "MemoryProblemSetup",
     MemoryProblem.START: "MemoryProblemStart",
 }
-_ENTRIES = {
-    TransferKind.SKILLS: "TransferEntrySkill",
-    TransferKind.RULES: "TransferEntryRule",
-    TransferKind.SERVERS: "TransferEntryServer",
-}
-_KINDS = {
-    TransferKind.SKILLS: "TransferKindSkills",
-    TransferKind.RULES: "TransferKindRules",
-    TransferKind.SERVERS: "TransferKindServers",
-}
-_AGENT_NOTES = {
-    TransferNoteKind.SHELL_INJECTION: "TransferNoteShellInjection",
-    TransferNoteKind.AGENT_VARIABLES: "TransferNoteAgentVariables",
-    TransferNoteKind.SCOPE_LOST: "TransferNoteScopeLost",
-    TransferNoteKind.UNSUPPORTED: "TransferNoteUnsupported",
-}
-
-
-def _instructions_file(agent: AgentKind) -> str:
-    """The agent's instructions for every project, by the file's name."""
-    return _INSTRUCTION_FILES.get(agent, "GEMINI.md")
 
 
 class MemoryTexts(TextsBase):
@@ -111,43 +77,6 @@ class MemoryTexts(TextsBase):
     memory_connect_off = Text("MemoryConnectOff")
     memory_connect_codex = Text("MemoryConnectCodex")
 
-    # The copy to another agent.
-    transfer_button = Text("TransferButton")
-    transfer_title = Text("TransferTitle")
-    transfer_help = Text("TransferHelp")
-    transfer_target_field = Text("TransferTargetField")
-    transfer_kinds_field = Text("TransferKindsField")
-    transfer_kind_skills = Text("TransferKindSkills")
-    transfer_kind_rules = Text("TransferKindRules")
-    transfer_kind_servers = Text("TransferKindServers")
-    transfer_kind_instructions = Text("TransferKindInstructions")
-    transfer_apply = Text("TransferApply")
-    transfer_no_targets = Text("TransferNoTargets")
-    transfer_skipped = Text("TransferSkipped")
-    transfer_entry_skill = Text("TransferEntrySkill")
-    transfer_entry_rule = Text("TransferEntryRule")
-    transfer_entry_server = Text("TransferEntryServer")
-    transfer_entry_instructions = Text("TransferEntryInstructions")
-    transfer_from = Text("TransferFrom")
-    transfer_note_agent_only_fields = Text("TransferNoteAgentOnlyFields")
-    transfer_note_shell_injection = Text("TransferNoteShellInjection")
-    transfer_note_agent_variables = Text("TransferNoteAgentVariables")
-    transfer_note_codex_metadata = Text("TransferNoteCodexMetadata")
-    transfer_note_scope_lost = Text("TransferNoteScopeLost")
-    transfer_note_too_large = Text("TransferNoteTooLarge")
-    transfer_note_shadowed = Text("TransferNoteShadowed")
-    transfer_note_unsupported = Text("TransferNoteUnsupported")
-    transfer_note_protected = Text("TransferNoteProtected")
-    transfer_done = Text("TransferDone")
-    transfer_done_no_backup = Text("TransferDoneNoBackup")
-
-    # A new subscription's sources.
-    add_sources_field = Text("AddSourcesField")
-    add_sources_help = Text("AddSourcesHelp")
-    add_sources_preview_field = Text("AddSourcesPreviewField")
-    add_sources_nothing = Text("AddSourcesNothing")
-    add_source_name = Text("AddSourceName")
-
     # A server's memory line on Settings › Machines.
     machine_memory_field = Text("MachineMemoryField")
     machine_memory_connected = Text("MachineMemoryConnected")
@@ -159,46 +88,3 @@ class MemoryTexts(TextsBase):
         """What keeps the store from running, in a sentence; empty for a failure without a kind."""
         key = _PROBLEMS.get(problem) if problem is not None else None
         return self.text(key) if key is not None else ""
-
-    def transfer_kind_name(self, kind: TransferKind, source: AgentKind, target: AgentKind) -> str:
-        """A check box of the copy form: the kind, the instructions with the two files' names."""
-        key = _KINDS.get(kind)
-        if key is not None:
-            return self.text(key)
-        return self.format_with(
-            self.transfer_kind_instructions, f"{_instructions_file(source)} → {_instructions_file(target)}"
-        )
-
-    def transfer_lines(
-        self, change: TransferChange, target: AgentKind, source_name: Callable[[str], str], names_source: bool
-    ) -> tuple[str, ...]:
-        """A change in lines: "added · skill review", then one for each thing the target agent will not honour of it.
-        `source_name`: a source subscription's name by its id; `names_source`: several sources, so each line says
-        which one its entry comes from."""
-        if change.skipped:
-            verb = self.transfer_skipped
-        else:
-            verb = self.text("SyncReplaced" if change.change == SyncChangeKind.REPLACED else "SyncAdded")
-        key = _ENTRIES.get(change.kind)
-        entry = self.format_with(self.text(key), change.name) if key is not None else self.transfer_entry_instructions
-        if names_source:
-            entry = self.format_with(self.transfer_from, entry, source_name(change.source_id))
-        agent = agents.display_name(target)
-        notes = tuple("    " + self._transfer_note_text(note, agent, source_name) for note in change.notes)
-        return (f"{verb} · {entry}", *notes)
-
-    def _transfer_note_text(self, note: TransferNote, agent: str, source_name: Callable[[str], str]) -> str:
-        detail = note.detail or ""
-        match note.kind:
-            case TransferNoteKind.AGENT_ONLY_FIELDS:
-                return self.format_with(self.transfer_note_agent_only_fields, agent, detail)
-            case TransferNoteKind.CODEX_METADATA:
-                return self.transfer_note_codex_metadata
-            case TransferNoteKind.TOO_LARGE:
-                return self.format_with(self.transfer_note_too_large, agent, detail)
-            case TransferNoteKind.SHADOWED:
-                return self.format_with(self.transfer_note_shadowed, source_name(detail))
-            case TransferNoteKind.PROTECTED:
-                return self.transfer_note_protected
-            case _:
-                return self.format_with(self.text(_AGENT_NOTES[note.kind]), agent)

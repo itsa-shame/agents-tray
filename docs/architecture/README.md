@@ -62,7 +62,19 @@ measured). It is optional and off at first.
 | A server | Runs the store's Linux build as a client only. The relay's `ssh` carries a forward (`-R`) from a loopback port of the server to the store's loopback port here; the server's data folder holds that address and a key of its own, which the backend issues for the machine and revokes when shared memory is turned off or the server is removed. A folder's copy on the server is filed under the project its local folder has, through routes in the service user's `~/.ai-memory.toml` |
 
 The store is reachable only while the link is up: on a server an agent's tool call then fails within seconds, the
-session goes on, and what the hooks recorded waits in a local queue until the link is back. Skills, rules, MCP servers
-and instructions are not the store's: they are files of each agent's folder, which the tray can copy from one agent's
-subscription into another's, each written the way the target agent keeps it
-([methods](../protocol/methods.md#subscriptionstransfer)).
+session goes on, and what the hooks recorded waits in a local queue until the link is back. Skills, rules, subagents
+and MCP servers are not the store's: they are files of each agent's folder, which the shared toolkit keeps in step
+across the connected subscriptions, each written the way its agent keeps it
+([docs/shared-toolkit](../shared-toolkit/PLAN.md)).
+
+## Shared toolkit
+
+One set of skills, rules, subagents and MCP servers for every connected subscription ([the plan](../shared-toolkit/PLAN.md)
+has the decisions). It is optional and off at first.
+
+| Part | What it is |
+|---|---|
+| The set | In `<data>/toolkit`: each entry in a form no agent owns, by kind and name, with what each folder held at the last pass. The backend's `ToolkitHost` runs a pass two seconds after a connected folder changes (a watch on the toolkit's paths only), when a subscription or the setting changes, at a server's link and every minute while one is linked |
+| A pass | Reads every connected folder, plans with the set what each needs (`ToolkitPlanner`, pure), backs up what it will replace or remove, writes each entry in its agent's own form, then records what each folder holds. An entry changed differently in two folders, or a folder that lost many entries at once, becomes a conflict: nothing of it is written until a variant is chosen |
+| A server | Its folders take part through the machine contract (`machine.toolkit.*`, [relay.md](../protocol/relay.md)): read and written by its own server part, with its OS deciding what fits. It follows one computer's toolkit, whose install id it keeps; another computer's toolkit leaves it alone |
+| The history | In `<data>/toolkit-history` ([its plan](../toolkit-history/PLAN.md)): `ToolkitJournal` records every change of the set (a pass that took an edit, the first merge, a join, a settled conflict, a restore, an undo, turning off) as the difference between its head and the saved set, with the folders the entries came from; values are stored once by hash. A restore or an undo writes the older value into the set and lets an ordinary pass carry it, so a folder edited meanwhile meets it as a conflict. Diffs are made in Core (`LineDiff`, `EntryDiff`), an MCP server's values masked; the clients only draw them |

@@ -1,0 +1,14 @@
+{
+  "info": {
+    "enabled": true,
+    "busy": false,
+    "counts": [],
+    "folders": [],
+    "conflicts": [],
+    "foreign": [],
+    "lastChange": "20261117-120320-000-000"
+  },
+  "left": [
+    "rules/style"
+  ]
+}

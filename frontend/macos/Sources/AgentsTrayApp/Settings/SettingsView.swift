@@ -75,6 +75,7 @@ struct SettingsView: View {
             case .folderSync: FolderSyncPageView(model: model.folderSync)
             case .mutagen: MutagenPageView(model: model.mutagen)
             case .memory: MemoryPageView(model: model.memory)
+            case .toolkit: ToolkitPageView(model: model.toolkit)
             case .method: MethodPage(model: model)
             case .folders: FoldersPage(model: model)
             case .history: HistoryFoldersPage(model: model)
@@ -111,6 +112,8 @@ private struct NavRow: View {
             HStack(spacing: 6) {
                 Capsule().fill(item.isSelected ? Color.accentColor : .clear).frame(width: 3, height: 16)
                 Text(item.title).fontWeight(item.isSelected || item.isGroup ? .semibold : .regular)
+                // Something there waits for a choice (the shared toolkit's conflicts).
+                if item.hasMark { Circle().fill(Color.orange).frame(width: 6, height: 6) }
                 Spacer()
             }
             .padding(.leading, CGFloat(item.depth) * 14)
@@ -121,7 +124,7 @@ private struct NavRow: View {
         .buttonStyle(.plain)
         .control("settings-nav:\(item.page.rawValue)", text: item.title,
                  model: ["Title": .string(item.title), "Depth": .of(item.depth), "IsSelected": .bool(item.isSelected),
-                         "IsGroup": .bool(item.isGroup)],
+                         "IsGroup": .bool(item.isGroup), "HasMark": .bool(item.hasMark)],
                  actions: ControlActions(click: select))
     }
 }

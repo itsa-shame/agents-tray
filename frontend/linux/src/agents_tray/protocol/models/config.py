@@ -44,6 +44,8 @@ class AppConfig:
     telemetry: tuple[str, ...] = ()
     """The telemetry switches left on, by id; every other one is off at launch."""
     shared_memory: bool = False
+    shared_toolkit: bool = False
+    """The shared toolkit is enabled on this computer (docs/shared-toolkit/PLAN.md)."""
     """Shared memory is wanted on this computer: the backend runs the store while it is set. Changed by
     memory.setEnabled, not by settings.apply."""
 
@@ -199,6 +201,7 @@ register(
         Field("telemetry", "telemetry", list_of(STR)),
         Field("browsers", "browsers", list_of(obj(SubscriptionBrowser))),
         Field("shared_memory", "sharedMemory", BOOL),
+        Field("shared_toolkit", "sharedToolkit", BOOL),
     ),
 )
 

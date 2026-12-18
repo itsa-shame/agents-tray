@@ -13,7 +13,7 @@ using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
-using AgentsTray.Domain.Transfer;
+using AgentsTray.Domain.Toolkit;
 using AgentsTray.Protocol.Models;
 
 namespace AgentsTray.Protocol.Json;
@@ -69,6 +69,19 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(MutagenInfo))]
 [JsonSerializable(typeof(MutagenSessionInfo))]
 [JsonSerializable(typeof(MemoryInfo))]
+[JsonSerializable(typeof(ToolkitInfo))]
+[JsonSerializable(typeof(ToolkitPreviewInfo))]
+[JsonSerializable(typeof(ToolkitMergeResult))]
+[JsonSerializable(typeof(ToolkitHistoryPageInfo))]
+[JsonSerializable(typeof(ToolkitChangeInfo))]
+[JsonSerializable(typeof(ToolkitUndoResult))]
+[JsonSerializable(typeof(ToolkitSnapshotData))]
+[JsonSerializable(typeof(List<ToolkitWriteData>))]
+[JsonSerializable(typeof(IReadOnlyList<ToolkitWriteData>))]
+[JsonSerializable(typeof(IReadOnlyList<ToolkitOutcomeData>))]
+[JsonSerializable(typeof(IReadOnlyList<ToolkitNotesData>))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
+[JsonSerializable(typeof(IReadOnlyDictionary<string, string>))]
 [JsonSerializable(typeof(IReadOnlyList<MemoryImportGroup>))]
 [JsonSerializable(typeof(MemoryImportResult))]
 [JsonSerializable(typeof(List<MemoryImportChoice>))]
@@ -82,7 +95,6 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(AccountsChange))]
 [JsonSerializable(typeof(SyncReport))]
 [JsonSerializable(typeof(SyncDirection))]
-[JsonSerializable(typeof(TransferReport))]
 [JsonSerializable(typeof(AgentFeed))]
 [JsonSerializable(typeof(AgentInstalls))]
 [JsonSerializable(typeof(IReadOnlyList<InstallMethod>))]
@@ -125,8 +137,6 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(IReadOnlyCollection<SeedItem>))]
 [JsonSerializable(typeof(List<string>))]
 [JsonSerializable(typeof(IReadOnlyCollection<string>))]
-[JsonSerializable(typeof(List<TransferKind>))]
-[JsonSerializable(typeof(IReadOnlyCollection<TransferKind>))]
 [JsonSerializable(typeof(RecentSession))]
 [JsonSerializable(typeof(SessionStop))]
 [JsonSerializable(typeof(SessionsQuery))]

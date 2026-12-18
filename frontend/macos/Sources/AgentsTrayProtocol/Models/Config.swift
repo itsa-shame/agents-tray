@@ -61,8 +61,10 @@ public struct AppConfig: WireModel {
     /// Shared memory is wanted on this computer: the backend runs the store while it is set. Changed by
     /// `memory.setEnabled`, not by `settings.apply`.
     public let sharedMemory: Bool
+    /// The shared toolkit is enabled on this computer (docs/shared-toolkit/PLAN.md).
+    public let sharedToolkit: Bool
 
-    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, hiddenFolders: [String] = [], telemetry: [String] = [], browsers: [SubscriptionBrowser] = [], sharedMemory: Bool = false) {
+    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, hiddenFolders: [String] = [], telemetry: [String] = [], browsers: [SubscriptionBrowser] = [], sharedMemory: Bool = false, sharedToolkit: Bool = false) {
         self.language = language
         self.home = home
         self.terminal = terminal
@@ -83,6 +85,7 @@ public struct AppConfig: WireModel {
         self.telemetry = telemetry
         self.browsers = browsers
         self.sharedMemory = sharedMemory
+        self.sharedToolkit = sharedToolkit
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -106,6 +109,7 @@ public struct AppConfig: WireModel {
         case telemetry
         case browsers
         case sharedMemory
+        case sharedToolkit
     }
 
     public init(from decoder: any Decoder) throws {
@@ -130,6 +134,7 @@ public struct AppConfig: WireModel {
         telemetry = try container.decodeIfPresent([String].self, forKey: .telemetry) ?? []
         browsers = try container.decodeIfPresent([SubscriptionBrowser].self, forKey: .browsers) ?? []
         sharedMemory = try container.decodeIfPresent(Bool.self, forKey: .sharedMemory) ?? false
+        sharedToolkit = try container.decodeIfPresent(Bool.self, forKey: .sharedToolkit) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -154,6 +159,7 @@ public struct AppConfig: WireModel {
         try container.encode(telemetry, forKey: .telemetry)
         try container.encode(browsers, forKey: .browsers)
         try container.encode(sharedMemory, forKey: .sharedMemory)
+        try container.encode(sharedToolkit, forKey: .sharedToolkit)
     }
 }
 

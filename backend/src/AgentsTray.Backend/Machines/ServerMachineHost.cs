@@ -26,6 +26,9 @@ internal sealed class ServerMachineHost(ServerLink link)
 
     public string MachineId => link.Machine.Id;
 
+    /// <summary>The link this host talks over; a new link is another object.</summary>
+    public ServerLink Link => link;
+
     public IMachineSubscriptions Subscriptions => new ServerMachineSubscriptions(this);
 
     public IMachineInstallations Installations => new ServerMachineInstallations(this);

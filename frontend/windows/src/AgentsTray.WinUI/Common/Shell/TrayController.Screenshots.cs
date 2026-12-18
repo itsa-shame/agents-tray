@@ -4,6 +4,7 @@ using AgentsTray.Protocol;
 using AgentsTray.WinUI.Common.Platform;
 using AgentsTray.WinUI.Common.Shell.Demo;
 using AgentsTray.WinUI.Components.Settings.Models;
+using AgentsTray.WinUI.Components.Toolkit.ViewModels;
 using AgentsTray.WinUI.Design;
 using Microsoft.Extensions.Logging;
 
@@ -72,6 +73,7 @@ internal sealed partial class TrayController
                 _viewModel.Settings.Memory.Show(DemoMemory.Running(_state.Info.DataDir));
                 await Task.Delay(LayoutDelay);
                 await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-memory-{name}.png"));
+                await CaptureToolkitAsync(folder, name);
                 _viewModel.Settings.Query = "folder";
                 await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-search-{name}.png"));
                 _viewModel.CloseSettings();
@@ -94,6 +96,44 @@ internal sealed partial class TrayController
         {
             Exit();
         }
+    }
+
+    /// <summary>The Toolkit page over the made-up toolkit, then its conflict open in the sheet with a variant chosen.</summary>
+    private async Task CaptureToolkitAsync(string folder, string name)
+    {
+        SelectSettingsPage(SettingsPageId.Toolkit);
+        // After the page's own read of the demo backend, which keeps no toolkit.
+        await _viewModel.Settings.Toolkit.ReadAsync();
+        // The page's own reads of the demo backend (the toolkit, then its empty history) land before the made-up facts.
+        await Task.Delay(LayoutDelay);
+        var now = DateTimeOffset.Now;
+        _viewModel.Settings.Toolkit.Show(DemoToolkit.On(now));
+        await Task.Delay(LayoutDelay);
+        _viewModel.Settings.Toolkit.ShowHistory(DemoToolkitHistory.Page(now));
+        await Task.Delay(LayoutDelay);
+        await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-toolkit-{name}.png"));
+        _viewModel.Settings.Toolkit.ResolveCommand.Execute(null);
+        if (_viewModel.Settings.Sheet is ToolkitMergeSheetViewModel sheet)
+            sheet.Conflicts.FirstOrDefault()?.Variants.FirstOrDefault()?.ChooseCommand.Execute(null);
+        await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-toolkit-sheet-{name}.png"));
+        _viewModel.Settings.Sheet?.Close();
+        await CaptureToolkitHistoryAsync(folder, name, now);
+    }
+
+    /// <summary>The history's sheet over the made-up history, its newest change open.</summary>
+    private async Task CaptureToolkitHistoryAsync(string folder, string name, DateTimeOffset now)
+    {
+        _viewModel.Settings.Toolkit.AllChangesCommand.Execute(null);
+        await Task.Delay(LayoutDelay);
+        if (_viewModel.Settings.Sheet is ToolkitHistorySheetViewModel history)
+        {
+            history.ShowPage(DemoToolkitHistory.Page(now));
+            history.ShowChange(DemoToolkitHistory.Change(now));
+        }
+
+        await Task.Delay(LayoutDelay);
+        await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-toolkit-history-{name}.png"));
+        _viewModel.Settings.Sheet?.Close();
     }
 
     private async Task CaptureSettingsPageAsync(SettingsPageId page, string path)

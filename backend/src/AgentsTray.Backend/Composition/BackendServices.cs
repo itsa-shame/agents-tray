@@ -1,5 +1,4 @@
 using AgentsTray.Backend.Browsers;
-using AgentsTray.Core.Services.Browsers;
 using AgentsTray.Backend.Demo;
 using AgentsTray.Backend.Folders;
 using AgentsTray.Backend.Ide;
@@ -11,9 +10,11 @@ using AgentsTray.Backend.Sessions;
 using AgentsTray.Backend.Settings;
 using AgentsTray.Backend.State;
 using AgentsTray.Backend.Subscriptions;
+using AgentsTray.Backend.Toolkit;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Browsers;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Apps;
 using AgentsTray.Core.Services.Launch.Helpers;
@@ -148,7 +149,7 @@ internal static class BackendServices
             var published = sp.GetRequiredService<MergedState>();
             return new SubscriptionsApi(sp.GetRequiredService<MachineHosts>(),
                 sp.GetRequiredService<ISubscriptionsService>(), sp.GetRequiredService<MachineRouter>(),
-                () => published.Accounts);
+                () => published.Accounts, sp.GetService<ToolkitHost>());
         });
         services.AddSingleton<ISettingsApi, SettingsApi>();
         services.AddSingleton<IInstallationsApi, InstallationsApi>();
@@ -165,5 +166,6 @@ internal static class BackendServices
         services.AddSingleton<IBrowsersApi, BrowsersApi>();
         services.AddSingleton<IMemoryApi>(sp => new MemoryApi(sp.GetService<MemoryHost>(), sp.GetService<MemoryImports>(),
             sp.GetService<MemoryServers>()));
+        services.AddSingleton<IToolkitApi>(sp => new ToolkitApi(sp.GetService<ToolkitHost>()));
     }
 }

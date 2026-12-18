@@ -1,10 +1,10 @@
 using AgentsTray.Backend.Machines;
-using AgentsTray.MachineHost;
-using AgentsTray.MachineHost.Errors;
+using AgentsTray.Backend.Toolkit;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Transfer;
+using AgentsTray.MachineHost;
+using AgentsTray.MachineHost.Errors;
 using AgentsTray.Protocol.Api;
 
 namespace AgentsTray.Backend.Subscriptions;
@@ -16,8 +16,9 @@ namespace AgentsTray.Backend.Subscriptions;
 /// </summary>
 /// <param name="subscriptions">This computer's subscriptions service, which keeps the default.</param>
 /// <param name="published">The subscriptions as published (this computer's and the connected servers').</param>
+/// <param name="toolkit">The shared toolkit, which a connected subscription of this computer joins; null where there is none.</param>
 internal sealed class SubscriptionsApi(MachineHosts hosts, ISubscriptionsService subscriptions, MachineRouter router,
-    Func<AccountsState> published) : ISubscriptionsApi
+    Func<AccountsState> published, ToolkitHost? toolkit = null) : ISubscriptionsApi
 {
     public Task<AccountsChange> RenameAsync(string? machineId, string id, string name)
     {
@@ -46,27 +47,19 @@ internal sealed class SubscriptionsApi(MachineHosts hosts, ISubscriptionsService
         return hosts.Subscriptions(machineId).DeleteFolderAsync(agent, id);
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent, bool sharedToolkit = true)
     {
-        return hosts.Subscriptions(machineId).SeedChoicesAsync(agent);
+        return hosts.Subscriptions(machineId).SeedChoicesAsync(agent, sharedToolkit);
     }
 
-    public Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true)
+    /// <summary>A connected one is filled by the toolkit's next pass, asked for here.</summary>
+    public async Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true)
     {
-        return hosts.Subscriptions(machineId).AddWithFolderAsync(agent, name, items, sources, sharedMemory);
-    }
-
-    public Task<TransferReport> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
-        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds)
-    {
-        return hosts.Subscriptions(machineId).TransferPreviewAsync(id, agent, sources, kinds);
-    }
-
-    public Task<TransferReport> TransferAsync(string? machineId, string id, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds)
-    {
-        return hosts.Subscriptions(machineId).TransferAsync(id, sources, kinds);
+        var change = await hosts.Subscriptions(machineId).AddWithFolderAsync(agent, name, items, sharedMemory,
+            sharedToolkit).ConfigureAwait(false);
+        if (change.IsOk && sharedToolkit) toolkit?.RequestPass();
+        return change;
     }
 
     public Task<AccountsChange> SetMasterAsync(string? machineId, string id)
@@ -77,6 +70,16 @@ internal sealed class SubscriptionsApi(MachineHosts hosts, ISubscriptionsService
     public Task<AccountsChange> SetSharedMemoryAsync(string? machineId, string id, bool connected)
     {
         return hosts.Subscriptions(machineId).SetSharedMemoryAsync(id, connected);
+    }
+
+    /// <summary>The switch is the subscription's own, on its machine; the toolkit merges a joining folder first.</summary>
+    public Task<AccountsChange> SetSharedToolkitAsync(string? machineId, string id, bool connected,
+        IReadOnlyDictionary<string, string>? choices = null)
+    {
+        return toolkit is null
+            ? hosts.Subscriptions(machineId).SetSharedToolkitAsync(id, connected)
+            : BackendErrors.RunAsync(() => Task.Run(() => toolkit.SetConnectedAsync(machineId, id, connected, choices,
+                flag => hosts.Subscriptions(machineId).SetSharedToolkitAsync(id, flag))));
     }
 
     public Task<SyncReport> SyncPreviewAsync(string? machineId, string id, SyncDirection direction,

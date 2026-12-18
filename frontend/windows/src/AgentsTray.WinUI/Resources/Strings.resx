@@ -2613,105 +2613,6 @@
   <data name="MemoryConnectCodex" xml:space="preserve">
     <value>Codex asks to review new hooks once: run /hooks in a Codex session of this subscription and trust them.</value>
   </data>
-  <data name="TransferButton" xml:space="preserve">
-    <value>Copy to another agent…</value>
-  </data>
-  <data name="TransferTitle" xml:space="preserve">
-    <value>From {0} to a subscription of another agent</value>
-  </data>
-  <data name="TransferHelp" xml:space="preserve">
-    <value>The ticked kinds are copied from {0}: what {1} lacks is added, what has the same name is replaced after a copy to a backup folder. Nothing of {1}'s own is removed. Skills are copied as they are; rules and MCP servers are rewritten the way {2} keeps them.</value>
-  </data>
-  <data name="TransferTargetField" xml:space="preserve">
-    <value>Copy into:</value>
-  </data>
-  <data name="TransferKindsField" xml:space="preserve">
-    <value>What to copy:</value>
-  </data>
-  <data name="TransferKindSkills" xml:space="preserve">
-    <value>Skills</value>
-  </data>
-  <data name="TransferKindRules" xml:space="preserve">
-    <value>Rules</value>
-  </data>
-  <data name="TransferKindServers" xml:space="preserve">
-    <value>MCP servers</value>
-  </data>
-  <data name="TransferKindInstructions" xml:space="preserve">
-    <value>Instructions for every project ({0})</value>
-  </data>
-  <data name="TransferApply" xml:space="preserve">
-    <value>Copy</value>
-  </data>
-  <data name="TransferNoTargets" xml:space="preserve">
-    <value>There is no subscription of another agent on this machine to copy into.</value>
-  </data>
-  <data name="TransferSkipped" xml:space="preserve">
-    <value>left out</value>
-  </data>
-  <data name="TransferEntrySkill" xml:space="preserve">
-    <value>skill {0}</value>
-  </data>
-  <data name="TransferEntryRule" xml:space="preserve">
-    <value>rule {0}</value>
-  </data>
-  <data name="TransferEntryServer" xml:space="preserve">
-    <value>MCP server {0}</value>
-  </data>
-  <data name="TransferEntryInstructions" xml:space="preserve">
-    <value>instructions</value>
-  </data>
-  <data name="TransferFrom" xml:space="preserve">
-    <value>{0}, from {1}</value>
-  </data>
-  <data name="TransferNoteAgentOnlyFields" xml:space="preserve">
-    <value>{0} does not read: {1}</value>
-  </data>
-  <data name="TransferNoteShellInjection" xml:space="preserve">
-    <value>runs a shell command as it loads (!`…`), which only Claude Code does; {0} gets the command as text</value>
-  </data>
-  <data name="TransferNoteAgentVariables" xml:space="preserve">
-    <value>takes its arguments Claude Code's way ($ARGUMENTS), which {0} does not fill in</value>
-  </data>
-  <data name="TransferNoteCodexMetadata" xml:space="preserve">
-    <value>carries agents/openai.yaml, which only Codex reads</value>
-  </data>
-  <data name="TransferNoteScopeLost" xml:space="preserve">
-    <value>{0} will read it in every session: there it cannot be tied to some files or loaded on demand</value>
-  </data>
-  <data name="TransferNoteTooLarge" xml:space="preserve">
-    <value>longer than {0} reads ({1} bytes): the end will be cut off</value>
-  </data>
-  <data name="TransferNoteShadowed" xml:space="preserve">
-    <value>{0} has one of the same name, and that one is taken</value>
-  </data>
-  <data name="TransferNoteUnsupported" xml:space="preserve">
-    <value>{0} cannot connect to a server of this kind (HTTP + SSE)</value>
-  </data>
-  <data name="TransferDone" xml:space="preserve">
-    <value>Done: {0} copied. Backup: {1}</value>
-  </data>
-  <data name="TransferDoneNoBackup" xml:space="preserve">
-    <value>Done: {0} copied.</value>
-  </data>
-  <data name="AddSourcesField" xml:space="preserve">
-    <value>Skills, rules and MCP servers from other subscriptions:</value>
-  </data>
-  <data name="AddSourcesHelp" xml:space="preserve">
-    <value>Taken after the items above, in the order listed: an entry the new folder already has by then stays.</value>
-  </data>
-  <data name="AddSourcesPreviewField" xml:space="preserve">
-    <value>Will be copied:</value>
-  </data>
-  <data name="AddSourcesNothing" xml:space="preserve">
-    <value>The ticked subscriptions have nothing to copy.</value>
-  </data>
-  <data name="AddSourceName" xml:space="preserve">
-    <value>{0} ({1})</value>
-  </data>
-  <data name="TransferNoteProtected" xml:space="preserve">
-    <value>a skill of this name is kept in step with claude.ai there; it stays as it is</value>
-  </data>
   <data name="MachineMemoryField" xml:space="preserve">
     <value>Shared memory</value>
   </data>
@@ -2924,5 +2825,296 @@
   </data>
   <data name="PatternsSheetTitle" xml:space="preserve">
     <value>Own patterns of {0}</value>
+  </data>
+  <data name="SettingsToolkit" xml:space="preserve">
+    <value>Shared toolkit</value>
+  </data>
+  <data name="ToolkitHelp" xml:space="preserve">
+    <value>One set of skills, rules, agents and MCP servers for every subscription connected to it.</value>
+  </data>
+  <data name="ToolkitEnable" xml:space="preserve">
+    <value>Share skills, rules, agents and MCP servers</value>
+  </data>
+  <data name="ToolkitEntriesField" xml:space="preserve">
+    <value>In the toolkit</value>
+  </data>
+  <data name="ToolkitCounts" xml:space="preserve">
+    <value>skills: {0} · rules: {1} · agents: {2} · MCP servers: {3}</value>
+  </data>
+  <data name="ToolkitLastPassField" xml:space="preserve">
+    <value>Last checked</value>
+  </data>
+  <data name="ToolkitBusy" xml:space="preserve">
+    <value>Bringing the folders in step…</value>
+  </data>
+  <data name="ToolkitNever" xml:space="preserve">
+    <value>not yet</value>
+  </data>
+  <data name="ToolkitSubscriptionsField" xml:space="preserve">
+    <value>Connected subscriptions</value>
+  </data>
+  <data name="ToolkitUnread" xml:space="preserve">
+    <value>Left out of the last check: {0}</value>
+  </data>
+  <data name="ToolkitFailed" xml:space="preserve">
+    <value>Entries not written: {0}; the next check tries again</value>
+  </data>
+  <data name="ToolkitForeign" xml:space="preserve">
+    <value>Follows another computer's toolkit: not kept in step from here</value>
+  </data>
+  <data name="ToolkitFolderName" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="ToolkitFolderOnServer" xml:space="preserve">
+    <value>{0} ({1}) · {2}</value>
+  </data>
+  <data name="ToolkitConflictsTitle" xml:space="preserve">
+    <value>Conflicts</value>
+  </data>
+  <data name="ToolkitConflictsHelp" xml:space="preserve">
+    <value>These entries differ between subscriptions and wait for your choice.</value>
+  </data>
+  <data name="ToolkitResolve" xml:space="preserve">
+    <value>Resolve…</value>
+  </data>
+  <data name="ToolkitMassRemoval" xml:space="preserve">
+    <value>{0} lost {1} entries at once</value>
+  </data>
+  <data name="ToolkitKindSkill" xml:space="preserve">
+    <value>skill</value>
+  </data>
+  <data name="ToolkitKindRule" xml:space="preserve">
+    <value>rule</value>
+  </data>
+  <data name="ToolkitKindAgent" xml:space="preserve">
+    <value>agent</value>
+  </data>
+  <data name="ToolkitKindServer" xml:space="preserve">
+    <value>MCP server</value>
+  </data>
+  <data name="ToolkitEnableTitle" xml:space="preserve">
+    <value>Turn on the shared toolkit</value>
+  </data>
+  <data name="ToolkitJoinTitle" xml:space="preserve">
+    <value>Connect {0}</value>
+  </data>
+  <data name="ToolkitResolveTitle" xml:space="preserve">
+    <value>Resolve conflicts</value>
+  </data>
+  <data name="ToolkitStepConflicts" xml:space="preserve">
+    <value>Conflicts</value>
+  </data>
+  <data name="ToolkitStepChanges" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="ToolkitChooseHelp" xml:space="preserve">
+    <value>Choose the value to keep for each entry. The others are backed up, then replaced.</value>
+  </data>
+  <data name="ToolkitNoConflicts" xml:space="preserve">
+    <value>Nothing differs: every entry has one value.</value>
+  </data>
+  <data name="ToolkitNoChanges" xml:space="preserve">
+    <value>The folders already hold the same.</value>
+  </data>
+  <data name="ToolkitVariantFrom" xml:space="preserve">
+    <value>From {0}</value>
+  </data>
+  <data name="ToolkitVariantToolkit" xml:space="preserve">
+    <value>As the toolkit has it</value>
+  </data>
+  <data name="ToolkitVariantRemoved" xml:space="preserve">
+    <value>Remove it everywhere</value>
+  </data>
+  <data name="ToolkitVariantRemoveAll" xml:space="preserve">
+    <value>Remove them everywhere</value>
+  </data>
+  <data name="ToolkitVariantRestore" xml:space="preserve">
+    <value>Put them back into {0}</value>
+  </data>
+  <data name="ToolkitChangeAdded" xml:space="preserve">
+    <value>added</value>
+  </data>
+  <data name="ToolkitChangeReplaced" xml:space="preserve">
+    <value>replaced</value>
+  </data>
+  <data name="ToolkitChangeRemoved" xml:space="preserve">
+    <value>removed</value>
+  </data>
+  <data name="ToolkitNotHereUnsupported" xml:space="preserve">
+    <value>not written: the agent cannot have it</value>
+  </data>
+  <data name="ToolkitNotHereProtected" xml:space="preserve">
+    <value>not written: the folder keeps its own</value>
+  </data>
+  <data name="ToolkitNotHereOtherOs" xml:space="preserve">
+    <value>not written: does not run on that system</value>
+  </data>
+  <data name="ToolkitNoteOwnSettings" xml:space="preserve">
+    <value>its own settings are not carried: {0}</value>
+  </data>
+  <data name="ToolkitNoteShellInjection" xml:space="preserve">
+    <value>runs a command as it loads; other agents show the text</value>
+  </data>
+  <data name="ToolkitNoteAgentVariables" xml:space="preserve">
+    <value>uses Claude Code's variables</value>
+  </data>
+  <data name="ToolkitNoteCodexMetadata" xml:space="preserve">
+    <value>carries Codex's own agents/openai.yaml</value>
+  </data>
+  <data name="ToolkitNoteScopeLost" xml:space="preserve">
+    <value>read more often than where it comes from</value>
+  </data>
+  <data name="ToolkitNoteTooLarge" xml:space="preserve">
+    <value>longer than the agent reads ({0} bytes)</value>
+  </data>
+  <data name="ToolkitEnableButton" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="ToolkitConnectButton" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="ToolkitApplyButton" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="ToolkitReading" xml:space="preserve">
+    <value>Reading the folders…</value>
+  </data>
+  <data name="ToolkitWriting" xml:space="preserve">
+    <value>Writing…</value>
+  </data>
+  <data name="ToolkitConflictsChanged" xml:space="preserve">
+    <value>The folders changed meanwhile: look at the conflicts again.</value>
+  </data>
+  <data name="ToolkitConnect" xml:space="preserve">
+    <value>Connect to shared toolkit</value>
+  </data>
+  <data name="ToolkitHistoryField" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="ToolkitHistoryEmpty" xml:space="preserve">
+    <value>No changes recorded yet.</value>
+  </data>
+  <data name="ToolkitHistoryAll" xml:space="preserve">
+    <value>All changes…</value>
+  </data>
+  <data name="ToolkitHistoryClear" xml:space="preserve">
+    <value>Clear history…</value>
+  </data>
+  <data name="ToolkitHistoryTitle" xml:space="preserve">
+    <value>Shared toolkit history</value>
+  </data>
+  <data name="ToolkitHistoryHelp" xml:space="preserve">
+    <value>Changes of the last 30 days. Restoring or undoing writes into every connected folder; what it replaces is backed up.</value>
+  </data>
+  <data name="ToolkitCauseStarted" xml:space="preserve">
+    <value>History started</value>
+  </data>
+  <data name="ToolkitCausePass" xml:space="preserve">
+    <value>Changed in a subscription</value>
+  </data>
+  <data name="ToolkitCauseMerge" xml:space="preserve">
+    <value>First merge</value>
+  </data>
+  <data name="ToolkitCauseJoin" xml:space="preserve">
+    <value>A subscription joined</value>
+  </data>
+  <data name="ToolkitCauseResolve" xml:space="preserve">
+    <value>Conflict settled</value>
+  </data>
+  <data name="ToolkitCauseRestore" xml:space="preserve">
+    <value>Version restored</value>
+  </data>
+  <data name="ToolkitCauseUndo" xml:space="preserve">
+    <value>Change undone</value>
+  </data>
+  <data name="ToolkitCauseOff" xml:space="preserve">
+    <value>Toolkit turned off</value>
+  </data>
+  <data name="ToolkitHistoryFrom" xml:space="preserve">
+    <value>from {0}</value>
+  </data>
+  <data name="ToolkitHistoryAdded" xml:space="preserve">
+    <value>added</value>
+  </data>
+  <data name="ToolkitHistoryChanged" xml:space="preserve">
+    <value>changed</value>
+  </data>
+  <data name="ToolkitHistoryRemoved" xml:space="preserve">
+    <value>removed</value>
+  </data>
+  <data name="ToolkitHistoryMore" xml:space="preserve">
+    <value>Older changes</value>
+  </data>
+  <data name="ToolkitHistoryUndo" xml:space="preserve">
+    <value>Undo this change</value>
+  </data>
+  <data name="ToolkitHistoryRestore" xml:space="preserve">
+    <value>Restore this version</value>
+  </data>
+  <data name="ToolkitHistoryOnlyEntry" xml:space="preserve">
+    <value>Only this entry</value>
+  </data>
+  <data name="ToolkitHistoryAllEntries" xml:space="preserve">
+    <value>All entries</value>
+  </data>
+  <data name="ToolkitHistoryFilter" xml:space="preserve">
+    <value>Changes of {0}</value>
+  </data>
+  <data name="ToolkitHistoryUndoTakes" xml:space="preserve">
+    <value>Undo puts back: {0}</value>
+  </data>
+  <data name="ToolkitHistoryUndoLeaves" xml:space="preserve">
+    <value>Changed again later, left as it is: {0}</value>
+  </data>
+  <data name="ToolkitHistoryUndone" xml:space="preserve">
+    <value>Undone in every connected folder.</value>
+  </data>
+  <data name="ToolkitHistoryUndoneLeft" xml:space="preserve">
+    <value>Undone. Left as they are: {0}</value>
+  </data>
+  <data name="ToolkitHistoryRestored" xml:space="preserve">
+    <value>Restored in every connected folder.</value>
+  </data>
+  <data name="ToolkitHistoryNoDiff" xml:space="preserve">
+    <value>Nothing to show.</value>
+  </data>
+  <data name="ToolkitHistorySelect" xml:space="preserve">
+    <value>Choose a change on the left.</value>
+  </data>
+  <data name="ToolkitHistoryReading" xml:space="preserve">
+    <value>Reading the history…</value>
+  </data>
+  <data name="ToolkitHistoryWriting" xml:space="preserve">
+    <value>Writing into the folders…</value>
+  </data>
+  <data name="ToolkitTextBody" xml:space="preserve">
+    <value>text</value>
+  </data>
+  <data name="ToolkitTextInstructions" xml:space="preserve">
+    <value>instructions</value>
+  </data>
+  <data name="ToolkitTextSettings" xml:space="preserve">
+    <value>settings</value>
+  </data>
+  <data name="ToolkitTextNative" xml:space="preserve">
+    <value>{0}'s own file</value>
+  </data>
+  <data name="ToolkitTextHidden" xml:space="preserve">
+    <value>{0}'s own settings (values hidden)</value>
+  </data>
+  <data name="ToolkitDiffBinary" xml:space="preserve">
+    <value>binary file: {0} → {1} bytes</value>
+  </data>
+  <data name="ToolkitDiffLineEndings" xml:space="preserve">
+    <value>only the line endings changed</value>
+  </data>
+  <data name="ToolkitClearTitle" xml:space="preserve">
+    <value>Clear the toolkit's history?</value>
+  </data>
+  <data name="ToolkitClearHelp" xml:space="preserve">
+    <value>Every recorded change is forgotten, and the history starts again from the present set. The folders and their backups stay as they are.</value>
+  </data>
+  <data name="ToolkitClearButton" xml:space="preserve">
+    <value>Clear history</value>
   </data>
 </root>

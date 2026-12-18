@@ -41,7 +41,8 @@ struct SheetFrame: View {
             Divider()
             footer(texts).padding(.horizontal, Self.padding).padding(.vertical, 12)
         }
-        .frame(width: Self.width, height: Self.height)
+        // The size it opens with is the least; the window's edges make it bigger (SettingsSheetPresenter).
+        .frame(minWidth: Self.width, maxWidth: .infinity, minHeight: Self.height, maxHeight: .infinity)
         .control(sheet.cardId, text: sheet.title)
     }
 
@@ -117,9 +118,11 @@ private struct SheetBody: View {
     var body: some View {
         switch sheet {
         case let importing as MemoryImportSheet: MemoryImportSheetView(sheet: importing)
+        case let toolkit as ToolkitMergeSheet: ToolkitMergeSheetView(sheet: toolkit, texts: model.texts)
+        case let history as ToolkitHistorySheet: ToolkitHistorySheetView(sheet: history, texts: model.texts)
+        case let clear as ToolkitClearSheet: ToolkitClearSheetView(sheet: clear, texts: model.texts)
         case let config as ConfigurationSheet: ConfigurationSheetView(sheet: config, model: model)
         case let sync as SyncSheet: SyncSheetView(sheet: sync, model: model)
-        case let transfer as TransferSheet: TransferSheetView(sheet: transfer, model: model)
         case let subscription as SubscriptionSheet: SubscriptionSheetView(sheet: subscription, model: model)
         case let versions as VersionsSheet: VersionsSheetView(sheet: versions, model: model)
         case let update as UpdateSheet: UpdateSheetView(sheet: update)

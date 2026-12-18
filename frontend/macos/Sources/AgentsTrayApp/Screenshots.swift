@@ -54,7 +54,8 @@ enum Screenshots {
                    to: folder.appendingPathComponent("history-dark.png"))
 
         let none = NoActions()
-        let settings = SettingsModel(actions: none, api: backend.api, machines: none, folders: none, memory: none)
+        let settings = SettingsModel(actions: none, api: backend.api, machines: none, folders: none, memory: none,
+                                     toolkit: none)
         settings.apply(backend.state, info: backend.info, snapshot: snapshot)
         settings.showLaunchApps(apps)
         for page in [SettingsPage.subscriptions, .versions, .configurations, .tiles, .method] {
@@ -63,6 +64,28 @@ enum Screenshots {
             try await Task.sleep(for: .seconds(page == .versions ? 3 : 0.5))
             try render(SettingsView(model: settings), appearance: .darkAqua, size: AppWindows.settingsSize,
                        to: folder.appendingPathComponent("settings-\(page.rawValue.lowercased())-dark.png"))
+        }
+        // The shared toolkit over made-up facts (NoActions reads them), then its conflict in the sheet.
+        settings.select(.toolkit)
+        try await Task.sleep(for: .seconds(0.5))
+        try render(SettingsView(model: settings), appearance: .darkAqua, size: AppWindows.settingsSize,
+                   to: folder.appendingPathComponent("settings-toolkit-dark.png"))
+        settings.toolkit.openResolve()
+        if let sheet = settings.sheet as? ToolkitMergeSheet {
+            if let conflict = sheet.conflicts.first, let variant = conflict.variants.first {
+                sheet.choose(conflict.conflictId, variant.variantId)
+            }
+            try render(SheetFrame(sheet: sheet, model: settings), appearance: .darkAqua, size: NSSize(width: 640, height: 480),
+                       to: folder.appendingPathComponent("settings-toolkit-sheet-dark.png"))
+            sheet.close()
+        }
+        // The history's sheet over the made-up history (NoActions reads it), its newest change open.
+        settings.toolkit.openHistory()
+        try await Task.sleep(for: .seconds(0.5))
+        if let history = settings.sheet as? ToolkitHistorySheet {
+            try render(SheetFrame(sheet: history, model: settings), appearance: .darkAqua, size: NSSize(width: 640, height: 480),
+                       to: folder.appendingPathComponent("settings-toolkit-history-dark.png"))
+            history.close()
         }
     }
 
@@ -123,7 +146,7 @@ enum Screenshots {
 
 /// The screenshots' card and windows: their buttons do nothing.
 @MainActor
-final class NoActions: CardActions, MachinesActions, FoldersActions, MemoryActions {
+final class NoActions: CardActions, MachinesActions, FoldersActions, MemoryActions, ToolkitActions {
     func newAgent(_ tile: AccountRow, folder: String?) {}
     func cancelLaunches(_ ids: [String]) {}
     func setHiddenFolders(_ folders: [String]) {}
@@ -164,6 +187,25 @@ final class NoActions: CardActions, MachinesActions, FoldersActions, MemoryActio
 
     // The folders' screens: the Mutagen page reads nothing here (its screenshot shows made-up facts).
     func mutagen() async throws -> MutagenInfo { MutagenInfo(version: "") }
+
+    // The Toolkit page: the made-up toolkit; nothing is written.
+    func toolkitInfo() async throws -> ToolkitInfo { DemoToolkit.on(now: Date()) }
+    func toolkitPreview(machineId: String?, joining: String?, choices: [String: String]?) async throws -> ToolkitPreviewInfo {
+        ToolkitPreviewInfo()
+    }
+    func enableToolkit(choices: [String: String]) async throws -> ToolkitMergeResult { ToolkitMergeResult(done: false) }
+    func disableToolkit() async throws -> ToolkitInfo { ToolkitInfo() }
+    func resolveToolkit(choices: [String: String]) async throws -> ToolkitInfo { DemoToolkit.on(now: Date()) }
+    func setSharedToolkit(machineId: String?, id: String, connected: Bool, choices: [String: String]?) async throws -> String? {
+        nil
+    }
+    func toolkitHistory(before: String?, limit: Int, key: String?) async throws -> ToolkitHistoryPageInfo {
+        DemoToolkitHistory.page(now: Date())
+    }
+    func toolkitChange(id: String) async throws -> ToolkitChangeInfo { DemoToolkitHistory.change(now: Date()) }
+    func restoreToolkit(id: String, key: String) async throws -> ToolkitInfo { DemoToolkit.on(now: Date()) }
+    func undoToolkit(id: String) async throws -> ToolkitUndoResult { ToolkitUndoResult(info: DemoToolkit.on(now: Date())) }
+    func clearToolkitHistory() async throws -> ToolkitInfo { DemoToolkit.on(now: Date()) }
 
     // The Memory page: nothing is read or switched here.
     func memoryInfo() async throws -> MemoryInfo { MemoryInfo(version: "") }

@@ -30,8 +30,8 @@ FIXTURES: dict[str, dict[str, Any]] = json.loads(
 SERVER = "build-server"
 
 
-def test_the_version_is_4() -> None:
-    assert api.VERSION == 4
+def test_the_version_is_5() -> None:
+    assert api.VERSION == 5
 
 
 def test_a_server_s_connection_reads_typed_and_this_computer_has_none() -> None:

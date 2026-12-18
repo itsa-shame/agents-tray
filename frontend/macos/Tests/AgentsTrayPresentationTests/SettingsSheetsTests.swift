@@ -67,7 +67,7 @@ struct SettingsSheetsTests {
     @Test func theConfigurationSheetDraftsANewOneAndCancelLeavesTheDraftAsItWas() throws {
         let model = SettingsModel(actions: RecordingActions(), api: BackendAPI(rpc: RecordingRpc()),
                                   machines: FakeMachineActions(), folders: FakeFolderActions(),
-                                  memory: FakeMemoryActions())
+                                  memory: FakeMemoryActions(), toolkit: FakeToolkitActions())
         model.apply(RemoteSamples.state(), info: BackendInfo(dataDir: "/Users/user/data", savesChanges: true),
                     snapshot: SessionsSnapshot(detailed: false, now: RemoteSamples.now, installed: [.claude],
                                                signedIn: [.claude], plans: [:]))

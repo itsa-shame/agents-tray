@@ -1,22 +1,22 @@
-using AgentsTray.Backend.Ide;
 using AgentsTray.Backend.Folders;
+using AgentsTray.Backend.Ide;
 using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
-using AgentsTray.MachineHost;
-using AgentsTray.MachineHost.Runners;
-using AgentsTray.MachineHost.Sessions;
-using AgentsTray.MachineHost.State;
-using AgentsTray.Core.Services.ServerSetup;
 using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Remote;
+using AgentsTray.Core.Services.ServerSetup;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Launch;
+using AgentsTray.MachineHost;
+using AgentsTray.MachineHost.Runners;
+using AgentsTray.MachineHost.Sessions;
+using AgentsTray.MachineHost.State;
 using AgentsTray.Protocol;
-using AgentsTray.Protocol.Rpc;
 using AgentsTray.Protocol.Api;
+using AgentsTray.Protocol.Rpc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -50,6 +50,8 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
 
     public IMemoryApi Memory { get; }
 
+    public IToolkitApi Toolkit { get; }
+
     /// <summary>This computer as a machine (<see cref="IMachineHost" />): what its side of the machine contract answers.</summary>
     internal IMachineHost LocalMachine { get; }
 
@@ -82,6 +84,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     private readonly ILogger<LocalBackend> _logger;
     private readonly Memory.MemoryHost? _memory;
     private readonly Memory.MemoryServers? _memoryServers;
+    private readonly Toolkit.ToolkitHost? _toolkit;
     private int _memoryServersStarted;
     private readonly ServiceProvider _services;
     private readonly ISessionSource _sessions;
@@ -103,6 +106,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         Folders = services.GetRequiredService<IFoldersApi>();
         Browsers = services.GetRequiredService<IBrowsersApi>();
         Memory = services.GetRequiredService<IMemoryApi>();
+        Toolkit = services.GetRequiredService<IToolkitApi>();
         LocalMachine = services.GetRequiredService<IMachineHost>();
         Runners = services.GetRequiredService<RunnerRegistry>();
         RunnerActions = services.GetRequiredService<RunnerActions>();
@@ -121,6 +125,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _folderSync = services.GetService<Folders.FolderSync>();
         _memory = services.GetService<Memory.MemoryHost>();
         _memoryServers = services.GetService<Memory.MemoryServers>();
+        _toolkit = services.GetService<Toolkit.ToolkitHost>();
     }
 
     /// <summary>
@@ -141,6 +146,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _links?.Start();
         _folderSync?.Start();
         _memory?.Start();
+        _toolkit?.Start();
         if (Interlocked.Exchange(ref _memoryServersStarted, 1) == 0) _memoryServers?.Start();
     }
 

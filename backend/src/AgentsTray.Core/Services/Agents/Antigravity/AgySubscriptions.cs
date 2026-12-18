@@ -23,6 +23,9 @@ public sealed class AgySubscriptions(AntigravityPaths main) : FolderSubscription
 
     public override IReadOnlyList<SyncItem> Items { get; } = [new FileSyncItem(Settings), new FileSyncItem(McpServers)];
 
+    /// <summary>The settings; the MCP servers are the shared toolkit's.</summary>
+    protected override IReadOnlyList<SyncItem> ItemsBesideToolkit { get; } = [new FileSyncItem(Settings)];
+
     /// <summary>
     ///     The app's status line for the CLI beside the running app (<paramref name="cli" />): a status line of the app's
     ///     own copied from another folder is replaced by it (an older CLI would not record the folder), one of the user's

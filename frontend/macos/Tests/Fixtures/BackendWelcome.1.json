@@ -1,5 +1,5 @@
 {
-  "protocol": 4,
+  "protocol": 5,
   "info": {
     "dataDir": "/home/user/Library/Application Support/AgentsTray",
     "savesChanges": true
@@ -272,6 +272,7 @@
       },
       "stopAction": "closeWindow",
       "sharedMemory": false,
+      "sharedToolkit": false,
       "hiddenFolders": [
         "/home/user/Downloads"
       ],
@@ -297,7 +298,8 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
           "isMaster": true,
-          "sharedMemory": true
+          "sharedMemory": true,
+          "sharedToolkit": true
         },
         {
           "id": "work",
@@ -306,7 +308,8 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
           "isMaster": false,
-          "sharedMemory": true
+          "sharedMemory": true,
+          "sharedToolkit": true
         },
         {
           "id": "codex",
@@ -315,7 +318,8 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "codex",
           "isMaster": true,
-          "sharedMemory": true
+          "sharedMemory": true,
+          "sharedToolkit": true
         },
         {
           "id": "codex-team",
@@ -324,7 +328,8 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
           "isMaster": false,
-          "sharedMemory": true
+          "sharedMemory": true,
+          "sharedToolkit": true
         },
         {
           "id": "main",
@@ -334,7 +339,8 @@
           "agent": "claude",
           "machineId": "build-server",
           "isMaster": true,
-          "sharedMemory": true
+          "sharedMemory": true,
+          "sharedToolkit": true
         },
         {
           "id": "codex",
@@ -344,7 +350,8 @@
           "agent": "codex",
           "machineId": "build-server",
           "isMaster": true,
-          "sharedMemory": true
+          "sharedMemory": true,
+          "sharedToolkit": true
         }
       ],
       "defaultAccountId": "work",

@@ -68,77 +68,6 @@ export class SyncForm {
   }
 }
 
-/** A kind of entries a copy to another agent carries (`transfer-kind:<kind>`). */
-export type TransferKind = 'skills' | 'rules' | 'servers' | 'instructions';
-
-/**
- * The copy to another agent in its sheet (`transfer`): Target (the subscription written to; options: subscription
- * keys), Choose (the kinds to tick), Review (the changes they make there with each one's notes on the lines under
- * it), Copy, Done (what it did).
- */
-export class TransferForm {
-  readonly form: Locator;
-  readonly title: Locator;
-  readonly target: Locator;
-  readonly changes: Locator;
-  readonly nothing: Locator;
-  readonly error: Locator;
-  readonly done: Locator;
-  readonly apply: Locator;
-  /** Cancel before the copy, Close after it: the sheet's own button. */
-  readonly cancel: Locator;
-  readonly sheet: Sheet;
-
-  constructor(private readonly window: AppWindow) {
-    this.sheet = new Sheet(window);
-    this.form = window.byId('transfer-form');
-    this.title = this.sheet.title;
-    this.target = window.byId('transfer-form-target');
-    this.changes = window.byId('transfer-form-changes');
-    this.nothing = window.byId('transfer-form-nothing');
-    this.error = window.byId('transfer-form-error');
-    this.done = window.byId('transfer-form-done');
-    this.apply = window.byId('transfer-form-apply');
-    this.cancel = this.sheet.close;
-  }
-
-  /** A kind's check box, on the Choose step. */
-  kind(kind: TransferKind): Locator {
-    return this.window.byId(`transfer-kind:${kind}`);
-  }
-
-  /** Next from Target once one is chosen: the kinds to tick. */
-  async toKinds(): Promise<void> {
-    await this.sheet.next.waitFor({ state: 'enabled' });
-    await this.sheet.next.click();
-    await this.sheet.step('Choose').waitFor({ match: { 'model.IsCurrent': true } });
-  }
-
-  /** Next from Choose once the preview came and a kind is ticked: Review lists the changes. */
-  async review(timeoutMs = PREVIEW_TIMEOUT_MS): Promise<void> {
-    await this.sheet.next.waitFor({ state: 'enabled', timeoutMs });
-    await this.sheet.next.click();
-    await this.sheet.step('Review').waitFor({ match: { 'model.IsCurrent': true } });
-  }
-
-  /** Back from Review to the kinds. */
-  async backToKinds(): Promise<void> {
-    await this.sheet.back.click();
-    await this.sheet.step('Choose').waitFor({ match: { 'model.IsCurrent': true } });
-  }
-
-  /** The listed changes ("added · skill review"), without the notes under them. */
-  async changeLines(): Promise<string[]> {
-    return (await this.lines()).filter((line) => !line.startsWith(' '));
-  }
-
-  /** Every line: a change, then what the target agent will not honour of it, indented. */
-  async lines(): Promise<string[]> {
-    const text = (await this.changes.query())?.text ?? '';
-    return text.split(/\r?\n/).filter((line) => line.length > 0);
-  }
-}
-
 /** What a Codex or Antigravity subscription's folder starts with (`seed:<key>`). */
 export type SeedItem = 'claude-settings' | 'claude-instructions' | 'claude-rules' | 'claude-skills' | 'claude-agents' |
   'claude-commands' | 'claude-output-styles' | 'claude-mcp' | 'codex-config' | 'codex-instructions' | 'codex-skills' |
@@ -155,9 +84,6 @@ export class FolderForm {
   readonly name: Locator;
   readonly warning: Locator;
   readonly confirm: Locator;
-  /** What the ticked sources would copy, a change to a line. */
-  readonly sourcesPreview: Locator;
-  readonly sourcesNothing: Locator;
   /** Connect to common memory (`isChecked`), ticked at first. */
   readonly memory: Locator;
 
@@ -166,8 +92,6 @@ export class FolderForm {
     this.name = this.wizard.folderName;
     this.warning = this.wizard.folderWarning;
     this.confirm = this.wizard.add;
-    this.sourcesPreview = this.wizard.window.byId('add-subscription-sources-preview');
-    this.sourcesNothing = this.wizard.window.byId('add-subscription-sources-nothing');
     this.memory = this.wizard.memory;
   }
 
@@ -180,16 +104,6 @@ export class FolderForm {
 
   seed(item: SeedItem): Locator {
     return this.wizard.seed(item);
-  }
-
-  /** A subscription of the machine as a source: its check box, by its id. */
-  source(id: string): Locator {
-    return this.wizard.source(id);
-  }
-
-  /** The preview's lines, notes included. */
-  async sourceLines(): Promise<string[]> {
-    return this.wizard.sourceLines();
   }
 
   /** Names the subscription and adds it (its folder is seeded, then the sign-in starts); its browser step is skipped. */
@@ -274,9 +188,6 @@ export class SubscriptionsPage {
   readonly makeMaster: Locator;
   readonly takeFromMaster: Locator;
   readonly giveToMaster: Locator;
-  /** Copy to another agent…: opens its sheet for the selected subscription. */
-  readonly transfer: Locator;
-  readonly transferForm: TransferForm;
   /** Why the last master change was refused. */
   readonly error: Locator;
   readonly help: Locator;
@@ -296,8 +207,6 @@ export class SubscriptionsPage {
     this.makeMaster = window.byId('subscriptions-make-master');
     this.takeFromMaster = window.byId('subscriptions-take-from-master');
     this.giveToMaster = window.byId('subscriptions-give-to-master');
-    this.transfer = window.byId('subscriptions-transfer');
-    this.transferForm = new TransferForm(window);
     this.error = window.byId('subscriptions-error');
     this.help = window.byId('subscriptions-help');
     this.folderForm = new FolderForm(app);

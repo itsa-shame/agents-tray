@@ -39,6 +39,9 @@ public sealed record AccountRow(
     /// <summary>Connected to the shared memory (<see cref="Domain.Accounts.Account.SharedMemory" />).</summary>
     public bool SharedMemory { get; init; } = true;
 
+    /// <summary>Connected to the shared toolkit (<see cref="Domain.Accounts.Account.SharedToolkit" />).</summary>
+    public bool SharedToolkit { get; init; } = true;
+
     /// <summary>The machine of the subscription; null = this computer. Calls about it name it.</summary>
     public string? MachineId { get; init; }
 

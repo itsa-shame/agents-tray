@@ -215,6 +215,9 @@
     <!-- The tree: a chevron cell (opens a section) then the title cell; each level indents 16 (SettingsUi.TreeIndent). -->
     <Thickness x:Key="TreeChevronPadding">8,5,6,5</Thickness>
     <Thickness x:Key="TreeTitlePadding">0,5,8,5</Thickness>
+    <!-- The dot after a title when something there waits for a choice (the shared toolkit's conflicts). -->
+    <x:Double x:Key="TreeMarkSize">6</x:Double>
+    <x:Double x:Key="TreeMarkSpacing">6</x:Double>
     <Thickness x:Key="SettingsPagePadding">0,0,16,0</Thickness>
     <Thickness x:Key="SettingsEditorMargin">0,8,0,0</Thickness>
     <!-- A progress bar under the line it belongs to (the Memory page's download). -->
@@ -288,14 +291,21 @@
     <x:Double x:Key="PatternsHeight">120</x:Double>
     <x:Double x:Key="StepHeaderSpacing">18</x:Double>
     <Thickness x:Key="WizardPadding">24,16,24,8</Thickness>
-    <!-- A sheet over the settings window (docs/settings-sheets/PLAN.md): a card at most this big, this far from the edges. -->
+    <!-- A sheet over the settings window (docs/settings-sheets/PLAN.md): a card at most this big when it opens, this far
+         from the edges; its corner grip makes it bigger, up to the window (SheetSizes). -->
     <x:Double x:Key="SheetMaxWidth">640</x:Double>
     <x:Double x:Key="SheetMaxHeight">488</x:Double>
     <Thickness x:Key="SheetMargin">24</Thickness>
+    <x:Double x:Key="SheetGripSize">16</x:Double>
+    <Thickness x:Key="SheetGripMargin">0,0,3,3</Thickness>
     <Thickness x:Key="SheetTitlePadding">24,16,24,0</Thickness>
     <Thickness x:Key="SheetStepsPadding">24,10,24,0</Thickness>
     <Thickness x:Key="SheetBodyPadding">24,12,24,8</Thickness>
     <Thickness x:Key="FormRowMargin">0,6,0,0</Thickness>
+    <!-- The toolkit history's sheet: the changes' column beside the chosen change. -->
+    <GridLength x:Key="HistoryListWidth">220</GridLength>
+    <!-- The open change's entries: about four rows, then they scroll and the diff keeps the rest of the height. -->
+    <x:Double x:Key="HistoryEntriesMaxHeight">132</x:Double>
 
     <Style x:Key="OutputBox" TargetType="Border">
         <Setter Property="CornerRadius" Value="4" />

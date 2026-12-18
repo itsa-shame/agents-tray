@@ -28,6 +28,8 @@ class Account:
     is_master: bool = False
     """The agent's master on its machine (none marked: the main one is)."""
     shared_memory: bool = True
+    shared_toolkit: bool = True
+    """Connect to shared toolkit: kept in step with the toolkit while it is enabled. On unless switched off."""
     """Connect to common memory: its folder carries the shared memory's entries while shared memory is enabled on its
     machine. On unless it was switched off."""
     machine_id: str | None = None
@@ -112,6 +114,7 @@ register(
         Field("agent", "agent", enum_of(AgentKind)),
         Field("is_master", "isMaster", BOOL),
         Field("shared_memory", "sharedMemory", BOOL_TRUE),
+        Field("shared_toolkit", "sharedToolkit", BOOL_TRUE),
         Field("machine_id", "machineId", opt(STR)),
     ),
 )

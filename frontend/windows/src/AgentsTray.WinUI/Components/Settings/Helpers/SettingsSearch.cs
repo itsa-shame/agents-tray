@@ -25,6 +25,7 @@ public static class SettingsSearch
             SettingsPageId.Versions => t.SettingsVersions,
             SettingsPageId.Configurations => t.SettingsConfigurations,
             SettingsPageId.Memory => t.SettingsMemory,
+            SettingsPageId.Toolkit => t.SettingsToolkit,
             SettingsPageId.Machines => t.SettingsMachines,
             SettingsPageId.FolderSync => t.SettingsFolderSync,
             SettingsPageId.Mutagen => t.SettingsMutagen,
@@ -117,6 +118,10 @@ public static class SettingsSearch
                 yield return new SettingsEntry(page, SettingsKeys.Memory, InEveryLanguage(t =>
                     $"{t.MemoryHelp} {t.MemoryEnable} {t.MemoryStateField} {t.MemoryDataField} {t.MemoryImportTitle} " +
                     $"{t.MemoryImportFind} {t.MemoryImportRun} {t.SearchWordsMemory}"));
+                break;
+            case SettingsPageId.Toolkit:
+                yield return new SettingsEntry(page, SettingsKeys.Toolkit, InEveryLanguage(t =>
+                    $"{t.ToolkitHelp} {t.ToolkitEnable} {t.ToolkitSubscriptionsField} {t.ToolkitConflictsTitle}"));
                 break;
             case SettingsPageId.Machines:
                 yield return new SettingsEntry(page, SettingsKeys.Machines, InEveryLanguage(t =>

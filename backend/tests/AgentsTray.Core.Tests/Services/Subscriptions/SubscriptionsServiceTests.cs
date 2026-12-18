@@ -11,7 +11,6 @@ using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
-using AgentsTray.Domain.Transfer;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentsTray.Core.Tests.Services.Subscriptions;
@@ -140,6 +139,53 @@ public class SubscriptionsServiceTests
     }
 
     [Fact]
+    public async Task Beside_an_enabled_toolkit_a_sync_leaves_its_kinds_and_codex_keeps_its_servers_and_rules_block()
+    {
+        using var dir = new TempDir();
+        var (service, state) = Make(dir);
+        state.UpdateConfig(state.Config with { SharedToolkit = true });
+        await service.AddWithFolderAsync(AgentKind.Codex, "Team", []);
+        var team = dir.Combine("data", "codex", "team");
+        dir.Write(Path.Combine(".codex", "config.toml"), "model = \"gpt-5.5\"\n\n[mcp_servers.master]\ncommand = \"m\"\n");
+        dir.Write(Path.Combine(".codex", "AGENTS.md"), "Главные инструкции.\n");
+        dir.Write(Path.Combine(".codex", "skills", "review", "SKILL.md"), "the master's review");
+        dir.Write(Path.Combine("data", "codex", "team", "config.toml"), "model = \"o3\"\n\n[mcp_servers.team]\ncommand = \"t\"\n");
+        dir.Write(Path.Combine("data", "codex", "team", "AGENTS.md"),
+            "Свои.\n\n<!-- rules block: begin -->\n## Rules\n<!-- rules block: end -->\n");
+
+        var offered = (await service.SyncPreviewAsync("team", SyncDirection.FromMaster, null)).Items;
+        await service.SyncAsync("team", SyncDirection.FromMaster, null);
+
+        Assert.DoesNotContain(CodexSubscriptions.Skills, offered);
+        Assert.Equal("model = \"gpt-5.5\"\n\n[mcp_servers.team]\ncommand = \"t\"\n",
+            File.ReadAllText(Path.Combine(team, "config.toml")));
+        Assert.Equal("Главные инструкции.\n\n<!-- rules block: begin -->\n## Rules\n<!-- rules block: end -->\n",
+            File.ReadAllText(Path.Combine(team, "AGENTS.md")));
+        Assert.False(Directory.Exists(Path.Combine(team, "skills", "review")));
+    }
+
+    [Fact]
+    public async Task A_new_subscription_connected_to_an_enabled_toolkit_takes_none_of_its_kinds_from_the_master()
+    {
+        using var dir = new TempDir();
+        var (service, state) = Make(dir);
+        state.UpdateConfig(state.Config with { SharedToolkit = true });
+        dir.Write(Path.Combine(".claude", "rules", "a.md"), "main a");
+        dir.Write(Path.Combine(".claude", "CLAUDE.md"), "Be brief.\n");
+
+        var offered = service.SeedChoices(AgentKind.Claude);
+        await service.AddWithFolderAsync(AgentKind.Claude, "Team", [ClaudeSubscriptions.Rules, ClaudeSubscriptions.Instructions]);
+        await service.AddWithFolderAsync(AgentKind.Claude, "Solo", [ClaudeSubscriptions.Rules], sharedToolkit: false);
+
+        Assert.Equal([ClaudeSubscriptions.Instructions], offered);
+        Assert.False(File.Exists(dir.Combine("data", "claude", "team", "rules", "a.md")));
+        Assert.True(File.Exists(dir.Combine("data", "claude", "team", "CLAUDE.md")));
+        Assert.True(service.Accounts.Find("team")!.SharedToolkit);
+        Assert.True(File.Exists(dir.Combine("data", "claude", "solo", "rules", "a.md")));
+        Assert.False(service.Accounts.Find("solo")!.SharedToolkit);
+    }
+
+    [Fact]
     public async Task A_sync_takes_from_or_gives_to_the_master_with_a_backup()
     {
         using var dir = new TempDir();
@@ -178,106 +224,5 @@ public class SubscriptionsServiceTests
             service.SyncPreviewAsync(AccountsState.MainId, SyncDirection.FromMaster, [ClaudeSubscriptions.Rules]));
         await Assert.ThrowsAsync<ArgumentException>(() =>
             service.SyncAsync("nobody", SyncDirection.FromMaster, [ClaudeSubscriptions.Rules]));
-    }
-
-    [Fact]
-    public async Task Skills_and_rules_go_from_claude_to_a_codex_subscription_with_a_backup_of_what_they_replace()
-    {
-        using var dir = new TempDir();
-        var followed = new List<string>();
-        var (service, state) = Make(dir, (agent, folder) => followed.Add($"{AgentKinds.Code(agent)} {folder}"));
-        dir.Write(Path.Combine(".claude", "skills", "review", "SKILL.md"), "claude's review");
-        dir.Write(Path.Combine(".claude", "rules", "style.md"), "Use tabs.\n");
-        dir.Write(Path.Combine(".codex", "skills", "review", "SKILL.md"), "codex's review");
-        dir.Write(Path.Combine(".codex", "skills", "own", "SKILL.md"), "codex's own");
-        TransferKind[] kinds = [TransferKind.Skills, TransferKind.Rules];
-
-        var preview = await service.TransferPreviewAsync(AccountsState.CodexMainId, AgentKind.Codex,
-            [AccountsState.MainId], kinds);
-        var report = await service.TransferAsync(AccountsState.CodexMainId, [AccountsState.MainId], kinds);
-
-        Assert.Equal(
-        [
-            new TransferChange(TransferKind.Skills, "review", SyncChangeKind.Replaced, AccountsState.MainId),
-            new TransferChange(TransferKind.Rules, "style", SyncChangeKind.Added, AccountsState.MainId)
-        ], preview.Changes);
-        Assert.Null(preview.BackupFolder);
-        Assert.Equal(preview.Changes, report.Changes);
-        Assert.Equal("claude's review", File.ReadAllText(dir.Combine(".codex", "skills", "review", "SKILL.md")));
-        Assert.Equal("codex's own", File.ReadAllText(dir.Combine(".codex", "skills", "own", "SKILL.md")));
-        Assert.Contains("Use tabs.", File.ReadAllText(dir.Combine(".codex", "AGENTS.md")));
-        Assert.StartsWith(state.Paths.SyncBackupsDir, report.BackupFolder);
-        Assert.EndsWith("-codex-codex", report.BackupFolder);
-        Assert.Equal("codex's review",
-            File.ReadAllText(Path.Combine(report.BackupFolder!, "skills", "review", "SKILL.md")));
-        Assert.Equal([$"codex {dir.Combine(".codex")}"], followed);
-    }
-
-    [Fact]
-    public async Task A_new_subscription_is_previewed_against_an_empty_folder()
-    {
-        using var dir = new TempDir();
-        var (service, state) = Make(dir);
-        dir.Write(Path.Combine(".claude", "skills", "review", "SKILL.md"), "claude's review");
-        dir.Write(Path.Combine(".codex", "skills", "review", "SKILL.md"), "codex's review");
-
-        var preview = await service.TransferPreviewAsync(null, AgentKind.Antigravity,
-            [AccountsState.CodexMainId, AccountsState.MainId], [TransferKind.Skills]);
-
-        Assert.Equal(
-        [
-            new TransferChange(TransferKind.Skills, "review", SyncChangeKind.Added, AccountsState.CodexMainId),
-            new TransferChange(TransferKind.Skills, "review", SyncChangeKind.Added, AccountsState.MainId)
-            {
-                Skipped = true, Notes = [new TransferNote(TransferNoteKind.Shadowed, AccountsState.CodexMainId)]
-            }
-        ], preview.Changes);
-        Assert.False(Directory.Exists(state.Paths.SyncBackupsDir));
-    }
-
-    [Fact]
-    public async Task A_new_folder_takes_from_the_subscriptions_chosen_after_its_master_and_keeps_the_master_s()
-    {
-        using var dir = new TempDir();
-        var (service, state) = Make(dir);
-        dir.Write(Path.Combine(".codex", "skills", "review", "SKILL.md"), "the master's review");
-        dir.Write(Path.Combine(".claude", "skills", "review", "SKILL.md"), "claude's review");
-        dir.Write(Path.Combine(".claude", "skills", "plan", "SKILL.md"), "claude's plan");
-        dir.Write(Path.Combine(".claude", "rules", "style.md"), "Use tabs.\n");
-        dir.Write(Path.Combine(".claude", "CLAUDE.md"), "Not copied into a new folder.\n");
-        dir.Write(".claude.json",
-            """{ "mcpServers": { "docs": { "type": "http", "url": "https://mcp.example.com/mcp" }, "ai-memory": { "type": "stdio", "command": "ai-memory", "args": [], "env": {} } } }""");
-
-        var added = await service.AddWithFolderAsync(AgentKind.Codex, "Team", [CodexSubscriptions.Skills],
-            [AccountsState.MainId], false);
-
-        Assert.True(added.IsOk);
-        var team = state.Paths.FolderFor(AgentKind.Codex, "team");
-        Assert.Equal("the master's review", File.ReadAllText(Path.Combine(team, "skills", "review", "SKILL.md")));
-        Assert.Equal("claude's plan", File.ReadAllText(Path.Combine(team, "skills", "plan", "SKILL.md")));
-        var instructions = File.ReadAllText(Path.Combine(team, "AGENTS.md"));
-        Assert.Contains("Use tabs.", instructions);
-        Assert.DoesNotContain("Not copied", instructions);
-        var config = File.ReadAllText(Path.Combine(team, "config.toml"));
-        Assert.Contains("[mcp_servers.docs]", config);
-        Assert.DoesNotContain("ai-memory", config);
-        Assert.False(service.Accounts.Find("team")!.SharedMemory);
-        Assert.False(Directory.Exists(state.Paths.SyncBackupsDir));
-    }
-
-    [Fact]
-    public async Task There_is_no_transfer_from_an_unknown_subscription_or_from_the_target_itself()
-    {
-        using var dir = new TempDir();
-        var (service, _) = Make(dir);
-
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.TransferAsync(AccountsState.CodexMainId, ["nobody"], [TransferKind.Skills]));
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.TransferPreviewAsync(AccountsState.MainId, AgentKind.Claude, [AccountsState.MainId],
-                [TransferKind.Skills]));
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.AddWithFolderAsync(AgentKind.Codex, "Team", [], ["nobody"]));
-        Assert.Null(service.Accounts.Find("team"));
     }
 }

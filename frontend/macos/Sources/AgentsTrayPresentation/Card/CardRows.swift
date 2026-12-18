@@ -74,6 +74,7 @@ public enum CardRows {
         row.hasFolder = account.hasFolder
         row.isMaster = account.isMaster
         row.sharedMemory = account.sharedMemory
+        row.sharedToolkit = account.sharedToolkit
         row.machineId = account.machineId
         row.planName = plan
         row.machineName = machineName

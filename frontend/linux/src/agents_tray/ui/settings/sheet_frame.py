@@ -3,22 +3,32 @@ Common/Sheets/SheetFrame.xaml): an `Adw.Dialog` presented inside the settings wi
 title, the path of steps (the current one strong, those behind ticked; a step that can be gone to is a button), the
 step's page (sheet_bodies.py), the busy line, then Back on the left and Cancel / Close and the step's action on the
 right. Esc closes it as Cancel does: the dialog asks the sheet, and the settings view takes the dialog away once the
-sheet is gone."""
+sheet is gone. The grip in the card's corner makes it bigger, up to the window (a dialog has no edges to drag); the size
+stays for that sheet until the app quits."""
 
 from __future__ import annotations
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, Graphene, Gtk
 
+from agents_tray.design import icons
+from agents_tray.presentation.sheets.sheet_sizes import SheetSize, resized
 from agents_tray.presentation.sheets.sheet_step import SheetStep
 from agents_tray.presentation.sheets.sheet_view_model import FRAME, SheetViewModel
 from agents_tray.ui.automation import tag_model
-from agents_tray.ui.controls import ButtonKind
+from agents_tray.ui.controls import ButtonKind, Glyph
 from agents_tray.ui.settings.controls import Binder
 from agents_tray.ui.settings.layout import caption, form_button
 from agents_tray.ui.widgets import clear, hbox, label, margins, vbox
 
 SHEET_WIDTH = 640
 SHEET_HEIGHT = 488
+_OPENING = SheetSize(SHEET_WIDTH, SHEET_HEIGHT)
+_ROOM_MARGIN = 24
+"""The space the window keeps around a dragged-out sheet."""
+_GRIP_SIZE = 16
+_GRIP_MARGIN = 3
+_SIZES: dict[str, SheetSize] = {}
+"""The size each sheet was dragged to, by its id, until the app quits."""
 _PADDING = 20
 _STEP_SPACING = 18
 _STEP_PARTS_SPACING = 6
@@ -46,11 +56,18 @@ class SheetFrame:
         card = vbox(_BUTTON_SPACING, self._title, self._steps, body, self._busy, footer)
         margins(card, _PADDING, _PADDING, _PADDING, _PADDING)
         card.set_name(sheet.card_id)
+        self._grip = self._make_grip()
+        self._drag_start = _OPENING
+        self._drag_origin = Graphene.Point()
+        content = Gtk.Overlay(child=card)
+        content.add_overlay(self._grip)
+        self._content = content
+        size = _SIZES.get(sheet.id, _OPENING)
         self.dialog = Adw.Dialog()
-        self.dialog.set_content_width(SHEET_WIDTH)
-        self.dialog.set_content_height(SHEET_HEIGHT)
+        self.dialog.set_content_width(round(size.width))
+        self.dialog.set_content_height(round(size.height))
         self.dialog.set_can_close(False)
-        self.dialog.set_child(card)
+        self.dialog.set_child(content)
         # Esc (and a click outside, where the dialog allows one): the sheet closes as Cancel would close it.
         self.dialog.connect("close-attempt", self._close_attempt)
         binder.watch(sheet, FRAME, self._show)
@@ -68,6 +85,51 @@ class SheetFrame:
     def dismiss(self) -> None:
         """The sheet is gone: the dialog goes without asking it again."""
         self.dialog.force_close()
+
+    def _make_grip(self) -> Gtk.Widget:
+        """The corner grip: the diagonal resize cursor over it; a drag sizes the dialog (_dragged)."""
+        glyph = Glyph(icons.RESIZE_GRIP)
+        glyph.add_css_class("at-tertiary")
+        grip = Gtk.Box()
+        grip.append(glyph)
+        grip.set_size_request(_GRIP_SIZE, _GRIP_SIZE)
+        grip.set_halign(Gtk.Align.END)
+        grip.set_valign(Gtk.Align.END)
+        margins(grip, 0, 0, _GRIP_MARGIN, _GRIP_MARGIN)
+        grip.set_cursor_from_name("nwse-resize")
+        grip.set_name("sheet-resize")
+        drag = Gtk.GestureDrag()
+        drag.connect("drag-begin", self._drag_began)
+        drag.connect("drag-update", self._dragged)
+        grip.add_controller(drag)
+        return grip
+
+    def _drag_began(self, _gesture: Gtk.GestureDrag, x: float, y: float) -> None:
+        self._drag_start = SheetSize(self._content.get_width(), self._content.get_height())
+        self._drag_origin = self._in_window(x, y)
+
+    def _dragged(self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float) -> None:
+        """The pointer is read in the window's coordinates: the grip itself moves as the dialog grows."""
+        _, start_x, start_y = gesture.get_start_point()
+        now = self._in_window(start_x + offset_x, start_y + offset_y)
+        root = self._grip.get_root()
+        if not isinstance(root, Gtk.Widget):
+            return
+        room = SheetSize(root.get_width() - 2 * _ROOM_MARGIN, root.get_height() - 2 * _ROOM_MARGIN)
+        moved_x, moved_y = now.x - self._drag_origin.x, now.y - self._drag_origin.y
+        size = resized(self._drag_start, moved_x, moved_y, _OPENING, room)
+        _SIZES[self._sheet.id] = size
+        self.dialog.set_content_width(round(size.width))
+        self.dialog.set_content_height(round(size.height))
+
+    def _in_window(self, x: float, y: float) -> Graphene.Point:
+        """A point on the grip in the window's coordinates (as it is while the grip is in no window)."""
+        point = Graphene.Point().init(x, y)
+        root = self._grip.get_root()
+        if not isinstance(root, Gtk.Widget):
+            return point
+        found, moved = self._grip.compute_point(root, point)
+        return moved if found else point
 
     def _show(self) -> None:
         sheet = self._sheet

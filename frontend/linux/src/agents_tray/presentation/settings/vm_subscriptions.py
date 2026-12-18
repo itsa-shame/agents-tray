@@ -228,7 +228,6 @@ class SubscriptionsPart(SettingsBase):
         """Another agent type or machine shown, or another sheet coming: the open one closes as Cancel would."""
         self._close_sheet()
         self._cancel_sync()
-        self._cancel_transfer()
 
     def _agent_types(self) -> tuple[AgentKind, ...]:
         """The agent types the select offers: installed on the machine shown, or with a subscription saved there."""
@@ -256,6 +255,7 @@ class SubscriptionsPart(SettingsBase):
 
     def _update_subscriptions(self) -> None:
         self._show_machine_options()
+        self._show_toolkit_rows()
         self._follow_search()
         agent = self._shown_agent_type
         machine = self._shown_subscriptions_machine
@@ -284,7 +284,6 @@ class SubscriptionsPart(SettingsBase):
             "can_edit_row",
         )
         self._raise_master()
-        self._raise_transfer()
         self._update_browser()
 
     def _follow_search(self) -> None:

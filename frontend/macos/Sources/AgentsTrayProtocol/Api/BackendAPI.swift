@@ -17,9 +17,12 @@ public struct BackendAPI: Sendable {
     public let folders: FoldersAPI
     /// The shared memory's store on this computer (MemoryAPI.swift).
     public let memory: MemoryAPI
+    /// The shared toolkit (ToolkitAPI.swift).
+    public let toolkit: ToolkitAPI
 
     public init(rpc: any RpcCalling) {
         memory = MemoryAPI(rpc: rpc)
+        toolkit = ToolkitAPI(rpc: rpc)
         connection = ConnectionAPI(rpc: rpc)
         machines = MachinesAPI(rpc: rpc)
         sessions = SessionsAPI(rpc: rpc)
@@ -193,15 +196,15 @@ public struct SubscriptionsAPI: Sendable {
         try await rpc.perform(BackendMethod.subscriptionsDeleteFolder, params: SubscriptionsDeleteFolderParams(machineId: machineId, agent: agent, id: id))
     }
 
-    /// subscriptions.seedChoices
-    public func seedChoices(machineId: String? = nil, agent: AgentKind) async throws -> [SeedItem] {
-        try await rpc.call(BackendMethod.subscriptionsSeedChoices, params: SubscriptionsSeedChoicesParams(machineId: machineId, agent: agent))
+    /// subscriptions.seedChoices (sharedToolkit: the new subscription is to be connected to the shared toolkit, which
+    /// then brings its kinds instead of the copy)
+    public func seedChoices(machineId: String? = nil, agent: AgentKind, sharedToolkit: Bool = true) async throws -> [SeedItem] {
+        try await rpc.call(BackendMethod.subscriptionsSeedChoices, params: SubscriptionsSeedChoicesParams(machineId: machineId, agent: agent, sharedToolkit: sharedToolkit))
     }
 
-    /// subscriptions.addWithFolder (sources: subscriptions of the machine whose skills, rules and MCP servers the new
-    /// folder takes, of any agent, the first listed winning a name; sharedMemory: Connect to common memory)
-    public func addWithFolder(machineId: String? = nil, agent: AgentKind, name: String, items: [SeedItem], sources: [String]? = nil, sharedMemory: Bool = true) async throws -> AccountsChange {
-        try await rpc.call(BackendMethod.subscriptionsAddWithFolder, params: SubscriptionsAddWithFolderParams(machineId: machineId, agent: agent, name: name, items: items, sources: sources, sharedMemory: sharedMemory))
+    /// subscriptions.addWithFolder (sharedMemory: Connect to common memory; sharedToolkit: Connect to shared toolkit)
+    public func addWithFolder(machineId: String? = nil, agent: AgentKind, name: String, items: [SeedItem], sharedMemory: Bool = true, sharedToolkit: Bool = true) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsAddWithFolder, params: SubscriptionsAddWithFolderParams(machineId: machineId, agent: agent, name: name, items: items, sharedMemory: sharedMemory, sharedToolkit: sharedToolkit))
     }
 
     /// subscriptions.setSharedMemory: a subscription's Connect to common memory
@@ -209,15 +212,10 @@ public struct SubscriptionsAPI: Sendable {
         try await rpc.call(BackendMethod.subscriptionsSetSharedMemory, params: SubscriptionsSetSharedMemoryParams(machineId: machineId, id: id, connected: connected))
     }
 
-    /// subscriptions.transferPreview: what a copy from the sources would write into the subscription `id`, or into a
-    /// new folder of `agent` when `id` is nil; nothing is written
-    public func transferPreview(machineId: String? = nil, id: String?, agent: AgentKind, sources: [String], kinds: [TransferKind]) async throws -> TransferReport {
-        try await rpc.call(BackendMethod.subscriptionsTransferPreview, params: SubscriptionsTransferParams(machineId: machineId, id: id, agent: agent, sources: sources, kinds: kinds))
-    }
-
-    /// subscriptions.transfer: the copy made (added and replaced, never removed; what was replaced is backed up)
-    public func transfer(machineId: String? = nil, id: String, sources: [String], kinds: [TransferKind]) async throws -> TransferReport {
-        try await rpc.call(BackendMethod.subscriptionsTransfer, params: SubscriptionsTransferParams(machineId: machineId, id: id, agent: nil, sources: sources, kinds: kinds))
+    /// subscriptions.setSharedToolkit: a subscription's box on the Toolkit page; connected while the toolkit is on,
+    /// its folder joins as a merge with the choices made for its conflicts
+    public func setSharedToolkit(machineId: String? = nil, id: String, connected: Bool, choices: [String: String]? = nil) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsSetSharedToolkit, params: SubscriptionsSetSharedToolkitParams(machineId: machineId, id: id, connected: connected, choices: choices))
     }
 
     /// subscriptions.setMaster
@@ -646,10 +644,12 @@ private struct SubscriptionsDeleteFolderParams: Encodable, Sendable {
 private struct SubscriptionsSeedChoicesParams: Encodable, Sendable {
     let machineId: String?
     let agent: AgentKind
+    let sharedToolkit: Bool
 
     enum CodingKeys: String, CodingKey {
         case machineId
         case agent
+        case sharedToolkit
     }
 }
 
@@ -682,16 +682,16 @@ private struct SubscriptionsAddWithFolderParams: Encodable, Sendable {
     let agent: AgentKind
     let name: String
     let items: [SeedItem]
-    let sources: [String]?
     let sharedMemory: Bool
+    let sharedToolkit: Bool
 
     enum CodingKeys: String, CodingKey {
         case machineId
         case agent
         case name
         case items
-        case sources
         case sharedMemory
+        case sharedToolkit
     }
 }
 
@@ -707,20 +707,17 @@ private struct SubscriptionsSetSharedMemoryParams: Encodable, Sendable {
     }
 }
 
-/// The preview names the target's agent (and no id for a folder that is not there yet); the copy only the id.
-private struct SubscriptionsTransferParams: Encodable, Sendable {
+private struct SubscriptionsSetSharedToolkitParams: Encodable, Sendable {
     let machineId: String?
-    let id: String?
-    let agent: AgentKind?
-    let sources: [String]
-    let kinds: [TransferKind]
+    let id: String
+    let connected: Bool
+    let choices: [String: String]?
 
     enum CodingKeys: String, CodingKey {
         case machineId
         case id
-        case agent
-        case sources
-        case kinds
+        case connected
+        case choices
     }
 }
 
@@ -1022,6 +1019,7 @@ public enum BackendNotification: Sendable {
     case machinesChanged(MachinesChange)
     case foldersChanged(FoldersChange)
     case memoryChanged(MemoryInfo)
+    case toolkitChanged(ToolkitInfo)
 
     /// The notification a message is, read from its line; nil for a method this client does not know.
     public static func decode(method: String, line: Data, using decoder: JSONDecoder) throws -> Self? {
@@ -1042,6 +1040,8 @@ public enum BackendNotification: Sendable {
             return .foldersChanged(try decoder.decode(RpcParamsEnvelope<FoldersChange>.self, from: line).params)
         case BackendMethod.memoryChanged:
             return .memoryChanged(try decoder.decode(RpcParamsEnvelope<MemoryInfo>.self, from: line).params)
+        case BackendMethod.toolkitChanged:
+            return .toolkitChanged(try decoder.decode(RpcParamsEnvelope<ToolkitInfo>.self, from: line).params)
         default:
             return nil
         }

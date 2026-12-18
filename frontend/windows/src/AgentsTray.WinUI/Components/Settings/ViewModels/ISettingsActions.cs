@@ -1,15 +1,15 @@
-using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch.Methods;
-using AgentsTray.Domain.Transfer;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Memory.ViewModels;
+using AgentsTray.WinUI.Components.Toolkit.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
@@ -19,10 +19,13 @@ namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 ///     asynchronous: the backend answers it. A subscription's or an install's call names its machine (null = this
 ///     computer); the Machines page's calls are the machines' and folders' own.
 /// </summary>
-public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryActions
+public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryActions, IToolkitActions
 {
-    /// <summary>OK / Apply: saves the drafted changes (language, default subscription, folder, terminal, shortcuts) at once.</summary>
-    void ApplySettings(SettingsDraft draft);
+    /// <summary>
+    ///     OK / Apply: saves the drafted changes (language, default subscription, folder, terminal, shortcuts) at once.
+    ///     False when the backend refused them (the refusal was told).
+    /// </summary>
+    Task<bool> ApplySettingsAsync(SettingsDraft draft);
 
     /// <summary>Lets the user pick a folder; null when cancelled. Nothing is saved.</summary>
     Task<string?> PickFolderAsync();
@@ -61,17 +64,6 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryAc
     /// <summary>Mirrors the chosen items between the subscription and the master.</summary>
     Task<SyncAnswer> SyncAsync(string? machineId, string id, SyncDirection direction,
         IReadOnlyCollection<SeedItem> items);
-
-    /// <summary>
-    ///     What copying the kinds from the machine's subscriptions <paramref name="sources" /> would change in the
-    ///     subscription (null: a new one of <paramref name="agent" />).
-    /// </summary>
-    Task<TransferAnswer> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
-        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds);
-
-    /// <summary>Copies the kinds from the machine's subscriptions <paramref name="sources" /> into the subscription.</summary>
-    Task<TransferAnswer> TransferAsync(string? machineId, string id, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds);
 
     /// <summary>"+": the Add subscription window for the agent, the machine offered first (null: this computer).</summary>
     void OpenAddSubscription(string? machineId, AgentKind agent);

@@ -202,6 +202,17 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
         });
     }
 
+    /// <summary>Connects the machine's subscription to the shared toolkit, or takes it off (<see cref="Account.SharedToolkit" />).</summary>
+    public AccountsChange SetSharedToolkit(string id, bool connected)
+    {
+        if (Find(id) is null) return AccountsChange.Fail(AccountError.NotFound);
+
+        return AccountsChange.Ok(this with
+        {
+            Accounts = Accounts.Select(a => a.IsLocal && a.Id == id ? a with { SharedToolkit = connected } : a).ToList()
+        });
+    }
+
     /// <summary>
     ///     A main subscription stays; a removed default gives way to its agent's main one, and so does a removed master.
     /// </summary>

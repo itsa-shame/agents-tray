@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Mapping
 from typing import Protocol
 
-from ._wire import BOOL, INT, NONE, STR, Codec, Params, encode_params, enum_of, list_of, obj, opt
+from ._wire import BOOL, INT, NONE, STR, Codec, Params, dict_of, encode_params, enum_of, list_of, obj, opt
 from .models import (
     FOLDER_MAP_OUTCOME_CODEC,
     LAUNCH_OUTCOME_CODEC,
@@ -60,13 +60,17 @@ from .models import (
     TerminalTarget,
     TileLook,
     TileMode,
-    TransferKind,
-    TransferReport,
+    ToolkitChangeInfo,
+    ToolkitHistoryPageInfo,
+    ToolkitInfo,
+    ToolkitMergeResult,
+    ToolkitPreviewInfo,
+    ToolkitUndoResult,
     VersionsSnapshot,
 )
 
 # The protocol's constants (BackendProtocol).
-VERSION = 4
+VERSION = 5
 INSTANCE_FOLDER = "backend"
 SOCKET_NAME = "backend.sock"
 HELLO = "hello"
@@ -102,14 +106,25 @@ FOLDERS_EXCHANGE = "folders.exchange"
 FOLDERS_MUTAGEN = "folders.mutagen"
 # The shared memory and the copy between agents (docs/shared-memory/PLAN.md).
 SUBSCRIPTIONS_SET_SHARED_MEMORY = "subscriptions.setSharedMemory"
-SUBSCRIPTIONS_TRANSFER_PREVIEW = "subscriptions.transferPreview"
-SUBSCRIPTIONS_TRANSFER = "subscriptions.transfer"
+SUBSCRIPTIONS_SET_SHARED_TOOLKIT = "subscriptions.setSharedToolkit"
 MEMORY_CHANGED = "memory.changed"
 MEMORY_INFO = "memory.info"
 MEMORY_SET_ENABLED = "memory.setEnabled"
 MEMORY_IMPORT_PREVIEW = "memory.importPreview"
 MEMORY_IMPORT = "memory.import"
 MEMORY_CLEAR = "memory.clear"
+# The shared toolkit (docs/shared-toolkit/PLAN.md).
+TOOLKIT_CHANGED = "toolkit.changed"
+TOOLKIT_INFO = "toolkit.info"
+TOOLKIT_MERGE_PREVIEW = "toolkit.mergePreview"
+TOOLKIT_ENABLE = "toolkit.enable"
+TOOLKIT_DISABLE = "toolkit.disable"
+TOOLKIT_RESOLVE = "toolkit.resolve"
+TOOLKIT_HISTORY = "toolkit.history"
+TOOLKIT_CHANGE = "toolkit.change"
+TOOLKIT_RESTORE = "toolkit.restore"
+TOOLKIT_UNDO = "toolkit.undo"
+TOOLKIT_CLEAR_HISTORY = "toolkit.clearHistory"
 # Browsers of this computer and a subscription's profile (docs/chrome-profiles/PLAN.md).
 BROWSERS_LIST = "browsers.list"
 BROWSERS_OPEN = "browsers.open"
@@ -217,6 +232,7 @@ _SUBSCRIPTIONS_DELETE_FOLDER_PARAMS: Params = (
 _SUBSCRIPTIONS_SEED_CHOICES_PARAMS: Params = (
     ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
+    ("sharedToolkit", BOOL),
 )
 _SUBSCRIPTIONS_SEED_CHOICES_RESULT: Codec[tuple[SeedItem, ...]] = list_of(obj(SeedItem))
 _SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS: Params = (
@@ -224,8 +240,8 @@ _SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS: Params = (
     ("agent", enum_of(AgentKind)),
     ("name", STR),
     ("items", list_of(obj(SeedItem))),
-    ("sources", opt(list_of(STR))),
     ("sharedMemory", BOOL),
+    ("sharedToolkit", BOOL),
 )
 _SUBSCRIPTIONS_ADD_WITH_FOLDER_RESULT: Codec[AccountsChange] = obj(AccountsChange)
 _SUBSCRIPTIONS_SET_SHARED_MEMORY_PARAMS: Params = (
@@ -233,20 +249,27 @@ _SUBSCRIPTIONS_SET_SHARED_MEMORY_PARAMS: Params = (
     ("id", STR),
     ("connected", BOOL),
 )
-_SUBSCRIPTIONS_TRANSFER_PREVIEW_PARAMS: Params = (
-    ("machineId", opt(STR)),
-    ("id", opt(STR)),
-    ("agent", enum_of(AgentKind)),
-    ("sources", list_of(STR)),
-    ("kinds", list_of(enum_of(TransferKind))),
-)
-_SUBSCRIPTIONS_TRANSFER_PARAMS: Params = (
+_SUBSCRIPTIONS_SET_SHARED_TOOLKIT_PARAMS: Params = (
     ("machineId", opt(STR)),
     ("id", STR),
-    ("sources", list_of(STR)),
-    ("kinds", list_of(enum_of(TransferKind))),
+    ("connected", BOOL),
+    ("choices", opt(dict_of(STR, STR))),
 )
-_SUBSCRIPTIONS_TRANSFER_RESULT: Codec[TransferReport] = obj(TransferReport)
+_TOOLKIT_INFO_RESULT: Codec[ToolkitInfo] = obj(ToolkitInfo)
+_TOOLKIT_PREVIEW_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("joining", opt(STR)),
+    ("choices", opt(dict_of(STR, STR))),
+)
+_TOOLKIT_PREVIEW_RESULT: Codec[ToolkitPreviewInfo] = obj(ToolkitPreviewInfo)
+_TOOLKIT_CHOICES_PARAMS: Params = (("choices", dict_of(STR, STR)),)
+_TOOLKIT_HISTORY_PARAMS: Params = (("before", opt(STR)), ("limit", INT), ("key", opt(STR)))
+_TOOLKIT_HISTORY_RESULT: Codec[ToolkitHistoryPageInfo] = obj(ToolkitHistoryPageInfo)
+_TOOLKIT_RECORD_PARAMS: Params = (("id", STR),)
+_TOOLKIT_RESTORE_PARAMS: Params = (("id", STR), ("key", STR))
+_TOOLKIT_CHANGE_RESULT: Codec[ToolkitChangeInfo] = obj(ToolkitChangeInfo)
+_TOOLKIT_UNDO_RESULT: Codec[ToolkitUndoResult] = obj(ToolkitUndoResult)
+_TOOLKIT_ENABLE_RESULT: Codec[ToolkitMergeResult] = obj(ToolkitMergeResult)
 _MEMORY_INFO_RESULT: Codec[MemoryInfo] = obj(MemoryInfo)
 _MEMORY_SET_ENABLED_PARAMS: Params = (("enabled", BOOL),)
 _MEMORY_IMPORT_PREVIEW_RESULT: Codec[tuple[MemoryImportGroup, ...]] = list_of(obj(MemoryImportGroup))
@@ -670,10 +693,14 @@ class SubscriptionsApi:
             SUBSCRIPTIONS_DELETE_FOLDER, encode_params(_SUBSCRIPTIONS_DELETE_FOLDER_PARAMS, machine_id, agent, id), NONE
         )
 
-    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
+    async def seed_choices(
+        self, machine_id: str | None, agent: AgentKind, shared_toolkit: bool = True
+    ) -> tuple[SeedItem, ...]:
+        """`shared_toolkit`: the new subscription is to be connected to the shared toolkit, which then brings its
+        kinds instead of the copy."""
         return await self._call(
             SUBSCRIPTIONS_SEED_CHOICES,
-            encode_params(_SUBSCRIPTIONS_SEED_CHOICES_PARAMS, machine_id, agent),
+            encode_params(_SUBSCRIPTIONS_SEED_CHOICES_PARAMS, machine_id, agent, shared_toolkit),
             _SUBSCRIPTIONS_SEED_CHOICES_RESULT,
         )
 
@@ -683,15 +710,14 @@ class SubscriptionsApi:
         agent: AgentKind,
         name: str,
         items: tuple[SeedItem, ...],
-        sources: tuple[str, ...] | None = None,
         shared_memory: bool = True,
+        shared_toolkit: bool = True,
     ) -> AccountsChange:
-        """`sources`: subscriptions of the machine whose skills, rules and MCP servers the new folder takes, of any
-        agent, the first listed winning a name; `shared_memory`: Connect to common memory."""
+        """`shared_memory`: Connect to common memory; `shared_toolkit`: Connect to shared toolkit."""
         return await self._call(
             SUBSCRIPTIONS_ADD_WITH_FOLDER,
             encode_params(
-                _SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS, machine_id, agent, name, items, sources, shared_memory
+                _SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS, machine_id, agent, name, items, shared_memory, shared_toolkit
             ),
             _SUBSCRIPTIONS_ADD_WITH_FOLDER_RESULT,
         )
@@ -704,30 +730,15 @@ class SubscriptionsApi:
             _SUBSCRIPTIONS_SET_MASTER_RESULT,
         )
 
-    async def transfer_preview(
-        self,
-        machine_id: str | None,
-        id: str | None,
-        agent: AgentKind,
-        sources: tuple[str, ...],
-        kinds: tuple[TransferKind, ...],
-    ) -> TransferReport:
-        """What a copy from the sources would write into the subscription `id`, or into a new folder of `agent` when
-        `id` is None; nothing is written."""
+    async def set_shared_toolkit(
+        self, machine_id: str | None, id: str, connected: bool, choices: Mapping[str, str] | None = None
+    ) -> AccountsChange:
+        """A subscription's box on the Toolkit page; connected while the toolkit is on, its folder joins as a merge
+        with the choices made for its conflicts."""
         return await self._call(
-            SUBSCRIPTIONS_TRANSFER_PREVIEW,
-            encode_params(_SUBSCRIPTIONS_TRANSFER_PREVIEW_PARAMS, machine_id, id, agent, sources, kinds),
-            _SUBSCRIPTIONS_TRANSFER_RESULT,
-        )
-
-    async def transfer(
-        self, machine_id: str | None, id: str, sources: tuple[str, ...], kinds: tuple[TransferKind, ...]
-    ) -> TransferReport:
-        """The copy made: added and replaced, never removed; what was replaced is backed up first."""
-        return await self._call(
-            SUBSCRIPTIONS_TRANSFER,
-            encode_params(_SUBSCRIPTIONS_TRANSFER_PARAMS, machine_id, id, sources, kinds),
-            _SUBSCRIPTIONS_TRANSFER_RESULT,
+            SUBSCRIPTIONS_SET_SHARED_TOOLKIT,
+            encode_params(_SUBSCRIPTIONS_SET_SHARED_TOOLKIT_PARAMS, machine_id, id, connected, choices),
+            _SUBSCRIPTIONS_SET_MASTER_RESULT,
         )
 
     async def set_master(self, machine_id: str | None, id: str) -> AccountsChange:
@@ -787,6 +798,65 @@ class MemoryApi:
     async def import_notes(self, choices: tuple[MemoryImportChoice, ...]) -> MemoryImportResult:
         """Writes the notes of the chosen groups into the store."""
         return await self._call(MEMORY_IMPORT, encode_params(_MEMORY_IMPORT_PARAMS, choices), _MEMORY_IMPORT_RESULT)
+
+
+class ToolkitApi:
+    """The shared toolkit (IToolkitApi): one set of skills, rules, subagents and MCP servers kept in step across
+    the connected subscriptions; its state comes as toolkit.changed."""
+
+    def __init__(self, call: Caller) -> None:
+        self._call = call
+
+    async def info(self) -> ToolkitInfo:
+        """The toolkit as the last pass left it."""
+        return await self._call(TOOLKIT_INFO, None, _TOOLKIT_INFO_RESULT)
+
+    async def merge_preview(
+        self, machine_id: str | None = None, joining: str | None = None, choices: Mapping[str, str] | None = None
+    ) -> ToolkitPreviewInfo:
+        """What a merge would do, nothing written: the first one (no `joining`), or a subscription joining the
+        enabled toolkit; with `choices`, the changes after them."""
+        return await self._call(
+            TOOLKIT_MERGE_PREVIEW,
+            encode_params(_TOOLKIT_PREVIEW_PARAMS, machine_id, joining, choices),
+            _TOOLKIT_PREVIEW_RESULT,
+        )
+
+    async def enable(self, choices: Mapping[str, str]) -> ToolkitMergeResult:
+        """The first merge with a variant for each conflict, then the setting; refused (`done` False, nothing
+        written) while a conflict has no choice."""
+        return await self._call(TOOLKIT_ENABLE, encode_params(_TOOLKIT_CHOICES_PARAMS, choices), _TOOLKIT_ENABLE_RESULT)
+
+    async def disable(self) -> ToolkitInfo:
+        """The setting off; every folder keeps what it holds."""
+        return await self._call(TOOLKIT_DISABLE, None, _TOOLKIT_INFO_RESULT)
+
+    async def resolve(self, choices: Mapping[str, str]) -> ToolkitInfo:
+        """The open conflicts settled with the chosen variants."""
+        return await self._call(TOOLKIT_RESOLVE, encode_params(_TOOLKIT_CHOICES_PARAMS, choices), _TOOLKIT_INFO_RESULT)
+
+    async def history(self, before: str | None, limit: int, key: str | None = None) -> ToolkitHistoryPageInfo:
+        """A page of the history (docs/toolkit-history/PLAN.md), the newest change first: the changes older than
+        `before`, only those of `key` (`kind/name`) when it is given."""
+        return await self._call(
+            TOOLKIT_HISTORY, encode_params(_TOOLKIT_HISTORY_PARAMS, before, limit, key), _TOOLKIT_HISTORY_RESULT
+        )
+
+    async def change(self, id: str) -> ToolkitChangeInfo:
+        """One change with the diff of each entry."""
+        return await self._call(TOOLKIT_CHANGE, encode_params(_TOOLKIT_RECORD_PARAMS, id), _TOOLKIT_CHANGE_RESULT)
+
+    async def restore(self, id: str, key: str) -> ToolkitInfo:
+        """The entry's value after the change back into every connected folder."""
+        return await self._call(TOOLKIT_RESTORE, encode_params(_TOOLKIT_RESTORE_PARAMS, id, key), _TOOLKIT_INFO_RESULT)
+
+    async def undo(self, id: str) -> ToolkitUndoResult:
+        """The values before the change back where nothing changed them since."""
+        return await self._call(TOOLKIT_UNDO, encode_params(_TOOLKIT_RECORD_PARAMS, id), _TOOLKIT_UNDO_RESULT)
+
+    async def clear_history(self) -> ToolkitInfo:
+        """Every record forgotten; the history starts again from the present set."""
+        return await self._call(TOOLKIT_CLEAR_HISTORY, None, _TOOLKIT_INFO_RESULT)
 
 
 class SettingsApi:

@@ -1,0 +1,73 @@
+{
+  "record": {
+    "id": "20261117-120320-000-000",
+    "time": "2026-11-17T12:03:20+00:00",
+    "cause": "restore",
+    "entries": [
+      {
+        "kind": "skills",
+        "name": "review",
+        "change": "changed",
+        "origins": []
+      }
+    ],
+    "folders": []
+  },
+  "entries": [
+    {
+      "kind": "skills",
+      "name": "review",
+      "change": "changed",
+      "texts": [
+        {
+          "kind": "file",
+          "name": "SKILL.md",
+          "change": "changed",
+          "hunks": [
+            {
+              "oldStart": 4,
+              "newStart": 4,
+              "lines": [
+                {
+                  "kind": "context",
+                  "text": "---"
+                },
+                {
+                  "kind": "removed",
+                  "text": "Read the diff."
+                },
+                {
+                  "kind": "added",
+                  "text": "Read the diff twice."
+                }
+              ]
+            }
+          ],
+          "binary": false,
+          "onlyLineEndings": false
+        },
+        {
+          "kind": "file",
+          "name": "tool.bin",
+          "change": "changed",
+          "hunks": [],
+          "binary": true,
+          "oldSize": 3,
+          "newSize": 5,
+          "onlyLineEndings": false
+        },
+        {
+          "kind": "hiddenNative",
+          "name": "claude-server",
+          "change": "removed",
+          "hunks": [],
+          "binary": false,
+          "onlyLineEndings": false
+        }
+      ],
+      "canRestore": true,
+      "inUndo": true
+    }
+  ],
+  "canUndo": true
+}

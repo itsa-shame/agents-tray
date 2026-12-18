@@ -7,10 +7,10 @@ import Testing
 /// part of a scan, its own settings, its subscriptions by key, its pins, the commands its terminals would run, its
 /// sessions in the tray's tmux and their focus.
 struct RemoteDataTests {
-    @Test func theProtocolIsFour() throws {
-        #expect(BackendProtocol.version == 4)
-        #expect(try read(BackendHello.self, "BackendHello.1.json").protocol == 4)
-        #expect(try read(BackendWelcome.self, "BackendWelcome.1.json").protocol == 4)
+    @Test func theProtocolIsFive() throws {
+        #expect(BackendProtocol.version == 5)
+        #expect(try read(BackendHello.self, "BackendHello.1.json").protocol == 5)
+        #expect(try read(BackendWelcome.self, "BackendWelcome.1.json").protocol == 5)
     }
 
     @Test func aServersConnectionSaysWhyItIsUnreachableAndWhenItIsTriedAgain() throws {

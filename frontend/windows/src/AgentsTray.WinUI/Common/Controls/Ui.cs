@@ -82,6 +82,12 @@ public static class Ui
         return ThemeResources.Brush(selected ? "SelectionFillBrush" : "ClearBrush");
     }
 
+    /// <summary>A diff's line: success for an added one, critical for a removed one, secondary text for the rest.</summary>
+    public static Brush DiffLine(bool added, bool removed)
+    {
+        return ThemeResources.Brush(added ? "SuccessBrush" : removed ? "CriticalBrush" : "TextSecondaryBrush");
+    }
+
     public static Brush Tint(TileColor color)
     {
         return ThemeResources.Brush(ThemeResources.TileTintKey(color));
@@ -111,6 +117,15 @@ public static class Ui
     public static Thickness TileMargin(bool icon)
     {
         return new Thickness(0, 0, icon ? 7 : 14, 0);
+    }
+
+    /// <summary>
+    ///     A row of tiles takes back the gap after its last tile, so four tiles (eight icons) fill the 348 exactly and
+    ///     the row scrolls sideways only from the fifth (ninth).
+    /// </summary>
+    public static Thickness TileRowMargin(bool icons)
+    {
+        return new Thickness(0, 0, -TileMargin(icons).Right, 0);
     }
 
     /// <summary>The history's page number: the current one in the accent.</summary>

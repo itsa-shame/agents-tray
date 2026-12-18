@@ -530,18 +530,19 @@ How the subscriptions are drawn above the selected one's details; the block keep
 | `twoRows` |
 | `list` |
 
-### `TransferKind`
+### `ToolkitKind`
 
-A kind of entries a copy between agents carries (`subscriptions.transfer`); a transfer takes them in this order.
+A kind of entries the shared toolkit keeps in step across the connected subscriptions (`docs/shared-toolkit/PLAN.md`);
+its passes take them in this order.
 
 | Value | Meaning |
 |---|---|
 | `skills` | Skill folders (the Agent Skills format all three agents read). |
 | `rules` | Rules: a file each for Claude Code and Antigravity, a block of `AGENTS.md` for Codex. |
+| `agents` | Subagents: a file each (`agents/*.md`, `agents/*.toml`, `config/agents/*.md`). |
 | `servers` | MCP servers. |
-| `instructions` | The instructions for every project: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`. |
 
-### `TransferNoteKind`
+### `ToolkitNoteKind`
 
 What will not be the same under the target agent, for a client to word.
 
@@ -553,9 +554,80 @@ What will not be the same under the target agent, for a client to word.
 | `codexMetadata` | A skill carries Codex's `agents/openai.yaml`, which only Codex reads. |  |
 | `scopeLost` | A rule will be read more often than where it comes from: one for some files in Codex's one file (its files named in a line), one Antigravity loads on demand anywhere else. |  |
 | `tooLarge` | Longer than the target agent reads: a rule file for Antigravity, `AGENTS.md` for Codex from this entry on. | the limit in bytes |
-| `shadowed` | An earlier source has an entry of the same name, and that one is taken. | that source's subscription id |
 | `unsupported` | The target agent cannot have it (an SSE server outside Claude Code). |  |
 | `protected` | The target has an entry of that name that a copy does not replace (a skill its account syncs from claude.ai). |  |
+
+### `ToolkitVariantKind`
+
+What choosing a conflict's variant does.
+
+| Value | Meaning |
+|---|---|
+| `value` | The entry takes this value everywhere. |
+| `removed` | The entry is removed everywhere. |
+| `restore` | After a folder lost many entries at once: they are put back into that folder. |
+
+### `ToolkitChangeKind`
+
+| Value | Meaning |
+|---|---|
+| `added` | The folder gets an entry it has not got. |
+| `replaced` | The folder's entry of that name is replaced (a backup is kept). |
+| `removed` | The folder's entry is taken out (a backup is kept). |
+
+### `NotHereReason`
+
+Why a folder does not hold an entry of the toolkit.
+
+| Value | Meaning |
+|---|---|
+| `unsupported` | The folder's agent cannot have it (an SSE server for Codex). |
+| `protected` | The folder keeps an entry of that name that is not the toolkit's to replace (a skill synced from claude.ai). |
+| `otherOs` | It would not run on the folder's machine (a program named by a Windows path, on Linux). |
+
+### `ToolkitHistoryCause`
+
+What made a recorded change of the toolkit's set.
+
+| Value | Meaning |
+|---|---|
+| `started` | The history began, or was cleared: every entry the set held then. |
+| `pass` | An edit, addition or removal in a connected folder, carried to the others. |
+| `merge` | The first merge when the toolkit was turned on. |
+| `join` | A subscription joined the toolkit that was on. |
+| `resolve` | A conflict was settled. |
+| `restore` | An entry's version was put back (`toolkit.restore`). |
+| `undo` | A change was undone (`toolkit.undo`). |
+| `off` | The toolkit was turned off; no entries. |
+
+### `ToolkitHistoryChange`
+
+| Value |
+|---|
+| `added` |
+| `changed` |
+| `removed` |
+
+### `ToolkitTextKind`
+
+Which part of an entry a text of its diff is.
+
+| Value | Meaning |
+|---|---|
+| `file` | A skill's file; the name is its path in the skill. |
+| `body` | A rule's text. |
+| `instructions` | A subagent's instructions. |
+| `settings` | The entry's fields, one per line; an MCP server's variables and headers as their names and `••••` with 4 hex of the value's SHA-256. |
+| `native` | The entry as one agent writes it; the name is the agent's format. |
+| `hiddenNative` | An MCP server as one agent writes it, only as `••••` and 8 hex of its SHA-256: it holds the values. |
+
+### `ToolkitDiffLineKind`
+
+| Value |
+|---|
+| `context` |
+| `added` |
+| `removed` |
 
 ## Closed hierarchies
 
@@ -620,6 +692,7 @@ A subscription of Claude, Codex or Antigravity. The main one of each agent is it
 | `agent` | [AgentKind](#agentkind) |  |  |
 | `isMaster` | boolean |  | The agent's master on its machine: a new subscription copies its folder's items from it, the sync compares with it (`subscriptions.setMaster`). One per agent and machine; a client that finds none of an agent marked (a server of an earlier version) treats the main one as the master. |
 | `sharedMemory` | boolean |  | Connected to the shared memory (`subscriptions.setSharedMemory`): while shared memory is enabled on its machine, the store's entries are kept in its folder. True until it is switched off, and when left out. |
+| `sharedToolkit` | boolean |  | Connected to the shared toolkit (`subscriptions.setSharedToolkit`): while the toolkit is enabled, its folder's skills, rules, subagents and MCP servers are kept in step with the other connected folders. True until it is switched off, and when left out. |
 | `machineId` | string | yes | The machine the subscription belongs to; left out for this computer. Ids are unique within a machine. |
 
 ### AccountUsage
@@ -758,6 +831,7 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `launchMethods` | [LaunchMethods](#launchmethods) |  | Where agents start: the default launch method and each subscription's own. |
 | `stopAction` | [StopAction](#stopaction) |  | What Stop closes besides the agent; `closeTab` by default. |
 | `sharedMemory` | boolean |  | Shared memory is wanted on this computer: the backend runs the store while it is set. Changed by [`memory.setEnabled`](methods.md#memorysetenabled), not by `settings.apply`; false when left out. |
+| `sharedToolkit` | boolean |  | The shared toolkit is enabled on this computer. Changed by [`toolkit.enable`](methods.md#toolkitenable) and [`toolkit.disable`](methods.md#toolkitdisable), not by `settings.apply`; false when left out. |
 | `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] |  | Each subscription's browser profile, by its key. A Claude subscription of this computer with one starts with Claude in Chrome on. |
 
 ### BackendHello
@@ -1320,6 +1394,189 @@ A folder on a server whose sessions belong to a project of the shared memory (`m
 | `folder` | string |  | The folder copy on the server, absolute. |
 | `project` | string |  | The project's name in the store, as the local folder has it. |
 
+### ToolkitInfo
+
+The shared toolkit as this computer has it (`toolkit.info`, `toolkit.changed`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `enabled` | boolean |  | The setting. |
+| `busy` | boolean |  | A pass is going on. |
+| `counts` | [ToolkitCount](#toolkitcount)[] |  | The set's entries of each kind. |
+| `folders` | [ToolkitFolderInfo](#toolkitfolderinfo)[] |  | The connected subscriptions' folders the last pass took. |
+| `conflicts` | [ToolkitConflictInfo](#toolkitconflictinfo)[] |  | What waits for a choice. |
+| `foreign` | string[] |  | The linked servers, by machine id, whose folders follow another computer's toolkit: the passes here leave them out. |
+| `lastPass` | string (date-time) | yes | When the last pass ended. |
+| `error` | string | yes | Why the last pass could not run at all (the toolkit's own files). |
+| `lastChange` | string | yes | The id of the newest record of the history; a client reloads the history it shows when this changes. |
+
+### ToolkitCount
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitKind](#toolkitkind) |  |  |
+| `count` | integer |  |  |
+
+### ToolkitFolderInfo
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string |  | The folder's id: `local/<subscription>` on this computer, `<machine>/<subscription>` on a server. |
+| `machineId` | string | yes | The server; null for this computer. |
+| `accountId` | string |  | The subscription. |
+| `unread` | string | yes | Why the last pass left it out. |
+| `failed` | integer |  | Entries it could not write at the last pass; the next one tries again. |
+
+### ToolkitConflictInfo
+
+What a pass cannot decide alone: an entry with different values, a value against its removal, or a folder that lost
+more than five entries (or a whole kind) at once.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | The entry's `kind/name`, or `removed:<folder>`. |
+| `variants` | [ToolkitVariantInfo](#toolkitvariantinfo)[] |  |  |
+| `kind` | [ToolkitKind](#toolkitkind) | yes | The entry's kind; null for a mass removal. |
+| `name` | string | yes | The entry's name; null for a mass removal. |
+| `removedIn` | string | yes | The folder that lost the entries. |
+| `keys` | string[] |  | A mass removal's entries as `kind/name`. |
+
+### ToolkitVariantInfo
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | Names it in a choice; the same while what it holds is the same. |
+| `folders` | string[] |  | The folders that hold or made it; `toolkit` for the set's own value. |
+| `kind` | [ToolkitVariantKind](#toolkitvariantkind) |  |  |
+| `text` | string | yes | The value to read: its own text, or its form written out. |
+
+### ToolkitPreviewInfo
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `conflicts` | [ToolkitConflictInfo](#toolkitconflictinfo)[] |  | What needs a choice before the merge writes anything. |
+| `changes` | [ToolkitFolderChanges](#toolkitfolderchanges)[] |  | What each folder would get. |
+| `unread` | [ToolkitFolderInfo](#toolkitfolderinfo)[] |  | The folders left out, with why. |
+
+### ToolkitFolderChanges
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string |  | The folder's id. |
+| `changes` | [ToolkitChange](#toolkitchange)[] |  | By kind, then by name. |
+
+### ToolkitChange
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitKind](#toolkitkind) |  |  |
+| `name` | string |  |  |
+| `change` | [ToolkitChangeKind](#toolkitchangekind) |  |  |
+| `notHere` | [NotHereReason](#notherereason) | yes | Why it would not be written there after all. |
+| `notes` | [ToolkitNote](#toolkitnote)[] |  | What the folder's agent would not honour of it. |
+
+### ToolkitMergeResult
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `done` | boolean |  | False when a conflict had no choice: nothing was written. |
+| `conflicts` | [ToolkitConflictInfo](#toolkitconflictinfo)[] |  | The conflicts still open. |
+| `info` | [ToolkitInfo](#toolkitinfo) | yes | The toolkit after the merge. |
+
+### ToolkitHistoryPageInfo
+
+A page of the toolkit's history (`toolkit.history`), the newest record first.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `records` | [ToolkitHistoryRecordInfo](#toolkithistoryrecordinfo)[] |  |  |
+| `next` | string | yes | The next page's `before`; left out on the last page. |
+
+### ToolkitHistoryRecordInfo
+
+A recorded change of the toolkit's set.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | `yyyyMMdd-HHmmss-fff-nnn` in UTC; ids sort as the records were made. |
+| `time` | string (date-time) |  | When it was recorded. |
+| `cause` | [ToolkitHistoryCause](#toolkithistorycause) |  |  |
+| `entries` | [ToolkitHistoryEntryInfo](#toolkithistoryentryinfo)[] |  | By kind, then by name; empty for `off`. |
+| `folders` | [ToolkitHistoryFolder](#toolkithistoryfolder)[] |  | The folders the entries came from, with their names then. |
+
+### ToolkitHistoryEntryInfo
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitKind](#toolkitkind) |  |  |
+| `name` | string |  |  |
+| `change` | [ToolkitHistoryChange](#toolkithistorychange) |  |  |
+| `origins` | string[] |  | The ids of the folders it came from; empty when the user made it (a restore, an undo) or it is not known. |
+
+### ToolkitHistoryFolder
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | `local/<subscription>` or `<server>/<subscription>`. |
+| `subscription` | string |  | The subscription's name when the change was recorded. |
+| `machine` | string | yes | The server's name then; left out for this computer. |
+
+### ToolkitChangeInfo
+
+One record with each entry's diff (`toolkit.change`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `record` | [ToolkitHistoryRecordInfo](#toolkithistoryrecordinfo) |  |  |
+| `entries` | [ToolkitEntryChangeInfo](#toolkitentrychangeinfo)[] |  |  |
+| `canUndo` | boolean |  | `toolkit.undo` would do something: the toolkit is on, the record is a change, and an entry is still as it left it. |
+
+### ToolkitEntryChangeInfo
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitKind](#toolkitkind) |  |  |
+| `name` | string |  |  |
+| `change` | [ToolkitHistoryChange](#toolkithistorychange) |  |  |
+| `texts` | [ToolkitTextDiff](#toolkittextdiff)[] |  | The entry's parts that differ, by text kind then name. |
+| `canRestore` | boolean |  | `toolkit.restore` can put its value after the change back. |
+| `inUndo` | boolean |  | `toolkit.undo` takes it: the set still holds what the change left. |
+
+### ToolkitTextDiff
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitTextKind](#toolkittextkind) |  |  |
+| `name` | string |  | A skill file's path, an agent's format, or the part's name (`body`, `instructions`, `settings`). |
+| `change` | [ToolkitHistoryChange](#toolkithistorychange) |  | The part was added, changed or removed. |
+| `hunks` | [ToolkitDiffHunk](#toolkitdiffhunk)[] |  | The changed lines with 3 unchanged lines around them. |
+| `binary` | boolean |  | A file that is no text: only its sizes are told. |
+| `oldSize` | integer | yes | The binary file's size before, in bytes. |
+| `newSize` | integer | yes | The binary file's size after, in bytes. |
+| `onlyLineEndings` | boolean |  | The lines are the same; only their endings changed. |
+
+### ToolkitDiffHunk
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `oldStart` | integer |  | The first line's number before, from 1. |
+| `newStart` | integer |  | The first line's number after, from 1. |
+| `lines` | [ToolkitDiffLine](#toolkitdiffline)[] |  |  |
+
+### ToolkitDiffLine
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitDiffLineKind](#toolkitdifflinekind) |  |  |
+| `text` | string |  | The line without its ending. |
+
+### ToolkitUndoResult
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `info` | [ToolkitInfo](#toolkitinfo) |  | The toolkit after the undo's pass. |
+| `left` | string[] |  | The entries changed again after the change (`kind/name`), left as they are. |
+
 ### MemoryInfo
 
 The shared memory's store as this computer has it (`memory.info`, `memory.setEnabled`, `memory.changed`): one store
@@ -1834,35 +2091,12 @@ How one subscription's tile looks: hidden from the card or shown, and its backgr
 | `hidden` | boolean |  |  |
 | `color` | [TileColor](#tilecolor) |  |  |
 
-### TransferChange
-
-One entry a copy between agents writes into the target folder, or leaves out.
+### ToolkitNote
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
-| `kind` | [TransferKind](#transferkind) |  |  |
-| `name` | string |  | The skill's, rule's or server's name; empty for the instructions. |
-| `change` | [SyncChangeKind](#syncchangekind) |  | `added` or `replaced` (never `removed`); `added` for a skipped entry. |
-| `sourceId` | string |  | The subscription the entry comes from. |
-| `skipped` | boolean |  | Not written: a note says why (`shadowed`, `unsupported`, `protected`). |
-| `notes` | [TransferNote](#transfernote)[] |  | What the target agent will not honour of it; empty for none. |
-
-### TransferNote
-
-| Field | Type | Left out when null | Meaning |
-|---|---|---|---|
-| `kind` | [TransferNoteKind](#transfernotekind) |  |  |
-| `detail` | string | yes | What the kind names: see [TransferNoteKind](#transfernotekind). |
-
-### TransferReport
-
-What a copy between agents changes (`subscriptions.transferPreview`) or changed (`subscriptions.transfer`). An entry
-the target already has as it would be written is not listed.
-
-| Field | Type | Left out when null | Meaning |
-|---|---|---|---|
-| `changes` | [TransferChange](#transferchange)[] |  | By kind, then by source in the order asked, then by name. |
-| `backupFolder` | string | yes | Where the replaced entries were copied first; left out for a preview and when nothing was replaced. |
+| `kind` | [ToolkitNoteKind](#toolkitnotekind) |  |  |
+| `detail` | string | yes | What the kind names: see [ToolkitNoteKind](#toolkitnotekind). |
 
 ### UsageWindow
 

@@ -268,6 +268,7 @@
       },
       "stopAction": "closeWindow",
       "sharedMemory": false,
+      "sharedToolkit": false,
       "hiddenFolders": [
         "/home/user/Downloads"
       ],
@@ -296,7 +297,8 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
           "isMaster": true,
-          "sharedMemory": true
+          "sharedMemory": true,
+          "sharedToolkit": true
         },
         {
           "id": "work",
@@ -305,7 +307,8 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
           "isMaster": false,
-          "sharedMemory": true
+          "sharedMemory": true,
+          "sharedToolkit": true
         },
         {
           "id": "codex",
@@ -314,7 +317,8 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "codex",
           "isMaster": true,
-          "sharedMemory": true
+          "sharedMemory": true,
+          "sharedToolkit": true
         },
         {
           "id": "codex-team",
@@ -323,7 +327,8 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
           "isMaster": false,
-          "sharedMemory": true
+          "sharedMemory": true,
+          "sharedToolkit": true
         },
         {
           "id": "main",
@@ -333,6 +338,7 @@
           "agent": "claude",
           "isMaster": true,
           "sharedMemory": true,
+          "sharedToolkit": true,
           "machineId": "build-server"
         },
         {
@@ -343,6 +349,7 @@
           "agent": "codex",
           "isMaster": true,
           "sharedMemory": true,
+          "sharedToolkit": true,
           "machineId": "build-server"
         }
       ],
@@ -1329,6 +1336,7 @@
         },
         "stopAction": "closeWindow",
         "sharedMemory": false,
+        "sharedToolkit": false,
         "browsers": [
           {
             "accountId": "work",
@@ -1348,7 +1356,8 @@
             "createdAt": "2026-11-17T12:03:20+00:00",
             "agent": "claude",
             "isMaster": true,
-            "sharedMemory": true
+            "sharedMemory": true,
+            "sharedToolkit": true
           },
           {
             "id": "work",
@@ -1357,7 +1366,8 @@
             "createdAt": "2026-11-17T12:03:20+00:00",
             "agent": "claude",
             "isMaster": false,
-            "sharedMemory": true
+            "sharedMemory": true,
+            "sharedToolkit": true
           },
           {
             "id": "codex",
@@ -1366,7 +1376,8 @@
             "createdAt": "2026-11-17T12:03:20+00:00",
             "agent": "codex",
             "isMaster": true,
-            "sharedMemory": true
+            "sharedMemory": true,
+            "sharedToolkit": true
           },
           {
             "id": "codex-team",
@@ -1375,7 +1386,8 @@
             "createdAt": "2026-11-17T12:03:20+00:00",
             "agent": "claude",
             "isMaster": false,
-            "sharedMemory": true
+            "sharedMemory": true,
+            "sharedToolkit": true
           },
           {
             "id": "main",
@@ -1385,6 +1397,7 @@
             "agent": "claude",
             "isMaster": true,
             "sharedMemory": true,
+            "sharedToolkit": true,
             "machineId": "build-server"
           },
           {
@@ -1395,6 +1408,7 @@
             "agent": "codex",
             "isMaster": true,
             "sharedMemory": true,
+            "sharedToolkit": true,
             "machineId": "build-server"
           }
         ],
@@ -2076,71 +2090,412 @@
       "error": "page body exceeds the size limit"
     }
   },
-  "transfer": {
-    "codec": "obj(TransferReport)",
+  "toolkit": {
+    "codec": "list_of(obj(ToolkitInfo))",
+    "value": [
+      {
+        "enabled": true,
+        "busy": false,
+        "counts": [
+          {
+            "kind": "skills",
+            "count": 4
+          },
+          {
+            "kind": "rules",
+            "count": 2
+          },
+          {
+            "kind": "agents",
+            "count": 1
+          },
+          {
+            "kind": "servers",
+            "count": 3
+          }
+        ],
+        "folders": [
+          {
+            "folder": "local/main",
+            "accountId": "main",
+            "failed": 0
+          },
+          {
+            "folder": "local/codex",
+            "accountId": "codex",
+            "failed": 1
+          },
+          {
+            "folder": "build-box/main",
+            "machineId": "build-box",
+            "accountId": "main",
+            "unread": "the server is not connected",
+            "failed": 0
+          }
+        ],
+        "conflicts": [
+          {
+            "id": "skills/review",
+            "variants": [
+              {
+                "id": "0a1b2c3d4e5f6a7b",
+                "folders": [
+                  "local/main",
+                  "local/work"
+                ],
+                "kind": "value",
+                "text": "---\nname: review\n---\n\nRead the diff."
+              },
+              {
+                "id": "removed",
+                "folders": [
+                  "build-box/main"
+                ],
+                "kind": "removed"
+              }
+            ],
+            "kind": "skills",
+            "name": "review",
+            "keys": []
+          },
+          {
+            "id": "removed:local/codex",
+            "variants": [
+              {
+                "id": "removed",
+                "folders": [
+                  "local/codex"
+                ],
+                "kind": "removed"
+              },
+              {
+                "id": "restore",
+                "folders": [],
+                "kind": "restore"
+              }
+            ],
+            "removedIn": "local/codex",
+            "keys": [
+              "skills/a",
+              "skills/b",
+              "rules/c"
+            ]
+          }
+        ],
+        "foreign": [
+          "lab"
+        ],
+        "lastPass": "2026-11-17T12:03:20+00:00",
+        "lastChange": "20261117-120320-000-000"
+      },
+      {
+        "enabled": false,
+        "busy": false,
+        "counts": [],
+        "folders": [],
+        "conflicts": [],
+        "foreign": []
+      }
+    ]
+  },
+  "toolkit_preview": {
+    "codec": "obj(ToolkitPreviewInfo)",
     "value": {
-      "changes": [
+      "conflicts": [
         {
+          "id": "skills/review",
+          "variants": [
+            {
+              "id": "0a1b2c3d4e5f6a7b",
+              "folders": [
+                "local/main",
+                "local/work"
+              ],
+              "kind": "value",
+              "text": "---\nname: review\n---\n\nRead the diff."
+            },
+            {
+              "id": "removed",
+              "folders": [
+                "build-box/main"
+              ],
+              "kind": "removed"
+            }
+          ],
           "kind": "skills",
           "name": "review",
-          "change": "replaced",
-          "sourceId": "main",
-          "skipped": false,
-          "notes": [
-            {
-              "kind": "agentOnlyFields",
-              "detail": "allowed-tools, context"
-            }
-          ]
-        },
-        {
-          "kind": "rules",
-          "name": "api",
-          "change": "added",
-          "sourceId": "main",
-          "skipped": false,
-          "notes": [
-            {
-              "kind": "tooLarge",
-              "detail": "24000"
-            }
-          ]
-        },
-        {
-          "kind": "skills",
-          "name": "review",
-          "change": "added",
-          "sourceId": "codex",
-          "skipped": true,
-          "notes": [
-            {
-              "kind": "shadowed",
-              "detail": "main"
-            }
-          ]
-        },
-        {
-          "kind": "servers",
-          "name": "feed",
-          "change": "added",
-          "sourceId": "main",
-          "skipped": true,
-          "notes": [
-            {
-              "kind": "unsupported"
-            }
-          ]
-        },
-        {
-          "kind": "instructions",
-          "name": "",
-          "change": "added",
-          "sourceId": "main",
-          "skipped": false,
-          "notes": []
+          "keys": []
         }
       ],
-      "backupFolder": "/home/user/.local/share/AgentsTray/sync-backups/20261216-120000-antigravity-work"
+      "changes": [
+        {
+          "folder": "local/codex",
+          "changes": [
+            {
+              "kind": "skills",
+              "name": "notes",
+              "change": "added",
+              "notes": [
+                {
+                  "kind": "agentOnlyFields",
+                  "detail": "allowed-tools"
+                },
+                {
+                  "kind": "shellInjection"
+                }
+              ]
+            },
+            {
+              "kind": "servers",
+              "name": "files",
+              "change": "replaced",
+              "notHere": "otherOs",
+              "notes": []
+            },
+            {
+              "kind": "rules",
+              "name": "sql",
+              "change": "removed",
+              "notes": []
+            }
+          ]
+        }
+      ],
+      "unread": [
+        {
+          "folder": "build-box/main",
+          "machineId": "build-box",
+          "accountId": "main",
+          "unread": "the server is not connected",
+          "failed": 0
+        }
+      ]
+    }
+  },
+  "toolkit_merge": {
+    "codec": "list_of(obj(ToolkitMergeResult))",
+    "value": [
+      {
+        "done": false,
+        "conflicts": [
+          {
+            "id": "skills/review",
+            "variants": [
+              {
+                "id": "0a1b2c3d4e5f6a7b",
+                "folders": [
+                  "local/main",
+                  "local/work"
+                ],
+                "kind": "value",
+                "text": "---\nname: review\n---\n\nRead the diff."
+              },
+              {
+                "id": "removed",
+                "folders": [
+                  "build-box/main"
+                ],
+                "kind": "removed"
+              }
+            ],
+            "kind": "skills",
+            "name": "review",
+            "keys": []
+          }
+        ]
+      },
+      {
+        "done": true,
+        "conflicts": [],
+        "info": {
+          "enabled": true,
+          "busy": false,
+          "counts": [
+            {
+              "kind": "skills",
+              "count": 4
+            },
+            {
+              "kind": "rules",
+              "count": 2
+            },
+            {
+              "kind": "agents",
+              "count": 1
+            },
+            {
+              "kind": "servers",
+              "count": 3
+            }
+          ],
+          "folders": [
+            {
+              "folder": "local/main",
+              "accountId": "main",
+              "failed": 0
+            },
+            {
+              "folder": "local/codex",
+              "accountId": "codex",
+              "failed": 1
+            },
+            {
+              "folder": "build-box/main",
+              "machineId": "build-box",
+              "accountId": "main",
+              "unread": "the server is not connected",
+              "failed": 0
+            }
+          ],
+          "conflicts": [],
+          "foreign": [
+            "lab"
+          ],
+          "lastPass": "2026-11-17T12:03:20+00:00"
+        }
+      }
+    ]
+  },
+  "toolkit_history": {
+    "codec": "obj(ToolkitHistoryPageInfo)",
+    "value": {
+      "records": [
+        {
+          "id": "20261117-120320-000-000",
+          "time": "2026-11-17T12:03:20+00:00",
+          "cause": "pass",
+          "entries": [
+            {
+              "kind": "skills",
+              "name": "review",
+              "change": "changed",
+              "origins": [
+                "local/main"
+              ]
+            },
+            {
+              "kind": "rules",
+              "name": "style",
+              "change": "removed",
+              "origins": [
+                "build-box/main"
+              ]
+            }
+          ],
+          "folders": [
+            {
+              "id": "local/main",
+              "subscription": "Main"
+            },
+            {
+              "id": "build-box/main",
+              "subscription": "Main",
+              "machine": "Build box"
+            }
+          ]
+        },
+        {
+          "id": "20261117-110000-000-000",
+          "time": "2026-11-17T11:00:00+00:00",
+          "cause": "off",
+          "entries": [],
+          "folders": []
+        }
+      ],
+      "next": "20261117-110000-000-000"
+    }
+  },
+  "toolkit_change": {
+    "codec": "obj(ToolkitChangeInfo)",
+    "value": {
+      "record": {
+        "id": "20261117-120320-000-000",
+        "time": "2026-11-17T12:03:20+00:00",
+        "cause": "restore",
+        "entries": [
+          {
+            "kind": "skills",
+            "name": "review",
+            "change": "changed",
+            "origins": []
+          }
+        ],
+        "folders": []
+      },
+      "entries": [
+        {
+          "kind": "skills",
+          "name": "review",
+          "change": "changed",
+          "texts": [
+            {
+              "kind": "file",
+              "name": "SKILL.md",
+              "change": "changed",
+              "hunks": [
+                {
+                  "oldStart": 4,
+                  "newStart": 4,
+                  "lines": [
+                    {
+                      "kind": "context",
+                      "text": "---"
+                    },
+                    {
+                      "kind": "removed",
+                      "text": "Read the diff."
+                    },
+                    {
+                      "kind": "added",
+                      "text": "Read the diff twice."
+                    }
+                  ]
+                }
+              ],
+              "binary": false,
+              "onlyLineEndings": false
+            },
+            {
+              "kind": "file",
+              "name": "tool.bin",
+              "change": "changed",
+              "hunks": [],
+              "binary": true,
+              "oldSize": 3,
+              "newSize": 5,
+              "onlyLineEndings": false
+            },
+            {
+              "kind": "hiddenNative",
+              "name": "claude-server",
+              "change": "removed",
+              "hunks": [],
+              "binary": false,
+              "onlyLineEndings": false
+            }
+          ],
+          "canRestore": true,
+          "inUndo": true
+        }
+      ],
+      "canUndo": true
+    }
+  },
+  "toolkit_undo": {
+    "codec": "obj(ToolkitUndoResult)",
+    "value": {
+      "info": {
+        "enabled": true,
+        "busy": false,
+        "counts": [],
+        "folders": [],
+        "conflicts": [],
+        "foreign": [],
+        "lastChange": "20261117-120320-000-000"
+      },
+      "left": [
+        "rules/style"
+      ]
     }
   }
 }

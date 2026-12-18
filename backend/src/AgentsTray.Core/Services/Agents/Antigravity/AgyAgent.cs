@@ -1,15 +1,15 @@
 using AgentsTray.Core.Services.Agents.Abstractions;
 using AgentsTray.Core.Services.Agents.Models;
 using AgentsTray.Core.Services.Installations.Abstractions;
+using AgentsTray.Core.Services.Memory.Abstractions;
+using AgentsTray.Core.Services.Memory.Connection.Antigravity;
+using AgentsTray.Core.Services.Memory.Import.Antigravity;
 using AgentsTray.Core.Services.Sessions.Abstractions;
 using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.StatusLine.Abstractions;
-using AgentsTray.Core.Services.Memory.Abstractions;
-using AgentsTray.Core.Services.Memory.Import.Antigravity;
-using AgentsTray.Core.Services.Memory.Connection.Antigravity;
 using AgentsTray.Core.Services.Subscriptions.Abstractions;
-using AgentsTray.Core.Services.Subscriptions.Transfer.Abstractions;
-using AgentsTray.Core.Services.Subscriptions.Transfer.Antigravity;
+using AgentsTray.Core.Services.Toolkit.Abstractions;
+using AgentsTray.Core.Services.Toolkit.Antigravity;
 using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Services.Agents.Antigravity;

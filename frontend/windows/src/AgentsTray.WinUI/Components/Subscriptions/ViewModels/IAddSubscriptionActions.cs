@@ -1,8 +1,7 @@
-using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config.Browsers;
 using AgentsTray.Domain.Installations;
-using AgentsTray.Domain.Transfer;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Subscriptions.Models;
 
@@ -24,27 +23,23 @@ public interface IAddSubscriptionActions
     /// <summary>The main Codex or Antigravity subscription's sign-in in a terminal there.</summary>
     void SignIn(string? machineId, AgentKind agent);
 
-    /// <summary>What the agent's master there has to copy into a new subscription's folder.</summary>
-    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
+    /// <summary>
+    ///     What the agent's master there has to copy into a new subscription's folder; without what the shared toolkit
+    ///     brings when it is on and the subscription is to be connected (<paramref name="sharedToolkit" />).
+    /// </summary>
+    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent, bool sharedToolkit = true);
 
     /// <summary>The name of the agent's master there (what a new folder copies from); empty when there is none listed.</summary>
     string MasterName(string? machineId, AgentKind agent);
 
     /// <summary>A subscription with a folder of its own (any agent), then its sign-in; the error text, or null.</summary>
-    /// <param name="sources">Subscriptions there whose skills, rules and MCP servers the folder takes too.</param>
     /// <param name="sharedMemory">Whether it is connected to the common memory.</param>
+    /// <param name="sharedToolkit">Whether it is connected to the shared toolkit.</param>
     Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true);
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true);
 
-    /// <summary>The subscriptions there, of every agent: what a new one can take skills, rules and MCP servers from.</summary>
-    IReadOnlyList<SubscriptionSource> SubscriptionsOn(string? machineId);
-
-    /// <summary>
-    ///     What copying the kinds from the subscriptions <paramref name="sources" /> there would change in the
-    ///     subscription (null: a new one of <paramref name="agent" />).
-    /// </summary>
-    Task<TransferAnswer> TransferPreviewAsync(string? machineId, string? id, AgentKind agent,
-        IReadOnlyList<string> sources, IReadOnlyCollection<TransferKind> kinds);
+    /// <summary>The shared toolkit is on here: a new subscription is offered its switch.</summary>
+    bool ToolkitEnabled { get; }
 
     Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(string? machineId, AgentKind agent);
 

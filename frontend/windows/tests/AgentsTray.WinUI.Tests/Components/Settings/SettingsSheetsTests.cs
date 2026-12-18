@@ -1,7 +1,6 @@
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
-using AgentsTray.Domain.Transfer;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Card.Models;
@@ -25,11 +24,6 @@ public class SettingsSheetsTests
     private static readonly SyncReport SyncPreview = new([
         new SyncChange("claude-rules", "rules/sql.md", SyncChangeKind.Added)
     ], null) { Items = [Rules] };
-
-    private static readonly TransferReport TransferPreview = new(
-    [
-        new TransferChange(TransferKind.Skills, "deploy", SyncChangeKind.Replaced, "main")
-    ], null);
 
     [Fact]
     public void A_sheet_closes_once_and_says_so()
@@ -94,35 +88,6 @@ public class SettingsSheetsTests
         sync.Choices[0].ToggleCommand.Execute(null);
 
         Assert.False(sheet.CanPrimary);
-    }
-
-    [Fact]
-    public void The_copy_walks_Target_Choose_Review_Done()
-    {
-        var chosen = new List<string>();
-        var transfer = new TransferEditor(En, () => Task.CompletedTask, () => { }, chosen.Add);
-        transfer.Open(En, "From Main to a subscription of another agent", [new SelectOption("work", "Work (Codex)")]);
-        var sheet = new TransferSheetViewModel(transfer, En);
-        Assert.Equal(["Target", "Choose", "Review", "Done"], sheet.Steps.Select(step => step.Key));
-        Assert.False(sheet.CanPrimary);
-
-        transfer.Aim("work", "help", kind => kind.ToString());
-        Assert.True(sheet.CanPrimary);
-        sheet.PrimaryCommand.Execute(null);
-        Assert.True(sheet.IsChooseStep);
-        transfer.Busy = true;
-        Assert.False(sheet.CanPrimary);
-        Assert.Equal(En.SheetReading, sheet.BusyText);
-        transfer.Show(TransferPreview, change => [change.Name]);
-        transfer.Busy = false;
-        Assert.True(sheet.CanPrimary);
-
-        sheet.PrimaryCommand.Execute(null);
-        Assert.True(sheet.IsResultStep);
-        Assert.Equal("transfer-form-apply", sheet.PrimaryId);
-        Assert.True(sheet.CanPrimary);
-        sheet.BackCommand.Execute(null);
-        Assert.True(sheet.IsChooseStep);
     }
 
     [Fact]

@@ -67,6 +67,9 @@ class SettingsBase(NotifyingModel):
         self._state: PublishedState | None = None
         self._scan: SessionsSnapshot | None = None
         self._draft: SettingsDraft = drafts.NONE
+        self._applying: SettingsDraft = drafts.NONE
+        """The draft Apply sent: the pages keep showing it until the saved settings arrive with it (no flash of the
+        old value in between); Apply stays off while nothing else is drafted."""
         self._server_versions: Mapping[str, VersionChoices] = NO_SERVER_VERSIONS
         """A server's drafted version choices by its id (this computer's are in the draft), saved by OK or Apply."""
         self._all_machines: tuple[Machine, ...] = ()
@@ -97,7 +100,8 @@ class SettingsBase(NotifyingModel):
     @property
     def can_apply(self) -> bool:
         """Something is drafted (here or a server's version choices) and nothing blocks saving it: Apply is enabled."""
-        return (not drafts.is_empty(self._draft) or len(self._server_versions) > 0) and self.can_save
+        drafted = not drafts.is_empty(self._draft) and self._draft != self._applying
+        return (drafted or len(self._server_versions) > 0) and self.can_save
 
     @property
     def can_save(self) -> bool:
@@ -127,6 +131,11 @@ class SettingsBase(NotifyingModel):
         config = self._config
         self._draft = drafts.against(changed, config, self._saved_default_id) if config is not None else changed
         self._show_settings()
+
+    def _narrow(self, config: AppConfig) -> None:
+        """The saved settings arrived: what they already hold leaves the draft and the draft being saved."""
+        self._draft = drafts.against(self._draft, config, self._saved_default_id)
+        self._applying = drafts.against(self._applying, config, self._saved_default_id)
 
     def _installed_on(self, machine_id: str) -> tuple[AgentKind, ...]:
         """The agents a server has, as the card's last scan found them; none before a scan."""
@@ -251,18 +260,6 @@ class SettingsBase(NotifyingModel):
         """The machine the Subscriptions page shows; None for this computer (subscriptions)."""
         raise NotImplementedError
 
-    def _cancel_transfer(self) -> None:
-        """The copy to another agent closes (transfer)."""
-        raise NotImplementedError
-
-    def _raise_transfer(self) -> None:
-        """The copy's button and form and the memory switch follow the selection (transfer)."""
-        raise NotImplementedError
-
-    def _show_transfer_texts(self) -> None:
-        """The language changed: the copy form's texts (transfer)."""
-        raise NotImplementedError
-
     @property
     def sheet(self) -> SheetViewModel | None:
         """The sheet open over the window (sheets)."""
@@ -274,7 +271,7 @@ class SettingsBase(NotifyingModel):
         raise NotImplementedError
 
     def _memory_connection_help(self, tile: AccountRow, connected: bool) -> str:
-        """The memory switch's help with the switch as ticked (transfer)."""
+        """The memory switch's help with the switch as ticked (shared memory)."""
         raise NotImplementedError
 
     def _open_sheet(self, sheet: SheetViewModel) -> None:
@@ -291,6 +288,19 @@ class SettingsBase(NotifyingModel):
 
     def _read_memory(self) -> None:
         """The Memory page shows: the store's facts are read (memory)."""
+        raise NotImplementedError
+
+    def _read_toolkit(self) -> None:
+        """The Toolkit page shows: the toolkit's facts are read (toolkit)."""
+        raise NotImplementedError
+
+    def _show_toolkit_rows(self) -> None:
+        """The subscriptions or the machines changed: the Toolkit page's boxes (toolkit)."""
+        raise NotImplementedError
+
+    @property
+    def _toolkit_marked(self) -> bool:
+        """The toolkit's conflicts wait: a dot in the tree (toolkit)."""
         raise NotImplementedError
 
     def _update_browser(self) -> None:

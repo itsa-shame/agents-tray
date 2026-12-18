@@ -78,6 +78,8 @@ final class TrayController: NSObject {
         }
         // The shared memory's store: a download's progress, a start, a stop, a failure (Settings › Memory).
         backend.onMemoryChanged = { [weak self] info in self?.windows.settings.memory.show(info) }
+        // The shared toolkit: each pass, its start, the setting (Settings › Agents › Shared toolkit).
+        backend.onToolkitChanged = { [weak self] info in self?.windows.settings.toolkit.show(info) }
         scanning = Task { [weak self] in await self?.scanLoop() }
         refreshLaunchApps()
         refreshFolders()

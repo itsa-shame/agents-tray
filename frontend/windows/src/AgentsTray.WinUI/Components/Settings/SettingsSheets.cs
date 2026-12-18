@@ -5,6 +5,8 @@ using AgentsTray.WinUI.Components.Machines;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Memory;
 using AgentsTray.WinUI.Components.Memory.ViewModels;
+using AgentsTray.WinUI.Components.Toolkit;
+using AgentsTray.WinUI.Components.Toolkit.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Sheets;
 using AgentsTray.WinUI.Components.Settings.ViewModels;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Sheets;
@@ -21,8 +23,10 @@ public static class SettingsSheets
         return sheet switch
         {
             MemoryImportSheetViewModel import => new MemoryImportSheet(import),
+            ToolkitMergeSheetViewModel toolkit => new ToolkitMergeSheet(toolkit),
+            ToolkitHistorySheetViewModel history => new ToolkitHistorySheet(history),
+            ToolkitClearSheetViewModel clear => new ToolkitClearSheet(clear),
             SyncSheetViewModel sync => new SyncSheet(sync),
-            TransferSheetViewModel transfer => new TransferSheet(transfer),
             SubscriptionSheetViewModel subscription => new SubscriptionSheet(subscription, settings),
             ConfigurationSheetViewModel configuration => new ConfigurationSheet(configuration, settings),
             VersionsSheetViewModel versions => new VersionsSheet(versions, settings),

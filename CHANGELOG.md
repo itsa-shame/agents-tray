@@ -17,12 +17,17 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   the tray sets itself. Cancel takes back what the sheet drafted.
 - Subscriptions: "+" opens the Add subscription window for the page's agent and machine. ✎ and a double click open a
   subscription's sheet with its name, browser profile and **Connect to common memory**. Take from / Give to master
-  and **Copy to another agent…** walk choose, review and done in a sheet.
+  walk choose, review and done in a sheet.
 - Installations: **Install…**, **Switch version…** and **Uninstall…** over the table each open a sheet with the
   method or the version and the command it runs; it then waits until the page's scan shows the result. The sheet of
   Uninstall… is its question.
 - Machines: **Update…** runs a server's update in a sheet with its steps; closing it leaves the update running.
   Folder sync: **Own patterns…** edits a folder's patterns in a sheet beside git's rules.
+
+- A sheet grows when dragged by its corner (on macOS by its edges), up to the settings window; it keeps that size until
+  the app quits.
+- **Apply** no longer shows the old value for a moment before the new one (the default subscription's radio jumped
+  back and forth): the page keeps the drafted value until the saved settings arrive.
 
 ### Shared memory
 
@@ -52,17 +57,32 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   project, or for all projects when they are about none. The agents' files are not changed, and a note imported
   before is written again only when it changed.
 
-### Skills, rules and MCP servers across agents
+### Shared toolkit
 
-- Settings › Subscriptions: **Copy to another agent…** copies the selected subscription's skills, rules, MCP servers
-  and, when ticked, its instructions into a subscription of another agent on the same machine. Skills are copied as
-  they are; rules and MCP servers are rewritten the way the target agent keeps them (Claude Code's rule files become
-  a block of Codex's `AGENTS.md`, a server becomes a table of `config.toml`). The form lists every change with what
-  the target agent will not honour of it before anything is written; what is replaced goes to `sync-backups` first,
-  and nothing of the target's own is removed.
-- A new subscription's form (in the settings and in the Add subscription window) lists the machine's subscriptions,
-  of any agent: the ticked ones give the new folder their skills, rules and MCP servers, after what it copies from
-  the master.
+- Optional, off at first: one set of skills, rules, subagents and MCP servers for every subscription connected to it,
+  of Claude Code, Codex and Antigravity, on this computer and on its servers. Settings › Agents › Shared toolkit turns
+  it on. The first merge reads every connected folder, lists what differs and waits for one variant of each to be
+  chosen, then shows what each folder will get; nothing is written before **Turn on**.
+- From then on a change in a connected folder reaches the others within seconds (a server's at the next minute, and
+  what changed there while it was away when it connects again), written in each agent's own form: Claude Code's rule
+  files become the marked block of Codex's `AGENTS.md`, a server becomes a table of `config.toml`, a subagent a
+  Markdown or TOML file. An entry another agent cannot have, or an MCP server whose program belongs to another OS,
+  is left out there, and the merge's preview says why.
+- An entry changed differently in two folders at once, or a folder that loses many entries at once, waits for a
+  choice: the page lists it with **Resolve…**, and a dot follows the page in the settings tree. What a pass replaces
+  or removes goes to `sync-backups/toolkit-<time>/` first, kept 30 days.
+- Each subscription has its own box on that page, ticked at first; ticking one while the toolkit is on merges its
+  folder in a sheet. The Add subscription window has **Connect to shared toolkit**; a connected folder gets the
+  toolkit's kinds from the toolkit rather than as a copy of the master's. Turning the toolkit off, or unticking a
+  box, leaves every folder as it is. Instructions files (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) are not shared.
+- A server follows one computer's toolkit: the first that connects it while its toolkit is on, until that computer
+  turns it off. The page says when a server follows another computer.
+- History: every change of the set is kept 30 days, also after the toolkit is turned off. The page lists the newest
+  five with the subscription each came from; **All changes…** opens them all in a sheet with each change's entries
+  and the diff of the chosen one. **Restore this version** puts an entry's value back in every connected folder,
+  **Undo this change** takes back a whole change except the entries changed again since (and names them), **Only this
+  entry** lists one entry's changes. An MCP server's variables and headers show as changed, never their values.
+  **Clear history…** starts it again from the present set.
 
 ### Claude subscriptions in folders of their own
 

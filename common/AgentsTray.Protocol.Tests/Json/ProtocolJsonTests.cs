@@ -4,13 +4,13 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Config.Machines;
-using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Folders;
+using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
-using AgentsTray.Domain.Transfer;
+using AgentsTray.Domain.Toolkit;
 using AgentsTray.Protocol.Json;
 using AgentsTray.Protocol.Models;
 
@@ -332,9 +332,10 @@ public class ProtocolJsonTests
     }
 
     [Fact]
-    public void Protocol_4_names_the_machines_and_their_refusal()
+    public void Protocol_5_names_the_machines_and_their_refusal()
     {
-        Assert.Equal(4, BackendProtocol.Version);
+        // 5: the copy between agents and a new subscription's sources are gone (docs/shared-toolkit/PLAN.md, U6, K12).
+        Assert.Equal(5, BackendProtocol.Version);
         Assert.Equal("machines.list", BackendProtocol.MachinesList);
         Assert.Equal("machineUnavailable",
             JsonNamingPolicy.CamelCase.ConvertName(nameof(BackendErrorCode.MachineUnavailable)));
@@ -451,26 +452,101 @@ public class ProtocolJsonTests
     }
 
     [Fact]
-    public void A_transfer_report_comes_back_equal_with_its_kinds_in_camel_case()
+    public void The_shared_toolkit_s_facts_come_back_with_their_kinds_in_camel_case()
     {
-        var back = RoundTrip(TransferSamples.Report);
-        var json = JsonSerializer.Serialize(TransferSamples.Report, ProtocolJson.Options);
+        var info = new ToolkitInfo
+        {
+            Enabled = true,
+            Counts = [new ToolkitCount(ToolkitKind.Agents, 2)],
+            Folders = [new ToolkitFolderInfo("local/work", null, "work") { Failed = 1 }],
+            Foreign = ["build-box"],
+            Conflicts =
+            [
+                new ToolkitConflictInfo("skills/review",
+                [
+                    new ToolkitVariantInfo("0a1b2c3d4e5f6a7b", ["local/main"]) { Text = "Проверяет изменения" },
+                    new ToolkitVariantInfo("removed", ["local/work"]) { Kind = ToolkitVariantKind.Removed }
+                ]) { Kind = ToolkitKind.Skills, Name = "review" }
+            ]
+        };
+        var preview = new ToolkitPreviewInfo
+        {
+            Changes =
+            [
+                new ToolkitFolderChanges("local/codex",
+                    [new ToolkitChange(ToolkitKind.Servers, "win", ToolkitChangeKind.Added) { NotHere = NotHereReason.OtherOs }])
+            ]
+        };
 
-        Assert.Equal(TransferSamples.Report.Changes, back.Changes);
-        Assert.Equal(TransferSamples.Report.BackupFolder, back.BackupFolder);
-        Assert.Contains(
-            "{\"kind\":\"skills\",\"name\":\"review\",\"change\":\"replaced\",\"sourceId\":\"main\",\"skipped\":false," +
-            "\"notes\":[{\"kind\":\"agentOnlyFields\",\"detail\":\"allowed-tools, context\"}]}", json,
-            StringComparison.Ordinal);
-        Assert.Contains("\"skipped\":true,\"notes\":[{\"kind\":\"unsupported\"}]", json, StringComparison.Ordinal);
-        Assert.Contains("{\"kind\":\"instructions\",\"name\":\"\",\"change\":\"added\"", json, StringComparison.Ordinal);
-        Assert.Equal("[\"skills\",\"rules\",\"servers\"]",
-            JsonSerializer.Serialize<IReadOnlyCollection<TransferKind>>(
-                [TransferKind.Skills, TransferKind.Rules, TransferKind.Servers], ProtocolJson.Options));
-        Assert.Equal("subscriptions.transferPreview", BackendProtocol.SubscriptionsTransferPreview);
-        Assert.Equal("subscriptions.transfer", BackendProtocol.SubscriptionsTransfer);
-        Assert.Equal("machine.subscriptions.transferPreview", MachineProtocol.SubscriptionsTransferPreview);
-        Assert.Equal("machine.subscriptions.transfer", MachineProtocol.SubscriptionsTransfer);
+        var json = JsonSerializer.Serialize(info, ProtocolJson.Options);
+        var back = RoundTrip(info);
+        var previewJson = JsonSerializer.Serialize(preview, ProtocolJson.Options);
+
+        Assert.Contains("{\"kind\":\"agents\",\"count\":2}", json, StringComparison.Ordinal);
+        Assert.Contains("\"kind\":\"removed\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"change\":\"added\",\"notHere\":\"otherOs\"", previewJson, StringComparison.Ordinal);
+        Assert.Equal("Проверяет изменения", back.Conflicts[0].Variants[0].Text);
+        Assert.Equal(["local/main"], back.Conflicts[0].Variants[0].Folders);
+        Assert.Equal(1, back.Folders[0].Failed);
+        Assert.Equal(["build-box"], back.Foreign);
+        Assert.Equal("toolkit.mergePreview", BackendProtocol.ToolkitMergePreview);
+        Assert.Equal("toolkit.changed", BackendProtocol.ToolkitChanged);
+        Assert.Equal("subscriptions.setSharedToolkit", BackendProtocol.SubscriptionsSetSharedToolkit);
+    }
+
+    [Fact]
+    public void The_toolkit_s_history_comes_back_with_its_causes_changes_and_diff_lines_in_camel_case()
+    {
+        var record = new ToolkitHistoryRecordInfo("20261118-101500-123-000", Samples.Now, ToolkitHistoryCause.Pass,
+            [new ToolkitHistoryEntryInfo(ToolkitKind.Skills, "review", ToolkitHistoryChange.Changed) { Origins = ["local/main"] }])
+        {
+            Folders = [new ToolkitHistoryFolder("build-box/main", "Основная") { Machine = "Build box" }]
+        };
+        var change = new ToolkitChangeInfo(record,
+        [
+            new ToolkitEntryChangeInfo(ToolkitKind.Skills, "review", ToolkitHistoryChange.Changed)
+            {
+                Texts =
+                [
+                    new ToolkitTextDiff(ToolkitTextKind.File, "SKILL.md", ToolkitHistoryChange.Changed)
+                    {
+                        Hunks =
+                        [
+                            new ToolkitDiffHunk(2, 2,
+                            [
+                                new ToolkitDiffLine(ToolkitDiffLineKind.Removed, "Прочитай дифф."),
+                                new ToolkitDiffLine(ToolkitDiffLineKind.Added, "Прочитай дифф дважды.")
+                            ])
+                        ]
+                    },
+                    new ToolkitTextDiff(ToolkitTextKind.HiddenNative, "claude", ToolkitHistoryChange.Changed),
+                    new ToolkitTextDiff(ToolkitTextKind.File, "tool.bin", ToolkitHistoryChange.Added)
+                    {
+                        Binary = true, NewSize = 5
+                    }
+                ],
+                CanRestore = true,
+                InUndo = true
+            }
+        ]) { CanUndo = true };
+        var page = new ToolkitHistoryPageInfo([record]) { Next = record.Id };
+        var undo = new ToolkitUndoResult(new ToolkitInfo { LastChange = record.Id }) { Left = ["skills/review"] };
+
+        var json = JsonSerializer.Serialize(change, ProtocolJson.Options);
+        var back = RoundTrip(change);
+
+        Assert.Contains("\"cause\":\"pass\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"kind\":\"hiddenNative\"", json, StringComparison.Ordinal);
+        Assert.Contains("{\"kind\":\"removed\",\"text\":", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("oldSize", json, StringComparison.Ordinal);
+        Assert.Equal("Прочитай дифф дважды.", back.Entries[0].Texts[0].Hunks[0].Lines[1].Text);
+        Assert.Equal(5, back.Entries[0].Texts[2].NewSize);
+        Assert.Equal("Build box", back.Record.Folders[0].Machine);
+        Assert.True(back.CanUndo);
+        Assert.Equal(record.Id, RoundTrip(page).Next);
+        Assert.Equal(["skills/review"], RoundTrip(undo).Left);
+        Assert.Equal(record.Id, RoundTrip(undo).Info.LastChange);
+        Assert.Equal("toolkit.clearHistory", BackendProtocol.ToolkitClearHistory);
     }
 
     [Fact]

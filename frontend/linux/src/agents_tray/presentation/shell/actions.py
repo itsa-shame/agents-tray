@@ -9,14 +9,14 @@ Machines page's calls are the machines' and folders' own (MachinesActions, Folde
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Protocol
 
 from agents_tray.domain.hotkeys import KeyChord
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
 from agents_tray.presentation.folders.actions import FoldersActions
 from agents_tray.presentation.machines.actions import MachinesActions
-from agents_tray.presentation.shell.agent_actions_master import SyncAnswer, TransferAnswer
+from agents_tray.presentation.shell.agent_actions_master import SyncAnswer
 from agents_tray.protocol.models import (
     Account,
     AgentFeed,
@@ -39,15 +39,21 @@ from agents_tray.protocol.models import (
     SyncDirection,
     TileLook,
     TileMode,
-    TransferKind,
+    ToolkitChangeInfo,
+    ToolkitHistoryPageInfo,
+    ToolkitInfo,
+    ToolkitMergeResult,
+    ToolkitPreviewInfo,
+    ToolkitUndoResult,
     VersionChoices,
     VersionsSnapshot,
 )
 
 
 class SettingsActions(MachinesActions, FoldersActions, Protocol):
-    def apply_settings(self, draft: SettingsDraft) -> None:
-        """OK / Apply: saves the drafted changes (language, default subscription, folder, terminal…) at once."""
+    async def apply_settings(self, draft: SettingsDraft) -> bool:
+        """OK / Apply: saves the drafted changes (language, default subscription, folder, terminal…) at once. False
+        when the backend refused them (the user was told)."""
         ...
 
     async def pick_folder(self) -> str | None:
@@ -62,8 +68,11 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         """Removes a subscription after asking (Codex, Antigravity: keep or delete its folder)."""
         ...
 
-    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
-        """What the agent's master has to copy into a new subscription's folder."""
+    async def seed_choices(
+        self, machine_id: str | None, agent: AgentKind, shared_toolkit: bool = True
+    ) -> tuple[SeedItem, ...]:
+        """What the agent's master has to copy into a new subscription's folder; without the toolkit's kinds for a
+        folder to be connected while the toolkit is on."""
         ...
 
     async def add_folder_account(
@@ -72,8 +81,8 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         agent: AgentKind,
         name: str,
         items: Sequence[SeedItem],
-        sources: Sequence[str] = (),
         shared_memory: bool = True,
+        shared_toolkit: bool = True,
     ) -> str | None:
         """Adds a subscription with a folder of its own, then opens its sign-in; the error text, or None when added."""
         ...
@@ -102,26 +111,60 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         """A subscription's Connect to common memory; the error text, or None when it is as asked."""
         ...
 
-    async def transfer_preview(
-        self,
-        machine_id: str | None,
-        account_id: str | None,
-        agent: AgentKind,
-        sources: Sequence[str],
-        kinds: Sequence[TransferKind],
-    ) -> TransferAnswer:
-        """What a copy from the sources would write into the subscription, or into a new folder of `agent` when
-        `account_id` is None."""
-        ...
-
-    async def transfer(
-        self, machine_id: str | None, account_id: str, sources: Sequence[str], kinds: Sequence[TransferKind]
-    ) -> TransferAnswer:
-        """Copies the kinds from the sources into the subscription: added and replaced, what was replaced backed up."""
-        ...
-
     def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
         """The machine's subscriptions (None: this computer's), as the backend last published them."""
+        ...
+
+    def toolkit_enabled(self) -> bool:
+        """The shared toolkit is on here: a new subscription is offered its switch."""
+        ...
+
+    async def toolkit_info(self) -> ToolkitInfo:
+        """The shared toolkit as the last pass left it (toolkit.info); raises BackendError on a refusal."""
+        ...
+
+    async def toolkit_preview(
+        self, machine_id: str | None, joining: str | None, choices: Mapping[str, str] | None
+    ) -> ToolkitPreviewInfo:
+        """What a merge would do (toolkit.mergePreview)."""
+        ...
+
+    async def enable_toolkit(self, choices: Mapping[str, str]) -> ToolkitMergeResult:
+        """The first merge with the choices, then the setting (toolkit.enable)."""
+        ...
+
+    async def disable_toolkit(self) -> ToolkitInfo:
+        """The setting off (toolkit.disable)."""
+        ...
+
+    async def resolve_toolkit(self, choices: Mapping[str, str]) -> ToolkitInfo:
+        """The open conflicts settled (toolkit.resolve)."""
+        ...
+
+    async def set_shared_toolkit(
+        self, machine_id: str | None, account_id: str, connected: bool, choices: Mapping[str, str] | None = None
+    ) -> str | None:
+        """A subscription's box on the Toolkit page (subscriptions.setSharedToolkit); the refusal in words, or None."""
+        ...
+
+    async def toolkit_history(self, before: str | None, limit: int, key: str | None = None) -> ToolkitHistoryPageInfo:
+        """A page of the toolkit's history (toolkit.history)."""
+        ...
+
+    async def toolkit_change(self, record_id: str) -> ToolkitChangeInfo:
+        """One change with each entry's diff (toolkit.change)."""
+        ...
+
+    async def restore_toolkit(self, record_id: str, key: str) -> ToolkitInfo:
+        """An entry's value after the change, back everywhere (toolkit.restore)."""
+        ...
+
+    async def undo_toolkit(self, record_id: str) -> ToolkitUndoResult:
+        """A change undone where nothing changed it since (toolkit.undo)."""
+        ...
+
+    async def clear_toolkit_history(self) -> ToolkitInfo:
+        """The toolkit's history forgotten (toolkit.clearHistory)."""
         ...
 
     async def memory_info(self) -> MemoryInfo:

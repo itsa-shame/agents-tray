@@ -100,7 +100,7 @@ struct BrowserProfileTests {
             Account(id: "team", name: "Team", isMain: false, createdAt: Self.now, agent: .claude)
         ], defaultAccountId: "main", defaultCodexAccountId: "codex", defaultAntigravityAccountId: "antigravity")
         let model = SettingsModel(actions: actions, api: BackendAPI(rpc: rpc), machines: FakeMachineActions(),
-                                  folders: FakeFolderActions(), memory: FakeMemoryActions())
+                                  folders: FakeFolderActions(), memory: FakeMemoryActions(), toolkit: FakeToolkitActions())
         model.apply(PublishedState(config: config(browsers: browsers), accounts: accounts, servers: []),
                     info: BackendInfo(dataDir: "/Users/user/data", savesChanges: true),
                     snapshot: SessionsSnapshot(detailed: false, now: Self.now, installed: [.claude], signedIn: [.claude]))
@@ -155,7 +155,9 @@ struct BrowserProfileTests {
         #expect(call?.params.contains(#""accountId":"team""#) == true)
         #expect(call?.params.contains(#""folder":"Profile 2""#) == true)
 
-        #expect(model.draft.isEmpty)
+        // The choice stays shown until the saved settings arrive with it; Apply is off meanwhile.
+        #expect(model.selectedBrowserOption == "chrome/Profile 2")
+        #expect(!model.canApply)
         // Choosing a profile and then the saved state again (none) drafts nothing.
         let unchanged = settings(RecordingRpc(), browsers: [saved])
         unchanged.selectRow("team")

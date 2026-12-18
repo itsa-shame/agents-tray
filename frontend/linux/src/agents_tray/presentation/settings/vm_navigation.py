@@ -22,6 +22,7 @@ _PAGE_FLAGS: tuple[tuple[str, SettingsPageId], ...] = (
     ("is_versions_page", SettingsPageId.VERSIONS),
     ("is_configurations_page", SettingsPageId.CONFIGURATIONS),
     ("is_memory_page", SettingsPageId.MEMORY),
+    ("is_toolkit_page", SettingsPageId.TOOLKIT),
     ("is_machines_page", SettingsPageId.MACHINES),
     ("is_method_page", SettingsPageId.METHOD),
     ("is_folders_page", SettingsPageId.FOLDERS),
@@ -122,6 +123,10 @@ class NavigationPart(SettingsBase):
         return self._is_page(SettingsPageId.MEMORY)
 
     @property
+    def is_toolkit_page(self) -> bool:
+        return self._is_page(SettingsPageId.TOOLKIT)
+
+    @property
     def is_machines_page(self) -> bool:
         return self._is_page(SettingsPageId.MACHINES)
 
@@ -203,6 +208,8 @@ class NavigationPart(SettingsBase):
                 self._refresh_browsers()
             if page == SettingsPageId.MEMORY:
                 self._read_memory()
+            if page == SettingsPageId.TOOLKIT:
+                self._read_toolkit()
 
     def _select_page(self, page: SettingsPageId) -> None:
         above = settings_tree.ancestors(self._nodes, page)
@@ -265,4 +272,6 @@ class NavigationPart(SettingsBase):
             is_group=node.is_group,
             is_expanded=is_expanded,
             is_selected=node.page == self._selected_page,
+            has_mark=self._toolkit_marked
+            and (node.page == SettingsPageId.TOOLKIT or (node.page == SettingsPageId.AGENTS and not is_expanded)),
         )

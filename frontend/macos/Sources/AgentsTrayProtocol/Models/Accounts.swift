@@ -15,9 +15,12 @@ public struct Account: WireModel {
     /// Connect to common memory: the subscription's folder carries the shared memory's entries while shared memory is
     /// enabled on its machine. On unless it was switched off.
     public let sharedMemory: Bool
+    /// Connect to shared toolkit: the subscription's folder is kept in step with the toolkit while it is enabled on
+    /// this computer. On unless it was switched off.
+    public let sharedToolkit: Bool
     public let machineId: String?
 
-    public init(id: String, name: String, isMain: Bool, createdAt: Date, agent: AgentKind, isMaster: Bool = false, machineId: String? = nil, sharedMemory: Bool = true) {
+    public init(id: String, name: String, isMain: Bool, createdAt: Date, agent: AgentKind, isMaster: Bool = false, machineId: String? = nil, sharedMemory: Bool = true, sharedToolkit: Bool = true) {
         self.id = id
         self.name = name
         self.isMain = isMain
@@ -25,6 +28,7 @@ public struct Account: WireModel {
         self.agent = agent
         self.isMaster = isMaster
         self.sharedMemory = sharedMemory
+        self.sharedToolkit = sharedToolkit
         self.machineId = machineId
     }
 
@@ -36,6 +40,7 @@ public struct Account: WireModel {
         case agent
         case isMaster
         case sharedMemory
+        case sharedToolkit
         case machineId
     }
 
@@ -48,6 +53,7 @@ public struct Account: WireModel {
         agent = try container.decode(AgentKind.self, forKey: .agent)
         isMaster = try container.decodeIfPresent(Bool.self, forKey: .isMaster) ?? false
         sharedMemory = try container.decodeIfPresent(Bool.self, forKey: .sharedMemory) ?? true
+        sharedToolkit = try container.decodeIfPresent(Bool.self, forKey: .sharedToolkit) ?? true
         machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
@@ -60,6 +66,7 @@ public struct Account: WireModel {
         try container.encode(agent, forKey: .agent)
         try container.encode(isMaster, forKey: .isMaster)
         try container.encode(sharedMemory, forKey: .sharedMemory)
+        try container.encode(sharedToolkit, forKey: .sharedToolkit)
         try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }

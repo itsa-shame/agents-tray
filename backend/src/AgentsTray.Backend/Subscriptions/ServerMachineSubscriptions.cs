@@ -1,8 +1,7 @@
 using AgentsTray.Backend.Machines;
-using AgentsTray.MachineHost;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Transfer;
+using AgentsTray.MachineHost;
 
 namespace AgentsTray.Backend.Subscriptions;
 
@@ -30,31 +29,18 @@ internal sealed class ServerMachineSubscriptions(ServerMachineHost server) : IMa
         return server.AskAsync((machine, _) => machine.Subscriptions.DeleteFolderAsync(agent, id));
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent, bool sharedToolkit = true)
     {
-        return server.AskAsync((machine, _) => machine.Subscriptions.SeedChoicesAsync(agent));
+        return server.AskAsync((machine, _) => machine.Subscriptions.SeedChoicesAsync(agent, sharedToolkit));
     }
 
     public async Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name,
-        IReadOnlyCollection<SeedItem> items, IReadOnlyList<string>? sources = null, bool sharedMemory = true)
+        IReadOnlyCollection<SeedItem> items, bool sharedMemory = true, bool sharedToolkit = true)
     {
         return Stamped(await server
             .AskAsync((machine, _) =>
-                machine.Subscriptions.AddWithFolderAsync(agent, name, items, sources, sharedMemory))
+                machine.Subscriptions.AddWithFolderAsync(agent, name, items, sharedMemory, sharedToolkit))
             .ConfigureAwait(false));
-    }
-
-    /// <summary>A server's subscriptions are copied on the server, among its own.</summary>
-    public Task<TransferReport> TransferPreviewAsync(string? id, AgentKind agent, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds)
-    {
-        return server.AskAsync((machine, _) => machine.Subscriptions.TransferPreviewAsync(id, agent, sources, kinds));
-    }
-
-    public Task<TransferReport> TransferAsync(string id, IReadOnlyList<string> sources,
-        IReadOnlyCollection<TransferKind> kinds)
-    {
-        return server.AskAsync((machine, _) => machine.Subscriptions.TransferAsync(id, sources, kinds));
     }
 
     public async Task<AccountsChange> SetMasterAsync(string id)
@@ -66,6 +52,12 @@ internal sealed class ServerMachineSubscriptions(ServerMachineHost server) : IMa
     public async Task<AccountsChange> SetSharedMemoryAsync(string id, bool connected)
     {
         return Stamped(await server.AskAsync((machine, _) => machine.Subscriptions.SetSharedMemoryAsync(id, connected))
+            .ConfigureAwait(false));
+    }
+
+    public async Task<AccountsChange> SetSharedToolkitAsync(string id, bool connected)
+    {
+        return Stamped(await server.AskAsync((machine, _) => machine.Subscriptions.SetSharedToolkitAsync(id, connected))
             .ConfigureAwait(false));
     }
 

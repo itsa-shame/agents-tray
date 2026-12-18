@@ -203,14 +203,12 @@ server's id on what it merges and takes it off what it sends.
 | `machine.subscriptions.rename` | `id`, `name` | `AccountsChange` |
 | `machine.subscriptions.remove` | `id` | `AccountsChange` |
 | `machine.subscriptions.deleteFolder` | `agent`, `id` | — |
-| `machine.subscriptions.seedChoices` | `agent` | `SeedItem[]` |
-| `machine.subscriptions.addWithFolder` | `agent`, `name`, `items`, `sources` (optional), `sharedMemory` (optional, true when absent) | `AccountsChange`; the sources are the machine's own subscriptions |
+| `machine.subscriptions.seedChoices` | `agent`, `sharedToolkit` (optional, true when absent) | `SeedItem[]` |
+| `machine.subscriptions.addWithFolder` | `agent`, `name`, `items`, `sharedMemory`, `sharedToolkit` (optional, true when absent) | `AccountsChange`; the sources are the machine's own subscriptions |
 | `machine.subscriptions.setMaster` | `id` | `AccountsChange` |
 | `machine.subscriptions.setSharedMemory` | `id`, `connected` | `AccountsChange`; the switch is the machine's own (a server writes no entries yet: `docs/shared-memory/PLAN.md`, stage M3) |
 | `machine.subscriptions.syncPreview` | `id`, `direction`, `items` | `SyncReport` |
 | `machine.subscriptions.sync` | `id`, `direction`, `items` | `SyncReport`; the backup folder is the server's |
-| `machine.subscriptions.transferPreview` | `id` (optional), `agent`, `sources`, `kinds` | `TransferReport`; a server's subscriptions are copied on the server, among its own |
-| `machine.subscriptions.transfer` | `id`, `sources`, `kinds` | `TransferReport`; the backup folder is the server's |
 | `machine.installations.snapshot` | | `VersionsSnapshot` |
 | `machine.installations.scan` | `agent` | `AgentInstalls` |
 | `machine.installations.cachedFeed` | `agent` | `AgentFeed` or null |
@@ -236,6 +234,14 @@ server's id on what it merges and takes it off what it sends.
 | `machine.memory.connect` | `port`, `key` (optional), `routes` | `MachineMemory` |
 | `machine.memory.setRoutes` | `routes` | — |
 | `machine.memory.disconnect` | | `MachineMemory` |
+| `machine.toolkit.folders` | | string[]: the connected subscriptions whose folders are there |
+| `machine.toolkit.read` | `accountId` | `ToolkitSnapshotData` |
+| `machine.toolkit.apply` | `accountId`, `writes`, `removes`, `label` | `ToolkitOutcomeData[]` |
+| `machine.toolkit.check` | `accountId`, `items` | `ToolkitNotesData[]` |
+| `machine.toolkit.claim` | `installId` | string: the owner's install id |
+| `machine.toolkit.owner` | — | string or null: the owner's install id, nothing written |
+| `machine.toolkit.setEnabled` | `enabled` | — |
+| `machine.subscriptions.setSharedToolkit` | `id`, `connected` | `AccountsChange`; the switch is the machine's own |
 
 Errors are the clients' protocol's (`BackendException` with its kind). A runner attaches on the same channel
 (`runner.attach`, [runner.md](runner.md)); it says no hello and is no backend.
@@ -281,6 +287,24 @@ store answers `machine.memory.state` with nothing and refuses the rest (`unsuppo
 | `machine.memory.connect` | writes the link into `…/memory/data/`, for the owner alone: `config.toml` with `server_url = "http://127.0.0.1:<port>"`, and the machine's key in `auth-token` and `auth-header`, which the store's hooks and bridge read. Without a `key` only the port changes, and a machine that holds no key refuses (`invalidArgument`). Then the routes as `machine.memory.setRoutes`, and the store's entries in the folders of the server's connected subscriptions, the same ones as on a desktop |
 | `machine.memory.setRoutes` | the service user's `~/.ai-memory.toml`: a `[routes.path."<folder>"]` table with `route_workspace` and `route_project` per [MemoryRoute](types.md#memoryroute), so a folder copy's sessions go to the local folder's project; removed when there are none. A file there that the tray did not write stays |
 | `machine.memory.disconnect` | removes the link's files and the routes and takes the store's entries out of every subscription's folder; the build and what the hooks queued stay |
+
+The shared toolkit's set and ledger are the local computer's (`docs/shared-toolkit/PLAN.md`, K5). A server's folders
+take part while its link is up and it follows this computer's toolkit: `machine.toolkit.*` is what a pass asks of
+the server's part. An entry travels as the toolkit's JSON of it (a skill's files in base64; a file path that would
+leave the skill's folder is refused).
+
+| Method | What the server's part does |
+|---|---|
+| `machine.toolkit.folders` | the server's subscriptions whose own switch connects them and whose folders are there |
+| `machine.toolkit.read` | reads the subscription's folder through its agent's stores: each entry with its key (`kind/name`), its JSON, its native and neutral hashes, and the agent's formats |
+| `machine.toolkit.apply` | writes and removes as asked, with the server's OS (a program named by a Windows path is not written: `notHere` `otherOs`), copying what it replaces or removes first into its own `sync-backups/toolkit-<label>/`; `label` must be `yyyyMMdd-HHmmss` |
+| `machine.toolkit.check` | what the folder would make of each entry, nothing written |
+| `machine.toolkit.claim` | the install id of the computer whose toolkit the server follows, kept in `…/AgentsTray/toolkit/owner`: the asking one's when it follows none yet. Another computer's toolkit leaves the server's folders alone |
+| `machine.toolkit.owner` | whose toolkit the server follows, without claiming it: a preview of the first merge asks this, so that opening the sheet changes nothing there |
+| `machine.toolkit.setEnabled` | the server's own setting: while a toolkit follows it, its syncs with a master and a new folder's copy leave the toolkit's kinds alone. Disabled by its owner, the server lets the owner go: the next computer that links it claims it |
+
+A pass reads the servers' folders when it runs: at the passes of this computer's changes, when a server's link comes
+up, and every minute while one is linked. A server whose link is down keeps its marks and catches up at a later pass.
 
 The local backend follows each connected server while shared memory is enabled and its store runs:
 
