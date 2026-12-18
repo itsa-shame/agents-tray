@@ -9,7 +9,7 @@ lists the records and shows what each changed, and an entry's older version can 
 The sync stays as it is, and the history needs no program of its own: no git, no database. The journal is files in
 the data folder, written by Core.
 
-Nothing here is implemented yet.
+Every stage below is done ([State of the stages](#state-of-the-stages)).
 
 ## Decisions
 
@@ -180,13 +180,35 @@ local; nothing is pushed until asked.
 - Checks on the Mac: `swift test` 59 + 246 green (8 new on the history, the new fixtures read and write back), e2e
   `history.spec.ts` (KIT-08..12) green at the first run. The macOS manual plan has KIT-08..12.
 
+**L: done.**
+
+- Python protocol: the four enums, `protocol/models/toolkit_history.py`, `ToolkitInfo.last_change`, the five calls of
+  `ToolkitApi`; samples `toolkit_history`, `toolkit_change`, `toolkit_undo` in `tests/fixtures/protocol.json` (the
+  macOS fixtures' JSON) and `lastChange` in the full `toolkit` sample.
+- Presentation: the five calls in `ToolkitActions`, the shell's actions and `AgentActions`; texts in the string tables
+  (copied from the Swift tables) with `ToolkitHistoryTexts` (a `ToolkitTexts` with the history's words);
+  `history_rows.py`, `history_sheet.py`, `clear_sheet.py`; the page's History part in `ToolkitViewModel`, which reads
+  the history only on the running loop. GTK: the History part of `pages_toolkit.py`, `toolkit_history_sheet.py`, the
+  sheets' bodies.
+- Checks on the App Sandbox Ubuntu VM: pytest green (12 new on the history, the calls and the samples' round trips),
+  pyright 0 errors, ruff check and format clean; e2e `history.spec.ts` (KIT-08..12) 5 passed. The Linux manual plan has
+  KIT-08..12.
+
+**D: done.**
+
+- README (the feature's history and a third toolkit screenshot), AGENTS.md (the history in the data folder),
+  `docs/architecture/README.md` (a row for the history) and `data-flow.md` (`<data>/toolkit-history/`),
+  `docs/decisions.md` (no git, a restore as a change of the set, 30 days and masked values), `docs/traps.md` (the
+  engine's button text, the screenshots' reads, a late answer, SwiftUI's type checker), CHANGELOG (Unreleased).
+
 ## To settle inside the stages
 
-- A skill's value holds all its files: a skill with large binaries stores them again at every edit of any file. If H1
-  finds such skills, a skill's files become values of their own.
+- A skill's value holds all its files: a skill with large binaries stores them again at every edit of any file. Not
+  measured on a real set yet; if such skills are common, a skill's files become values of their own.
 - A rename is a removal and an addition (keys are names); the history shows it so. A pair of them in one record could
   read as "renamed" later.
-- Long texts in a diff: how many context lines around a change, and when the sheet folds unchanged parts (H4).
+- Long texts in a diff: settled in H2 and H4 as three lines of context around each change and `⋯` between hunks; the
+  sheet folds nothing else.
 
 ## Limits, by decision
 

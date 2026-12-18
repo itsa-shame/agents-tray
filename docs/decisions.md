@@ -287,6 +287,17 @@ The plan with every decision: [shared-toolkit/PLAN.md](shared-toolkit/PLAN.md).
 - **The toolkit replaces the copy to another agent and a new folder's sources.** With the folders kept in step, a
   one-time copy had nothing left to do; a master sync and a new folder's copy leave the toolkit's kinds alone in a
   connected folder, so a mirror from an unconnected master cannot remove what the toolkit carries.
+- **The history is a journal of the tray's own, without git** ([toolkit-history/PLAN.md](toolkit-history/PLAN.md)).
+  Git as the set's store would bring a dependency not every machine has, the user's global git settings and
+  `index.lock` into every pass, and its one gain, a remote shared by computers, is not planned. The sync itself never
+  was a candidate: one entry has three native forms, an agent's folder cannot be a working tree, and a text merge
+  inside JSON or TOML can break a config the A-or-B rule keeps whole.
+- **A restore is a change of the set, written by an ordinary pass.** The planner needs no new path, a folder edited
+  meanwhile meets the restored value as a conflict, and the backups cover what it replaces. An undo leaves an entry
+  changed again later as it is and says so.
+- **Records are kept 30 days and outlive turning the toolkit off; an MCP server's values are masked on the page.** The
+  journal keeps the values in plain text, as the set and the agents' configs do; the diff shows a variable's name and
+  a short hash of its value, and an agent's own text of a server only as a hash.
 
 ## Releases and CI
 

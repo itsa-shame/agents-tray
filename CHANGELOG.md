@@ -72,6 +72,12 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   box, leaves every folder as it is. Instructions files (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) are not shared.
 - A server follows one computer's toolkit: the first that connects it while its toolkit is on, until that computer
   turns it off. The page says when a server follows another computer.
+- History: every change of the set is kept 30 days, also after the toolkit is turned off. The page lists the newest
+  five with the subscription each came from; **All changes…** opens them all in a sheet with each change's entries
+  and the diff of the chosen one. **Restore this version** puts an entry's value back in every connected folder,
+  **Undo this change** takes back a whole change except the entries changed again since (and names them), **Only this
+  entry** lists one entry's changes. An MCP server's variables and headers show as changed, never their values.
+  **Clear history…** starts it again from the present set.
 
 ### Claude subscriptions in folders of their own
 

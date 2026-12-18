@@ -134,6 +134,12 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
 - **A Debug build** copies the CLI, the backend and `mutagen-ssh\ssh.exe` + `scp.exe` beside the app; a stale CLI
   there answered "Unexpected argument". The build, the CLI's publish and `publish-windows.ps1` fail when a shim is
   missing.
+- **The test engine's `text` of a Button is its string content, not its `AutomationProperties.Name`**: a row button
+  with text blocks inside has no `text`; a spec reads its `texts` (the shown text blocks in visual order).
+- **`--screenshots` and a page's own reads**: a page that reads the demo backend when it comes up can answer after the
+  made-up facts were shown and replace them. The capture waits for the page's reads before it shows its facts.
+- **A sheet that opens a list's first item while the user may click another**: the later answer must not win. The
+  toolkit history's sheet gives each request a ticket and shows only the last one's answer.
 
 ## MAUI UI library
 
@@ -183,6 +189,9 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
   once the model no longer holds it.
 - **"Click wallpaper to reveal desktop"** sweeps a `Transient` window off-screen and leaves it there: the card is
   `Stationary`.
+- **"failed to produce diagnostic for expression"**: a SwiftUI body with ternaries over untyped closures (an action
+  that is nil while a button is off) is too much for the type checker. Give the closures their type
+  (`(@MainActor () -> Void)?`) and split the body into small views.
 - **The runtime pack's files come out of NuGet 0755**, and macOS's bash is 3.2 (no `mapfile`; empty arrays need
   `${a[@]+"${a[@]}"}` under `set -u`): `package-linux-server.sh` sets each mode itself.
 

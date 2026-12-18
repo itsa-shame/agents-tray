@@ -43,7 +43,10 @@ Linux: start agents, watch every subscription's limits and every running session
   folder reaches the others within seconds, written in each agent's own form (Claude Code's rules become a block of
   Codex's `AGENTS.md`, and so on). An entry changed differently in two folders at once, or a folder that loses many
   entries at once, waits on that page for a choice. Each subscription has its own box there; what a pass replaces or
-  removes is backed up first. Instructions files (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) are not shared.
+  removes is backed up first. Instructions files (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) are not shared. The page
+  keeps a history of the set's changes for 30 days: each change with the subscription it came from and the diff of
+  every entry it touched; **Restore this version** puts an entry's older value back in every folder, **Undo this
+  change** takes a whole change back. An MCP server's variables and headers show as changed, never their values.
 - **Active sessions**: every running session of every agent, also the ones started by hand, with its title, state
   (working, idle, waiting for approval) and context fill. A click brings its terminal tab forward; Stop ends it with
   everything it started.
@@ -74,6 +77,7 @@ Linux: start agents, watch every subscription's limits and every running session
 <img src="docs/screenshots/settings-method-dark.png" alt="Settings: launch methods, terminals and IDEs" width="720">
 <img src="docs/screenshots/settings-toolkit-dark.png" alt="Settings: the shared toolkit with a conflict waiting for a choice" width="720">
 <img src="docs/screenshots/settings-toolkit-sheet-dark.png" alt="Settings: a toolkit conflict in its sheet, a variant chosen" width="720">
+<img src="docs/screenshots/settings-toolkit-history-dark.png" alt="Settings: the toolkit's history, a change open with its diff" width="720">
 <img src="docs/screenshots/tray-icons.png" alt="Tray icon states at 16, 24 and 32 px on light and dark panels" width="480">
 
 </details>
