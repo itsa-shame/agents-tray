@@ -21,8 +21,11 @@ namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 /// </summary>
 public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryActions, IToolkitActions
 {
-    /// <summary>OK / Apply: saves the drafted changes (language, default subscription, folder, terminal, shortcuts) at once.</summary>
-    void ApplySettings(SettingsDraft draft);
+    /// <summary>
+    ///     OK / Apply: saves the drafted changes (language, default subscription, folder, terminal, shortcuts) at once.
+    ///     False when the backend refused them (the refusal was told).
+    /// </summary>
+    Task<bool> ApplySettingsAsync(SettingsDraft draft);
 
     /// <summary>Lets the user pick a folder; null when cancelled. Nothing is saved.</summary>
     Task<string?> PickFolderAsync();

@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from agents_tray.presentation.settings.page_ids import SettingsPageId
 from agents_tray.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
 from agents_tray.protocol.models import AgentKind, DefaultChoice, SettingsDraft
@@ -50,6 +52,46 @@ def test_the_radio_drafts_the_default_subscription() -> None:
         assert [row.is_selected for row in view_model.rows] == [False, True]
         view_model.apply_draft()
         assert opened.actions.applied == [SettingsDraft(default=DefaultChoice(id="work", agent=AgentKind.CLAUDE))]
+
+    run(scenario)
+
+
+def test_an_applied_default_stays_shown_until_the_saved_state_has_it() -> None:
+    async def scenario() -> None:
+        opened = open_settings()
+        show(opened)
+        view_model = opened.view_model
+
+        view_model.choose_default("work")
+        view_model.apply_draft()
+        await settle()
+        # Saved, but the card's state still names the old default: the radio does not jump back to it.
+        assert [row.is_default for row in view_model.rows] == [False, True]
+        assert not view_model.can_apply
+
+        show(opened, tiles=(replace(MAIN, is_default=False), replace(WORK, is_default=True)))
+        assert [row.is_default for row in view_model.rows] == [False, True]
+        # The state had it, so the draft is gone: a later change made elsewhere shows.
+        show(opened, tiles=(MAIN, WORK))
+        assert [row.is_default for row in view_model.rows] == [True, False]
+
+    run(scenario)
+
+
+def test_a_refused_apply_keeps_the_choice_drafted_and_apply_on() -> None:
+    async def scenario() -> None:
+        opened = open_settings()
+        show(opened)
+        view_model = opened.view_model
+        opened.actions.apply_saves = False
+
+        view_model.choose_default("work")
+        view_model.apply_draft()
+        assert not view_model.can_apply
+        await settle()
+
+        assert [row.is_default for row in view_model.rows] == [False, True]
+        assert view_model.can_apply
 
     run(scenario)
 

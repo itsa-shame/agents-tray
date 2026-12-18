@@ -5,7 +5,8 @@ entry, the chosen entry's diff, and what an undo puts back and leaves. The sheet
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import replace
 
 from gi.repository import Gtk
 
@@ -25,6 +26,41 @@ _LIST_WIDTH = 210
 _ROW_SPACING = 2
 _ACTIONS_SPACING = 8
 _PANES_SPACING = 8
+_ENTRIES_MAX_HEIGHT = 132
+"""A change of many entries (the history's start) scrolls past this; the diff keeps the rest of the height."""
+
+
+def _restyle[R](
+    box: Gtk.Box, shown: Sequence[R], rows: Sequence[R], unselected: Callable[[R], R], selected: Callable[[R], bool]
+) -> bool:
+    """Rows that differ from the shown ones only in which is chosen: the chosen look moves over the same buttons (a
+    rebuilt list loses the pointer's hover, and the row under it flashes). False when the list is built again."""
+    if [unselected(row) for row in rows] != [unselected(row) for row in shown]:
+        return False
+    child = box.get_first_child()
+    for row in rows:
+        if child is None:
+            return False
+        toggle_class(child, "at-selected", selected(row))
+        tag_model(child, row)
+        child = child.get_next_sibling()
+    return True
+
+
+def _record_unselected(row: ToolkitHistoryRow) -> ToolkitHistoryRow:
+    return replace(row, is_selected=False)
+
+
+def _record_selected(row: ToolkitHistoryRow) -> bool:
+    return row.is_selected
+
+
+def _entry_unselected(row: ToolkitEntryRow) -> ToolkitEntryRow:
+    return replace(row, is_selected=False)
+
+
+def _entry_selected(row: ToolkitEntryRow) -> bool:
+    return row.is_selected
 
 
 def history_row_button(row: ToolkitHistoryRow, choose: Callable[[], None]) -> Gtk.Widget:
@@ -71,6 +107,15 @@ class ToolkitHistorySheetView:
         self._select.set_label(t.toolkit_history_select)
         self._entries = vbox(_ROW_SPACING)
         self._entries.set_name("toolkit-change-entries")
+        entries = Gtk.ScrolledWindow(
+            hscrollbar_policy=Gtk.PolicyType.NEVER,
+            propagate_natural_height=True,
+            max_content_height=_ENTRIES_MAX_HEIGHT,
+        )
+        entries.set_child(self._entries)
+        self._shown_records: tuple[ToolkitHistoryRow, ...] = ()
+        self._shown_entries: tuple[ToolkitEntryRow, ...] = ()
+        self._shown_lines: tuple[ToolkitDiffRow, ...] = ()
         self._restore = form_button(ButtonKind.STANDARD, sheet.restore, "toolkit-restore")
         self._restore.set_text(t.toolkit_history_restore)
         self._narrow = form_button(ButtonKind.STANDARD, self._narrow_entry, "toolkit-history-narrow")
@@ -82,7 +127,7 @@ class ToolkitHistorySheetView:
         diff.set_child(spaced(self._lines, EDITOR_MARGIN))
         self._diff = Gtk.Frame(child=diff)
         self._undo = caption(EDITOR_MARGIN, name="toolkit-undo-text")
-        change = vbox(6, self._select, self._entries, self._actions, self._diff, self._undo)
+        change = vbox(6, self._select, entries, self._actions, self._diff, self._undo)
         change.set_hexpand(True)
         panes = hbox(_PANES_SPACING, Gtk.Frame(child=records), change)
         panes.set_vexpand(True)
@@ -102,10 +147,10 @@ class ToolkitHistorySheetView:
 
     def _show_records(self) -> None:
         sheet = self._sheet
-        fill(
-            self._records,
-            [history_row_button(row, lambda row=row: sheet.choose(row.record_id)) for row in sheet.records],
-        )
+        rows = sheet.records
+        if not _restyle(self._records, self._shown_records, rows, _record_unselected, _record_selected):
+            fill(self._records, [history_row_button(row, lambda row=row: sheet.choose(row.record_id)) for row in rows])
+        self._shown_records = rows
         self._more.set_visible(sheet.has_more)
         self._none.set_visible(sheet.shows_empty)
         self._select.set_visible(sheet.shows_select_hint)
@@ -116,7 +161,10 @@ class ToolkitHistorySheetView:
 
     def _show_entries(self) -> None:
         sheet = self._sheet
-        fill(self._entries, [self._entry(entry) for entry in sheet.entries])
+        rows = sheet.entries
+        if not _restyle(self._entries, self._shown_entries, rows, _entry_unselected, _entry_selected):
+            fill(self._entries, [self._entry(entry) for entry in rows])
+        self._shown_entries = rows
         self._actions.set_visible(sheet.has_change)
         self._diff.set_visible(sheet.has_change)
         self._restore.set_sensitive(sheet.can_restore)
@@ -135,7 +183,10 @@ class ToolkitHistorySheetView:
         return tag_model(button, entry)
 
     def _show_lines(self) -> None:
-        fill(self._lines, [self._line(line) for line in self._sheet.lines])
+        lines = self._sheet.lines
+        if lines != self._shown_lines:
+            fill(self._lines, [self._line(line) for line in lines])
+            self._shown_lines = lines
 
     @staticmethod
     def _line(line: ToolkitDiffRow) -> Gtk.Widget:

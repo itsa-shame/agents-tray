@@ -99,8 +99,9 @@ set_known_folders(), show_machines(), show_folders() and show_folder() (presenta
 
 from __future__ import annotations
 
+import dataclasses
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 
 from agents_tray.domain import draft as drafts
 from agents_tray.domain import version_choices
@@ -129,7 +130,7 @@ from agents_tray.presentation.settings.vm_toolkit import ToolkitPart
 from agents_tray.presentation.settings.vm_version_sheets import VersionSheetsPart
 from agents_tray.presentation.shell.actions import SettingsActions
 from agents_tray.presentation.texts import Texts, texts_for
-from agents_tray.protocol.models import FolderPin, Language, SessionsSnapshot, TerminalTarget
+from agents_tray.protocol.models import FolderPin, Language, SessionsSnapshot, SettingsDraft, TerminalTarget
 
 _log = logging.getLogger(__name__)
 
@@ -272,7 +273,7 @@ class SettingsViewModel(
             self._show_toolkit_texts(texts)
         self._set("t", texts)
         self._set("data_folder", state.info.data_dir)
-        self._draft = drafts.against(self._draft, state.config, self._saved_default_id)
+        self._narrow(state.config)
         self._show_settings()
         if self.is_versions_page:
             self._refresh_versions(False)
@@ -285,6 +286,7 @@ class SettingsViewModel(
         self._stop_recording()
         self._problems = NO_PROBLEMS
         self._draft = drafts.NONE
+        self._applying = drafts.NONE
         self._server_versions = NO_SERVER_VERSIONS
         self._selected_row_key = None
         self._selected_tile_id = None
@@ -332,17 +334,21 @@ class SettingsViewModel(
         self._close()
 
     def apply_draft(self) -> None:
-        """Apply (and OK): a recording in progress stops, then the draft is saved and the pages show the saved
-        settings."""
+        """Apply (and OK): a recording in progress stops, then the draft is saved. The pages keep showing it until the
+        saved settings arrive with it, so the old value does not flash back in between; a refused save leaves it
+        drafted, Apply on again."""
         if not self.can_save:
             return
         self._stop_recording()
         pending = self._draft
         servers = self._server_versions
-        self._draft = drafts.NONE
+        # The version choices are not kept: they are read back from the agents' files below.
+        self._draft = dataclasses.replace(pending, versions=None)
+        self._applying = self._draft
         self._server_versions = NO_SERVER_VERSIONS
         if not drafts.is_empty(pending):
-            self._actions.apply_settings(pending)
+            saving = self._actions.apply_settings(pending)
+            start(self._settle_saving_async(saving, self._applying), _log, "saving the settings")
         # A server's choices are its own settings: written there, each with the call that changes it.
         for machine_id, choices in servers.items():
             start(self._apply_server_versions_async(machine_id, choices), _log, "applying a server's version choices")
@@ -357,6 +363,18 @@ class SettingsViewModel(
     def close(self) -> None:
         """Closes without saving the draft: Cancel, the card's ×, Esc, the window's close button."""
         self._close()
+
+    async def _settle_saving_async(self, saving: Awaitable[bool], sent: SettingsDraft) -> None:
+        """The save of `sent` answered: a refusal (told by the shell) turns Apply on again; a success narrows the draft
+        by what the settings already hold. Nothing when another Apply or the settings closing came first."""
+        saved = await saving
+        if self._applying != sent:
+            return
+        if not saved:
+            self._applying = drafts.NONE
+        elif self._config is not None:
+            self._narrow(self._config)
+        self._show_settings()
 
     async def _choose_folder_async(self) -> None:
         folder = await self._actions.pick_folder()

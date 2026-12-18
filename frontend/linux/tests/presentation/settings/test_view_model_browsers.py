@@ -86,7 +86,8 @@ def test_choosing_a_profile_drafts_the_whole_list_and_none_clears_it() -> None:
         view_model.choose_browser_profile("")
         assert view_model.selected_browser_option == ""
         view_model.apply_draft()
-        assert [entry.account_id for entry in opened.actions.applied[1].browsers or ()] == []
+        # The first Apply's choice is still shown (its saved state has not arrived), so the list keeps it.
+        assert [entry.account_id for entry in opened.actions.applied[1].browsers or ()] == ["main"]
 
     run(scenario)
 

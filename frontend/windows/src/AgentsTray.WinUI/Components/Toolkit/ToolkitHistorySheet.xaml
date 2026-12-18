@@ -79,20 +79,23 @@
                 <StackPanel>
                     <TextBlock Text="{x:Bind ViewModel.T.ToolkitHistorySelect, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                                Visibility="{x:Bind ViewModel.ShowSelectHint, Mode=OneWay}" />
-                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Entries), Mode=OneWay}"
-                                  AutomationProperties.AutomationId="toolkit-change-entries">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ToolkitEntryRow">
-                                <Button Style="{StaticResource MenuRow}" Command="{x:Bind SelectCommand}"
-                                        Background="{x:Bind controls:Ui.Selection(IsSelected), Mode=OneWay}"
-                                        AutomationProperties.AutomationId="{x:Bind AutomationId}"
-                                        AutomationProperties.Name="{x:Bind Title}">
-                                    <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeBody}"
-                                               TextTrimming="CharacterEllipsis" />
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <!-- A change of many entries (the history's start) scrolls here; the diff keeps the rest. -->
+                    <ScrollViewer MaxHeight="{StaticResource HistoryEntriesMaxHeight}" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Entries), Mode=OneWay}"
+                                      AutomationProperties.AutomationId="toolkit-change-entries">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ToolkitEntryRow">
+                                    <Button Style="{StaticResource MenuRow}" Command="{x:Bind SelectCommand}"
+                                            Background="{x:Bind controls:Ui.Selection(IsSelected), Mode=OneWay}"
+                                            AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                            AutomationProperties.Name="{x:Bind Title}">
+                                        <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeBody}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
                 </StackPanel>
 
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8"

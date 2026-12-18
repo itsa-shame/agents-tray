@@ -173,6 +173,8 @@ them all in a sheet, with each change's entries and the chosen entry's diff.
   with `− Review the diff.` in red and `+ Review the diff twice.` in green, and `Undo puts back: skill review` under
   it. **Only this entry** shows `Changes of skill review` over the two changes of the skill; **All entries** lists
   every change again.
+- Choosing another change or entry moves the highlight; no row flashes. A change of more entries than fit (a first
+  merge of many) scrolls its own list, and the diff stays in view under it.
 
 ### KIT-09 · A version put back reaches every folder
 `P2` · `system`

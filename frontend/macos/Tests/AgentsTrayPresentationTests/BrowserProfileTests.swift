@@ -155,7 +155,9 @@ struct BrowserProfileTests {
         #expect(call?.params.contains(#""accountId":"team""#) == true)
         #expect(call?.params.contains(#""folder":"Profile 2""#) == true)
 
-        #expect(model.draft.isEmpty)
+        // The choice stays shown until the saved settings arrive with it; Apply is off meanwhile.
+        #expect(model.selectedBrowserOption == "chrome/Profile 2")
+        #expect(!model.canApply)
         // Choosing a profile and then the saved state again (none) drafts nothing.
         let unchanged = settings(RecordingRpc(), browsers: [saved])
         unchanged.selectRow("team")

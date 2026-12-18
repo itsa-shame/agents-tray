@@ -60,7 +60,8 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="cardvm:TileRowItem">
-                            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(Tiles)}">
+                            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(Tiles)}"
+                                          Margin="{x:Bind controls:Ui.TileRowMargin(Icons)}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Orientation="Horizontal" />

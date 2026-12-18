@@ -189,15 +189,18 @@ class AgentActionsCore:
             await self.info(self._texts.action_error, error.message)
             return False
 
-    async def _apply(self, change: Callable[[], Awaitable[AccountsChange]]) -> None:
-        """A change to the subscriptions: a rule's refusal or a failed save is told in a dialog."""
+    async def _apply(self, change: Callable[[], Awaitable[AccountsChange]]) -> bool:
+        """A change to the subscriptions: a rule's refusal or a failed save is told in a dialog (and answers False)."""
         try:
             result = await change()
             if result.error is not None:
                 await self.info(self._texts.error_text(result.error))
+                return False
+            return True
         except BackendError as error:
             _log.exception("accounts: could not save")
             await self.info(self._texts.action_error, error.message)
+            return False
 
     def _launch(self, request: LaunchRequest) -> None:
         spawn(self._launch_watched(request), _log, "launch")

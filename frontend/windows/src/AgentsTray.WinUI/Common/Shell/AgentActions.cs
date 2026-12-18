@@ -74,11 +74,6 @@ public sealed partial class AgentActions(
     ///     OK / Apply in the settings: saves every drafted change at once (the controller then
     ///     registers changed shortcuts), then makes a drafted Claude subscription the default one.
     /// </summary>
-    public void ApplySettings(SettingsDraft draft)
-    {
-        _ = ApplySettingsAsync(draft);
-    }
-
     public Task<KeyChord?> RecordHotkeyAsync()
     {
         return shell.RecordHotkeyAsync();
@@ -521,14 +516,17 @@ public sealed partial class AgentActions(
             _logger.LogError("launch: the UI thread is gone, the failed script stays untold");
     }
 
-    private async Task ApplySettingsAsync(SettingsDraft draft)
+    /// <summary>The draft saved, then a drafted default subscription made the default; false when either was refused.</summary>
+    public async Task<bool> ApplySettingsAsync(SettingsDraft draft)
     {
-        if (!await ChangeAsync(() => backend.Settings.ApplyAsync(draft))) return;
+        if (!await ChangeAsync(() => backend.Settings.ApplyAsync(draft))) return false;
 
         // A drafted default is a subscription key: its id here, machine/id on a server.
         if (draft.Default is { } choice && AgentKinds.HasSubscriptions(choice.Agent) &&
             State.Accounts.DefaultFor(choice.Agent).Key != choice.Id && SubscriptionKeys.Split(choice.Id) is { } key)
-            await ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(key.MachineId ?? MachineIds.Local, key.AccountId));
+            return await ApplyAsync(() =>
+                backend.Subscriptions.SetDefaultAsync(key.MachineId ?? MachineIds.Local, key.AccountId));
+        return true;
     }
 
 
@@ -640,18 +638,22 @@ public sealed partial class AgentActions(
         }
     }
 
-    /// <summary>A change to the subscriptions: a rule's refusal or a failed save is told in a dialog.</summary>
-    private async Task ApplyAsync(Func<Task<AccountsChange>> change)
+    /// <summary>A change to the subscriptions: a rule's refusal or a failed save is told in a dialog; true when it was made.</summary>
+    private async Task<bool> ApplyAsync(Func<Task<AccountsChange>> change)
     {
         try
         {
             var result = await change();
-            if (!result.IsOk) await InfoAsync(T.ErrorText(result.Error!.Value));
+            if (result.IsOk) return true;
+
+            await InfoAsync(T.ErrorText(result.Error!.Value));
+            return false;
         }
         catch (BackendException error)
         {
             _logger.LogError(error, "accounts: could not save");
             await InfoAsync(T.ActionError, error.Message);
+            return false;
         }
     }
 

@@ -24,6 +24,11 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - Machines: **Update…** runs a server's update in a sheet with its steps; closing it leaves the update running.
   Folder sync: **Own patterns…** edits a folder's patterns in a sheet beside git's rules.
 
+- A sheet grows when dragged by its corner (on macOS by its edges), up to the settings window; it keeps that size until
+  the app quits.
+- **Apply** no longer shows the old value for a moment before the new one (the default subscription's radio jumped
+  back and forth): the page keeps the drafted value until the saved settings arrive.
+
 ### Shared memory
 
 - Optional, off at first: one memory for every subscription and agent, so what an agent wrote down in one session

@@ -134,7 +134,8 @@ public sealed class ToolkitHistorySheetViewModel : SheetViewModel
         Records = keep ? Records.Concat(rows).ToList() : rows.ToList();
         _next = page.Next;
         _loaded = true;
-        RaiseAll();
+        Raise(nameof(Records));
+        RaiseState();
     }
 
     /// <summary>A change as the backend answered it: its entries, and the diff of the entry chosen before, else the first.</summary>
@@ -144,6 +145,7 @@ public sealed class ToolkitHistorySheetViewModel : SheetViewModel
         _change = change;
         foreach (var row in Records) row.IsSelected = row.Id == change.Record.Id;
         Entries = change.Entries.Select(entry => new ToolkitEntryRow(T, entry, Select)).ToList();
+        Raise(nameof(Entries));
         UndoText = Undo(change);
         Select(Entries.FirstOrDefault(entry => entry.Key == chosen) ?? Entries.FirstOrDefault());
     }
@@ -155,7 +157,7 @@ public sealed class ToolkitHistorySheetViewModel : SheetViewModel
 
     protected override void OnTexts()
     {
-        RaiseAll();
+        RaiseState();
     }
 
     /// <summary>The first page, then the change to open; nothing is opened when the page was refused.</summary>
@@ -229,7 +231,8 @@ public sealed class ToolkitHistorySheetViewModel : SheetViewModel
     {
         _entry = entry;
         foreach (var row in Entries) row.IsSelected = ReferenceEquals(row, entry);
-        RaiseAll();
+        Raise(nameof(Lines));
+        RaiseState();
     }
 
     private string Undo(ToolkitChangeInfo change)
@@ -250,7 +253,7 @@ public sealed class ToolkitHistorySheetViewModel : SheetViewModel
     {
         _busy = busy;
         Error = null;
-        RaiseAll();
+        RaiseState();
         try
         {
             await call();
@@ -264,18 +267,20 @@ public sealed class ToolkitHistorySheetViewModel : SheetViewModel
         finally
         {
             _busy = null;
-            RaiseAll();
+            RaiseState();
         }
     }
 
-    private void RaiseAll()
+    /// <summary>
+    ///     Everything but the lists: a list raised again is built again (its rows flash), so <see cref="Records" />,
+    ///     <see cref="Entries" /> and <see cref="Lines" /> are raised only when they are replaced; a row's selection is
+    ///     its own.
+    /// </summary>
+    private void RaiseState()
     {
-        Raise(nameof(Records));
         Raise(nameof(HasMore));
         Raise(nameof(FilterText));
         Raise(nameof(HasFilter));
-        Raise(nameof(Entries));
-        Raise(nameof(Lines));
         Raise(nameof(HasChange));
         Raise(nameof(ShowSelectHint));
         Raise(nameof(ShowEmpty));

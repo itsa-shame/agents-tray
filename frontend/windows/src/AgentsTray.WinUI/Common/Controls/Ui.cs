@@ -119,6 +119,15 @@ public static class Ui
         return new Thickness(0, 0, icon ? 7 : 14, 0);
     }
 
+    /// <summary>
+    ///     A row of tiles takes back the gap after its last tile, so four tiles (eight icons) fill the 348 exactly and
+    ///     the row scrolls sideways only from the fifth (ninth).
+    /// </summary>
+    public static Thickness TileRowMargin(bool icons)
+    {
+        return new Thickness(0, 0, -TileMargin(icons).Right, 0);
+    }
+
     /// <summary>The history's page number: the current one in the accent.</summary>
     public static ButtonKind PageKind(bool current)
     {

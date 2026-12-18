@@ -41,7 +41,8 @@ struct SheetFrame: View {
             Divider()
             footer(texts).padding(.horizontal, Self.padding).padding(.vertical, 12)
         }
-        .frame(width: Self.width, height: Self.height)
+        // The size it opens with is the least; the window's edges make it bigger (SettingsSheetPresenter).
+        .frame(minWidth: Self.width, maxWidth: .infinity, minHeight: Self.height, maxHeight: .infinity)
         .control(sheet.cardId, text: sheet.title)
     }
 

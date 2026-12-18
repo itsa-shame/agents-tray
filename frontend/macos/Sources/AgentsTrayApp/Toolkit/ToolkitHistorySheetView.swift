@@ -8,9 +8,12 @@ import SwiftUI
 /// this change.
 struct ToolkitHistorySheetView: View {
     private static let listWidth: CGFloat = 210
+    private static let entriesMaxHeight: CGFloat = 132
 
     let sheet: ToolkitHistorySheet
     let texts: Texts
+    /// The entries' own height: the list takes it, up to `entriesMaxHeight`.
+    @State private var entriesHeight: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -69,11 +72,17 @@ struct ToolkitHistorySheetView: View {
         }
     }
 
+    /// A change of many entries (the history's start) scrolls past `entriesMaxHeight`; the diff keeps the rest.
     private var entries: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            ForEach(sheet.entries) { entry in EntryRowView(entry: entry, sheet: sheet) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(sheet.entries) { entry in EntryRowView(entry: entry, sheet: sheet) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .control("toolkit-change-entries")
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { entriesHeight = $0 }
         }
-        .control("toolkit-change-entries")
+        .frame(height: min(entriesHeight, Self.entriesMaxHeight))
     }
 
     /// Restore this version, and Only this entry while the list shows every entry.

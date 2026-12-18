@@ -54,9 +54,11 @@ The look every client follows: Windows 11 on WinUI tokens. The numbers live in t
 - Choices are radio rows with a mark drawn like WinUI's; a search marks hits with the accent behind the words.
 - A page holds its tables, their help and single choices; it fits the window's first size without scrolling. A form
   that acts on a row (an edit, a sync, an install, an import) opens in a sheet over the window: the window dims, a
-  card (8 px corners, the surface colour, a hairline; at most 640 × 488, 24 from the edges) holds the title, the path
-  of steps as the Add machine window draws it, the step's page and the buttons (Back on the left; the step's action in
-  the accent and Cancel / Close on the right). Tab stays in the card, Esc closes it. docs/settings-sheets/PLAN.md.
+  card (8 px corners, the surface colour, a hairline; at most 640 × 488 when it opens, 24 from the edges) holds the
+  title, the path of steps as the Add machine window draws it, the step's page and the buttons (Back on the left; the
+  step's action in the accent and Cancel / Close on the right). Tab stays in the card, Esc closes it. A grip in its
+  bottom-right corner (on macOS the sheet window's edges) makes it bigger, up to the window, never smaller than it
+  opened; the size stays for that sheet until the app quits. docs/settings-sheets/PLAN.md.
 - Subscriptions: a select for the agent, then a bordered table with a toolbar ("+ − ✎", the master's and the copy's
   buttons) and rows (default, name, plan). "+" opens the Add subscription window; ✎ and a double click open the
   subscription's sheet (name, browser profile, common memory).

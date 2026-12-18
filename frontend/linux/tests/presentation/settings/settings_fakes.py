@@ -11,6 +11,7 @@ import dataclasses
 from collections.abc import Callable, Coroutine, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from types import CoroutineType
 from typing import Any
 
 from agents_tray.domain import config as config_rules
@@ -182,6 +183,8 @@ class FakeSettingsActions:
 
     calls: list[tuple[str, tuple[object, ...]]] = field(default_factory=list[tuple[str, tuple[object, ...]]])
     applied: list[SettingsDraft] = field(default_factory=list[SettingsDraft])
+    apply_saves: bool = True
+    """What a save of the draft answers: False is a refusal the shell has told."""
     folder: str | None = None
     rename_error: str | None = None
     add_error: str | None = None
@@ -261,8 +264,16 @@ class FakeSettingsActions:
     def recording(self) -> bool:
         return self._chord is not None
 
-    def apply_settings(self, draft: SettingsDraft) -> None:
+    def apply_settings(self, draft: SettingsDraft) -> CoroutineType[Any, Any, bool]:
+        """Records the draft at once (the tests read it without waiting), then answers `apply_saves`."""
         self.applied.append(draft)
+        saves = self.apply_saves
+
+        async def answer() -> bool:
+            await asyncio.sleep(0)
+            return saves
+
+        return answer()
 
     async def pick_folder(self) -> str | None:
         await asyncio.sleep(0)

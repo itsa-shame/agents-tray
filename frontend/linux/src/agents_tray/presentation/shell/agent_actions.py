@@ -63,10 +63,24 @@ class AgentActions(BrowserActions):
             return
         self._launch(tile.new_agent_request(folder if folder is not None else default_folder(self._state.config)))
 
-    def apply_settings(self, draft: SettingsDraft) -> None:
+    async def apply_settings(self, draft: SettingsDraft) -> bool:
         """OK / Apply in the settings: saves every drafted change at once (the controller then registers changed
-        shortcuts), then makes a drafted subscription its agent's default one."""
-        spawn(self._apply_settings(draft), _log, "settings: apply")
+        shortcuts), then makes a drafted subscription its agent's default one. False when either was refused (told
+        in a dialog)."""
+        if not await self._try_change(lambda: self._backend.settings.apply(draft)):
+            return False
+
+        # A drafted default is a subscription key: its id here, machine/id on a server.
+        choice = draft.default
+        key = subscription_keys.split(choice.id) if choice is not None else None
+        if (
+            choice is not None
+            and key is not None
+            and agents.has_subscriptions(choice.agent)
+            and accounts.default_for(self._state.accounts, choice.agent).key != choice.id
+        ):
+            return await self._apply(lambda: self._backend.subscriptions.set_default(key.machine_id, key.account_id))
+        return True
 
     async def record_hotkey(self) -> KeyChord | None:
         return await self._platform.record_hotkey()
@@ -413,21 +427,6 @@ class AgentActions(BrowserActions):
             _log,
             "launch: tell the silent helper",
         )
-
-    async def _apply_settings(self, draft: SettingsDraft) -> None:
-        if not await self._try_change(lambda: self._backend.settings.apply(draft)):
-            return
-
-        # A drafted default is a subscription key: its id here, machine/id on a server.
-        choice = draft.default
-        key = subscription_keys.split(choice.id) if choice is not None else None
-        if (
-            choice is not None
-            and key is not None
-            and agents.has_subscriptions(choice.agent)
-            and accounts.default_for(self._state.accounts, choice.agent).key != choice.id
-        ):
-            await self._apply(lambda: self._backend.subscriptions.set_default(key.machine_id, key.account_id))
 
     async def _remove_folder_account(self, row: AccountRow) -> None:
         """Remove and keep the folder, remove and delete it, or cancel; a folder that cannot go is reported, the

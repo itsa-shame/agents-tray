@@ -357,7 +357,8 @@ def test_a_server_s_sign_in_and_subscriptions_name_the_server() -> None:
 def test_a_drafted_server_default_is_set_on_that_server() -> None:
     async def scenario() -> None:
         shell = server_shell()
-        shell.actions.apply_settings(SettingsDraft(default=DefaultChoice(id="build-box/main", agent=AgentKind.CLAUDE)))
+        draft = SettingsDraft(default=DefaultChoice(id="build-box/main", agent=AgentKind.CLAUDE))
+        await shell.actions.apply_settings(draft)
         await settle()
 
         assert shell.backend.params_of(api.SUBSCRIPTIONS_SET_DEFAULT) == [{"machineId": SERVER, "id": "main"}]

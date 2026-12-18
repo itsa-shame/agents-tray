@@ -229,7 +229,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         T = state.Texts;
         DataFolder = state.Info.DataDir;
-        _draft = _draft.Against(state.Config, SavedDefaultId);
+        Narrow(state.Config);
         ShowSettings();
         if (IsVersionsPage) RefreshVersions(false);
         if (IsMethodPage) RefreshLaunchApps(false);
@@ -245,6 +245,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         StopRecording();
         _problems = new Dictionary<HotkeyAction, string>();
         _draft = SettingsDraft.None;
+        _applying = SettingsDraft.None;
         _serverVersions = new Dictionary<string, VersionChoices>();
         _selectedRowKey = null;
         _selectedTileId = null;

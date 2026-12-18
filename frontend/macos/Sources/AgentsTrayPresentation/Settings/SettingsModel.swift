@@ -30,8 +30,11 @@ public final class SettingsModel {
     public private(set) var match = SettingsMatch(pages: [], hits: [], keys: [])
     public var query = "" { didSet { updateSearch() } }
     public private(set) var draft = SettingsDraft.none
+    /// The draft Apply sent: the pages keep showing it until the saved settings arrive with it (no flash of the old
+    /// value in between); Apply stays off while nothing else is drafted.
+    private var applying = SettingsDraft.none
     /// Something is drafted and nothing blocks saving it (a chosen IDE without the tray's plugin does).
-    public var canApply: Bool { (!draft.isEmpty || !serverVersions.isEmpty) && canSave }
+    public var canApply: Bool { ((!draft.isEmpty && draft != applying) || !serverVersions.isEmpty) && canSave }
     /// Nothing blocks saving the draft: OK is enabled.
     public var canSave: Bool { methodBlockedBy == nil }
     public var hasResults: Bool { !match.pages.isEmpty }
@@ -193,7 +196,7 @@ public final class SettingsModel {
             signedIn = snapshot.signedIn
             scan = snapshot
         }
-        draft = draft.against(state.config, savedDefault: savedDefaultId)
+        narrow(state.config)
         showSettings()
         if selectedPage == .versions { refreshVersions(force: false) }
         if selectedPage == .method { refreshLaunchApps(fresh: false) }
@@ -212,6 +215,7 @@ public final class SettingsModel {
     public func closed() {
         closeSheet()
         draft = .none
+        applying = .none
         serverVersions = [:]
         selectedRowId = nil
         selectedTileId = nil
@@ -311,12 +315,16 @@ public final class SettingsModel {
         close?()
     }
 
+    /// Apply (and OK): the draft is saved. The pages keep showing it until the saved settings arrive with it, so the
+    /// old value does not flash back in between; a refused save leaves it drafted, Apply on again.
     private func applyDraft() {
         let applied = draft
         let servers = serverVersions
-        draft = .none
+        // The version choices are not kept: they are read back from the agents' files below.
+        draft = applied.with(versions: .some(nil))
+        applying = draft
         serverVersions = [:]
-        if !applied.isEmpty { saveDraft(applied) }
+        if !applied.isEmpty { saveDraft(applied, sent: applying) }
         // A server's choices are its own settings: written there, each with the call that changes it.
         for (machineId, choices) in servers { Task { await applyServerVersions(machineId, choices) } }
         if let versions = applied.versions, !(versions.freezes ?? [:]).isEmpty {
@@ -327,23 +335,49 @@ public final class SettingsModel {
         showSettings()
     }
 
-    private func saveDraft(_ applied: SettingsDraft) {
+    private func saveDraft(_ applied: SettingsDraft, sent: SettingsDraft) {
         let api = api
         let accounts = tiles
         Task {
+            var saved = false
             do {
                 try await api.settings.apply(draft: applied)
+                saved = true
                 // A drafted default is a subscription key: its id here, machine/id on a server.
                 if let choice = applied.default,
                    accounts.first(where: { $0.agent == choice.agent && $0.isDefault })?.key != choice.id,
                    let key = SubscriptionKeys.split(choice.id)
                 {
-                    _ = try await api.subscriptions.setDefault(machineId: key.machineId, id: key.accountId)
+                    let change = try await api.subscriptions.setDefault(machineId: key.machineId, id: key.accountId)
+                    if let refused = change.error {
+                        saved = false
+                        await actions?.alert(texts.errorText(refused), "")
+                    }
                 }
             } catch {
+                saved = false
                 await actions?.alert(texts.actionError, error.localizedDescription)
             }
+            settleSaving(sent, saved: saved)
         }
+    }
+
+    /// The save of `sent` answered: a refusal turns Apply on again; a success narrows the draft by what the settings
+    /// already hold. Nothing when another Apply or the window closing came first.
+    private func settleSaving(_ sent: SettingsDraft, saved: Bool) {
+        guard applying == sent else { return }
+        if !saved {
+            applying = .none
+        } else if let config {
+            narrow(config)
+        }
+        showSettings()
+    }
+
+    /// The saved settings arrived: what they already hold leaves the draft and the draft being saved.
+    private func narrow(_ config: AppConfig) {
+        draft = draft.against(config, savedDefault: savedDefaultId)
+        applying = applying.against(config, savedDefault: savedDefaultId)
     }
 
     func showSettings() {

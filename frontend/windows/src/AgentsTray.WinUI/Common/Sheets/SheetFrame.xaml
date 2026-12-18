@@ -4,7 +4,8 @@
   A sheet over a window (SheetViewModel; docs/settings-sheets/PLAN.md): the window dims under it and takes no click; a
   card in its middle holds the title, the path of steps (the current one strong, those behind ticked; a step with a
   command of its own can be clicked), the step's page (Body, a view of the sheet), and the buttons: Back on the left,
-  the step's action and Cancel / Close on the right. Tab stays in the card; Esc closes the sheet.
+  the step's action and Cancel / Close on the right. Tab stays in the card; Esc closes the sheet. The grip in the
+  card's corner makes it bigger, up to the window; the size stays for that sheet until the app quits.
 -->
 <UserControl x:Class="AgentsTray.WinUI.Common.Sheets.SheetFrame"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -12,7 +13,7 @@
              xmlns:controls="using:AgentsTray.WinUI.Common.Controls"
              xmlns:design="using:AgentsTray.WinUI.Design"
              xmlns:sheets="using:AgentsTray.WinUI.Common.Sheets">
-    <Grid Background="{StaticResource ScrimBrush}">
+    <Grid x:Name="Room" Background="{StaticResource ScrimBrush}">
         <Border x:Name="Card" Style="{StaticResource SheetCard}" TabFocusNavigation="Cycle"
                 AutomationProperties.AutomationId="{x:Bind ViewModel.CardId, Mode=OneWay}">
             <Grid>
@@ -86,6 +87,13 @@
                                              MinWidth="{StaticResource FooterButtonWidth}" />
                     </StackPanel>
                 </Grid>
+
+                <sheets:SheetResizeGrip x:Name="Grip" Grid.Row="5" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                        Width="{StaticResource SheetGripSize}" Height="{StaticResource SheetGripSize}"
+                                        Margin="{StaticResource SheetGripMargin}" Background="{StaticResource HitFillBrush}"
+                                        AutomationProperties.AutomationId="sheet-resize">
+                    <controls:Glyph Icon="{x:Bind design:Icons.ResizeGrip}" Stroke="{StaticResource TextTertiaryBrush}" />
+                </sheets:SheetResizeGrip>
             </Grid>
         </Border>
     </Grid>

@@ -51,8 +51,9 @@ from agents_tray.protocol.models import (
 
 
 class SettingsActions(MachinesActions, FoldersActions, Protocol):
-    def apply_settings(self, draft: SettingsDraft) -> None:
-        """OK / Apply: saves the drafted changes (language, default subscription, folder, terminal…) at once."""
+    async def apply_settings(self, draft: SettingsDraft) -> bool:
+        """OK / Apply: saves the drafted changes (language, default subscription, folder, terminal…) at once. False
+        when the backend refused them (the user was told)."""
         ...
 
     async def pick_folder(self) -> str | None:
