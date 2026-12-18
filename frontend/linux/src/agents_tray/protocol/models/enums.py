@@ -340,6 +340,46 @@ class NotHereReason(enum.StrEnum):
     OTHER_OS = "otherOs"
 
 
+class ToolkitHistoryCause(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitHistoryCause: what made a recorded change of the toolkit's set."""
+
+    STARTED = "started"
+    PASS = "pass"
+    MERGE = "merge"
+    JOIN = "join"
+    RESOLVE = "resolve"
+    RESTORE = "restore"
+    UNDO = "undo"
+    OFF = "off"
+
+
+class ToolkitHistoryChange(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitHistoryChange: what a change did to one entry, or to one part of it."""
+
+    ADDED = "added"
+    CHANGED = "changed"
+    REMOVED = "removed"
+
+
+class ToolkitTextKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitTextKind: which part of an entry a text of its diff is."""
+
+    FILE = "file"
+    BODY = "body"
+    INSTRUCTIONS = "instructions"
+    SETTINGS = "settings"
+    NATIVE = "native"
+    HIDDEN_NATIVE = "hiddenNative"
+
+
+class ToolkitDiffLineKind(enum.StrEnum):
+    """AgentsTray.Domain.Toolkit.ToolkitDiffLineKind."""
+
+    CONTEXT = "context"
+    ADDED = "added"
+    REMOVED = "removed"
+
+
 class ToolkitNoteKind(enum.StrEnum):
     """AgentsTray.Domain.Toolkit.ToolkitNoteKind: what a preview tells about an entry its agent will not take as it
     is; the client words each."""

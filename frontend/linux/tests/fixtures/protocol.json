@@ -2185,7 +2185,8 @@
         "foreign": [
           "lab"
         ],
-        "lastPass": "2026-11-17T12:03:20+00:00"
+        "lastPass": "2026-11-17T12:03:20+00:00",
+        "lastChange": "20261117-120320-000-000"
       },
       {
         "enabled": false,
@@ -2354,5 +2355,147 @@
         }
       }
     ]
+  },
+  "toolkit_history": {
+    "codec": "obj(ToolkitHistoryPageInfo)",
+    "value": {
+      "records": [
+        {
+          "id": "20261117-120320-000-000",
+          "time": "2026-11-17T12:03:20+00:00",
+          "cause": "pass",
+          "entries": [
+            {
+              "kind": "skills",
+              "name": "review",
+              "change": "changed",
+              "origins": [
+                "local/main"
+              ]
+            },
+            {
+              "kind": "rules",
+              "name": "style",
+              "change": "removed",
+              "origins": [
+                "build-box/main"
+              ]
+            }
+          ],
+          "folders": [
+            {
+              "id": "local/main",
+              "subscription": "Main"
+            },
+            {
+              "id": "build-box/main",
+              "subscription": "Main",
+              "machine": "Build box"
+            }
+          ]
+        },
+        {
+          "id": "20261117-110000-000-000",
+          "time": "2026-11-17T11:00:00+00:00",
+          "cause": "off",
+          "entries": [],
+          "folders": []
+        }
+      ],
+      "next": "20261117-110000-000-000"
+    }
+  },
+  "toolkit_change": {
+    "codec": "obj(ToolkitChangeInfo)",
+    "value": {
+      "record": {
+        "id": "20261117-120320-000-000",
+        "time": "2026-11-17T12:03:20+00:00",
+        "cause": "restore",
+        "entries": [
+          {
+            "kind": "skills",
+            "name": "review",
+            "change": "changed",
+            "origins": []
+          }
+        ],
+        "folders": []
+      },
+      "entries": [
+        {
+          "kind": "skills",
+          "name": "review",
+          "change": "changed",
+          "texts": [
+            {
+              "kind": "file",
+              "name": "SKILL.md",
+              "change": "changed",
+              "hunks": [
+                {
+                  "oldStart": 4,
+                  "newStart": 4,
+                  "lines": [
+                    {
+                      "kind": "context",
+                      "text": "---"
+                    },
+                    {
+                      "kind": "removed",
+                      "text": "Read the diff."
+                    },
+                    {
+                      "kind": "added",
+                      "text": "Read the diff twice."
+                    }
+                  ]
+                }
+              ],
+              "binary": false,
+              "onlyLineEndings": false
+            },
+            {
+              "kind": "file",
+              "name": "tool.bin",
+              "change": "changed",
+              "hunks": [],
+              "binary": true,
+              "oldSize": 3,
+              "newSize": 5,
+              "onlyLineEndings": false
+            },
+            {
+              "kind": "hiddenNative",
+              "name": "claude-server",
+              "change": "removed",
+              "hunks": [],
+              "binary": false,
+              "onlyLineEndings": false
+            }
+          ],
+          "canRestore": true,
+          "inUndo": true
+        }
+      ],
+      "canUndo": true
+    }
+  },
+  "toolkit_undo": {
+    "codec": "obj(ToolkitUndoResult)",
+    "value": {
+      "info": {
+        "enabled": true,
+        "busy": false,
+        "counts": [],
+        "folders": [],
+        "conflicts": [],
+        "foreign": [],
+        "lastChange": "20261117-120320-000-000"
+      },
+      "left": [
+        "rules/style"
+      ]
+    }
   }
 }

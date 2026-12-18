@@ -75,6 +75,8 @@ class ToolkitInfo:
     last_pass: datetime | None = None
     error: str | None = None
     """Why the last pass could not run at all."""
+    last_change: str | None = None
+    """The id of the newest change in the history; a client reloads the history it shows when this changes."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -171,6 +173,7 @@ register(
         Field("foreign", "foreign", list_of(STR)),
         Field("last_pass", "lastPass", opt(DATETIME)),
         Field("error", "error", opt(STR)),
+        Field("last_change", "lastChange", opt(STR)),
     ),
 )
 

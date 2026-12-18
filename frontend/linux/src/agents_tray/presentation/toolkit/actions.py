@@ -8,7 +8,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Protocol
 
-from agents_tray.protocol.models import ToolkitInfo, ToolkitMergeResult, ToolkitPreviewInfo
+from agents_tray.protocol.models import (
+    ToolkitChangeInfo,
+    ToolkitHistoryPageInfo,
+    ToolkitInfo,
+    ToolkitMergeResult,
+    ToolkitPreviewInfo,
+    ToolkitUndoResult,
+)
 
 
 class ToolkitActions(Protocol):
@@ -39,4 +46,24 @@ class ToolkitActions(Protocol):
     ) -> str | None:
         """A subscription connected (joining as a merge with the choices) or taken off; the refusal in words, or
         None (subscriptions.setSharedToolkit)."""
+        ...
+
+    async def toolkit_history(self, before: str | None, limit: int, key: str | None = None) -> ToolkitHistoryPageInfo:
+        """A page of the history, the newest change first (toolkit.history; docs/toolkit-history/PLAN.md)."""
+        ...
+
+    async def toolkit_change(self, record_id: str) -> ToolkitChangeInfo:
+        """One change with each entry's diff (toolkit.change)."""
+        ...
+
+    async def restore_toolkit(self, record_id: str, key: str) -> ToolkitInfo:
+        """The entry's value after the change, back in every connected folder (toolkit.restore)."""
+        ...
+
+    async def undo_toolkit(self, record_id: str) -> ToolkitUndoResult:
+        """The values before the change, back where nothing changed them since (toolkit.undo)."""
+        ...
+
+    async def clear_toolkit_history(self) -> ToolkitInfo:
+        """The history forgotten; it starts again from the present set (toolkit.clearHistory)."""
         ...

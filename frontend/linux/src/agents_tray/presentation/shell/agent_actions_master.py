@@ -23,9 +23,12 @@ from agents_tray.protocol.models import (
     SeedItem,
     SyncDirection,
     SyncReport,
+    ToolkitChangeInfo,
+    ToolkitHistoryPageInfo,
     ToolkitInfo,
     ToolkitMergeResult,
     ToolkitPreviewInfo,
+    ToolkitUndoResult,
     is_local_machine,
 )
 from agents_tray.protocol.rpc import BackendError
@@ -125,6 +128,26 @@ class MasterActions(FolderActions):
         """A subscription connected (joining as a merge with the choices) or taken off; the refusal in words."""
         result = await self._backend.subscriptions.set_shared_toolkit(machine_id, account_id, connected, choices)
         return None if result.error is None else self._texts.error_text(result.error)
+
+    async def toolkit_history(self, before: str | None, limit: int, key: str | None = None) -> ToolkitHistoryPageInfo:
+        """A page of the toolkit's history, the newest change first; a refusal is the page's to word."""
+        return await self._backend.toolkit.history(before, limit, key)
+
+    async def toolkit_change(self, record_id: str) -> ToolkitChangeInfo:
+        """One change with each entry's diff."""
+        return await self._backend.toolkit.change(record_id)
+
+    async def restore_toolkit(self, record_id: str, key: str) -> ToolkitInfo:
+        """The entry's value after the change, back in every connected folder."""
+        return await self._backend.toolkit.restore(record_id, key)
+
+    async def undo_toolkit(self, record_id: str) -> ToolkitUndoResult:
+        """The values before the change, back where nothing changed them since."""
+        return await self._backend.toolkit.undo(record_id)
+
+    async def clear_toolkit_history(self) -> ToolkitInfo:
+        """The history forgotten; it starts again from the present set."""
+        return await self._backend.toolkit.clear_history()
 
     async def memory_info(self) -> MemoryInfo:
         """The shared memory's store as it stands, with its data folder's size; a refusal is the page's to word."""

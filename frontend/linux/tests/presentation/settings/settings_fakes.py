@@ -66,9 +66,12 @@ from agents_tray.protocol.models import (
     SwitchPlanUnsupported,
     SyncDirection,
     SyncReport,
+    ToolkitChangeInfo,
+    ToolkitHistoryPageInfo,
     ToolkitInfo,
     ToolkitMergeResult,
     ToolkitPreviewInfo,
+    ToolkitUndoResult,
     VersionChoices,
     VersionsSnapshot,
 )
@@ -218,6 +221,14 @@ class FakeSettingsActions:
     """What enable_toolkit answers."""
     toolkit_error: str | None = None
     """What set_shared_toolkit answers."""
+    pages: list[ToolkitHistoryPageInfo | None] = field(default_factory=lambda: [])
+    """What toolkit_history answers, in turn; None: the backend refuses; none left: an empty page."""
+    changes: dict[str, ToolkitChangeInfo] = field(default_factory=lambda: {})
+    """What toolkit_change answers by id; another id: the backend refuses."""
+    held_changes: dict[str, asyncio.Future[ToolkitChangeInfo]] = field(default_factory=lambda: {})
+    """Changes whose answer waits until the test gives it (before `changes`)."""
+    undo_left: tuple[str, ...] = ()
+    """What undo_toolkit answers it left as it is."""
     subscriptions: tuple[Account, ...] = ()
     """What subscriptions_on answers, for every machine."""
     memory: MemoryInfo | None = field(default_factory=lambda: MemoryInfo(version="3.7.5"))
@@ -332,6 +343,42 @@ class FakeSettingsActions:
         )
         await asyncio.sleep(0)
         return self.toolkit_error
+
+    async def toolkit_history(self, before: str | None, limit: int, key: str | None = None) -> ToolkitHistoryPageInfo:
+        self.calls.append(("toolkit_history", (before, limit, key)))
+        await asyncio.sleep(0)
+        if not self.pages:
+            return ToolkitHistoryPageInfo()
+        page = self.pages.pop(0)
+        if page is None:
+            raise BackendError(BackendErrorCode.FAILED, "the history cannot be read")
+        return page
+
+    async def toolkit_change(self, record_id: str) -> ToolkitChangeInfo:
+        self.calls.append(("toolkit_change", (record_id,)))
+        held = self.held_changes.get(record_id)
+        if held is not None:
+            return await held
+        await asyncio.sleep(0)
+        change = self.changes.get(record_id)
+        if change is None:
+            raise BackendError(BackendErrorCode.FAILED, "the history cannot be read")
+        return change
+
+    async def restore_toolkit(self, record_id: str, key: str) -> ToolkitInfo:
+        self.calls.append(("restore_toolkit", (record_id, key)))
+        await asyncio.sleep(0)
+        return ToolkitInfo(enabled=True, last_change="restored")
+
+    async def undo_toolkit(self, record_id: str) -> ToolkitUndoResult:
+        self.calls.append(("undo_toolkit", (record_id,)))
+        await asyncio.sleep(0)
+        return ToolkitUndoResult(info=ToolkitInfo(enabled=True), left=self.undo_left)
+
+    async def clear_toolkit_history(self) -> ToolkitInfo:
+        self.calls.append(("clear_toolkit_history", ()))
+        await asyncio.sleep(0)
+        return ToolkitInfo(enabled=True, last_change="cleared")
 
     def subscriptions_on(self, machine_id: str | None) -> tuple[Account, ...]:
         return self.subscriptions

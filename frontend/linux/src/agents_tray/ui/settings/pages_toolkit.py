@@ -1,7 +1,8 @@
 """Settings › Agents › Shared toolkit (docs/shared-toolkit/PLAN.md; the Windows client's
 Components/Toolkit/ToolkitPage.xaml): the help, the switch (ticking it opens the first merge in its sheet), what the
-toolkit holds and when it last checked, every subscription with its own box, and the conflicts that wait with
-Resolve…, which opens them in the sheet."""
+toolkit holds and when it last checked, the newest changes of its history with All changes… and Clear history…
+(docs/toolkit-history/PLAN.md), every subscription with its own box, and the conflicts that wait with Resolve…, which
+opens them in the sheet."""
 
 from __future__ import annotations
 
@@ -23,9 +24,12 @@ from agents_tray.ui.settings.layout import (
     section_title,
     spaced,
 )
-from agents_tray.ui.widgets import fill, label, vbox
+from agents_tray.ui.settings.toolkit_history_sheet import history_row_button
+from agents_tray.ui.widgets import fill, hbox, label, vbox
 
 _FACT_ROW_SPACING = 4
+_HISTORY_ROW_SPACING = 2
+_HISTORY_BUTTON_SPACING = 8
 
 
 class ToolkitPage(Gtk.Box):
@@ -49,6 +53,17 @@ class ToolkitPage(Gtk.Box):
         self._facts.attach(self._counts, 1, 0, 1, 1)
         self._facts.attach(self._last_pass_label, 0, 1, 1, 1)
         self._facts.attach(self._last_pass, 1, 1, 1, 1)
+        self._history_title = label("", "at-body-strong")
+        self._history_empty = caption(EDITOR_MARGIN, name="toolkit-history-empty")
+        self._history_rows = vbox(_HISTORY_ROW_SPACING)
+        self._history_rows.set_name("toolkit-history-list")
+        self._history_all = form_button(ButtonKind.STANDARD, model.open_history, "toolkit-history-all")
+        self._history_clear = form_button(ButtonKind.STANDARD, model.open_clear, "toolkit-history-clear")
+        history_buttons = spaced(hbox(_HISTORY_BUTTON_SPACING, self._history_all, self._history_clear), EDITOR_MARGIN)
+        self._history = spaced(
+            vbox(0, self._history_title, self._history_empty, self._history_rows, history_buttons), SECTION_MARGIN
+        )
+        self._history.set_name("toolkit-history")
         self._subscriptions_title = label("", "at-body-strong")
         self._subscriptions = vbox(0)
         self._subscriptions_box = spaced(vbox(0, self._subscriptions_title, self._subscriptions), SECTION_MARGIN)
@@ -70,6 +85,7 @@ class ToolkitPage(Gtk.Box):
             self._enable,
             self._error,
             self._facts,
+            self._history,
             self._subscriptions_box,
             self._conflicts,
         ):
@@ -79,6 +95,7 @@ class ToolkitPage(Gtk.Box):
         binder.watch(model, ("error", "has_error"), self._show_error)
         binder.watch(model, "subscriptions", self._show_subscriptions)
         binder.watch(model, ("conflicts_text", "has_conflicts"), self._show_conflicts)
+        binder.watch(model, ("has_info", "history_rows", "has_history", "shows_history_empty"), self._show_history)
 
     def _texts(self) -> None:
         t = self._model.t
@@ -91,6 +108,10 @@ class ToolkitPage(Gtk.Box):
         self._conflicts_title.set_label(t.toolkit_conflicts_title)
         self._conflicts_help.set_label(t.toolkit_conflicts_help)
         self._resolve.set_text(t.toolkit_resolve)
+        self._history_title.set_label(t.toolkit_history_field)
+        self._history_empty.set_label(t.toolkit_history_empty)
+        self._history_all.set_text(t.toolkit_history_all)
+        self._history_clear.set_text(t.toolkit_history_clear)
 
     def _show_switch(self) -> None:
         model = self._model
@@ -120,3 +141,15 @@ class ToolkitPage(Gtk.Box):
     def _show_conflicts(self) -> None:
         self._conflicts_list.set_label(self._model.conflicts_text)
         self._conflicts.set_visible(self._model.has_conflicts)
+
+    def _show_history(self) -> None:
+        """The newest changes (also while the toolkit is off); a row opens it in the history's sheet."""
+        model = self._model
+        fill(
+            self._history_rows,
+            [history_row_button(row, lambda row=row: model.open_history(row.record_id)) for row in model.history_rows],
+        )
+        self._history.set_visible(model.has_info)
+        self._history_empty.set_visible(model.shows_history_empty)
+        self._history_all.set_sensitive(model.has_history)
+        self._history_clear.set_sensitive(model.has_history)

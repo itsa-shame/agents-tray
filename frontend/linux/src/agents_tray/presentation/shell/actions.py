@@ -39,9 +39,12 @@ from agents_tray.protocol.models import (
     SyncDirection,
     TileLook,
     TileMode,
+    ToolkitChangeInfo,
+    ToolkitHistoryPageInfo,
     ToolkitInfo,
     ToolkitMergeResult,
     ToolkitPreviewInfo,
+    ToolkitUndoResult,
     VersionChoices,
     VersionsSnapshot,
 )
@@ -141,6 +144,26 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         self, machine_id: str | None, account_id: str, connected: bool, choices: Mapping[str, str] | None = None
     ) -> str | None:
         """A subscription's box on the Toolkit page (subscriptions.setSharedToolkit); the refusal in words, or None."""
+        ...
+
+    async def toolkit_history(self, before: str | None, limit: int, key: str | None = None) -> ToolkitHistoryPageInfo:
+        """A page of the toolkit's history (toolkit.history)."""
+        ...
+
+    async def toolkit_change(self, record_id: str) -> ToolkitChangeInfo:
+        """One change with each entry's diff (toolkit.change)."""
+        ...
+
+    async def restore_toolkit(self, record_id: str, key: str) -> ToolkitInfo:
+        """An entry's value after the change, back everywhere (toolkit.restore)."""
+        ...
+
+    async def undo_toolkit(self, record_id: str) -> ToolkitUndoResult:
+        """A change undone where nothing changed it since (toolkit.undo)."""
+        ...
+
+    async def clear_toolkit_history(self) -> ToolkitInfo:
+        """The toolkit's history forgotten (toolkit.clearHistory)."""
         ...
 
     async def memory_info(self) -> MemoryInfo:

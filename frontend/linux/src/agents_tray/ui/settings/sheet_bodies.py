@@ -15,6 +15,8 @@ from agents_tray.presentation.settings.sheets.sync_sheet import SyncSheet
 from agents_tray.presentation.settings.sheets.versions_sheet import VersionsSheet
 from agents_tray.presentation.settings.view_model import SettingsViewModel
 from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
+from agents_tray.presentation.toolkit.clear_sheet import ToolkitClearSheet
+from agents_tray.presentation.toolkit.history_sheet import ToolkitHistorySheet
 from agents_tray.presentation.toolkit.merge_sheet import ToolkitMergeSheet
 from agents_tray.ui.folders.patterns_sheet import PatternsSheetView
 from agents_tray.ui.machines.run_steps import RunStepsView
@@ -24,6 +26,7 @@ from agents_tray.ui.settings.controls import Binder, Check, TextField, check_but
 from agents_tray.ui.settings.layout import EDITOR_MARGIN, FIELD_LABEL_MARGIN, TABLE_HELP_MARGIN, caption, spaced
 from agents_tray.ui.settings.memory_import_sheet import MemoryImportSheetView
 from agents_tray.ui.settings.sync_form import SyncSheetView
+from agents_tray.ui.settings.toolkit_history_sheet import ToolkitClearSheetView, ToolkitHistorySheetView
 from agents_tray.ui.settings.toolkit_sheet import ToolkitSheetView
 from agents_tray.ui.settings.versions_sheet import VersionsSheetView
 from agents_tray.ui.widgets import label, vbox
@@ -45,6 +48,10 @@ def body_for(sheet: SheetViewModel, model: SettingsViewModel, binder: Binder) ->
         return MemoryImportSheetView(sheet, binder).widget
     if isinstance(sheet, ToolkitMergeSheet):
         return ToolkitSheetView(sheet, binder).widget
+    if isinstance(sheet, ToolkitHistorySheet):
+        return ToolkitHistorySheetView(sheet, binder).widget
+    if isinstance(sheet, ToolkitClearSheet):
+        return ToolkitClearSheetView(sheet, binder).widget
     if isinstance(sheet, UpdateSheet):
         return UpdateSheetView(sheet, binder).widget
     if isinstance(sheet, PatternsSheet):

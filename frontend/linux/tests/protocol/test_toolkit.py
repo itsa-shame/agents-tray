@@ -18,11 +18,14 @@ from agents_tray.protocol.models import (
     AppConfig,
     NotHereReason,
     ToolkitChangeKind,
+    ToolkitDiffLineKind,
+    ToolkitHistoryCause,
     ToolkitInfo,
     ToolkitKind,
     ToolkitMergeResult,
     ToolkitNoteKind,
     ToolkitPreviewInfo,
+    ToolkitTextKind,
     ToolkitVariantKind,
 )
 from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
@@ -157,6 +160,57 @@ def test_each_call_sends_its_method_and_named_params() -> None:
         ]
         assert info.enabled and merged.done and not off.enabled
         assert refused.error is not None
+        await remote.close()
+
+    asyncio.run(run())
+
+
+def test_the_history_s_calls_send_their_params_and_read_their_answers() -> None:
+    async def run() -> None:
+        full = FIXTURES["toolkit"]["value"][0]
+        backend = FakeBackend(
+            {
+                api.HELLO: hello_answer(welcome()),
+                "toolkit.history": _returns(FIXTURES["toolkit_history"]["value"]),
+                "toolkit.change": _returns(FIXTURES["toolkit_change"]["value"]),
+                "toolkit.restore": _returns(full),
+                "toolkit.undo": _returns(FIXTURES["toolkit_undo"]["value"]),
+                "toolkit.clearHistory": _returns(full),
+            }
+        )
+        remote = await _connect(backend)
+
+        page = await remote.toolkit.history(None, 50)
+        await remote.toolkit.history("20261117-110000-000-000", 50, "skills/review")
+        change = await remote.toolkit.change("20261117-120320-000-000")
+        restored = await remote.toolkit.restore("20261117-120320-000-000", "skills/review")
+        undone = await remote.toolkit.undo("20261117-120320-000-000")
+        cleared = await remote.toolkit.clear_history()
+
+        sent = [(message["method"], message.get("params")) for message in backend.received[1:]]
+        assert sent == [
+            ("toolkit.history", {"limit": 50}),
+            ("toolkit.history", {"before": "20261117-110000-000-000", "limit": 50, "key": "skills/review"}),
+            ("toolkit.change", {"id": "20261117-120320-000-000"}),
+            ("toolkit.restore", {"id": "20261117-120320-000-000", "key": "skills/review"}),
+            ("toolkit.undo", {"id": "20261117-120320-000-000"}),
+            ("toolkit.clearHistory", None),
+        ]
+        assert [record.cause for record in page.records] == [ToolkitHistoryCause.PASS, ToolkitHistoryCause.OFF]
+        assert page.next == "20261117-110000-000-000"
+        assert page.records[0].folders[1].machine == "Build box"
+        texts = change.entries[0].texts
+        assert [line.kind for line in texts[0].hunks[0].lines] == [
+            ToolkitDiffLineKind.CONTEXT,
+            ToolkitDiffLineKind.REMOVED,
+            ToolkitDiffLineKind.ADDED,
+        ]
+        assert texts[1].binary and texts[1].old_size == 3 and texts[1].new_size == 5
+        assert texts[2].kind == ToolkitTextKind.HIDDEN_NATIVE
+        assert change.can_undo and change.entries[0].in_undo
+        assert restored.last_change == "20261117-120320-000-000"
+        assert undone.left == ("rules/style",)
+        assert cleared.enabled
         await remote.close()
 
     asyncio.run(run())

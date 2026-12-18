@@ -147,3 +147,87 @@ main subscription. Back up both folders and `<home>/.claude.json` first: the cas
 - After step 3 `<data>/claude/team/skills` gets `review` and `notes` from the toolkit within seconds, and **Agents ›
   Shared toolkit** lists **Team (Claude)**, ticked. Added with the box unticked instead, the folder gets only what was
   ticked for copying, and the page shows it unticked.
+
+## The history
+
+Every change of the toolkit's set is kept 30 days in `<data>/toolkit-history/` (`docs/toolkit-history/PLAN.md`): an
+edit, addition or removal carried from a folder, the first merge, a subscription joining, a settled conflict, a version
+put back, an undo, and turning the toolkit off. The page's **History** shows the newest five; **All changes…** opens
+them all in a sheet, with each change's entries and the chosen entry's diff.
+
+### KIT-08 · Every change is listed, newest first, with its diff
+`P2` · `system`
+
+**Needs:** KIT-01's state, and `<home>/.claude/skills/review/SKILL.md` with the line `Review the diff.`.
+
+1. Open **Agents › Shared toolkit** and read **History**. Turn the toolkit on (KIT-02).
+2. Change the line to `Review the diff twice.`. Wait 10 s.
+3. Press **All changes…**. Press **Only this entry**, then **All entries**.
+
+**Expect:**
+- In step 1 **History** reads `No changes recorded yet.`; after the merge it lists `First merge · from Main (Claude)`
+  with `skill review — added` under it.
+- After step 2 the newest row reads `Changed in a subscription · from Main (Claude)` with `skill review — changed`
+  under it, above the merge.
+- In step 3 the sheet opens the newest change: `skill review — changed` chosen, the diff headed `SKILL.md — changed`
+  with `− Review the diff.` in red and `+ Review the diff twice.` in green, and `Undo puts back: skill review` under
+  it. **Only this entry** shows `Changes of skill review` over the two changes of the skill; **All entries** lists
+  every change again.
+
+### KIT-09 · A version put back reaches every folder
+`P2` · `system`
+
+**Needs:** KIT-08's state after step 2.
+
+1. In **All changes…** choose `First merge`, then press **Restore this version**.
+
+**Expect:**
+- The diff of `First merge` shows the skill's lines with `+`.
+- After step 1 `Restored in every connected folder.` shows; `<home>/.claude/skills/review/SKILL.md` and
+  `<home>/.codex/skills/review/SKILL.md` read `Review the diff.` again; the replaced text is in
+  `<data>/sync-backups/toolkit-*/`; the newest change is `Version restored`, and `First merge` stays chosen.
+
+### KIT-10 · An undo leaves what changed again
+`P2` · `system`
+
+**Needs:** the toolkit on, with the skills `review` and `notes` in both folders.
+
+1. Within a second, change the text of `<home>/.claude/skills/review/SKILL.md` and of
+   `<home>/.claude/skills/notes/SKILL.md`. Wait 10 s.
+2. Change `<home>/.codex/skills/review/SKILL.md` again. Wait 10 s.
+3. In **All changes…** choose the change of step 1 and read the lines under the diff. Press **Undo this change**.
+
+**Expect:**
+- In step 3 the change lists `skill notes — changed` and `skill review — changed`; under the diff: `Undo puts back:
+  skill notes` and `Changed again later, left as it is: skill review`.
+- After **Undo this change**: `Undone. Left as they are: skill review`; both folders hold `notes` as it was before
+  step 1 and `review` as step 2 left it; the newest change is `Change undone`.
+
+### KIT-11 · An MCP server's variables never show their values
+`P2` · `system`
+
+**Needs:** the toolkit on, with a stdio MCP server `files` in `mcpServers` of `<home>/.claude.json` whose `env` has
+`API_KEY` set to a token.
+
+1. Change the token in `<home>/.claude.json`. Wait 10 s.
+2. In **All changes…** read the newest change's diff.
+
+**Expect:**
+- The change is `MCP server files — changed`. Under `settings — changed` the old and the new line of `API_KEY` show
+  `••••` and four characters each; no token appears anywhere in the sheet.
+- `Claude's own settings (values hidden) — changed` shows only `••••` and eight characters on each side.
+
+### KIT-12 · Turning off keeps the history; clearing it empties the list
+`P3` · `system`
+
+**Needs:** the toolkit on with a history.
+
+1. Untick the switch. Read **History**, then open **All changes…** and choose `First merge`. Close the sheet.
+2. Press **Clear history…**, read the sheet, press **Clear history**.
+
+**Expect:**
+- After step 1 the newest row reads `Toolkit turned off`; in the sheet **Restore this version** and **Undo this change**
+  are greyed out.
+- In step 2 the sheet says that every recorded change is forgotten and that the folders and their backups stay. After
+  it **History** reads `No changes recorded yet.` and `<data>/toolkit-history/` holds no records. With the toolkit on,
+  clearing leaves one change instead: `History started`.

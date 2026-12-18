@@ -24,7 +24,7 @@ from agents_tray.presentation.text_memory import MemoryTexts
 from agents_tray.presentation.text_methods import MethodTexts
 from agents_tray.presentation.text_sheets import SheetTexts
 from agents_tray.presentation.text_subscriptions import SubscriptionTexts
-from agents_tray.presentation.text_toolkit import ToolkitTexts
+from agents_tray.presentation.text_toolkit_history import ToolkitHistoryTexts
 from agents_tray.presentation.text_versions import VersionTexts
 from agents_tray.protocol.models import (
     Account,
@@ -79,7 +79,7 @@ class Texts(
     FolderTexts,
     SubscriptionTexts,
     MemoryTexts,
-    ToolkitTexts,
+    ToolkitHistoryTexts,
     SheetTexts,
 ):
     __slots__ = ()

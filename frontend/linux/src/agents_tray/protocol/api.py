@@ -60,9 +60,12 @@ from .models import (
     TerminalTarget,
     TileLook,
     TileMode,
+    ToolkitChangeInfo,
+    ToolkitHistoryPageInfo,
     ToolkitInfo,
     ToolkitMergeResult,
     ToolkitPreviewInfo,
+    ToolkitUndoResult,
     VersionsSnapshot,
 )
 
@@ -117,6 +120,11 @@ TOOLKIT_MERGE_PREVIEW = "toolkit.mergePreview"
 TOOLKIT_ENABLE = "toolkit.enable"
 TOOLKIT_DISABLE = "toolkit.disable"
 TOOLKIT_RESOLVE = "toolkit.resolve"
+TOOLKIT_HISTORY = "toolkit.history"
+TOOLKIT_CHANGE = "toolkit.change"
+TOOLKIT_RESTORE = "toolkit.restore"
+TOOLKIT_UNDO = "toolkit.undo"
+TOOLKIT_CLEAR_HISTORY = "toolkit.clearHistory"
 # Browsers of this computer and a subscription's profile (docs/chrome-profiles/PLAN.md).
 BROWSERS_LIST = "browsers.list"
 BROWSERS_OPEN = "browsers.open"
@@ -255,6 +263,12 @@ _TOOLKIT_PREVIEW_PARAMS: Params = (
 )
 _TOOLKIT_PREVIEW_RESULT: Codec[ToolkitPreviewInfo] = obj(ToolkitPreviewInfo)
 _TOOLKIT_CHOICES_PARAMS: Params = (("choices", dict_of(STR, STR)),)
+_TOOLKIT_HISTORY_PARAMS: Params = (("before", opt(STR)), ("limit", INT), ("key", opt(STR)))
+_TOOLKIT_HISTORY_RESULT: Codec[ToolkitHistoryPageInfo] = obj(ToolkitHistoryPageInfo)
+_TOOLKIT_RECORD_PARAMS: Params = (("id", STR),)
+_TOOLKIT_RESTORE_PARAMS: Params = (("id", STR), ("key", STR))
+_TOOLKIT_CHANGE_RESULT: Codec[ToolkitChangeInfo] = obj(ToolkitChangeInfo)
+_TOOLKIT_UNDO_RESULT: Codec[ToolkitUndoResult] = obj(ToolkitUndoResult)
 _TOOLKIT_ENABLE_RESULT: Codec[ToolkitMergeResult] = obj(ToolkitMergeResult)
 _MEMORY_INFO_RESULT: Codec[MemoryInfo] = obj(MemoryInfo)
 _MEMORY_SET_ENABLED_PARAMS: Params = (("enabled", BOOL),)
@@ -820,6 +834,29 @@ class ToolkitApi:
     async def resolve(self, choices: Mapping[str, str]) -> ToolkitInfo:
         """The open conflicts settled with the chosen variants."""
         return await self._call(TOOLKIT_RESOLVE, encode_params(_TOOLKIT_CHOICES_PARAMS, choices), _TOOLKIT_INFO_RESULT)
+
+    async def history(self, before: str | None, limit: int, key: str | None = None) -> ToolkitHistoryPageInfo:
+        """A page of the history (docs/toolkit-history/PLAN.md), the newest change first: the changes older than
+        `before`, only those of `key` (`kind/name`) when it is given."""
+        return await self._call(
+            TOOLKIT_HISTORY, encode_params(_TOOLKIT_HISTORY_PARAMS, before, limit, key), _TOOLKIT_HISTORY_RESULT
+        )
+
+    async def change(self, id: str) -> ToolkitChangeInfo:
+        """One change with the diff of each entry."""
+        return await self._call(TOOLKIT_CHANGE, encode_params(_TOOLKIT_RECORD_PARAMS, id), _TOOLKIT_CHANGE_RESULT)
+
+    async def restore(self, id: str, key: str) -> ToolkitInfo:
+        """The entry's value after the change back into every connected folder."""
+        return await self._call(TOOLKIT_RESTORE, encode_params(_TOOLKIT_RESTORE_PARAMS, id, key), _TOOLKIT_INFO_RESULT)
+
+    async def undo(self, id: str) -> ToolkitUndoResult:
+        """The values before the change back where nothing changed them since."""
+        return await self._call(TOOLKIT_UNDO, encode_params(_TOOLKIT_RECORD_PARAMS, id), _TOOLKIT_UNDO_RESULT)
+
+    async def clear_history(self) -> ToolkitInfo:
+        """Every record forgotten; the history starts again from the present set."""
+        return await self._call(TOOLKIT_CLEAR_HISTORY, None, _TOOLKIT_INFO_RESULT)
 
 
 class SettingsApi:

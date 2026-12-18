@@ -8,6 +8,7 @@ merge; unticking either saves at once. The state follows toolkit.changed.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -17,13 +18,19 @@ from agents_tray.presentation.settings.vm_support import NotifyingModel, start
 from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
 from agents_tray.presentation.texts import Texts
 from agents_tray.presentation.toolkit.actions import ToolkitActions
+from agents_tray.presentation.toolkit.clear_sheet import ToolkitClearSheet
+from agents_tray.presentation.toolkit.history_rows import PAGE_PREFIX, ToolkitHistoryRow, history_row
+from agents_tray.presentation.toolkit.history_sheet import ToolkitHistorySheet
 from agents_tray.presentation.toolkit.merge_sheet import ToolkitMergeSheet, ToolkitSheetMode
-from agents_tray.protocol.models import ToolkitInfo
+from agents_tray.protocol.models import ToolkitHistoryPageInfo, ToolkitInfo
 from agents_tray.protocol.rpc import BackendError
 
 _log = logging.getLogger(__name__)
 
 _LOCAL = "local"
+HISTORY_SHOWN = 5
+"""The changes of the history the page shows (docs/toolkit-history/PLAN.md)."""
+_HISTORY = ("history_rows", "has_history", "shows_history_empty")
 _FACTS = (
     "has_info",
     "is_enabled",
@@ -64,6 +71,9 @@ class ToolkitViewModel(NotifyingModel):
         self._reads = 0
         self._accounts: tuple[AccountRow, ...] = ()
         self._subscriptions: tuple[ToolkitSubscriptionRow, ...] = ()
+        self._history_rows: tuple[ToolkitHistoryRow, ...] = ()
+        self._history_read = False
+        self._history_mark: str | None = None
         self.open_sheet: Callable[[SheetViewModel], None] | None = None
         """Shows a sheet over the settings window (set by the settings)."""
         self.folder_name: Callable[[str], str] = lambda folder: folder
@@ -122,6 +132,54 @@ class ToolkitViewModel(NotifyingModel):
     def has_error(self) -> bool:
         return self._error is not None
 
+    @property
+    def history_rows(self) -> tuple[ToolkitHistoryRow, ...]:
+        """The newest changes of the history, also while the toolkit is off."""
+        return self._history_rows
+
+    @property
+    def has_history(self) -> bool:
+        return len(self._history_rows) > 0
+
+    @property
+    def shows_history_empty(self) -> bool:
+        return self._history_read and not self._history_rows
+
+    def show_history(self, page: ToolkitHistoryPageInfo) -> None:
+        """The newest changes as the backend answered them (also the screenshots' made-up history)."""
+        self._history_rows = tuple(
+            history_row(self._t, record, self.folder_name, PAGE_PREFIX) for record in page.records[:HISTORY_SHOWN]
+        )
+        self._history_read = True
+        self.changed(*_HISTORY)
+
+    async def read_history(self) -> None:
+        """The history again: the page came up, another change is the newest, the language changed."""
+        try:
+            self.show_history(await self._actions.toolkit_history(None, HISTORY_SHOWN))
+        except BackendError as error:
+            self._set_error(f"{self._t.action_error}: {error.message}")
+
+    def open_history(self, initial: str | None = None) -> None:
+        """All changes…, or a row: the history's sheet, opening the row's change."""
+        sheet = ToolkitHistorySheet(self._actions, self._t, self.folder_name, initial)
+        if self.open_sheet is not None:
+            self.open_sheet(sheet)
+        sheet.start()
+
+    def _read_history_soon(self) -> None:
+        """The history read on the running loop; a caller without one (a synchronous test) leaves it to the next."""
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        start(self.read_history(), _log, "toolkit: reading its history")
+
+    def open_clear(self) -> None:
+        """Clear history…: what it forgets, in a sheet, before it does."""
+        if self.open_sheet is not None:
+            self.open_sheet(ToolkitClearSheet(self._actions, self._t, self.show))
+
     def refresh(self) -> None:
         """The page came up: the toolkit as the backend has it now."""
         start(self.read(), _log, "toolkit: reading its facts")
@@ -148,6 +206,9 @@ class ToolkitViewModel(NotifyingModel):
         self._update_subscriptions()
         if had != self.has_conflicts and self.conflicts_changed is not None:
             self.conflicts_changed()
+        if not self._history_read or info.last_change != self._history_mark:
+            self._history_mark = info.last_change
+            self._read_history_soon()
 
     def show_subscriptions(self, accounts: Sequence[AccountRow]) -> None:
         """Every machine's subscriptions with their switches (the settings' rows)."""
@@ -158,6 +219,7 @@ class ToolkitViewModel(NotifyingModel):
         self._t = texts
         self.changed("t", *_FACTS)
         self._update_subscriptions()
+        self._read_history_soon()
 
     def toggle(self) -> None:
         """The switch: on opens the first merge in its sheet; off saves at once, every folder keeping what it holds."""
