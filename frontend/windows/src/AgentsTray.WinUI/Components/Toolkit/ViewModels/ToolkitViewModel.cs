@@ -15,7 +15,7 @@ namespace AgentsTray.WinUI.Components.Toolkit.ViewModels;
 ///     <c>toolkit.info</c> and <c>toolkit.changed</c> tell them. Turning it on opens the first merge in a sheet; ticking a
 ///     subscription while it is on opens that subscription's merge; the switch and the boxes save at once.
 /// </summary>
-public sealed class ToolkitViewModel : ObservableObject
+public sealed partial class ToolkitViewModel : ObservableObject
 {
     public Texts T
     {
@@ -85,6 +85,8 @@ public sealed class ToolkitViewModel : ObservableObject
         _folderName = folderName;
         ToggleCommand = new RelayCommand(() => _ = ToggleAsync());
         ResolveCommand = new RelayCommand(OpenResolve);
+        AllChangesCommand = new RelayCommand(() => OpenHistory(null));
+        ClearHistoryCommand = new RelayCommand(OpenClear);
     }
 
     /// <summary>The page came up: the toolkit as the backend has it now.</summary>
@@ -99,6 +101,7 @@ public sealed class ToolkitViewModel : ObservableObject
         _info = info;
         Error = info.Error;
         RaiseAll();
+        ShowHistoryOf(info);
     }
 
     /// <summary>The subscriptions changed: every machine's, with their switches.</summary>
@@ -112,6 +115,7 @@ public sealed class ToolkitViewModel : ObservableObject
     {
         T = texts;
         RaiseAll();
+        ReloadHistory();
     }
 
     /// <summary>The toolkit as the backend has it now; a refusal shows under the switch.</summary>
@@ -179,6 +183,12 @@ public sealed class ToolkitViewModel : ObservableObject
     }
 
     private void Open(ToolkitMergeSheetViewModel sheet)
+    {
+        _openSheet(sheet);
+        sheet.Start();
+    }
+
+    private void Open(ToolkitHistorySheetViewModel sheet)
     {
         _openSheet(sheet);
         sheet.Start();

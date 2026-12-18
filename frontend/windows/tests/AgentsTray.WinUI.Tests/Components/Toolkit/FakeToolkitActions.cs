@@ -28,6 +28,27 @@ internal sealed class FakeToolkitActions : IToolkitActions
 
     public int Disables { get; private set; }
 
+    /// <summary>The history's pages answered in turn; null: the backend refuses; none left: an empty page.</summary>
+    public Queue<ToolkitHistoryPageInfo?> Pages { get; } = [];
+
+    /// <summary>Each page's question: the cursor, the limit, the entry.</summary>
+    public List<(string? Before, int Limit, string? Key)> HistoryAsked { get; } = [];
+
+    /// <summary>The changes by id; another id is refused.</summary>
+    public Dictionary<string, ToolkitChangeInfo> Changes { get; } = [];
+
+    /// <summary>Changes whose answer waits until the test gives it (before <see cref="Changes" />).</summary>
+    public Dictionary<string, TaskCompletionSource<ToolkitChangeInfo>> HeldChanges { get; } = [];
+
+    public List<(string Id, string Key)> Restored { get; } = [];
+
+    public List<string> Undone { get; } = [];
+
+    /// <summary>What an undo answers it left as it is.</summary>
+    public IReadOnlyList<string> UndoLeft { get; set; } = [];
+
+    public int Clears { get; private set; }
+
     /// <summary>Each switch saved: the machine, the subscription, connected or not, the choices of a join.</summary>
     public List<(string? Machine, string Id, bool Connected, IReadOnlyDictionary<string, string>? Choices)> Sets { get; } =
         [];
@@ -67,6 +88,39 @@ internal sealed class FakeToolkitActions : IToolkitActions
     {
         Sets.Add((machineId, id, connected, choices));
         return Task.FromResult(SetError);
+    }
+
+    public Task<ToolkitHistoryPageInfo> ToolkitHistoryAsync(string? before, int limit, string? key = null)
+    {
+        HistoryAsked.Add((before, limit, key));
+        if (!Pages.TryDequeue(out var page)) return Task.FromResult(new ToolkitHistoryPageInfo([]));
+
+        return page is not null ? Task.FromResult(page) : Refused<ToolkitHistoryPageInfo>();
+    }
+
+    public Task<ToolkitChangeInfo> ToolkitChangeAsync(string id)
+    {
+        if (HeldChanges.TryGetValue(id, out var held)) return held.Task;
+
+        return Changes.TryGetValue(id, out var change) ? Task.FromResult(change) : Refused<ToolkitChangeInfo>();
+    }
+
+    public Task<ToolkitInfo> RestoreToolkitAsync(string id, string key)
+    {
+        Restored.Add((id, key));
+        return Task.FromResult(new ToolkitInfo { Enabled = true, LastChange = "restored" });
+    }
+
+    public Task<ToolkitUndoResult> UndoToolkitAsync(string id)
+    {
+        Undone.Add(id);
+        return Task.FromResult(new ToolkitUndoResult(new ToolkitInfo { Enabled = true }) { Left = UndoLeft });
+    }
+
+    public Task<ToolkitInfo> ClearToolkitHistoryAsync()
+    {
+        Clears++;
+        return Task.FromResult(new ToolkitInfo { Enabled = true, LastChange = "cleared" });
     }
 
     private static Task<T> Refused<T>()

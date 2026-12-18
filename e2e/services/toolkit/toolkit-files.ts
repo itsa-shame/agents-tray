@@ -52,6 +52,17 @@ export function addClaudeServer(sandbox: Sandbox, name: string, command: string,
   fs.writeFileSync(file, JSON.stringify(updated, null, 2));
 }
 
+/** Sets the variables of an MCP server of the main Claude subscription (`env` of its `mcpServers` entry). */
+export function setClaudeServerEnv(sandbox: Sandbox, name: string, env: Readonly<Record<string, string>>): void {
+  const file = path.join(sandbox.home, '.claude.json');
+  const config = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+  const servers = (config.mcpServers ?? {}) as Record<string, Record<string, unknown>>;
+  const server = servers[name];
+  if (!server) throw new Error(`No MCP server ${name} in ${file}.`);
+  const updated = { ...config, mcpServers: { ...servers, [name]: { ...server, env: { ...env } } } };
+  fs.writeFileSync(file, JSON.stringify(updated, null, 2));
+}
+
 /** The main Codex subscription's `config.toml`, empty when there is none. */
 export function codexConfig(sandbox: Sandbox): string {
   const file = path.join(sandbox.home, '.codex', 'config.toml');

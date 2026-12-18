@@ -2988,4 +2988,133 @@
   <data name="ToolkitConnect" xml:space="preserve">
     <value>Подключить к общему инструментарию</value>
   </data>
+  <data name="ToolkitHistoryField" xml:space="preserve">
+    <value>История</value>
+  </data>
+  <data name="ToolkitHistoryEmpty" xml:space="preserve">
+    <value>Изменений пока нет.</value>
+  </data>
+  <data name="ToolkitHistoryAll" xml:space="preserve">
+    <value>Все изменения…</value>
+  </data>
+  <data name="ToolkitHistoryClear" xml:space="preserve">
+    <value>Очистить историю…</value>
+  </data>
+  <data name="ToolkitHistoryTitle" xml:space="preserve">
+    <value>История общего инструментария</value>
+  </data>
+  <data name="ToolkitHistoryHelp" xml:space="preserve">
+    <value>Изменения за последние 30 дней. Восстановление и отмена пишут во все подключённые папки, заменённое сохраняется в резервной копии.</value>
+  </data>
+  <data name="ToolkitCauseStarted" xml:space="preserve">
+    <value>Начало истории</value>
+  </data>
+  <data name="ToolkitCausePass" xml:space="preserve">
+    <value>Изменено в подписке</value>
+  </data>
+  <data name="ToolkitCauseMerge" xml:space="preserve">
+    <value>Первое слияние</value>
+  </data>
+  <data name="ToolkitCauseJoin" xml:space="preserve">
+    <value>Подключена подписка</value>
+  </data>
+  <data name="ToolkitCauseResolve" xml:space="preserve">
+    <value>Конфликт разрешён</value>
+  </data>
+  <data name="ToolkitCauseRestore" xml:space="preserve">
+    <value>Версия восстановлена</value>
+  </data>
+  <data name="ToolkitCauseUndo" xml:space="preserve">
+    <value>Изменение отменено</value>
+  </data>
+  <data name="ToolkitCauseOff" xml:space="preserve">
+    <value>Общий инструментарий выключен</value>
+  </data>
+  <data name="ToolkitHistoryFrom" xml:space="preserve">
+    <value>из {0}</value>
+  </data>
+  <data name="ToolkitHistoryAdded" xml:space="preserve">
+    <value>добавлено</value>
+  </data>
+  <data name="ToolkitHistoryChanged" xml:space="preserve">
+    <value>изменено</value>
+  </data>
+  <data name="ToolkitHistoryRemoved" xml:space="preserve">
+    <value>удалено</value>
+  </data>
+  <data name="ToolkitHistoryMore" xml:space="preserve">
+    <value>Более ранние изменения</value>
+  </data>
+  <data name="ToolkitHistoryUndo" xml:space="preserve">
+    <value>Отменить изменение</value>
+  </data>
+  <data name="ToolkitHistoryRestore" xml:space="preserve">
+    <value>Восстановить эту версию</value>
+  </data>
+  <data name="ToolkitHistoryOnlyEntry" xml:space="preserve">
+    <value>Только эта запись</value>
+  </data>
+  <data name="ToolkitHistoryAllEntries" xml:space="preserve">
+    <value>Все записи</value>
+  </data>
+  <data name="ToolkitHistoryFilter" xml:space="preserve">
+    <value>Изменения: {0}</value>
+  </data>
+  <data name="ToolkitHistoryUndoTakes" xml:space="preserve">
+    <value>Отмена вернёт: {0}</value>
+  </data>
+  <data name="ToolkitHistoryUndoLeaves" xml:space="preserve">
+    <value>Изменено позже и останется как есть: {0}</value>
+  </data>
+  <data name="ToolkitHistoryUndone" xml:space="preserve">
+    <value>Отменено во всех подключённых папках.</value>
+  </data>
+  <data name="ToolkitHistoryUndoneLeft" xml:space="preserve">
+    <value>Отменено. Оставлено как есть: {0}</value>
+  </data>
+  <data name="ToolkitHistoryRestored" xml:space="preserve">
+    <value>Восстановлено во всех подключённых папках.</value>
+  </data>
+  <data name="ToolkitHistoryNoDiff" xml:space="preserve">
+    <value>Показывать нечего.</value>
+  </data>
+  <data name="ToolkitHistorySelect" xml:space="preserve">
+    <value>Выберите изменение слева.</value>
+  </data>
+  <data name="ToolkitHistoryReading" xml:space="preserve">
+    <value>Читаю историю…</value>
+  </data>
+  <data name="ToolkitHistoryWriting" xml:space="preserve">
+    <value>Записываю в папки…</value>
+  </data>
+  <data name="ToolkitTextBody" xml:space="preserve">
+    <value>текст</value>
+  </data>
+  <data name="ToolkitTextInstructions" xml:space="preserve">
+    <value>инструкции</value>
+  </data>
+  <data name="ToolkitTextSettings" xml:space="preserve">
+    <value>настройки</value>
+  </data>
+  <data name="ToolkitTextNative" xml:space="preserve">
+    <value>свой файл {0}</value>
+  </data>
+  <data name="ToolkitTextHidden" xml:space="preserve">
+    <value>свои настройки {0} (значения скрыты)</value>
+  </data>
+  <data name="ToolkitDiffBinary" xml:space="preserve">
+    <value>двоичный файл: {0} → {1} байт</value>
+  </data>
+  <data name="ToolkitDiffLineEndings" xml:space="preserve">
+    <value>изменились только концы строк</value>
+  </data>
+  <data name="ToolkitClearTitle" xml:space="preserve">
+    <value>Очистить историю общего инструментария?</value>
+  </data>
+  <data name="ToolkitClearHelp" xml:space="preserve">
+    <value>Все записанные изменения забудутся, история начнётся заново с текущего набора. Папки и их резервные копии останутся как есть.</value>
+  </data>
+  <data name="ToolkitClearButton" xml:space="preserve">
+    <value>Очистить историю</value>
+  </data>
 </root>

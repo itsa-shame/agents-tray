@@ -40,6 +40,31 @@ public sealed partial class AgentActions
         return backend.Toolkit.ResolveAsync(choices);
     }
 
+    public Task<ToolkitHistoryPageInfo> ToolkitHistoryAsync(string? before, int limit, string? key = null)
+    {
+        return backend.Toolkit.HistoryAsync(before, limit, key);
+    }
+
+    public Task<ToolkitChangeInfo> ToolkitChangeAsync(string id)
+    {
+        return backend.Toolkit.ChangeAsync(id);
+    }
+
+    public Task<ToolkitInfo> RestoreToolkitAsync(string id, string key)
+    {
+        return backend.Toolkit.RestoreAsync(id, key);
+    }
+
+    public Task<ToolkitUndoResult> UndoToolkitAsync(string id)
+    {
+        return backend.Toolkit.UndoAsync(id);
+    }
+
+    public Task<ToolkitInfo> ClearToolkitHistoryAsync()
+    {
+        return backend.Toolkit.ClearHistoryAsync();
+    }
+
     public async Task<string?> SetSharedToolkitAsync(string? machineId, string id, bool connected,
         IReadOnlyDictionary<string, string>? choices = null)
     {

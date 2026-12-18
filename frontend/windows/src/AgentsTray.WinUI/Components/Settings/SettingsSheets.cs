@@ -24,6 +24,8 @@ public static class SettingsSheets
         {
             MemoryImportSheetViewModel import => new MemoryImportSheet(import),
             ToolkitMergeSheetViewModel toolkit => new ToolkitMergeSheet(toolkit),
+            ToolkitHistorySheetViewModel history => new ToolkitHistorySheet(history),
+            ToolkitClearSheetViewModel clear => new ToolkitClearSheet(clear),
             SyncSheetViewModel sync => new SyncSheet(sync),
             SubscriptionSheetViewModel subscription => new SubscriptionSheet(subscription, settings),
             ConfigurationSheetViewModel configuration => new ConfigurationSheet(configuration, settings),

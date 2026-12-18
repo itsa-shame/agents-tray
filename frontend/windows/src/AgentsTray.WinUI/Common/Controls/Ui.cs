@@ -82,6 +82,12 @@ public static class Ui
         return ThemeResources.Brush(selected ? "SelectionFillBrush" : "ClearBrush");
     }
 
+    /// <summary>A diff's line: success for an added one, critical for a removed one, secondary text for the rest.</summary>
+    public static Brush DiffLine(bool added, bool removed)
+    {
+        return ThemeResources.Brush(added ? "SuccessBrush" : removed ? "CriticalBrush" : "TextSecondaryBrush");
+    }
+
     public static Brush Tint(TileColor color)
     {
         return ThemeResources.Brush(ThemeResources.TileTintKey(color));

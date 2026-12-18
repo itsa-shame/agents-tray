@@ -23,4 +23,20 @@ public interface IToolkitActions
     /// <summary>A subscription connected (joining as a merge with the choices) or taken off; the error text, or null.</summary>
     Task<string?> SetSharedToolkitAsync(string? machineId, string id, bool connected,
         IReadOnlyDictionary<string, string>? choices = null);
+
+    /// <summary>A page of the history (docs/toolkit-history/PLAN.md), the newest change first.</summary>
+    /// <param name="before">The previous page's <c>Next</c>; null for the first.</param>
+    /// <param name="key">Only the changes of this entry (<c>kind/name</c>).</param>
+    Task<ToolkitHistoryPageInfo> ToolkitHistoryAsync(string? before, int limit, string? key = null);
+
+    /// <summary>One change with each entry's diff.</summary>
+    Task<ToolkitChangeInfo> ToolkitChangeAsync(string id);
+
+    /// <summary>The entry's value after the change, back in every connected folder.</summary>
+    Task<ToolkitInfo> RestoreToolkitAsync(string id, string key);
+
+    /// <summary>The values before the change, back where nothing changed them since.</summary>
+    Task<ToolkitUndoResult> UndoToolkitAsync(string id);
+
+    Task<ToolkitInfo> ClearToolkitHistoryAsync();
 }

@@ -299,6 +299,8 @@
     <Thickness x:Key="SheetStepsPadding">24,10,24,0</Thickness>
     <Thickness x:Key="SheetBodyPadding">24,12,24,8</Thickness>
     <Thickness x:Key="FormRowMargin">0,6,0,0</Thickness>
+    <!-- The toolkit history's sheet: the changes' column beside the chosen change. -->
+    <GridLength x:Key="HistoryListWidth">220</GridLength>
 
     <Style x:Key="OutputBox" TargetType="Border">
         <Setter Property="CornerRadius" Value="4" />
