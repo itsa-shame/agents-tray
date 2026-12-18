@@ -3,8 +3,9 @@ import AgentsTrayProtocol
 import SwiftUI
 
 /// Settings › Agents › Shared toolkit (docs/shared-toolkit/PLAN.md): the help, the switch (ticking it opens the first
-/// merge in its sheet), what the toolkit holds and when it last checked, every subscription with its own box, and the
-/// conflicts that wait with Resolve…, which opens them in the sheet (ToolkitMergeSheetView).
+/// merge in its sheet), what the toolkit holds and when it last checked, the newest changes of its history with All
+/// changes… and Clear history… (docs/toolkit-history/PLAN.md), every subscription with its own box, and the conflicts
+/// that wait with Resolve…, which opens them in the sheet (ToolkitMergeSheetView).
 struct ToolkitPageView: View {
     private static let labelWidth: CGFloat = 130
 
@@ -25,9 +26,39 @@ struct ToolkitPageView: View {
                     fact(texts.toolkitLastPassField, model.lastPassText, id: "toolkit-last-pass")
                 }
             }
+            if model.hasInfo { history }
             subscriptions
             if model.hasConflicts { conflicts }
         }
+    }
+
+    /// The newest changes of the history (also while the toolkit is off); a row or All changes… opens the sheet,
+    /// Clear history… asks first in a sheet (docs/toolkit-history/PLAN.md).
+    private var history: some View {
+        let texts = model.texts
+        let all: @MainActor () -> Void = { model.openHistory() }
+        let clear: @MainActor () -> Void = { model.openClear() }
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(texts.toolkitHistoryField).font(.headline)
+            if model.showsHistoryEmpty { HelpText(id: "toolkit-history-empty", text: texts.toolkitHistoryEmpty) }
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(model.historyRows) { row in
+                    HistoryRowView(row: row) { model.openHistory(row.recordId) }
+                }
+            }
+            .control("toolkit-history-list")
+            HStack(spacing: 8) {
+                Button(texts.toolkitHistoryAll, action: all).disabled(!model.hasHistory)
+                    .control("toolkit-history-all", text: texts.toolkitHistoryAll, enabled: model.hasHistory,
+                             actions: ControlActions(click: model.hasHistory ? all : nil))
+                Button(texts.toolkitHistoryClear, action: clear).disabled(!model.hasHistory)
+                    .control("toolkit-history-clear", text: texts.toolkitHistoryClear, enabled: model.hasHistory,
+                             actions: ControlActions(click: model.hasHistory ? clear : nil))
+            }
+            .padding(.top, 4)
+        }
+        .padding(.top, 8)
+        .control("toolkit-history")
     }
 
     /// Every subscription of every machine: connected or not; a tick while the toolkit is on opens its merge.

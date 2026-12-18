@@ -118,6 +118,8 @@ private struct SheetBody: View {
         switch sheet {
         case let importing as MemoryImportSheet: MemoryImportSheetView(sheet: importing)
         case let toolkit as ToolkitMergeSheet: ToolkitMergeSheetView(sheet: toolkit, texts: model.texts)
+        case let history as ToolkitHistorySheet: ToolkitHistorySheetView(sheet: history, texts: model.texts)
+        case let clear as ToolkitClearSheet: ToolkitClearSheetView(sheet: clear, texts: model.texts)
         case let config as ConfigurationSheet: ConfigurationSheetView(sheet: config, model: model)
         case let sync as SyncSheet: SyncSheetView(sheet: sync, model: model)
         case let subscription as SubscriptionSheet: SubscriptionSheetView(sheet: subscription, model: model)

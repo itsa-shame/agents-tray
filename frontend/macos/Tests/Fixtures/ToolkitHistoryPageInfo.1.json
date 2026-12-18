@@ -1,0 +1,46 @@
+{
+  "records": [
+    {
+      "id": "20261117-120320-000-000",
+      "time": "2026-11-17T12:03:20+00:00",
+      "cause": "pass",
+      "entries": [
+        {
+          "kind": "skills",
+          "name": "review",
+          "change": "changed",
+          "origins": [
+            "local/main"
+          ]
+        },
+        {
+          "kind": "rules",
+          "name": "style",
+          "change": "removed",
+          "origins": [
+            "build-box/main"
+          ]
+        }
+      ],
+      "folders": [
+        {
+          "id": "local/main",
+          "subscription": "Main"
+        },
+        {
+          "id": "build-box/main",
+          "subscription": "Main",
+          "machine": "Build box"
+        }
+      ]
+    },
+    {
+      "id": "20261117-110000-000-000",
+      "time": "2026-11-17T11:00:00+00:00",
+      "cause": "off",
+      "entries": [],
+      "folders": []
+    }
+  ],
+  "next": "20261117-110000-000-000"
+}

@@ -145,6 +145,41 @@ local; nothing is pushed until asked.
 - Tests: Protocol 39 (a round trip of the history's types), Backend 170 (an edit recorded with its subscription's name
   and a restore reaching both folders, an undo removing an added entry, turning off and clearing, refusals).
 
+**H4: done on Windows.**
+
+- `IToolkitActions` and `AgentActions.Toolkit` carry the five calls. The page's History part
+  (`ToolkitViewModel.History.cs`): the newest five changes, read again only when `ToolkitInfo.LastChange` moves (and
+  when the language changes), shown also while the toolkit is off; a row opens the sheet at its change; All changes…
+  and Clear history…. `ToolkitHistorySheetViewModel`: records with Older changes, the change's entries, the chosen
+  entry's diff (`ToolkitHistoryWords.Lines`: headings, `+ ` / `− ` lines in the theme's success and critical brushes,
+  `⋯` between hunks, a binary file's sizes, line endings), Restore this version, Only this entry / All entries, what an
+  undo puts back and leaves, Undo this change as the sheet's action (`toolkit-undo`); after a restore or an undo the
+  same change and entry stay open. `ToolkitClearSheetViewModel` asks before clearing. 43 texts in English and Russian
+  ("общий инструментарий", "резервная копия", as the other texts say); `HistoryListWidth` token; `Ui.DiffLine`.
+- Found by the e2e run and fixed: an answer for a change that came after another change was chosen replaced it (a
+  click while the sheet still opened the newest); answers now carry a ticket and only the last one shows. A refused
+  page no longer opens a change that would clear its error. Ids: page rows `toolkit-history-row:<id>`, sheet rows
+  `toolkit-change:<id>` (the page stays in the tree under the sheet).
+- Screenshots: `--screenshots` shows a made-up history (`DemoToolkitHistory`) on the page and in the sheet.
+- Tests: WinUI 491 (11 on the history: reads per newest change, row words and ids, the sheet's first open, diff
+  lines, undo text, restore keeping the open change, undo's note, narrowing, more and a refusal, clear, agents' own
+  texts, a late answer dropped). e2e area 14 on the win11 VM: KIT-01..07 and KIT-11 in the full run, then
+  `history.spec.ts` (KIT-08..12) green after the fixes. The Windows manual plan has KIT-08..12; `ui-ids.md` the new ids.
+
+**M: done.**
+
+- Swift protocol: `ToolkitHistory.swift` (the four enums and seven models, written as C# writes them),
+  `ToolkitInfo.lastChange`, `WireTypes`, the five `BackendMethod` names and `ToolkitAPI` calls; fixtures
+  `ToolkitHistoryPageInfo.1`, `ToolkitChangeInfo.1`, `ToolkitUndoResult.1`, `lastChange` in `ToolkitInfo.1`.
+- Presentation: `ToolkitActions` with the five calls; `ToolkitModel+History.swift` (rows, read per newest change, open
+  the sheet, Clear); `ToolkitHistorySheet` and `ToolkitClearSheet` (as the Windows view models, the late answer for a
+  change dropped by a ticket from the start); texts in `ToolkitHistoryTexts.swift` (English, Russian) and their
+  accessors; words in `Texts+ToolkitHistoryWords.swift`. App: the page's History part, `ToolkitHistorySheetView`
+  (the change's view split into small views: one big expression stopped the type checker), the sheet mapping, the
+  screenshots' made-up history (`DemoToolkitHistory`) and a `settings-toolkit-history-dark.png` render.
+- Checks on the Mac: `swift test` 59 + 246 green (8 new on the history, the new fixtures read and write back), e2e
+  `history.spec.ts` (KIT-08..12) green at the first run. The macOS manual plan has KIT-08..12.
+
 ## To settle inside the stages
 
 - A skill's value holds all its files: a skill with large binaries stores them again at every edit of any file. If H1

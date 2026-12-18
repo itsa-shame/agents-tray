@@ -52,4 +52,42 @@ final class FakeToolkitActions: ToolkitActions {
         sets.append((machineId, id, connected, choices))
         return setError
     }
+
+    /// The history's pages answered in turn; nil in the queue: the backend refuses; none left: an empty page.
+    var pages: [ToolkitHistoryPageInfo?] = []
+    /// The changes by id; another id is refused.
+    var changes: [String: ToolkitChangeInfo] = [:]
+    /// What an undo answers it left as it is.
+    var undoLeft: [String] = []
+    private(set) var historyAsked: [(before: String?, limit: Int, key: String?)] = []
+    private(set) var restored: [(id: String, key: String)] = []
+    private(set) var undone: [String] = []
+    private(set) var clears = 0
+
+    func toolkitHistory(before: String?, limit: Int, key: String?) async throws -> ToolkitHistoryPageInfo {
+        historyAsked.append((before, limit, key))
+        guard !pages.isEmpty else { return ToolkitHistoryPageInfo(records: []) }
+        guard let page = pages.removeFirst() else { throw BackendError(.unavailable, "the history cannot be read") }
+        return page
+    }
+
+    func toolkitChange(id: String) async throws -> ToolkitChangeInfo {
+        guard let change = changes[id] else { throw BackendError(.unavailable, "the history cannot be read") }
+        return change
+    }
+
+    func restoreToolkit(id: String, key: String) async throws -> ToolkitInfo {
+        restored.append((id, key))
+        return ToolkitInfo(enabled: true, lastChange: "restored")
+    }
+
+    func undoToolkit(id: String) async throws -> ToolkitUndoResult {
+        undone.append(id)
+        return ToolkitUndoResult(info: ToolkitInfo(enabled: true), left: undoLeft)
+    }
+
+    func clearToolkitHistory() async throws -> ToolkitInfo {
+        clears += 1
+        return ToolkitInfo(enabled: true, lastChange: "cleared")
+    }
 }

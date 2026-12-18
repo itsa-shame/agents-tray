@@ -203,9 +203,12 @@ public struct ToolkitInfo: WireModel {
     public let lastPass: Date?
     /// Why the last pass could not run at all.
     public let error: String?
+    /// The id of the newest change in the history; a client reloads the history it shows when this changes.
+    public let lastChange: String?
 
     public init(enabled: Bool = false, busy: Bool = false, counts: [ToolkitCount] = [], folders: [ToolkitFolderInfo] = [],
-                conflicts: [ToolkitConflictInfo] = [], foreign: [String] = [], lastPass: Date? = nil, error: String? = nil) {
+                conflicts: [ToolkitConflictInfo] = [], foreign: [String] = [], lastPass: Date? = nil, error: String? = nil,
+                lastChange: String? = nil) {
         self.enabled = enabled
         self.busy = busy
         self.counts = counts
@@ -214,6 +217,7 @@ public struct ToolkitInfo: WireModel {
         self.foreign = foreign
         self.lastPass = lastPass
         self.error = error
+        self.lastChange = lastChange
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -225,6 +229,7 @@ public struct ToolkitInfo: WireModel {
         case foreign
         case lastPass
         case error
+        case lastChange
     }
 
     public init(from decoder: any Decoder) throws {
@@ -237,6 +242,7 @@ public struct ToolkitInfo: WireModel {
         foreign = try container.decodeIfPresent([String].self, forKey: .foreign) ?? []
         lastPass = try container.decodeIfPresent(Date.self, forKey: .lastPass)
         error = try container.decodeIfPresent(String.self, forKey: .error)
+        lastChange = try container.decodeIfPresent(String.self, forKey: .lastChange)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -249,6 +255,7 @@ public struct ToolkitInfo: WireModel {
         try container.encode(foreign, forKey: .foreign)
         try container.encodeIfPresent(lastPass, forKey: .lastPass)
         try container.encodeIfPresent(error, forKey: .error)
+        try container.encodeIfPresent(lastChange, forKey: .lastChange)
     }
 }
 

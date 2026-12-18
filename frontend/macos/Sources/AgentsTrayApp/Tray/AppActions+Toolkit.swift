@@ -26,6 +26,26 @@ extension AppActions: ToolkitActions {
         try await backend.api.toolkit.resolve(choices: choices)
     }
 
+    func toolkitHistory(before: String?, limit: Int, key: String?) async throws -> ToolkitHistoryPageInfo {
+        try await backend.api.toolkit.history(before: before, limit: limit, key: key)
+    }
+
+    func toolkitChange(id: String) async throws -> ToolkitChangeInfo {
+        try await backend.api.toolkit.change(id: id)
+    }
+
+    func restoreToolkit(id: String, key: String) async throws -> ToolkitInfo {
+        try await backend.api.toolkit.restore(id: id, key: key)
+    }
+
+    func undoToolkit(id: String) async throws -> ToolkitUndoResult {
+        try await backend.api.toolkit.undo(id: id)
+    }
+
+    func clearToolkitHistory() async throws -> ToolkitInfo {
+        try await backend.api.toolkit.clearHistory()
+    }
+
     func setSharedToolkit(machineId: String?, id: String, connected: Bool, choices: [String: String]?) async throws -> String? {
         let change = try await backend.api.subscriptions.setSharedToolkit(machineId: machineId, id: id,
                                                                           connected: connected, choices: choices)

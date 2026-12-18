@@ -79,6 +79,14 @@ enum Screenshots {
                        to: folder.appendingPathComponent("settings-toolkit-sheet-dark.png"))
             sheet.close()
         }
+        // The history's sheet over the made-up history (NoActions reads it), its newest change open.
+        settings.toolkit.openHistory()
+        try await Task.sleep(for: .seconds(0.5))
+        if let history = settings.sheet as? ToolkitHistorySheet {
+            try render(SheetFrame(sheet: history, model: settings), appearance: .darkAqua, size: NSSize(width: 640, height: 480),
+                       to: folder.appendingPathComponent("settings-toolkit-history-dark.png"))
+            history.close()
+        }
     }
 
     static func render(_ view: some View, appearance: NSAppearance.Name, size fixed: NSSize? = nil,
@@ -191,6 +199,13 @@ final class NoActions: CardActions, MachinesActions, FoldersActions, MemoryActio
     func setSharedToolkit(machineId: String?, id: String, connected: Bool, choices: [String: String]?) async throws -> String? {
         nil
     }
+    func toolkitHistory(before: String?, limit: Int, key: String?) async throws -> ToolkitHistoryPageInfo {
+        DemoToolkitHistory.page(now: Date())
+    }
+    func toolkitChange(id: String) async throws -> ToolkitChangeInfo { DemoToolkitHistory.change(now: Date()) }
+    func restoreToolkit(id: String, key: String) async throws -> ToolkitInfo { DemoToolkit.on(now: Date()) }
+    func undoToolkit(id: String) async throws -> ToolkitUndoResult { ToolkitUndoResult(info: DemoToolkit.on(now: Date())) }
+    func clearToolkitHistory() async throws -> ToolkitInfo { DemoToolkit.on(now: Date()) }
 
     // The Memory page: nothing is read or switched here.
     func memoryInfo() async throws -> MemoryInfo { MemoryInfo(version: "") }

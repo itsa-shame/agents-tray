@@ -28,7 +28,7 @@ public final class ToolkitModel {
     /// The toolkit as last read or told; nil before the first answer.
     public private(set) var info: ToolkitInfo?
     /// Why the backend refused, or why the last pass could not run; nil otherwise.
-    public private(set) var error: String?
+    public internal(set) var error: String?
     public private(set) var subscriptions: [ToolkitSubscriptionRow] = []
     /// Opens a sheet over the settings window (set by the settings).
     public var openSheet: ((any SettingsSheet) -> Void)?
@@ -37,9 +37,16 @@ public final class ToolkitModel {
     /// The conflicts appeared or went (the settings' tree shows a dot then).
     public var conflictsChanged: (() -> Void)?
 
+    /// The newest changes of the history (ToolkitModel+History.swift).
+    public internal(set) var historyRows: [ToolkitHistoryRow] = []
+    /// The history was read at least once.
+    public internal(set) var historyRead = false
+
     var busy = false
     var reads = 0
     var accounts: [AccountRow] = []
+    /// The newest change the shown history was read at.
+    var historyMark: String?
     let actions: any ToolkitActions
 
     public init(actions: any ToolkitActions, texts: Texts) {
@@ -85,6 +92,7 @@ public final class ToolkitModel {
         error = next.error
         updateSubscriptions()
         if had != hasConflicts { conflictsChanged?() }
+        showHistory(of: next)
     }
 
     /// Every machine's subscriptions with their switches (the settings' rows).
@@ -96,6 +104,7 @@ public final class ToolkitModel {
     public func showTexts(_ next: Texts) {
         texts = next
         updateSubscriptions()
+        Task { await readHistory() }
     }
 
     /// The switch: on opens the first merge in its sheet; off saves at once, every folder keeping what it holds.
@@ -136,6 +145,14 @@ public final class ToolkitModel {
         openSheet?(sheet)
         Task { await sheet.start() }
     }
+
+    /// When a change was recorded, local time: "18.12 10:15".
+    static let when: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "dd.MM HH:mm"
+        return formatter
+    }()
 
     private func updateSubscriptions() {
         let folders = info?.folders ?? []

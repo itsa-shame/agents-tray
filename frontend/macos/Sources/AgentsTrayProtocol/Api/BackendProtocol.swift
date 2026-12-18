@@ -106,6 +106,11 @@ public enum BackendMethod {
     public static let toolkitEnable = "toolkit.enable"
     public static let toolkitDisable = "toolkit.disable"
     public static let toolkitResolve = "toolkit.resolve"
+    public static let toolkitHistory = "toolkit.history"
+    public static let toolkitChange = "toolkit.change"
+    public static let toolkitRestore = "toolkit.restore"
+    public static let toolkitUndo = "toolkit.undo"
+    public static let toolkitClearHistory = "toolkit.clearHistory"
     // What the local backend asks of a server (what its terminals would run, its copies of folders) is the machine
     // protocol's (docs/protocol/relay.md), which no client speaks.
 }

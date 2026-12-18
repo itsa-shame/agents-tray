@@ -18,4 +18,14 @@ public protocol ToolkitActions: AnyObject {
     /// A subscription connected (joining as a merge with the choices) or taken off (`subscriptions.setSharedToolkit`);
     /// the refusal in words, or nil.
     func setSharedToolkit(machineId: String?, id: String, connected: Bool, choices: [String: String]?) async throws -> String?
+    /// A page of the history, the newest change first (`toolkit.history`; docs/toolkit-history/PLAN.md).
+    func toolkitHistory(before: String?, limit: Int, key: String?) async throws -> ToolkitHistoryPageInfo
+    /// One change with each entry's diff (`toolkit.change`).
+    func toolkitChange(id: String) async throws -> ToolkitChangeInfo
+    /// The entry's value after the change, back in every connected folder (`toolkit.restore`).
+    func restoreToolkit(id: String, key: String) async throws -> ToolkitInfo
+    /// The values before the change, back where nothing changed them since (`toolkit.undo`).
+    func undoToolkit(id: String) async throws -> ToolkitUndoResult
+    /// The history forgotten; it starts again from the present set (`toolkit.clearHistory`).
+    func clearToolkitHistory() async throws -> ToolkitInfo
 }

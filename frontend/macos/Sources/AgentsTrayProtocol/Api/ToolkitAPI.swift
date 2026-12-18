@@ -38,6 +38,54 @@ public struct ToolkitAPI: Sendable {
     public func resolve(choices: [String: String]) async throws -> ToolkitInfo {
         try await rpc.call(BackendMethod.toolkitResolve, params: ToolkitChoicesParams(choices: choices))
     }
+
+    /// toolkit.history: a page of the history (docs/toolkit-history/PLAN.md), the newest change first: the changes
+    /// older than `before`, only those of `key` (`kind/name`) when it is given
+    public func history(before: String? = nil, limit: Int, key: String? = nil) async throws -> ToolkitHistoryPageInfo {
+        try await rpc.call(BackendMethod.toolkitHistory, params: ToolkitHistoryParams(before: before, limit: limit, key: key))
+    }
+
+    /// toolkit.change: one change with the diff of each entry
+    public func change(id: String) async throws -> ToolkitChangeInfo {
+        try await rpc.call(BackendMethod.toolkitChange, params: ToolkitRecordParams(id: id, key: nil))
+    }
+
+    /// toolkit.restore: the entry's value after the change back into every connected folder
+    public func restore(id: String, key: String) async throws -> ToolkitInfo {
+        try await rpc.call(BackendMethod.toolkitRestore, params: ToolkitRecordParams(id: id, key: key))
+    }
+
+    /// toolkit.undo: the values before the change back where nothing changed them since
+    public func undo(id: String) async throws -> ToolkitUndoResult {
+        try await rpc.call(BackendMethod.toolkitUndo, params: ToolkitRecordParams(id: id, key: nil))
+    }
+
+    /// toolkit.clearHistory: every record forgotten; the history starts again from the present set
+    public func clearHistory() async throws -> ToolkitInfo {
+        try await rpc.call(BackendMethod.toolkitClearHistory, params: nil)
+    }
+}
+
+private struct ToolkitHistoryParams: Encodable, Sendable {
+    let before: String?
+    let limit: Int
+    let key: String?
+
+    enum CodingKeys: String, CodingKey {
+        case before
+        case limit
+        case key
+    }
+}
+
+private struct ToolkitRecordParams: Encodable, Sendable {
+    let id: String
+    let key: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case key
+    }
 }
 
 private struct ToolkitPreviewParams: Encodable, Sendable {
