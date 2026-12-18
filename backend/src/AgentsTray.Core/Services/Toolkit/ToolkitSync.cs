@@ -1,5 +1,6 @@
 using AgentsTray.Core.Services.Toolkit.Abstractions;
 using AgentsTray.Core.Services.Toolkit.Files;
+using AgentsTray.Core.Services.Toolkit.History;
 using AgentsTray.Core.Services.Toolkit.Models;
 using AgentsTray.Domain.Toolkit;
 using Microsoft.Extensions.Logging;
@@ -10,9 +11,15 @@ namespace AgentsTray.Core.Services.Toolkit;
 ///     Runs the shared toolkit's passes over its connected folders (docs/shared-toolkit/PLAN.md, K2, K3): reads every
 ///     folder, plans with <see cref="ToolkitPlanner" />, writes the set's changes, asks each folder for its writes and
 ///     removals, and keeps what they answered in the ledger. A folder that cannot be read or reached is left out of the
-///     pass and keeps its marks, so it catches up at a later one. One pass at a time.
+///     pass and keeps its marks, so it catches up at a later one. One pass at a time. With a <see cref="ToolkitJournal" />,
+///     every change of the set is recorded in the history (docs/toolkit-history/PLAN.md, T3, T4); a history that cannot
+///     be written is logged and never stops a pass.
 /// </summary>
-public sealed class ToolkitSync(ToolkitFiles files, TimeProvider time, ILogger<ToolkitSync> logger)
+public sealed class ToolkitSync(
+    ToolkitFiles files,
+    TimeProvider time,
+    ILogger<ToolkitSync> logger,
+    ToolkitJournal? journal = null)
 {
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<ApplyOutcome>> NoOutcomes =
         new Dictionary<string, IReadOnlyList<ApplyOutcome>>();
@@ -52,9 +59,13 @@ public sealed class ToolkitSync(ToolkitFiles files, TimeProvider time, ILogger<T
     ///     The first merge or a subscription joining (docs/shared-toolkit/PLAN.md, U2, K9): while a conflict is open
     ///     nothing is written, and the conflicts come back to be chosen.
     /// </param>
+    /// <param name="cause">
+    ///     What the history says made the change; left out: a merge, a settled conflict when there are choices, else
+    ///     an edit in a folder.
+    /// </param>
     /// <exception cref="IOException">The toolkit's own files cannot be read or written.</exception>
     public ToolkitPassResult Run(IReadOnlyList<IToolkitFolder> folders, IReadOnlyDictionary<string, string>? choices = null,
-        bool merge = false)
+        bool merge = false, ToolkitHistoryCause? cause = null)
     {
         lock (_gate)
         {
@@ -70,7 +81,11 @@ public sealed class ToolkitSync(ToolkitFiles files, TimeProvider time, ILogger<T
                 else set[key] = item;
 
             // The set first: a pass cut off before the folders are written is completed by the next one.
+            WithJournal(history => history.Start(state.Set));
             files.Save(state with { Set = set }, plan.Set);
+            if (plan.Set.Count > 0)
+                WithJournal(history => history.Record(cause ?? CauseOf(merge, choices), set, plan.RemovedBy));
+
             var outcomes = ApplyAll(folders, plan, unread);
             files.Save(new ToolkitState(set, Ledger(state, plan, outcomes)), new Dictionary<ToolkitKey, ToolkitItem?>());
             var result = new ToolkitPassResult(true, plan.Conflicts, outcomes, unread) { Counts = CountsOf(set) };
@@ -92,12 +107,81 @@ public sealed class ToolkitSync(ToolkitFiles files, TimeProvider time, ILogger<T
         }
     }
 
-    /// <summary>Forgets the whole toolkit: it was disabled (docs/shared-toolkit/PLAN.md, K9).</summary>
+    /// <summary>Forgets the set and the ledger before a first merge; the history stays as it is.</summary>
     public void Clear()
     {
         lock (_gate)
         {
             files.Delete();
+        }
+    }
+
+    /// <summary>
+    ///     Forgets the set and the ledger: the toolkit was turned off (docs/shared-toolkit/PLAN.md, K9). The history
+    ///     keeps every record and gets one of the turning off (docs/toolkit-history/PLAN.md, H-U3).
+    /// </summary>
+    public void Disable()
+    {
+        lock (_gate)
+        {
+            if (files.Exists) WithJournal(history => history.Start(files.Load().Set));
+            WithJournal(history => history.Mark(ToolkitHistoryCause.Off));
+            files.Delete();
+        }
+    }
+
+    /// <summary>Removes the history's records older than its limit (docs/toolkit-history/PLAN.md, H-U1, T10).</summary>
+    /// <returns>How many records were removed.</returns>
+    /// <exception cref="IOException">The history cannot be read or written.</exception>
+    public int PruneHistory()
+    {
+        lock (_gate)
+        {
+            return journal?.Prune(time.GetUtcNow()) ?? 0;
+        }
+    }
+
+    /// <summary>Forgets the history; it starts again from the present set (docs/toolkit-history/PLAN.md, T4, T10).</summary>
+    /// <exception cref="IOException">The history or the set cannot be read or written.</exception>
+    public void ClearHistory()
+    {
+        lock (_gate)
+        {
+            if (journal is null) return;
+
+            journal.Clear();
+            if (files.Exists) journal.Start(files.Load().Set);
+        }
+    }
+
+    /// <summary>A record of the present set when the history has none yet (docs/toolkit-history/PLAN.md, T4).</summary>
+    public void StartHistory()
+    {
+        lock (_gate)
+        {
+            if (journal is { IsEmpty: true } && files.Exists) WithJournal(history => history.Start(files.Load().Set));
+        }
+    }
+
+    private static ToolkitHistoryCause CauseOf(bool merge, IReadOnlyDictionary<string, string>? choices)
+    {
+        return merge ? ToolkitHistoryCause.Merge
+            : choices is { Count: > 0 } ? ToolkitHistoryCause.Resolve
+            : ToolkitHistoryCause.Pass;
+    }
+
+    /// <summary>Writes the history; one that cannot be written is logged and the pass goes on.</summary>
+    private void WithJournal(Func<ToolkitJournal, HistoryRecord?> write)
+    {
+        if (journal is null) return;
+
+        try
+        {
+            write(journal);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(error, "toolkit: the history could not be written");
         }
     }
 

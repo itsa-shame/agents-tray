@@ -1,0 +1,127 @@
+# Shared toolkit history: every change of the set kept, shown and undone
+
+The shared toolkit ([shared-toolkit/PLAN.md](../shared-toolkit/PLAN.md)) keeps only the present set:
+`<data>/toolkit/state.json` and an `items/<hash>.json` per entry. What a pass replaced or removed in a folder lands in
+the pass's backup (`sync-backups/toolkit-<time>/`, K8, 30 days), which nothing shows and nothing restores. This plan
+adds a journal of the set: every change of it is a record with the entries' values before and after, the Toolkit page
+lists the records and shows what each changed, and an entry's older version can be put back or a whole change undone.
+
+The sync stays as it is, and the history needs no program of its own: no git, no database. The journal is files in
+the data folder, written by Core.
+
+Nothing here is implemented yet.
+
+## Decisions
+
+### Made by the user (2026-12-18, question menu)
+
+
+| # | Decision |
+|---|----------|
+| H0 | The history is a journal of the tray's own, without git. Git as the set's store was weighed and dropped: it would bring a dependency (git is not on every machine), the user's global git settings and `index.lock` into every pass, and its one gain, a remote shared by computers, is not planned. |
+| H-U1 | Records are kept **30 days**, as the backups (K8), pruned at the backend's start; **Clear history** empties the journal at once. |
+| H-U2 | What can be put back: **an entry's version** (its value after a chosen change) and **a whole change undone** (every entry it touched back to its value before it). The whole set to a point in time is not in this plan. |
+| H-U3 | **The history outlives the toolkit being turned off** (K9 forgets the set and the ledger): turning off is a record of its own, and the next enable's first merge is recorded after it. |
+| H-U4 | MCP servers' variables and headers (tokens among them) are **masked in the diffs**: the name and "changed", never the value. The journal keeps the values, as the set and the agents' configs already do. |
+
+### Technical, proposed with this plan
+
+| # | Decision | Why |
+|---|----------|-----|
+| T1 | The journal lives in `<data>/toolkit-history/`, beside the set and outside it: `records/` (a JSON file per change, named by its time and a counter, so the names sort), `values/` (an entry's value as the set stores it, a JSON file named by the hash of its content, written once), `head.json` (each key's value hash at the newest record). | K9 removes `<data>/toolkit` when the toolkit is turned off; H-U3 keeps the history. Values by hash store an entry that did not change once, however many records name it. |
+| T2 | A record: id, time (UTC), cause (`started`, `pass`, `merge`, `join`, `resolve`, `restore`, `undo`, `off`), origin (folder id, subscription name and machine at that time), and per entry its key, its change (added, changed, removed) and the hashes of its value before and after. | Core returns values and kinds (AGENTS.md), the clients word them; a subscription renamed or removed later still shows its name of that time. |
+| T3 | A record is the difference between `head.json` and the set as saved, written under the pass's lock right after the set: values first, the record next, `head.json` last, each file replaced atomically. A pass that moved only ledger marks writes none. A record lost to a crash is not lost as a change: the next record holds it too. | The record always matches the set, whatever happened between two records. |
+| T4 | With the journal empty and a set present (the first start after the update, or after Clear history), a `started` record holds every entry as added. | Every present value can be put back, the first one included. |
+| T5 | A restore is a change of the set made by the user: under the pass's lock the older value (or its absence) goes into the set, a `restore` record is written, then an ordinary pass writes every folder with backups (K8). A folder edited since its last pass meets the restored value as an A/B conflict: `KeyOptions` already makes one when a folder's base differs from the set. A removal the user asked for is not held by the mass-removal guard (K5), which watches folders. | The planner needs no new path: a restored value is what a settled conflict already is, a value of the set the folders do not hold yet. |
+| T6 | An undo restores each entry of the change whose value is still the one the change left; an entry changed again later is listed and left as it is. | Undoing an old change must not silently drop newer edits. |
+| T7 | Diffs are made in the backend: each value is shown as named texts (a skill's files; a rule's body and its settings; an agent's instructions and its settings, then each agent's own text of it; a server's settings, one line per field) and the texts that differ are compared line by line (Myers, written in Core with tests, no package). A binary file shows as "binary, N → M bytes". The clients draw the lines in the theme's colours and hold no diff code. | Three clients in three languages: one diff, made once. An edit of a Claude agent's `model` lives only in its own text, so the own texts are shown too, else that record would show nothing. |
+| T8 | A server's own texts (`.claude.json`, `config.toml`, `mcp_config.json` parts) are not shown, as they hold the variables' values; a change only there reads "<agent>'s own settings changed". Variables and headers show their names, with values masked (H-U4). | The page must not put a token on the screen. |
+| T9 | `toolkit.history` pages by 50 records with a cursor (a record id) and filters by key. | The journal of a busy set grows by many records a day. |
+| T10 | Pruning (H-U1) removes records older than the limit, then the values no record and no `head.json` names. Clear history removes everything and starts again with T4. | The values of a pruned record are not needed by any other. |
+| T11 | Servers change nothing: their folders follow this computer's set (K13), and a change that came from a server's folder shows that server and subscription as its origin. | One computer's set, one journal. |
+
+Layout (T1):
+
+```
+<data>/toolkit-history/
+  head.json                         key → value hash at the newest record
+  records/<yyyyMMdd-HHmmss-fff>-<n>.json
+  values/<sha256>.json              an entry's value with its own texts, as items/ holds it
+```
+
+## What the user sees
+
+- **Settings › Agents › Toolkit**: a **History** part under the counts with the newest five changes: time, cause
+  (a subscription's edit with its name and machine, the first merge, a conflict settled, a restore, off or on) and the
+  entries with added / changed / removed. **All changes…** opens the history sheet.
+- **History sheet** over the settings window (as `docs/settings-sheets`): the changes, newest first, paged; a filter by
+  entry name. Selecting a change shows its entries; selecting an entry shows its diff.
+- Buttons on a change: **Restore this version** (the selected entry's value after this change) and **Undo this
+  change** (T6: lists what it would leave as it is before applying). Both say that every connected folder gets the
+  value.
+- **Clear history…** with a confirmation.
+
+## Protocol
+
+Added to version 5 without a version change (new methods, `docs/protocol/README.md`).
+
+| Call | What |
+|---|---|
+| `toolkit.history` (`cursor`, `limit`, `key`) | records: id, time, cause, origin (folder id, subscription name, machine), entries (key, change); the next cursor |
+| `toolkit.change` (`id`) | one record with each entry's diff (T7, T8), and for each entry whether it can be restored and whether an undo would take it |
+| `toolkit.restore` (`id`, `key`) | the entry's value after change `id` back into the set, then a pass (T5) |
+| `toolkit.undo` (`id`) | T6, then a pass; returns the entries left as they are |
+| `toolkit.clearHistory` | T10 |
+| `toolkit.changed` | sent as now after each pass; the clients reload the History part from it |
+
+## Stages
+
+Windows first with the backend, then the macOS and Linux clients, as the shared toolkit. A commit per finished stage,
+local; nothing is pushed until asked.
+
+| Stage | What | Done when |
+|---|---|---|
+| H1 | Core: the journal (T1–T4), pruning and clearing (T10), off and on (H-U3). | Unit tests: a pass that changed the set makes one record with the right entries and origin; a pass of marks only makes none; a record lost between the set and the journal shows in the next one; an unchanged value is stored once; pruning keeps what newer records name; Cyrillic names and texts, binary skill files. |
+| H2 | Core: reading (paging, filter by key), the line diff and the texts of each kind (T7, T8), restore (T5), undo (T6). | Unit tests: the diff on known cases (empty, all new, moved lines, CRLF against LF); masked values; restoring a changed, a removed and an added entry reaches every folder; a folder edited since meets a conflict; an undo leaves an entry changed later. |
+| H3 | Backend: the API, the endpoints, `docs/protocol`, the samples and the clients' fixtures. | Backend tests with scratch agent folders: an edit in one folder becomes a record with its origin; a restore through the API reaches the other folders in a pass. |
+| H4 | Windows client: the History part, the history sheet with diffs, restore, undo, clear; e2e cases in area 14 (KIT-08…), the Windows manual plan. | WinUI tests; e2e 14 green on the win11 VM; screenshots of the part and the sheet. |
+| M | macOS client: the same, ported (Swift). | `swift test`, e2e 14 green on the Mac. |
+| L | Linux client: the same, ported (Python, GTK 4). | pytest, pyright, ruff; e2e 14 green on the Ubuntu VM. |
+| D | README, AGENTS.md (`<data>/toolkit-history`), `docs/architecture` and `data-flow.md`, `docs/decisions.md` (the Shared toolkit section), CHANGELOG (Unreleased), the three manual plans. | — |
+
+## State of the stages
+
+**H1: done.**
+
+- Domain: `ToolkitHistoryCause`, `ToolkitHistoryChange`. Core `Services/Toolkit/History/`: `ToolkitJournal` (start,
+  record, mark, records, value, prune, clear), `JournalValues` (values by the SHA-256 of their text), `RecordJson`
+  (records and the head); models `HistoryRecord`, `HistoryEntry`, `FolderLabel`. The set's item JSON moved from
+  `ToolkitFiles` into `Helpers/ToolkitItemFile`, which the values share; `ToolkitPlan.RemovedBy` names the folders a
+  removal came from.
+- `ToolkitSync` takes an optional journal: a `Started` record of the set before the first change of a history (T4),
+  a record after the set is saved when the plan changed it, cause given or taken from the pass (merge, resolve,
+  pass); `Disable` (an `Off` record, then the set forgotten), `PruneHistory`, `ClearHistory`, `StartHistory`. A
+  history that cannot be written is logged; the pass goes on.
+- A head behind its records (a write cut off after the record) is brought up from the records at the next load, so
+  no change is recorded twice. Record ids stay in order when the clock goes back.
+- Tests: 14 on the journal, 8 on passes with it (merge and edit, an agent carried into another kind makes no record,
+  a removal's origin, a settled conflict, off and a new merge, a set older than the history, start and clear, a
+  history that cannot be written); Core 1343 green.
+
+## To settle inside the stages
+
+- A skill's value holds all its files: a skill with large binaries stores them again at every edit of any file. If H1
+  finds such skills, a skill's files become values of their own.
+- A rename is a removal and an addition (keys are names); the history shows it so. A pair of them in one record could
+  read as "renamed" later.
+- Long texts in a diff: how many context lines around a change, and when the sheet folds unchanged parts (H4).
+
+## Limits, by decision
+
+- The history is per computer, as the set: a server follows one computer's set, a second computer has its own.
+- The history records the set, not each folder: an edit still in an open conflict becomes a record once settled, and
+  edits within one pass's wait (2 s) are one record.
+- The journal keeps MCP servers' variables and headers in plain text for its time limit, as the set and the agents'
+  configs keep them; only the page masks them.
+- The backups (K8) stay: they hold the folders' native files as they were, including what sits beside an entry and is
+  not the set's.

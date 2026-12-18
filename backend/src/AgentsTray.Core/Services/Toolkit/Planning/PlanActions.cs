@@ -22,7 +22,12 @@ public static class PlanActions
 
             if (decision.Frozen) continue;
 
-            if (!SameValue(decision.Current, decision.Value)) builder.Set[decision.Key] = decision.Value;
+            if (!SameValue(decision.Current, decision.Value))
+            {
+                builder.Set[decision.Key] = decision.Value;
+                if (decision.Value is null && decision.RemovedBy.Count > 0) builder.RemovedBy[decision.Key] = decision.RemovedBy;
+            }
+
             foreach (var look in decision.Looks) Act(builder, look, decision.Value);
         }
 
@@ -73,6 +78,8 @@ public static class PlanActions
     {
         public Dictionary<ToolkitKey, ToolkitItem?> Set { get; } = [];
 
+        public Dictionary<ToolkitKey, IReadOnlyList<string>> RemovedBy { get; } = [];
+
         private readonly Dictionary<string, (List<ToolkitItem> Writes, List<ToolkitKey> Removes)> _actions =
             new(StringComparer.Ordinal);
 
@@ -101,7 +108,7 @@ public static class PlanActions
                     StringComparer.Ordinal),
                 _marks.ToDictionary(pair => pair.Key, pair => (IReadOnlyDictionary<ToolkitKey, LedgerMark?>)pair.Value,
                     StringComparer.Ordinal),
-                conflicts);
+                conflicts) { RemovedBy = RemovedBy };
         }
 
         private (List<ToolkitItem> Writes, List<ToolkitKey> Removes) ActionsOf(string folder)

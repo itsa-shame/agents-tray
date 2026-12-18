@@ -64,7 +64,7 @@ public sealed class ToolkitFiles(string root)
     {
         foreach (var (key, item) in changed)
             if (item is null) File.Delete(ItemFile(key));
-            else SharedFile.WriteAllTextAtomic(ItemFile(key), ItemText(item));
+            else SharedFile.WriteAllTextAtomic(ItemFile(key), ToolkitItemFile.Write(item));
 
         var set = new JsonObject();
         foreach (var (key, item) in state.Set.OrderBy(pair => pair.Key)) set[key.ToString()] = item.Origin;
@@ -89,12 +89,7 @@ public sealed class ToolkitFiles(string root)
 
     private ToolkitItem LoadItem(ToolkitKey key)
     {
-        var json = JsonNode.Parse(SharedFile.ReadAllText(ItemFile(key))) as JsonObject
-                   ?? throw new FormatException($"The entry {key} is no JSON object.");
-        var item = ItemJson.Read(json["item"] as JsonObject ?? throw new FormatException($"The entry {key} has no item."));
-        var natives = (json["natives"] as JsonObject ?? [])
-            .ToDictionary(pair => pair.Key, pair => pair.Value?.GetValue<string>() ?? "", StringComparer.Ordinal);
-        return new ToolkitItem(key, item, ToolkitHashes.Neutral(item)) { Natives = natives };
+        return ToolkitItemFile.Read(SharedFile.ReadAllText(ItemFile(key))) with { Key = key };
     }
 
     private static Dictionary<string, IReadOnlyDictionary<ToolkitKey, LedgerMark>> LoadLedger(JsonObject json)
@@ -125,19 +120,6 @@ public sealed class ToolkitFiles(string root)
         if (mark.Base is not null) json["base"] = mark.Base;
         if (mark.NotHere is { } reason) json["notHere"] = JsonNamingPolicy.CamelCase.ConvertName(reason.ToString());
         return json;
-    }
-
-    private static string ItemText(ToolkitItem item)
-    {
-        var natives = new JsonObject();
-        foreach (var (format, text) in item.Natives.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-            natives[format] = text;
-
-        var json = new JsonObject
-        {
-            ["key"] = item.Key.ToString(), ["item"] = ItemJson.Write(item.Item), ["natives"] = natives
-        };
-        return json.ToJsonString(Indented);
     }
 
     private static string? Text(JsonObject json, string key)

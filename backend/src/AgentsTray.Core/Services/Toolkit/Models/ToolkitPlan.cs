@@ -12,4 +12,9 @@ public sealed record ToolkitPlan(
     IReadOnlyDictionary<ToolkitKey, ToolkitItem?> Set,
     IReadOnlyDictionary<string, FolderActions> Actions,
     IReadOnlyDictionary<string, IReadOnlyDictionary<ToolkitKey, LedgerMark?>> Marks,
-    IReadOnlyList<ToolkitConflict> Conflicts);
+    IReadOnlyList<ToolkitConflict> Conflicts)
+{
+    /// <summary>For each entry <see cref="Set" /> takes out, the folders whose removal it followed (the history's origin).</summary>
+    public IReadOnlyDictionary<ToolkitKey, IReadOnlyList<string>> RemovedBy { get; init; } =
+        new Dictionary<ToolkitKey, IReadOnlyList<string>>();
+}

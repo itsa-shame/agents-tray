@@ -6,8 +6,10 @@ using AgentsTray.Core.Services.Toolkit.Antigravity;
 using AgentsTray.Core.Services.Toolkit.Claude;
 using AgentsTray.Core.Services.Toolkit.Codex;
 using AgentsTray.Core.Services.Toolkit.Files;
+using AgentsTray.Core.Services.Toolkit.History;
 using AgentsTray.Core.Services.Toolkit.Local;
 using AgentsTray.Core.Services.Toolkit.Models;
+using AgentsTray.Core.Tests.Services.Toolkit.History;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentsTray.Core.Tests.Services.Toolkit;
@@ -15,19 +17,27 @@ namespace AgentsTray.Core.Tests.Services.Toolkit;
 /// <summary>Scratch folders of the three agents, the toolkit's files and its sync, for the toolkit's tests.</summary>
 public sealed class ToolkitKit : IDisposable
 {
-    public ToolkitKit()
-    {
-        Files = new ToolkitFiles(_dir.Combine("data", "toolkit"));
-        Sync = new ToolkitSync(Files, TimeProvider.System, NullLogger<ToolkitSync>.Instance);
-    }
-
     public ToolkitFiles Files { get; }
 
     public ToolkitSync Sync { get; }
 
+    public ToolkitJournal? Journal { get; }
+
+    public JournalClock Clock { get; } = new();
+
+    public string HistoryRoot => _dir.Combine("data", "toolkit-history");
+
     public string Backups => _dir.Combine("data", "sync-backups");
 
     private readonly TempDir _dir = new();
+
+    /// <param name="history">With the toolkit's history (docs/toolkit-history/PLAN.md), on <see cref="Clock" />.</param>
+    public ToolkitKit(bool history = false)
+    {
+        Files = new ToolkitFiles(_dir.Combine("data", "toolkit"));
+        Journal = history ? new ToolkitJournal(HistoryRoot, Clock, Label) : null;
+        Sync = new ToolkitSync(Files, TimeProvider.System, NullLogger<ToolkitSync>.Instance, Journal);
+    }
 
     public void Dispose()
     {
@@ -79,6 +89,12 @@ public sealed class ToolkitKit : IDisposable
     public static PortableItem Entry(LocalToolkitFolder folder, string key)
     {
         return folder.Read().Entries[ToolkitKey.Parse(key)].Item;
+    }
+
+    /// <summary>A folder's names in the history: <c>local/c1</c> is "Подписка c1" on this computer.</summary>
+    public static FolderLabel Label(string folderId)
+    {
+        return new FolderLabel("Подписка " + folderId[(folderId.IndexOf('/') + 1)..], null);
     }
 
     private LocalToolkitFolder Folder(string name, IReadOnlyList<IPortableStore> stores, HostOs os)
