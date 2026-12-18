@@ -33,4 +33,10 @@ public sealed record ToolkitInfo
 
     /// <summary>Why the last pass could not run at all (the toolkit's own files); null when it ran.</summary>
     public string? Error { get; init; }
+
+    /// <summary>
+    ///     The id of the newest change in the history (docs/toolkit-history/PLAN.md); null when it has none. A client
+    ///     reloads what it shows of the history when this changes.
+    /// </summary>
+    public string? LastChange { get; init; }
 }

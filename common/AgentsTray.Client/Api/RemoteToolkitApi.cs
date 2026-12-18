@@ -38,6 +38,33 @@ internal sealed class RemoteToolkitApi(RemoteBackend backend) : IToolkitApi
         return backend.CallAsync<ToolkitInfo>(BackendProtocol.ToolkitResolve, RpcArgs.Of("choices", choices), cancel);
     }
 
+    public Task<ToolkitHistoryPageInfo> HistoryAsync(string? before, int limit, string? key,
+        CancellationToken cancel = default)
+    {
+        return backend.CallAsync<ToolkitHistoryPageInfo>(BackendProtocol.ToolkitHistory,
+            RpcArgs.Of("before", before, "limit", limit, "key", key), cancel);
+    }
+
+    public Task<ToolkitChangeInfo> ChangeAsync(string id, CancellationToken cancel = default)
+    {
+        return backend.CallAsync<ToolkitChangeInfo>(BackendProtocol.ToolkitChange, RpcArgs.Of("id", id), cancel);
+    }
+
+    public Task<ToolkitInfo> RestoreAsync(string id, string key, CancellationToken cancel = default)
+    {
+        return backend.CallAsync<ToolkitInfo>(BackendProtocol.ToolkitRestore, RpcArgs.Of("id", id, "key", key), cancel);
+    }
+
+    public Task<ToolkitUndoResult> UndoAsync(string id, CancellationToken cancel = default)
+    {
+        return backend.CallAsync<ToolkitUndoResult>(BackendProtocol.ToolkitUndo, RpcArgs.Of("id", id), cancel);
+    }
+
+    public Task<ToolkitInfo> ClearHistoryAsync(CancellationToken cancel = default)
+    {
+        return backend.CallAsync<ToolkitInfo>(BackendProtocol.ToolkitClearHistory, null, cancel);
+    }
+
     internal void OnChanged(ToolkitInfo info)
     {
         Changed?.Invoke(this, info);

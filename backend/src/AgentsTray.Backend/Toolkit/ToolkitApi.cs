@@ -60,6 +60,43 @@ internal sealed class ToolkitApi(ToolkitHost? host) : IToolkitApi
             : BackendErrors.RunAsync(() => Task.Run(() => host.ResolveAsync(choices), cancel));
     }
 
+    /// <summary>Reads the history's files: on the thread pool. Without a toolkit, an empty history.</summary>
+    public Task<ToolkitHistoryPageInfo> HistoryAsync(string? before, int limit, string? key,
+        CancellationToken cancel = default)
+    {
+        return host is null
+            ? Task.FromResult(new ToolkitHistoryPageInfo([]))
+            : BackendErrors.OffThread(() => host.History(before, limit, key), cancel);
+    }
+
+    public Task<ToolkitChangeInfo> ChangeAsync(string id, CancellationToken cancel = default)
+    {
+        return host is null
+            ? Task.FromException<ToolkitChangeInfo>(NoToolkit())
+            : BackendErrors.OffThread(() => host.Change(id), cancel);
+    }
+
+    public Task<ToolkitInfo> RestoreAsync(string id, string key, CancellationToken cancel = default)
+    {
+        return host is null
+            ? Task.FromException<ToolkitInfo>(NoToolkit())
+            : BackendErrors.RunAsync(() => Task.Run(() => host.RestoreAsync(id, key), cancel));
+    }
+
+    public Task<ToolkitUndoResult> UndoAsync(string id, CancellationToken cancel = default)
+    {
+        return host is null
+            ? Task.FromException<ToolkitUndoResult>(NoToolkit())
+            : BackendErrors.RunAsync(() => Task.Run(() => host.UndoAsync(id), cancel));
+    }
+
+    public Task<ToolkitInfo> ClearHistoryAsync(CancellationToken cancel = default)
+    {
+        return host is null
+            ? Task.FromException<ToolkitInfo>(NoToolkit())
+            : BackendErrors.RunAsync(() => Task.Run(host.ClearHistoryAsync, cancel));
+    }
+
     private static BackendException NoToolkit()
     {
         return new BackendException(BackendErrorCode.Unsupported, "This backend keeps no shared toolkit.");

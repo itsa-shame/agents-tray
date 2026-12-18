@@ -23,7 +23,7 @@ namespace AgentsTray.Backend.Toolkit;
 ///     (<see cref="Changed" />).
 /// </summary>
 /// <param name="servers">The servers' folders; null where no server is followed.</param>
-internal sealed class ToolkitHost(
+internal sealed partial class ToolkitHost(
     AppState state,
     ISettingsService settings,
     ToolkitFolders folders,
@@ -80,12 +80,13 @@ internal sealed class ToolkitHost(
         }
 
         _ = Task.Run(PruneBackups);
+        _ = Task.Run(KeepHistory);
         state.Changed += (_, _) =>
         {
             if (Signature() != _signature) RequestPass();
         };
         if (servers is not null) servers.LinksChanged += (_, _) => RequestPass();
-        Publish(Info with { Enabled = settings.Config.SharedToolkit });
+        Publish(Info with { Enabled = settings.Config.SharedToolkit, LastChange = LastChange() });
         RequestPass();
     }
 
@@ -166,11 +167,11 @@ internal sealed class ToolkitHost(
         try
         {
             settings.SetSharedToolkit(false);
-            sync.Clear();
+            sync.Disable();
             servers?.Disable();
             _watch?.Watch([]);
             _signature = Signature();
-            return Publish(new ToolkitInfo());
+            return Publish(new ToolkitInfo { LastChange = LastChange() });
         }
         finally
         {
@@ -218,7 +219,7 @@ internal sealed class ToolkitHost(
                 throw new BackendException(BackendErrorCode.InvalidArgument,
                     "The subscription's folder is not there, or its machine is not linked.");
 
-            var result = sync.Run(joined, choices, true);
+            var result = sync.Run(joined, choices, true, ToolkitHistoryCause.Join);
             if (!result.Done)
                 throw new BackendException(BackendErrorCode.InvalidArgument,
                     "The subscription's folder has entries that differ from the toolkit's: choose a variant for each first.");
@@ -240,7 +241,7 @@ internal sealed class ToolkitHost(
         if (!settings.Config.SharedToolkit)
         {
             _watch?.Watch([]);
-            Publish(new ToolkitInfo());
+            Publish(new ToolkitInfo { LastChange = LastChange() });
             return;
         }
 
@@ -273,7 +274,8 @@ internal sealed class ToolkitHost(
     {
         _signature = Signature();
         _watch?.Watch(ToolkitFolders.Watched(connected.OfType<LocalToolkitFolder>().ToList()));
-        return Publish(ToolkitInfoMap.Of(true, result, connected.Select(folder => folder.Id).ToList(), time.GetUtcNow()));
+        return Publish(ToolkitInfoMap.Of(true, result, connected.Select(folder => folder.Id).ToList(), time.GetUtcNow())
+            with { LastChange = LastChange() });
     }
 
     private void PollServers()

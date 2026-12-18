@@ -48,7 +48,9 @@ toolkit (`docs/shared-toolkit/PLAN.md`, U6): `subscriptions.transferPreview`, `s
 `sources` of [`subscriptions.addWithFolder`](methods.md#subscriptionsaddwithfolder); a client of 4 would call them. New in
 5: the shared toolkit's [`toolkit.*`](methods.md#toolkit) methods, the notification `toolkit.changed`,
 [`subscriptions.setSharedToolkit`](methods.md#subscriptionssetsharedtoolkit), and `sharedToolkit` on
-[Account](types.md#account) and [AppConfig](types.md#appconfig).
+[Account](types.md#account) and [AppConfig](types.md#appconfig). Added to 5 without a version change (the toolkit's
+history, `docs/toolkit-history/PLAN.md`): [`toolkit.history`, `toolkit.change`, `toolkit.restore`, `toolkit.undo`,
+`toolkit.clearHistory`](methods.md#history) and [ToolkitInfo](types.md#toolkitinfo)'s `lastChange`.
 4: a server's data in the answers, [below](#machines): the subscription keys of tile looks,
 launch-method choices, default subscriptions and a scan's usage, `machineId` on pins, `servers` in
 [PublishedState](types.md#publishedstate) and [SessionsSnapshot](types.md#sessionssnapshot), a machine's `connection`

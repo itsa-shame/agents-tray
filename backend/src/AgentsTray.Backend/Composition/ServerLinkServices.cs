@@ -25,6 +25,7 @@ using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Core.Services.Toolkit;
 using AgentsTray.Core.Services.Toolkit.Files;
+using AgentsTray.Core.Services.Toolkit.History;
 using AgentsTray.Core.Services.Toolkit.Local;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.DependencyInjection;
@@ -109,8 +110,10 @@ internal static class ServerLinkServices
     {
         var state = services.GetRequiredService<AppState>();
         var loggers = services.GetRequiredService<ILoggerFactory>();
+        var journal = new ToolkitJournal(state.Paths.ToolkitHistoryDir, options.Time,
+            folderId => ToolkitLabels.Of(state, folderId));
         var sync = new ToolkitSync(new ToolkitFiles(state.Paths.ToolkitDir), options.Time,
-            loggers.CreateLogger<ToolkitSync>());
+            loggers.CreateLogger<ToolkitSync>(), journal);
         var installId = new InstallId(state.Paths.InstallIdFile, loggers.CreateLogger<InstallId>());
         var servers = new ServerToolkitFolders(services.GetRequiredService<MachineLinks>(), () => installId.Value,
             loggers.CreateLogger<ServerToolkitFolders>());

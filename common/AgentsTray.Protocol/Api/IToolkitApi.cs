@@ -35,4 +35,32 @@ public interface IToolkitApi
 
     /// <summary>Settles conflicts with the chosen variants, then a pass writes them (<c>toolkit.resolve</c>).</summary>
     Task<ToolkitInfo> ResolveAsync(IReadOnlyDictionary<string, string> choices, CancellationToken cancel = default);
+
+    /// <summary>
+    ///     A page of the history (<c>toolkit.history</c>; docs/toolkit-history/PLAN.md), the newest change first: the
+    ///     changes older than <paramref name="before" />, only those of <paramref name="key" /> when it is given.
+    /// </summary>
+    /// <param name="before">The previous page's <c>next</c>; null for the first page.</param>
+    /// <param name="limit">1 to 200.</param>
+    /// <param name="key">An entry as <c>kind/name</c>.</param>
+    Task<ToolkitHistoryPageInfo> HistoryAsync(string? before, int limit, string? key, CancellationToken cancel = default);
+
+    /// <summary>One change with the diff of each entry (<c>toolkit.change</c>).</summary>
+    Task<ToolkitChangeInfo> ChangeAsync(string id, CancellationToken cancel = default);
+
+    /// <summary>
+    ///     Puts back the entry's value after the change, then a pass writes it into every connected folder
+    ///     (<c>toolkit.restore</c>); a folder edited meanwhile meets it as a conflict.
+    /// </summary>
+    /// <param name="key">An entry of the change as <c>kind/name</c>.</param>
+    Task<ToolkitInfo> RestoreAsync(string id, string key, CancellationToken cancel = default);
+
+    /// <summary>
+    ///     Puts back each entry's value before the change where the set still holds what the change left, then a pass
+    ///     (<c>toolkit.undo</c>).
+    /// </summary>
+    Task<ToolkitUndoResult> UndoAsync(string id, CancellationToken cancel = default);
+
+    /// <summary>Forgets the history; it starts again from the present set (<c>toolkit.clearHistory</c>).</summary>
+    Task<ToolkitInfo> ClearHistoryAsync(CancellationToken cancel = default);
 }

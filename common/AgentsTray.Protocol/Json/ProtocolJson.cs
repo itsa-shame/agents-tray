@@ -72,6 +72,7 @@ public static class ProtocolJson
             Camel<StopAction>(), Camel<SwitchBlock>(), Camel<SyncChangeKind>(), Camel<SyncDirection>(),
             Camel<TerminalTarget>(),
             Camel<TileColor>(), Camel<TileMode>(), Camel<ToolkitKind>(), Camel<ToolkitNoteKind>(), Camel<ToolkitVariantKind>(), Camel<ToolkitChangeKind>(), Camel<ToolkitApplyResult>(), Camel<NotHereReason>(),
+            Camel<ToolkitHistoryCause>(), Camel<ToolkitHistoryChange>(), Camel<ToolkitTextKind>(), Camel<ToolkitDiffLineKind>(),
             Camel<TrayVariableWhen>(), Camel<UpdateOwner>()
         ];
     }

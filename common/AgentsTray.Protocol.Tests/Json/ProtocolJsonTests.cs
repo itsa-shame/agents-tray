@@ -495,6 +495,61 @@ public class ProtocolJsonTests
     }
 
     [Fact]
+    public void The_toolkit_s_history_comes_back_with_its_causes_changes_and_diff_lines_in_camel_case()
+    {
+        var record = new ToolkitHistoryRecordInfo("20261118-101500-123-000", Samples.Now, ToolkitHistoryCause.Pass,
+            [new ToolkitHistoryEntryInfo(ToolkitKind.Skills, "review", ToolkitHistoryChange.Changed) { Origins = ["local/main"] }])
+        {
+            Folders = [new ToolkitHistoryFolder("build-box/main", "Основная") { Machine = "Build box" }]
+        };
+        var change = new ToolkitChangeInfo(record,
+        [
+            new ToolkitEntryChangeInfo(ToolkitKind.Skills, "review", ToolkitHistoryChange.Changed)
+            {
+                Texts =
+                [
+                    new ToolkitTextDiff(ToolkitTextKind.File, "SKILL.md", ToolkitHistoryChange.Changed)
+                    {
+                        Hunks =
+                        [
+                            new ToolkitDiffHunk(2, 2,
+                            [
+                                new ToolkitDiffLine(ToolkitDiffLineKind.Removed, "Прочитай дифф."),
+                                new ToolkitDiffLine(ToolkitDiffLineKind.Added, "Прочитай дифф дважды.")
+                            ])
+                        ]
+                    },
+                    new ToolkitTextDiff(ToolkitTextKind.HiddenNative, "claude", ToolkitHistoryChange.Changed),
+                    new ToolkitTextDiff(ToolkitTextKind.File, "tool.bin", ToolkitHistoryChange.Added)
+                    {
+                        Binary = true, NewSize = 5
+                    }
+                ],
+                CanRestore = true,
+                InUndo = true
+            }
+        ]) { CanUndo = true };
+        var page = new ToolkitHistoryPageInfo([record]) { Next = record.Id };
+        var undo = new ToolkitUndoResult(new ToolkitInfo { LastChange = record.Id }) { Left = ["skills/review"] };
+
+        var json = JsonSerializer.Serialize(change, ProtocolJson.Options);
+        var back = RoundTrip(change);
+
+        Assert.Contains("\"cause\":\"pass\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"kind\":\"hiddenNative\"", json, StringComparison.Ordinal);
+        Assert.Contains("{\"kind\":\"removed\",\"text\":", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("oldSize", json, StringComparison.Ordinal);
+        Assert.Equal("Прочитай дифф дважды.", back.Entries[0].Texts[0].Hunks[0].Lines[1].Text);
+        Assert.Equal(5, back.Entries[0].Texts[2].NewSize);
+        Assert.Equal("Build box", back.Record.Folders[0].Machine);
+        Assert.True(back.CanUndo);
+        Assert.Equal(record.Id, RoundTrip(page).Next);
+        Assert.Equal(["skills/review"], RoundTrip(undo).Left);
+        Assert.Equal(record.Id, RoundTrip(undo).Info.LastChange);
+        Assert.Equal("toolkit.clearHistory", BackendProtocol.ToolkitClearHistory);
+    }
+
+    [Fact]
     public void The_shared_memory_s_facts_come_back_equal_with_their_states_in_camel_case()
     {
         foreach (var info in new[] { MemorySamples.Downloading, MemorySamples.Running, MemorySamples.Failed })

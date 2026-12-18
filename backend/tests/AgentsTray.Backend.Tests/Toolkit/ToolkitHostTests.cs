@@ -12,6 +12,7 @@ using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Core.Services.Toolkit;
 using AgentsTray.Core.Services.Toolkit.Files;
+using AgentsTray.Core.Services.Toolkit.History;
 using AgentsTray.Core.Services.Toolkit.Local;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
@@ -22,8 +23,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentsTray.Backend.Tests.Toolkit;
 
-/// <summary>The backend's toolkit host over scratch folders of Claude Code and Codex (docs/shared-toolkit/PLAN.md, K4).</summary>
-public sealed class ToolkitHostTests : IDisposable
+/// <summary>
+///     The backend's toolkit host over scratch folders of Claude Code and Codex (docs/shared-toolkit/PLAN.md, K4), with
+///     its history (docs/toolkit-history/PLAN.md).
+/// </summary>
+public sealed partial class ToolkitHostTests : IDisposable
 {
     private const string Review = "---\nname: review\ndescription: Проверяет изменения\n---\n\nПрочитай дифф.\n";
 
@@ -45,8 +49,10 @@ public sealed class ToolkitHostTests : IDisposable
         _settings = new SettingsService(_state, NullLogger<SettingsService>.Instance);
         _subscriptions = new SubscriptionsService(agents, _state, new TrayCli(HostOs.Windows, "agents-tray-cli"),
             NullLogger<SubscriptionsService>.Instance);
+        var journal = new ToolkitJournal(_state.Paths.ToolkitHistoryDir, TimeProvider.System,
+            folderId => ToolkitLabels.Of(_state, folderId));
         var sync = new ToolkitSync(new ToolkitFiles(_state.Paths.ToolkitDir), TimeProvider.System,
-            NullLogger<ToolkitSync>.Instance);
+            NullLogger<ToolkitSync>.Instance, journal);
         _host = new ToolkitHost(_state, _settings, new ToolkitFolders(_state, agents, HostOs.Windows), sync,
             TimeProvider.System, NullLogger<ToolkitHost>.Instance);
     }

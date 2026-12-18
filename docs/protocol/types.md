@@ -585,6 +585,50 @@ Why a folder does not hold an entry of the toolkit.
 | `protected` | The folder keeps an entry of that name that is not the toolkit's to replace (a skill synced from claude.ai). |
 | `otherOs` | It would not run on the folder's machine (a program named by a Windows path, on Linux). |
 
+### `ToolkitHistoryCause`
+
+What made a recorded change of the toolkit's set.
+
+| Value | Meaning |
+|---|---|
+| `started` | The history began, or was cleared: every entry the set held then. |
+| `pass` | An edit, addition or removal in a connected folder, carried to the others. |
+| `merge` | The first merge when the toolkit was turned on. |
+| `join` | A subscription joined the toolkit that was on. |
+| `resolve` | A conflict was settled. |
+| `restore` | An entry's version was put back (`toolkit.restore`). |
+| `undo` | A change was undone (`toolkit.undo`). |
+| `off` | The toolkit was turned off; no entries. |
+
+### `ToolkitHistoryChange`
+
+| Value |
+|---|
+| `added` |
+| `changed` |
+| `removed` |
+
+### `ToolkitTextKind`
+
+Which part of an entry a text of its diff is.
+
+| Value | Meaning |
+|---|---|
+| `file` | A skill's file; the name is its path in the skill. |
+| `body` | A rule's text. |
+| `instructions` | A subagent's instructions. |
+| `settings` | The entry's fields, one per line; an MCP server's variables and headers as their names and `••••` with 4 hex of the value's SHA-256. |
+| `native` | The entry as one agent writes it; the name is the agent's format. |
+| `hiddenNative` | An MCP server as one agent writes it, only as `••••` and 8 hex of its SHA-256: it holds the values. |
+
+### `ToolkitDiffLineKind`
+
+| Value |
+|---|
+| `context` |
+| `added` |
+| `removed` |
+
 ## Closed hierarchies
 
 ### `FolderMapOutcome`
@@ -1364,6 +1408,7 @@ The shared toolkit as this computer has it (`toolkit.info`, `toolkit.changed`).
 | `foreign` | string[] |  | The linked servers, by machine id, whose folders follow another computer's toolkit: the passes here leave them out. |
 | `lastPass` | string (date-time) | yes | When the last pass ended. |
 | `error` | string | yes | Why the last pass could not run at all (the toolkit's own files). |
+| `lastChange` | string | yes | The id of the newest record of the history; a client reloads the history it shows when this changes. |
 
 ### ToolkitCount
 
@@ -1437,6 +1482,100 @@ more than five entries (or a whole kind) at once.
 | `done` | boolean |  | False when a conflict had no choice: nothing was written. |
 | `conflicts` | [ToolkitConflictInfo](#toolkitconflictinfo)[] |  | The conflicts still open. |
 | `info` | [ToolkitInfo](#toolkitinfo) | yes | The toolkit after the merge. |
+
+### ToolkitHistoryPageInfo
+
+A page of the toolkit's history (`toolkit.history`), the newest record first.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `records` | [ToolkitHistoryRecordInfo](#toolkithistoryrecordinfo)[] |  |  |
+| `next` | string | yes | The next page's `before`; left out on the last page. |
+
+### ToolkitHistoryRecordInfo
+
+A recorded change of the toolkit's set.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | `yyyyMMdd-HHmmss-fff-nnn` in UTC; ids sort as the records were made. |
+| `time` | string (date-time) |  | When it was recorded. |
+| `cause` | [ToolkitHistoryCause](#toolkithistorycause) |  |  |
+| `entries` | [ToolkitHistoryEntryInfo](#toolkithistoryentryinfo)[] |  | By kind, then by name; empty for `off`. |
+| `folders` | [ToolkitHistoryFolder](#toolkithistoryfolder)[] |  | The folders the entries came from, with their names then. |
+
+### ToolkitHistoryEntryInfo
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitKind](#toolkitkind) |  |  |
+| `name` | string |  |  |
+| `change` | [ToolkitHistoryChange](#toolkithistorychange) |  |  |
+| `origins` | string[] |  | The ids of the folders it came from; empty when the user made it (a restore, an undo) or it is not known. |
+
+### ToolkitHistoryFolder
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | `local/<subscription>` or `<server>/<subscription>`. |
+| `subscription` | string |  | The subscription's name when the change was recorded. |
+| `machine` | string | yes | The server's name then; left out for this computer. |
+
+### ToolkitChangeInfo
+
+One record with each entry's diff (`toolkit.change`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `record` | [ToolkitHistoryRecordInfo](#toolkithistoryrecordinfo) |  |  |
+| `entries` | [ToolkitEntryChangeInfo](#toolkitentrychangeinfo)[] |  |  |
+| `canUndo` | boolean |  | `toolkit.undo` would do something: the toolkit is on, the record is a change, and an entry is still as it left it. |
+
+### ToolkitEntryChangeInfo
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitKind](#toolkitkind) |  |  |
+| `name` | string |  |  |
+| `change` | [ToolkitHistoryChange](#toolkithistorychange) |  |  |
+| `texts` | [ToolkitTextDiff](#toolkittextdiff)[] |  | The entry's parts that differ, by text kind then name. |
+| `canRestore` | boolean |  | `toolkit.restore` can put its value after the change back. |
+| `inUndo` | boolean |  | `toolkit.undo` takes it: the set still holds what the change left. |
+
+### ToolkitTextDiff
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitTextKind](#toolkittextkind) |  |  |
+| `name` | string |  | A skill file's path, an agent's format, or the part's name (`body`, `instructions`, `settings`). |
+| `change` | [ToolkitHistoryChange](#toolkithistorychange) |  | The part was added, changed or removed. |
+| `hunks` | [ToolkitDiffHunk](#toolkitdiffhunk)[] |  | The changed lines with 3 unchanged lines around them. |
+| `binary` | boolean |  | A file that is no text: only its sizes are told. |
+| `oldSize` | integer | yes | The binary file's size before, in bytes. |
+| `newSize` | integer | yes | The binary file's size after, in bytes. |
+| `onlyLineEndings` | boolean |  | The lines are the same; only their endings changed. |
+
+### ToolkitDiffHunk
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `oldStart` | integer |  | The first line's number before, from 1. |
+| `newStart` | integer |  | The first line's number after, from 1. |
+| `lines` | [ToolkitDiffLine](#toolkitdiffline)[] |  |  |
+
+### ToolkitDiffLine
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ToolkitDiffLineKind](#toolkitdifflinekind) |  |  |
+| `text` | string |  | The line without its ending. |
+
+### ToolkitUndoResult
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `info` | [ToolkitInfo](#toolkitinfo) |  | The toolkit after the undo's pass. |
+| `left` | string[] |  | The entries changed again after the change (`kind/name`), left as they are. |
 
 ### MemoryInfo
 

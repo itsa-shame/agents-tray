@@ -959,7 +959,7 @@ Result: [ToolkitMergeResult](types.md#toolkitmergeresult).
 ### `toolkit.disable`
 
 The setting off and the toolkit's set and ledger forgotten; every folder keeps what it holds, and enabling again is a
-new first merge. No parameters. Result: [ToolkitInfo](types.md#toolkitinfo).
+new first merge. The history stays and records the turning off. No parameters. Result: [ToolkitInfo](types.md#toolkitinfo).
 
 ### `toolkit.resolve`
 
@@ -969,6 +969,61 @@ everywhere; one that changed meanwhile stays open. Result: [ToolkitInfo](types.m
 | Parameter | Type |
 |---|---|
 | `choices` | object: variant ids by conflict id |
+
+### History
+
+Every change of the set is a record of the toolkit's history (`docs/toolkit-history/PLAN.md`): a pass that took an
+edit, addition or removal from a folder, the first merge, a subscription joining, a settled conflict, a restore, an
+undo, the toolkit turned off, and the history's start (the set as it was when the history began or was cleared).
+Records are kept 30 days. An entry is named `kind/name` (`skills/review`). [ToolkitInfo](types.md#toolkitinfo)'s
+`lastChange` names the newest record: a client reloads what it shows of the history when it changes. A screenshot run
+has an empty history and refuses the rest as `unsupported`; a refused request (a limit out of range, an unknown record
+or entry, the toolkit off) is `invalidArgument`.
+
+#### `toolkit.history`
+
+A page of records, the newest first. Result: [ToolkitHistoryPageInfo](types.md#toolkithistorypageinfo).
+
+| Parameter | Type |
+|---|---|
+| `before` | string (optional): the previous page's `next`; absent for the first page |
+| `limit` | number (optional): 1 to 200; 50 when absent |
+| `key` | string (optional): only the records that changed this entry |
+
+#### `toolkit.change`
+
+One record with each entry's diff: its parts that differ before and after the change. Result:
+[ToolkitChangeInfo](types.md#toolkitchangeinfo).
+
+| Parameter | Type |
+|---|---|
+| `id` | string: the record's id |
+
+#### `toolkit.restore`
+
+Puts the entry's value after the change back into the set (or takes it out, when the change removed it), then a pass
+writes it into every connected folder with backups. A folder edited since its last pass meets it as a conflict.
+Refused while the toolkit is off. Result: [ToolkitInfo](types.md#toolkitinfo).
+
+| Parameter | Type |
+|---|---|
+| `id` | string: the record's id |
+| `key` | string: an entry of that record |
+
+#### `toolkit.undo`
+
+Puts back each entry's value before the change where the set still holds what the change left; the others are left
+as they are and listed. Refused for the history's start, for turning off, and while the toolkit is off. Result:
+[ToolkitUndoResult](types.md#toolkitundoresult).
+
+| Parameter | Type |
+|---|---|
+| `id` | string: the record's id |
+
+#### `toolkit.clearHistory`
+
+Forgets every record; the history starts again from the present set. No parameters. Result:
+[ToolkitInfo](types.md#toolkitinfo).
 
 ## Folders
 

@@ -126,6 +126,25 @@ local; nothing is pushed until asked.
   folder edited meanwhile meets a conflict, an undo leaves an entry changed again, an addition undone, refusals,
   diffs, pages and the filter); Core 1370 green.
 
+**H3: done.**
+
+- Domain wire types: `ToolkitHistoryPageInfo`, `ToolkitHistoryRecordInfo`, `ToolkitHistoryEntryInfo`,
+  `ToolkitHistoryFolder`, `ToolkitChangeInfo`, `ToolkitEntryChangeInfo`, `ToolkitUndoResult`; `ToolkitInfo.LastChange`
+  (the newest record's id, so a client reloads the history only when it changed). Four enums registered with the
+  protocol's camel-case converters.
+- Protocol: the five constants, `IToolkitApi`'s five methods, the C# client's calls (`RemoteToolkitApi`), the JSON
+  context. Backend: `ToolkitLabels` (a folder's subscription and server names from the settings), `ToolkitHistoryMap`,
+  `ToolkitHost.History.cs` (limit 1–200, keys checked, Core's refusals as `invalidArgument`, a restore or an undo runs
+  under the passes' lock and is told as a pass), five endpoints; the host records `Off` when turned off and `Join` when
+  a subscription joins, prunes the history and starts it (T4) at its first client; the journal is
+  `AppPaths.ToolkitHistoryDir`.
+- `docs/protocol`: methods (a History part under Toolkit), types (seven objects, four enums, `lastChange`), README
+  (added to 5 without a version change). The macOS and Linux clients' fixtures for the new types come with their
+  models in M and L: the methods are new, so clients without them never meet them, and `lastChange` is an optional
+  field they leave out.
+- Tests: Protocol 39 (a round trip of the history's types), Backend 170 (an edit recorded with its subscription's name
+  and a restore reaching both folders, an undo removing an added entry, turning off and clearing, refusals).
+
 ## To settle inside the stages
 
 - A skill's value holds all its files: a skill with large binaries stores them again at every edit of any file. If H1

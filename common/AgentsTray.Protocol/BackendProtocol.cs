@@ -138,6 +138,13 @@ public static class BackendProtocol
     public const string ToolkitDisable = "toolkit.disable";
     public const string ToolkitResolve = "toolkit.resolve";
 
+    // The shared toolkit's history (docs/toolkit-history/PLAN.md).
+    public const string ToolkitHistory = "toolkit.history";
+    public const string ToolkitChange = "toolkit.change";
+    public const string ToolkitRestore = "toolkit.restore";
+    public const string ToolkitUndo = "toolkit.undo";
+    public const string ToolkitClearHistory = "toolkit.clearHistory";
+
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads
     ///     (the same JSON the CLI checked before), or null when the backend's state is not the saved one.
