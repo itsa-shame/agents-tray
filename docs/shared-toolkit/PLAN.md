@@ -7,8 +7,6 @@ connected subscriptions have into one set, asks **A or B** where two of them hol
 and from then on carries every change made in any connected folder (by a person or by an agent) into all the others,
 on this computer and on servers.
 
-Nothing here is implemented yet.
-
 ## Decisions
 
 ### Made by the user (2026-12-17, question menu)

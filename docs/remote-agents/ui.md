@@ -307,7 +307,7 @@ and `RecentPlaces.swift`, `Settings/SettingsModel+Machines.swift`, `Domain/Machi
 model). Views in `Sources/AgentsTrayApp/Machines/`, `Folders/`, `Settings/MachineSelect.swift`,
 `Design/ServerMark.swift`; the windows in `Windows/MachineWindows.swift`; the shell in `Tray/AppActions+Machines.swift`,
 `AppActions+Folders.swift`, `TrayController+Machines.swift`; screenshots in `Screenshots/DemoMachines.swift` and
-`Screenshots+Machines.swift` (`macos-remote-*.png`). Where macOS differs, and why:
+`Screenshots+Machines.swift`. Where macOS differs, and why:
 
 - The password is an `NSSecureTextField` owned by the Add machine window's holder, not by the SwiftUI view: SwiftUI drops
   the Server step's view when the flow moves on, and a field it owned went with its text before the probe read it. The

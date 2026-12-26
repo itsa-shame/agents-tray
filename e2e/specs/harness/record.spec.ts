@@ -89,6 +89,12 @@ test.describe('Record mode', harness('record mode: scrubbing, the recorder and r
     });
     expect(scrubText(`token ${TOKEN} and eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2ln and ya29.a0AfB_x`, options))
       .toBe('token sk-ant-<redacted> and <jwt> and ya29.<redacted>');
+    expect(scrubHeaders({ 'cf-ray': '0123456789abcdef-XXX', 'request-id': 'req_1', server: 'cloudflare' }, options))
+      .toEqual({ 'cf-ray': REDACTED, 'request-id': REDACTED, server: 'cloudflare' });
+    expect(scrubJson({ safety_identifier: 'user-1', signature: 'c2ln', id: 'msg_0123456789abcdef0123' }, options))
+      .toEqual({ safety_identifier: REDACTED, signature: REDACTED, id: 'msg_<redacted>' });
+    expect(scrubText(`by user-${'A1b2'.repeat(6)}, state gAAAAA${'x9_-'.repeat(8)}, a user-agent`, options))
+      .toBe('by user-<redacted>, state <sealed>, a user-agent');
   });
 
   test('the recorder streams the answer through and writes the exchange without secrets', async ({}, testInfo) => {

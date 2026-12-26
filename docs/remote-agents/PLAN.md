@@ -1314,7 +1314,7 @@ and texts ([ui.md](ui.md); its part "The macOS client (R8)" lists the files and 
 - No protocol change: `BackendAPI` already took the machine everywhere; `RemoteBackend` keeps the backend's build from
   its welcome (Update's "this tray's build"). The test engine's `windows` gives each window's number; its picker answer
   takes a file too.
-- Screenshots: 24 `macos-remote-*.png` in `docs/screenshots` (`--screenshots`, made-up data: `DemoMachines.swift`).
+- Screenshots: `--screenshots` renders the macOS screens too (made-up data: `DemoMachines.swift`).
 - S3's macOS Terminal part: [measurements/s3-tmux.md](measurements/s3-tmux.md), part G.
 
 Found and fixed during the walk: the password was gone before the probe read it (the SwiftUI view owned the secure

@@ -21,6 +21,9 @@ const SECRET_HEADERS = new Set([
   'openai-project', 'chatgpt-account-id', 'x-goog-user-project',
   // Client keys the vendors ship in their programs: not personal, but secret scanners flag them.
   'dd-api-key', 'statsig-api-key',
+  // A request's number lets the vendor find the account it came from; Cloudflare's names the nearest data centre.
+  'request-id', 'x-request-id', 'x-oai-request-id', 'x-cloud-trace-context', 'x-cloudaicompanion-trace-id', 'traceparent',
+  'traceresponse', 'cf-ray', 'report-to', 'nel', 'sec-websocket-key', 'x-codex-turn-state',
 ]);
 
 /** Connection-level headers: neither recorded nor replayed (the replay sets its own). */
@@ -35,7 +38,9 @@ const SECRET_KEY = new RegExp('(token|secret|password|passwd|api[_-]?key|authori
   + 'uuid|stable[_-]?id)', 'i');
 const SECRET_KEYS = new Set(['sub', 'login', 'username', 'user_name', 'given_name', 'family_name', 'display_name',
   'full_name', 'nickname', 'organization_name', 'org_name', 'workspace_name', 'picture', 'avatar', 'avatar_url',
-  'hostname', 'host_name', 'machine_name', 'computer_name']);
+  'hostname', 'host_name', 'machine_name', 'computer_name', 'safety_identifier', 'signature', 'thoughtsignature',
+  'encrypted_content',
+  'x-codex-turn-state']);
 
 /** Secrets and personal details by their shape, anywhere in text. */
 const SECRET_PATTERNS: ReadonlyArray<[RegExp, string]> = [
@@ -49,6 +54,10 @@ const SECRET_PATTERNS: ReadonlyArray<[RegExp, string]> = [
   // Account, organisation and device ids are UUIDs; Google avatars name the account; addresses name the machine.
   [/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<uuid>'],
   [/(googleusercontent\.com\/a\/)[A-Za-z0-9_-]+/g, '$1<redacted>'],
+  // OpenAI's user id and its sealed blobs; the vendors' ids of a request, an answer and a message.
+  [/\buser-[A-Za-z0-9]{16,}/g, 'user-<redacted>'],
+  [/\bgAAAAA[A-Za-z0-9_=-]{20,}/g, '<sealed>'],
+  [/\b(req|resp|msg)_[A-Za-z0-9]{16,}/g, '$1_<redacted>'],
   // The account's own connectors (claude.ai MCP servers).
   [/\bmcpsrv_[A-Za-z0-9]+/g, 'mcpsrv_<redacted>'],
   [/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '<ip>'],

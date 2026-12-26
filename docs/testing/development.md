@@ -31,8 +31,7 @@ security find-identity -v -p codesigning                 # "Agents Tray Local Si
 tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to be asked again
 ```
 
-The macOS screenshots run into a scratch folder; its `card-*.png` are kept as `macos-card-*.png`, and a selection as
-`macos-remote-*.png`.
+The macOS screenshots run into a scratch folder; its `card-*.png` are kept as `macos-card-*.png`.
 
 ## Remote integration tests
 
