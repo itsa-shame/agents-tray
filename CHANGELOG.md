@@ -21,6 +21,11 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - Fixed: **Clean all…** was refused while any agent had an open session with the shared memory, and did not say why.
 - Fixed: with a server connected to the shared memory the store did not start again after the tray restarted.
 
+### Remote agents
+
+- **Delete the copy** deletes a folder's copy on the server only after its synchronization has ended for sure. When it
+  has not, the copy is kept and the tray says so: the deletion could have reached the files on this computer.
+
 ## 0.12.0 — 2026-12-18
 
 ### Shared memory

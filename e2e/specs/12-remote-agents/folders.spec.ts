@@ -241,6 +241,22 @@ test.describe('Remote agents: folders', () => {
         await expect.poll(() => fs.existsSync(server.onDisk(again.serverFolder)), { timeout: SYNC_TIMEOUT_MS }).toBe(false);
         expect(readIfThere(path.join(repo, 'README.md'))).toBe('# remote repo\n');
       });
+
+      await test.step('a session that does not end: Delete the copy keeps it and says why, the folder here is untouched', async () => {
+        await mapFolder(api, machine.id, repo);
+        const last = await waitForFolder(api, repo, (state: FolderInfo) => state.activity === 'inStep');
+        await machines.selectFolder(repo);
+        server.update({ keepSessions: true });
+        await machines.unmapFolder.click();
+        await app.dialogs.waitFor();
+        await app.dialogs.answer('Delete the copy');
+        await expect.poll(async () => (await app.dialogs.waitFor()).message, { timeout: SYNC_TIMEOUT_MS })
+          .toContain('was kept: its synchronization did not end');
+        await app.dialogs.answer('OK');
+        expect(readIfThere(path.join(server.onDisk(last.serverFolder), 'README.md'))).toBe('# remote repo\n');
+        expect(readIfThere(path.join(repo, 'README.md'))).toBe('# remote repo\n');
+        server.update({ keepSessions: false });
+      });
     });
 });
 

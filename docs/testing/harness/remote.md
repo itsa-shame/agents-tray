@@ -125,6 +125,7 @@ runs **on the server** and the three programs the tray drives there or around it
 | Two-way-safe: changes carried, deletions only of unchanged files, an edit wins over a deletion, conflicts (both changed, both created, kinds differ) left as they are | the same rules against each path's ancestor | ✅ |
 | Ignores: Mutagen's patterns (`!`, anchored `/`, `dir/`, globs, `**`), `.git` always | the same rules, simplified (an ignored folder hides what is under it) | ⚠️ |
 | A lost connection: the session connecting with an error, picked up afterwards | while `connection` is not `up`: connecting with Mutagen's error | ✅ |
+| A session that does not end | `keepSessions: true` fails `sync terminate` | ✅ |
 | Holding both sides apart to make a conflict | `holdSync: true` skips cycles (the session stays connected) | ✅ |
 | Its agent installed on the server over ssh and scp, file watching, staging progress, executable bits on Windows | — | ❌ |
 | git's transport through the shim: `git-receive-pack` / `git-upload-pack` on the server | real git on the fake home's copy (`git` of the scenario), the Windows shim's exit marker kept | ✅ |

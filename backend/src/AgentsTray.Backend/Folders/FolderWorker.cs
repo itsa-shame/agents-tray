@@ -249,7 +249,8 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
     }
 
     /// <summary>No more work: the running one waited for, the session ended (after a last flush when asked).</summary>
-    public async Task EndAsync(bool flush)
+    /// <returns>No session of this mapping is left; false: one may still be at work.</returns>
+    public async Task<bool> EndAsync(bool flush)
     {
         Task running;
         lock (_gate)
@@ -264,7 +265,7 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
         {
             // The daemon has not run in this process, yet a session of this mapping may be stored in its data folder: it
             // would resume with the next daemon, against a copy it no longer knows. The daemon is started to end it.
-            if (!context.Host.IsInstalled) return;
+            if (!context.Host.IsInstalled) return true;
             try
             {
                 await context.Host.EnsureReadyAsync(() => { }, CancellationToken.None).ConfigureAwait(false);
@@ -273,20 +274,21 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
             {
                 context.Logger.LogWarning("folders: {Folder}: its session could not be ended (Mutagen did not start): {Message}",
                     Key.LocalFolder, error.Message);
-                return;
+                return false;
             }
 
             cli = context.Host.Cli;
-            if (cli is null) return;
+            if (cli is null) return false;
         }
 
-        await Task.Run(() =>
+        return await Task.Run(() =>
         {
             var named = Named(cli);
             if (flush)
                 foreach (var own in named.Where(Owns)) Try(() => cli.Flush(own.Identifier));
             foreach (var session in named) Try(() => cli.Terminate(session.Identifier));
             if (named.Count == 0) Try(() => cli.Terminate(SessionName));
+            return cli.HasNone(SessionName);
         }).ConfigureAwait(false);
     }
 

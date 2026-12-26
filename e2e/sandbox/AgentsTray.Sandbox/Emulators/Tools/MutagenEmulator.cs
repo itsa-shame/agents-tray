@@ -118,6 +118,8 @@ public sealed class MutagenEmulator(EmulatorContext context) : IEmulator
     private int Terminate(MutagenStore store, string name)
     {
         if (store.Find(name) is not { } session) return Fail("Error: unable to terminate session: unable to locate requested sessions");
+        if (SyncServers.Resolve(session.BetaHost, _logger)?.Scenario().KeepSessions == true)
+            return Fail("Error: unable to terminate session: unable to stop synchronization");
 
         store.Remove(session.Name);
         return 0;

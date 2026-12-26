@@ -107,9 +107,19 @@ internal sealed partial class FolderSync
             _workers.Remove(key);
         }
 
-        await worker.EndAsync(_context.Connected(machineId)).ConfigureAwait(false);
+        var ended = await worker.EndAsync(_context.Connected(machineId)).ConfigureAwait(false);
         if (_context.Git(false) is { } git)
             await Task.Run(() => TryDropRefs(new GitRepository(key.LocalFolder, git), machineId), cancel).ConfigureAwait(false);
+        if (server is not null && !ended)
+        {
+            // A session still at work would carry the copy's deletion here.
+            _context.Logger.LogWarning("folders: {Folder} unmapped from {Machine}; the copy was kept: its session did not end",
+                key.LocalFolder, machineId);
+            Wake();
+            throw new BackendException(BackendErrorCode.Failed,
+                $"The copy {worker.Mapping.ServerFolder} was kept: its synchronization did not end, and deleting the copy could have deleted the files here.");
+        }
+
         if (server is not null) await server.Copies.RemoveAsync(worker.CopyName).ConfigureAwait(false);
         _context.Logger.LogInformation("folders: {Folder} unmapped from {Machine} (copy {Fate})", key.LocalFolder, machineId,
             deleteCopy ? "deleted" : "kept");

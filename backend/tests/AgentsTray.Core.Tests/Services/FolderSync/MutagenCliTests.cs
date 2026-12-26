@@ -67,6 +67,17 @@ public sealed class MutagenCliTests
     }
 
     [Fact]
+    public void A_session_is_gone_only_when_the_list_was_read_and_does_not_name_it()
+    {
+        using var temp = new TempDir();
+        MutagenCli Cli(CommandResult list) => new(Files, Environment, _ => new FakeRunner((_, _) => list), temp.Path);
+
+        Assert.True(Cli(FakeRunner.Ok("[{\"name\":\"at-2\",\"status\":\"watching\"}]")).HasNone("at-1"));
+        Assert.False(Cli(FakeRunner.Ok("[{\"name\":\"at-1\",\"status\":\"watching\"}]")).HasNone("at-1"));
+        Assert.False(Cli(FakeRunner.Fail(1, "Error: unable to connect to daemon: connection timed out")).HasNone("at-1"));
+    }
+
+    [Fact]
     public void The_list_is_read_in_machine_form()
     {
         using var temp = new TempDir();

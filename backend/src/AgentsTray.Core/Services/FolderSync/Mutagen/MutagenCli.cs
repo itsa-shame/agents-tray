@@ -42,6 +42,22 @@ public sealed class MutagenCli(
         }
     }
 
+    /// <summary>
+    ///     Whether no session of that name is left, asked after its end: only then may its copy on the server be deleted,
+    ///     or a session still at work could carry the deletion here. A list that cannot be read is no such answer.
+    /// </summary>
+    public bool HasNone(string name)
+    {
+        try
+        {
+            return List().All(session => session.Name != name);
+        }
+        catch (MutagenException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Whether a daemon answers.</summary>
     public bool Answers()
     {

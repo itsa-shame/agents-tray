@@ -35,6 +35,8 @@ export interface ServerScenario {
   readonly git?: string;
   /** Mutagen's sessions to this server do no cycle while set: both sides can be edited into a conflict. */
   readonly holdSync?: boolean;
+  /** Mutagen fails to end a session of this server. */
+  readonly keepSessions?: boolean;
   /** The agents' versions setup installs, by command name (`claude`, `codex`, `agy`). */
   readonly agents?: Readonly<Record<string, string>>;
   /** A played backend's usage by subscription id: `{ main: { fiveHour: 42, weekly: 17, plan: 'max' } }`. */

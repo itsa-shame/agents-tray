@@ -39,6 +39,7 @@ public static class ScenarioJson
                 ServerPart = Text(json, "serverPart"),
                 Git = Text(json, "git"),
                 HoldSync = Bool(json, "holdSync"),
+                KeepSessions = Bool(json, "keepSessions"),
                 Agents = json["agents"] is JsonObject agents
                     ? agents.Where(pair => pair.Value is JsonValue)
                         .ToDictionary(pair => pair.Key, pair => pair.Value!.GetValue<string>(), StringComparer.Ordinal)

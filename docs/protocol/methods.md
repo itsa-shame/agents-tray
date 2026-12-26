@@ -1125,8 +1125,9 @@ Result: [FolderMapOutcome](types.md#foldermapoutcome).
 
 Ends a mapping: its session ends (after a last flush when the server is reachable), the mapping is forgotten here and the
 tray's refs under `refs/agents-tray/` of the local repository are removed. With `deleteCopy` the copy is deleted on the
-server (the server must be connected: `machineUnavailable` otherwise, and nothing changes); without, it stays there. The
-local folder is never touched. An unknown mapping is `invalidArgument`.
+server (the server must be connected: `machineUnavailable` otherwise, and nothing changes); without, it stays there.
+`failed` when the session could not be ended: the mapping is gone, but the copy is kept, since a session still at work
+would carry its deletion here. The local folder is never touched. An unknown mapping is `invalidArgument`.
 
 | Parameter | Type |
 |---|---|

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -20,8 +21,11 @@ public sealed class MemoryWriteJournal(string memoryDir)
     /// <summary>What stands for the agent in a line of the user's own edit.</summary>
     private const string User = "user";
 
-    private const int Attempts = 5;
-    private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(20);
+    /// <summary>How long a line waits for the other writers; one line takes well under a millisecond.</summary>
+    private static readonly TimeSpan WriteLimit = TimeSpan.FromSeconds(3);
+
+    /// <summary>The longest pause between two tries; each is random, so that waiting writers do not meet again.</summary>
+    private const int MaxPauseMilliseconds = 25;
 
     private readonly string _file = Path.Combine(memoryDir, FileName);
 
@@ -34,7 +38,8 @@ public sealed class MemoryWriteJournal(string memoryDir)
         if (text.Length == 0) return;
 
         Directory.CreateDirectory(memoryDir);
-        for (var attempt = 1;; attempt++)
+        var waited = Stopwatch.StartNew();
+        while (true)
             try
             {
                 // One writer at a time: another agent's line never lands inside this one.
@@ -42,9 +47,9 @@ public sealed class MemoryWriteJournal(string memoryDir)
                 stream.Write(Encoding.UTF8.GetBytes(text));
                 return;
             }
-            catch (IOException) when (attempt < Attempts)
+            catch (IOException) when (waited.Elapsed < WriteLimit)
             {
-                Thread.Sleep(RetryDelay);
+                Thread.Sleep(Random.Shared.Next(1, MaxPauseMilliseconds));
             }
     }
 

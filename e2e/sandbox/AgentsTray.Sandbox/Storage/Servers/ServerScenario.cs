@@ -51,6 +51,9 @@ public sealed record ServerScenario
     /// <summary>Mutagen's sessions to this server do no cycle while set: both sides can be changed into a conflict.</summary>
     public bool HoldSync { get; init; }
 
+    /// <summary>Mutagen fails to end a session of this server.</summary>
+    public bool KeepSessions { get; init; }
+
     /// <summary>The agents' versions setup's installers put on the server, by command name.</summary>
     public IReadOnlyDictionary<string, string> Agents { get; init; } = new Dictionary<string, string>();
 
