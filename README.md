@@ -18,8 +18,8 @@ Start agents, watch every subscription's limits, see every running session.
 <table align="center">
   <tr><th>Windows</th><th>macOS</th><th>Linux (GNOME)</th></tr>
   <tr>
-    <td><img src="docs/screenshots/card-dark.png" alt="The card on Windows" width="260"></td>
-    <td><img src="docs/screenshots/macos-card-dark.png" alt="The card on macOS" width="260"></td>
+    <td><img src="docs/screenshots/card-light.png" alt="The card on Windows" width="260"></td>
+    <td><img src="docs/screenshots/macos-card-light.png" alt="The card on macOS" width="260"></td>
     <td><img src="docs/screenshots/linux-card-dark.png" alt="The card on Linux" width="260"></td>
   </tr>
 </table>
@@ -55,7 +55,7 @@ It is a native app on each system (WinUI 3, Swift, GTK 4) over one .NET backend,
 | <img src="docs/screenshots/settings-configuration-sheet-dark.png" alt="Settings: a launch configuration's flags"><br>A launch configuration | <img src="docs/screenshots/settings-method-dark.png" alt="Settings: launch methods, terminals and IDEs"><br>Launch methods |
 | <img src="docs/screenshots/remote-machines-dark.png" alt="Settings: machines, a server selected"><br>Machines | <img src="docs/screenshots/settings-toolkit-history-dark.png" alt="The shared toolkit's history, a change open with its diff"><br>Shared toolkit history |
 
-<img src="docs/screenshots/card-light.png" alt="The card on Windows in light mode" width="240"> <img src="docs/screenshots/macos-card-light.png" alt="The card on macOS in light mode" width="240"> <img src="docs/screenshots/linux-card-light.png" alt="The card on Linux in light mode" width="240">
+<img src="docs/screenshots/card-dark.png" alt="The card on Windows in dark mode" width="240"> <img src="docs/screenshots/macos-card-dark.png" alt="The card on macOS in dark mode" width="240"> <img src="docs/screenshots/linux-card-light.png" alt="The card on Linux in light mode" width="240">
 
 </details>
 
