@@ -73,6 +73,7 @@ internal sealed partial class TrayController
                 _viewModel.Settings.Memory.Show(DemoMemory.Running(_state.Info.DataDir));
                 await Task.Delay(LayoutDelay);
                 await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-memory-{name}.png"));
+                await CaptureMemoryBrowserAsync(folder, name);
                 await CaptureToolkitAsync(folder, name);
                 _viewModel.Settings.Query = "folder";
                 await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-search-{name}.png"));
@@ -96,6 +97,22 @@ internal sealed partial class TrayController
         {
             Exit();
         }
+    }
+
+    /// <summary>The memory browser's window over made-up pages, one of them open on what its last version changed.</summary>
+    private async Task CaptureMemoryBrowserAsync(string folder, string name)
+    {
+        OpenMemoryBrowser();
+        if (_memoryBrowser is not { } browser || _memoryWindow is not { } window) return;
+
+        var pages = DemoMemory.Pages(DateTimeOffset.Now);
+        browser.Show(pages);
+        browser.Rows[0].IsSelected = true;
+        browser.Open.Begin(pages[0]);
+        browser.Open.ShowText(DemoMemory.Text(pages[0]));
+        await CapturePanelAsync(() => window.Content as Microsoft.UI.Xaml.FrameworkElement,
+            Path.Combine(folder, $"memory-browser-{name}.png"));
+        window.Close();
     }
 
     /// <summary>The Toolkit page over the made-up toolkit, then its conflict open in the sheet with a variant chosen.</summary>

@@ -108,7 +108,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
 
     public XamlRoot DialogRoot()
     {
-        return SettingsDialogRoot() ?? ShowCardForDialog();
+        return MemoryDialogRoot() ?? SettingsDialogRoot() ?? ShowCardForDialog();
     }
 
     public IDisposable HoldOpen()
@@ -134,6 +134,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         WireSettings();
         WireLaunchMethods();
         WireMachines();
+        WireMemory();
         if (_options.IsScreenshotRun)
         {
             // No tray, no shortcuts, no refresh: the run renders the windows off-screen and quits.
@@ -273,6 +274,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         RenameSettingsWindow();
         RetextMachineWindows();
         RetextAddSubscription();
+        RetextMemoryBrowser();
         await RefreshAsync();
     }
 
@@ -357,6 +359,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         _historyWindow?.Style(Colors);
         _historyView?.RequestedTheme = _view?.RequestedTheme ?? Microsoft.UI.Xaml.ElementTheme.Default;
         RestyleSettingsWindow();
+        RestyleMemoryBrowser();
     }
 
     private sealed class Hold(Action release) : IDisposable

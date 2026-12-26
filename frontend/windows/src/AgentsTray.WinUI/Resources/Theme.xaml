@@ -307,6 +307,9 @@
     <!-- The open change's entries: about four rows, then they scroll and the diff keeps the rest of the height. -->
     <x:Double x:Key="HistoryEntriesMaxHeight">132</x:Double>
 
+    <!-- The memory browser's pages beside the open one. -->
+    <GridLength x:Key="MemoryListWidth">360</GridLength>
+
     <Style x:Key="OutputBox" TargetType="Border">
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="BorderThickness" Value="1" />

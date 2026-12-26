@@ -23,6 +23,9 @@ public interface IMemoryActions
     /// </summary>
     Task<MemoryInfo?> CleanMemoryAsync();
 
+    /// <summary>Opens the memory browser in its window, or brings it forward (docs/memory-browser/PLAN.md).</summary>
+    void OpenMemoryBrowser();
+
     /// <summary>What the agents' own memory here holds, by project and type (<c>memory.importPreview</c>).</summary>
     Task<IReadOnlyList<MemoryImportGroup>> MemoryImportPreviewAsync();
 

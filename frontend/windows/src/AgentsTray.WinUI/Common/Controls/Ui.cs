@@ -88,6 +88,12 @@ public static class Ui
         return ThemeResources.Brush(added ? "SuccessBrush" : removed ? "CriticalBrush" : "TextSecondaryBrush");
     }
 
+    /// <summary>The icon of an order's direction: down for the largest first.</summary>
+    public static string SortIcon(bool descending)
+    {
+        return descending ? Icons.ArrowDown : Icons.ArrowUp;
+    }
+
     public static Brush Tint(TileColor color)
     {
         return ThemeResources.Brush(ThemeResources.TileTintKey(color));

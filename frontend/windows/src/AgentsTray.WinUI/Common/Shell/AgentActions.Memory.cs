@@ -1,6 +1,8 @@
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Memory;
 using AgentsTray.Protocol;
+using AgentsTray.WinUI.Components.Memory.Helpers;
+using AgentsTray.WinUI.Components.Memory.ViewModels;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.WinUI.Common.Shell;
@@ -9,8 +11,49 @@ namespace AgentsTray.WinUI.Common.Shell;
 ///     The shared memory (docs/shared-memory/PLAN.md): Settings › Agents › Memory reads the store's facts and switches
 ///     it over the backend's <c>memory.*</c>. A refusal goes back to the page, which words it.
 /// </summary>
-public sealed partial class AgentActions
+public sealed partial class AgentActions : IMemoryBrowserActions
 {
+    /// <summary>Opens the memory browser's window (the shell sets it).</summary>
+    public Action OpenMemoryBrowserWindow { get; set; } = () => { };
+
+    public void OpenMemoryBrowser()
+    {
+        OpenMemoryBrowserWindow();
+    }
+
+    public Task<IReadOnlyList<MemoryPageInfo>> MemoryPagesAsync(string query)
+    {
+        return backend.Memory.PagesAsync(query);
+    }
+
+    public Task<MemoryPageText> MemoryPageAsync(MemoryPageInfo page)
+    {
+        return backend.Memory.PageAsync(page.Workspace, page.Project, page.Path);
+    }
+
+    public Task<IReadOnlyList<MemoryDiffLine>> MemoryPageDiffAsync(MemoryPageInfo page, string versionId)
+    {
+        return backend.Memory.PageDiffAsync(page.Workspace, page.Project, page.Path, versionId);
+    }
+
+    public Task<MemorySaveOutcome> SaveMemoryPageAsync(MemoryPageInfo page, string versionId, string body)
+    {
+        return backend.Memory.SavePageAsync(page.Workspace, page.Project, page.Path, versionId, body);
+    }
+
+    public Task<bool> DropMemoryEditAsync()
+    {
+        return ConfirmAsync(T.MemoryDropTitle, T.MemoryDropText, T.MemoryDropAccept);
+    }
+
+    public string MemoryWriterName(MemoryWriter writer)
+    {
+        return MemoryWords.Writer(T, writer,
+            id => State.Accounts.Accounts.FirstOrDefault(account => account.IsLocal && account.Id == id) is { } account
+                ? T.AccountName(account)
+                : null, id => NameOfMachine(id));
+    }
+
     public Task<MemoryInfo> MemoryInfoAsync()
     {
         return backend.Memory.InfoAsync();

@@ -34,6 +34,13 @@ internal sealed class FakeMemoryActions : IMemoryActions
 
     public int Cleans { get; private set; }
 
+    public int Browsed { get; private set; }
+
+    public void OpenMemoryBrowser()
+    {
+        Browsed++;
+    }
+
     public Task<MemoryInfo?> CleanMemoryAsync()
     {
         Cleans++;

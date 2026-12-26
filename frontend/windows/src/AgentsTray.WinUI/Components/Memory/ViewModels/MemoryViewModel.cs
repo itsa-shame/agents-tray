@@ -87,6 +87,12 @@ public sealed class MemoryViewModel : ObservableObject
     /// <summary>The store failed and nothing is on its way: Try again starts it once more.</summary>
     public bool CanRetry => _info?.State == MemoryState.Failed && !_busy;
 
+    /// <summary>The store runs: its pages can be browsed.</summary>
+    public bool ShowBrowse => _info?.State == MemoryState.Running;
+
+    /// <summary>"Browse the memory…": the browser in a window of its own.</summary>
+    public ICommand BrowseCommand { get; }
+
     /// <summary>The store runs: the agents' own notes can be looked for and imported.</summary>
     public bool ShowImport => _info?.State == MemoryState.Running;
 
@@ -130,6 +136,7 @@ public sealed class MemoryViewModel : ObservableObject
         _texts = texts;
         _openSheet = openSheet;
         Import = new MemoryImportViewModel(actions, texts);
+        BrowseCommand = new RelayCommand(actions.OpenMemoryBrowser);
         OpenImportCommand = new RelayCommand(OpenImport);
         ToggleCommand = new RelayCommand(() => _ = SetEnabledAsync(!IsEnabled));
         RetryCommand = new RelayCommand(() => _ = SetEnabledAsync(true));
@@ -276,6 +283,7 @@ public sealed class MemoryViewModel : ObservableObject
         Raise(nameof(AddressText));
         Raise(nameof(HasAddress));
         Raise(nameof(CanRetry));
+        Raise(nameof(ShowBrowse));
         Raise(nameof(ShowImport));
     }
 }
