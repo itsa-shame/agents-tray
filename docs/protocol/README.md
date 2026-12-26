@@ -86,7 +86,10 @@ Added to 4 without a version change (the shared memory on a server, stage M3): [
 `memory` ([MachineMemory](types.md#machinememory)), told with `machines.changed`. Added to 4 without a version change
 (Claude Code's own notes into the shared memory, stage M4): [`memory.importPreview`](methods.md#memoryimportpreview)
 and [`memory.import`](methods.md#memoryimport), whose groups name their agent since stage M7; and
-[`memory.clear`](methods.md#memoryclear), which empties the store.
+[`memory.clear`](methods.md#memoryclear), which empties the store. Added to 5 without a version change (the memory's
+browser, `docs/memory-browser/PLAN.md`): [`memory.pages`](methods.md#memorypages),
+[`memory.page`](methods.md#memorypage), [`memory.pageDiff`](methods.md#memorypagediff) and
+[`memory.savePage`](methods.md#memorysavepage).
 Taken out of 4 without a version change: the calls only a
 server answered (`launch.*Command`, `launch.prepareFolder`, the copies' `folders.prepareCopy`, `copyRefs`,
 `moveCopyRefs`, `setAsideInCopy`, `removeCopy`) and the backend's server mode. No client ever called them; a server

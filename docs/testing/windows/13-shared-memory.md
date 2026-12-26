@@ -139,7 +139,7 @@ computer; a folder kept in step with the server (REM-15).
 **Needs:** MEM-02 done, shared memory on. Claude Code that has written notes for at least one project
 (`<home>\.claude\projects\<project>\memory\*.md` besides `MEMORY.md`), with notes of two types among them.
 
-1. Open **Agents › Memory**. Under **Agents' built-in memories** press **Scan for built-in memories…**.
+1. Open **Agents › Memory**. Press **Scan for built-in memories…**.
 2. Tick one group and press **Import**.
 3. Run `Get-ChildItem -Recurse <data>\memory\data\wiki -Filter *.md | Where-Object FullName -Match 'imported\\claude'`
    and open one of the files.
@@ -202,7 +202,7 @@ computer; a folder kept in step with the server (REM-15).
 (`<home>\.gemini\antigravity-cli\knowledge\<topic>\` with `metadata.json` and
 `artifacts\*.md`), or a made-up one.
 
-1. Open **Agents › Memory**. Under **Agents' built-in memories** press **Scan for built-in memories…**.
+1. Open **Agents › Memory**. Press **Scan for built-in memories…**.
 2. Tick Codex's `handbook` and `session` rows and Antigravity's `knowledge` row and press **Import**.
 3. Run `Get-ChildItem -Recurse <data>\memory\data\wiki -Filter *.md | Where-Object FullName -Match 'imported'`
    and open the new files.
@@ -220,3 +220,53 @@ computer; a folder kept in step with the server (REM-15).
   The agents' own files are as they were.
 - Step 4: the imported rows show `new: 0`.
 - An agent in any project finds a page of `_global` (ask one for a word of the handbook).
+
+### MEM-10 · The browser shows every page, who wrote it and when
+`P1` · `config`
+
+**Needs:** MEM-07 done: the store runs and holds imported pages. A connected Claude Code subscription.
+
+1. On **Agents › Memory**, press **Browse the memory…**.
+2. Type a part of a word that only one note's text has. Clear the field.
+3. Choose **By title**, then turn the order with the arrow. Choose a project, then a type, then an author.
+4. In a new session of Claude Code ask it to remember a fact in the shared memory, then to change it. Click the
+   browser's window.
+5. Open the new page, then its versions one after another.
+6. Close the settings; press **Esc** in the browser.
+7. Open the browser again; tick **Show the store's upkeep**, then untick it.
+
+**Expect:**
+- Step 1: a window **Shared memory** opens beside the settings. Each row has the title, the project and type, and
+  `added` or `changed` with the date, the time and the author; the newest change is first. Pressed again, the button
+  brings the same window forward.
+- Step 2: the list narrows a moment after the last key and shows the text around the match; `1 of <n> pages`.
+- Step 3: the order and the list follow each choice at once; the count follows.
+- Step 4: without Refresh the new page is on top, its author `Claude · <the subscription's name>`.
+- Step 5: **Added** and **Changed** name the author with the date; the versions are listed, and one shows its added
+  lines in green and its removed ones in red. **The page now** shows the text again.
+- Step 6: the browser stays when the settings close, and Esc closes it.
+- Step 7: the box is empty at first. Ticked, the store's reports (one per project, once the store has written
+  them) join the list and the count; unticked, they leave both.
+
+### MEM-11 · A page is read as Markdown and edited
+`P1` · `config`
+
+**Needs:** MEM-10's window, open on a page an agent wrote (headings, a list, `code`).
+
+1. Look at the page, press **Show the source text**, then **Show as Markdown**.
+2. Press **Edit**, change a line, press **Save**.
+3. Press **Edit**, change a line and click another page in the list; answer **Cancel**. Press Esc; answer **Drop**.
+4. Press **Edit** and change a line. Ask an agent to change the same page, then press **Save**, then **Save over it**.
+5. Open the summary of a session that ended, edit and save it. Tick **Show the store's upkeep** and open a
+   **Lint report**.
+
+**Expect:**
+- Step 1: headings, lists, bold and code have their look, a table's columns line up; the source shows the marks. The
+  choice stays for the next page opened. A web link opens in the browser; no other link leads anywhere.
+- Step 2: **Save** is grey until the text differs. The page keeps its title, type and tags; **Changed** says
+  `<now> · you`, and the versions show the line changed.
+- Step 3: `Drop the changes?` both times; after Cancel the edit is still there. The window's close button asks too.
+- Step 4: nothing is saved at first: a line says the page was changed meanwhile, the edited text stays. After
+  **Save over it** the agent's version is in the list of versions.
+- Step 5: while it is edited a line says what becomes of the edit when the session goes on. After **Save** the
+  version is yours, and the older versions still name the agent. The report has no **Edit**; a line says why.

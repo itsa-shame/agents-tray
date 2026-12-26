@@ -3,6 +3,23 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
+## Unreleased
+
+### Shared memory
+
+- **Browse the memory…** on Settings › Agents › Memory opens the shared memory in a window of its own: every
+  page of every project with who added and who changed it, and when; a search in titles and texts, filters by project,
+  type and author, five orders; a page's text, as Markdown or as written, and what each of its versions changed.
+- A page's text can be edited there. A page an agent changed meanwhile is not replaced unasked, and every version stays
+  in the page's history. A session's summary can be edited too; if the session goes on, the store writes it anew and the
+  edit stays among its versions.
+- The buttons of Settings › Agents › Memory stand in one row above the store's facts, in sight without scrolling.
+- The store's own reports are listed only while **Show the store's upkeep** is ticked.
+- The tray now records which agent and subscription wrote a page: an agent's `ai-memory` entry runs through
+  `agents-tray-cli memory-bridge`. Pages written before show "author not recorded", except session summaries and
+  imported notes, whose origin is known.
+- Fixed: with a server connected to the shared memory the store did not start again after the tray restarted.
+
 ## 0.12.0 — 2026-12-18
 
 ### Shared memory

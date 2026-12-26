@@ -36,7 +36,8 @@ Linux: start agents, watch every subscription's limits and every running session
   ([ai-memory](https://github.com/akitaonrails/ai-memory), about 30 MB, checked against a pinned SHA-256) and runs it
   on this computer, on a loopback port. Each subscription has **Connect to common memory**, ticked at first; the same
   page imports the agents' own memory (Claude Code's notes, Codex's memories, Antigravity's knowledge items) by
-  agent, project and type.
+  agent, project and type. **Browse the memory…** opens every page with who added or changed it and when,
+  with a search and sorting; a page can be edited there.
 - **Shared toolkit** (optional): one set of skills, rules, subagents and MCP servers for every subscription connected
   to it, of any agent and on any machine. Settings › Agents › Shared toolkit turns it on: the first merge lists what
   differs between the folders and waits for one variant of each to be chosen; from then on a change in a connected

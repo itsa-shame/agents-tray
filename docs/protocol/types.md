@@ -1632,6 +1632,65 @@ What `memory.import` did.
 | `failed` | integer |  | Notes the store did not take. |
 | `error` | string | yes | What the store said about the first note it did not take. |
 
+### MemoryPageInfo
+
+A page of the shared memory in the browser's list (`memory.pages`). `workspace`, `project` and `path` name it.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `workspace` | string |  | The store's workspace. |
+| `project` | string |  | The project; `_global` for what holds in every project. |
+| `path` | string |  | The page's path in its project: `facts/ports.md`. |
+| `title` | string |  |  |
+| `kind` | string |  | The store's kind: `fact`, `rule`, `decision`, `gotcha`, `session`, `lint-report`…; empty when it has none. |
+| `added` | timestamp |  | When its first version was written. |
+| `addedBy` | [MemoryWriter](#memorywriter) |  |  |
+| `changed` | timestamp |  | When its present version was written; the same as `added` for a page never changed. |
+| `changedBy` | [MemoryWriter](#memorywriter) |  |  |
+| `versions` | integer |  | How many versions the store keeps. |
+| `snippet` | string | yes | The text around a search's first match; absent without a search and for a match outside the text. |
+
+### MemoryWriter
+
+Who wrote a version of a page, as far as it is known.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | string |  | `unknown` (nobody recorded it), `agent`, `import` (the tray's import of an agent's notes), `user` (in the tray's memory browser), `store` (its upkeep). |
+| `agent` | [AgentKind](#agentkind) | yes | The agent; of an import, the one whose notes they were. |
+| `accountId` | string | yes | The subscription it ran under. |
+| `sessionId` | string | yes | Its session. |
+| `machineId` | string | yes | The server it ran on; absent for this computer. |
+
+### MemoryPageText
+
+A page opened (`memory.page`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `body` | string |  | The page's Markdown, without the store's frontmatter. |
+| `versions` | [MemoryPageVersion](#memorypageversion)[] |  | Newest first. |
+| `versionId` | string |  | The version `body` is of; `memory.savePage` names it. |
+| `canEdit` | boolean |  | False for the store's own reports, which it writes anew every day. |
+
+### MemoryPageVersion
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | The store's id of the version. |
+| `time` | timestamp |  | When it was written. |
+| `writer` | [MemoryWriter](#memorywriter) |  |  |
+| `characters` | integer |  | How long its text is. |
+
+### MemoryDiffLine
+
+A line of `memory.pageDiff`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | string |  | `context`, `added`, `removed`, or `gap`: unchanged lines left out between two changes. |
+| `text` | string |  | The line without its ending; empty for `gap`. |
+
 ### MutagenInfo
 
 Mutagen as this computer has it (`folders.mutagen`): the tool the folder mappings' files are kept in step with. The tray

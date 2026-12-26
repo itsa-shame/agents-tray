@@ -40,7 +40,8 @@ export interface WindowInfo {
 }
 
 export type WindowName =
-  'card' | 'history' | 'settings' | 'add-machine' | 'add-subscription' | 'clean-machine' | 'folder-review';
+  'card' | 'history' | 'settings' | 'add-machine' | 'add-subscription' | 'clean-machine' | 'folder-review'
+  | 'memory-browser';
 
 /** A global shortcut's action (HotkeyAction). */
 export type HotkeyAction = 'toggleCard' | 'newAgent' | 'history';

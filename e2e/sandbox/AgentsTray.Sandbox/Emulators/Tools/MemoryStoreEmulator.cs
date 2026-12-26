@@ -12,8 +12,8 @@ namespace AgentsTray.Sandbox.Emulators.Tools;
 ///     harness puts it in the sandbox's data folder as the installed <c>memory/&lt;version&gt;/ai-memory</c>, with the
 ///     marker the installer writes): <c>--data-dir &lt;dir&gt; init</c> makes the data folder's layout, its token and a
 ///     configuration with the store's default port; <c>--data-dir &lt;dir&gt; serve --transport http --bind
-///     127.0.0.1:&lt;port&gt;</c> listens there until it is ended, answers <c>GET /healthz</c> and refuses every other
-///     route as a request without the token; <c>hook … --check-capture</c> names no project for a folder;
+///     127.0.0.1:&lt;port&gt;</c> listens there until it is ended, answers <c>GET /healthz</c>, the pages' JSON API with
+///     the token (<see cref="MemoryStoreApi" />) and refuses every request without it; <c>hook … --check-capture</c> names no project for a folder;
 ///     <c>write-page</c> keeps the page as a file while the store listens. No agent is wired.
 /// </summary>
 public sealed class MemoryStoreEmulator(EmulatorContext context) : IEmulator
@@ -21,6 +21,8 @@ public sealed class MemoryStoreEmulator(EmulatorContext context) : IEmulator
     public const string Name = "ai-memory";
 
     public const string Version = "3.7.5";
+
+    private const string ContentLength = "Content-Length:";
 
     /// <summary>The store's own default port, which its <c>init</c> writes.</summary>
     public const int DefaultPort = 49374;
@@ -183,7 +185,7 @@ public sealed class MemoryStoreEmulator(EmulatorContext context) : IEmulator
             using var client = await listener.AcceptTcpClientAsync();
             try
             {
-                await AnswerAsync(client);
+                await AnswerAsync(client, dataDir);
             }
             catch (IOException)
             {
@@ -192,21 +194,45 @@ public sealed class MemoryStoreEmulator(EmulatorContext context) : IEmulator
         }
     }
 
-    private static async Task AnswerAsync(TcpClient client)
+    private static async Task AnswerAsync(TcpClient client, string dataDir)
     {
         await using var stream = client.GetStream();
-        using var reader = new StreamReader(stream, Encoding.ASCII, false, 1024, true);
+        using var reader = new StreamReader(stream, Encoding.Latin1, false, 1024, true);
         var request = await reader.ReadLineAsync() ?? "";
-        while (await reader.ReadLineAsync() is { Length: > 0 })
+        var token = File.ReadAllText(Path.Combine(dataDir, "auth-tokens", "default")).Trim();
+        var known = false;
+        var length = 0;
+        while (await reader.ReadLineAsync() is { Length: > 0 } header)
         {
-            // The headers: not needed.
+            known |= header.Equals($"Authorization: Bearer {token}", StringComparison.OrdinalIgnoreCase);
+            if (header.StartsWith(ContentLength, StringComparison.OrdinalIgnoreCase))
+                length = int.Parse(header[ContentLength.Length..], CultureInfo.InvariantCulture);
         }
 
-        var (status, body) = request.StartsWith("GET /healthz ", StringComparison.Ordinal)
-            ? ("200 OK", "{\"status\":\"ok\"}")
-            : ("401 Unauthorized", "{\"error\":\"auth required\"}");
+        // Latin-1 keeps a byte per character, so the length counts and the bytes come back as they were.
+        var posted = new char[length];
+        // An empty read would wait for more bytes, and none come after a GET.
+        if (length > 0) await reader.ReadBlockAsync(posted);
+        var (status, answer) = Reply(request, known, dataDir, Encoding.UTF8.GetString(Encoding.Latin1.GetBytes(posted)));
+        var body = Encoding.UTF8.GetBytes(answer);
         var head = $"HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n";
-        await stream.WriteAsync(Encoding.ASCII.GetBytes(head + body));
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(head));
+        await stream.WriteAsync(body);
+    }
+
+    /// <param name="known">The request carries the store's token.</param>
+    private static (string Status, string Body) Reply(string request, bool known, string dataDir, string posted)
+    {
+        if (request.StartsWith("GET /healthz ", StringComparison.Ordinal)) return ("200 OK", "{\"status\":\"ok\"}");
+
+        if (!known) return ("401 Unauthorized", "{\"error\":\"auth required\"}");
+
+        if (request.StartsWith("POST /mcp ", StringComparison.Ordinal)) return ("200 OK", MemoryStoreApi.Write(dataDir, posted));
+
+        return request.Split(' ') is ["GET", var target, ..] &&
+               MemoryStoreApi.Answer(dataDir, target.Split('?')[0]) is { } answer
+            ? ("200 OK", answer)
+            : ("404 Not Found", "");
     }
 
     private static int? Port(string? bind)

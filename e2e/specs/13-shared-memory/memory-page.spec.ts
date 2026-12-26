@@ -57,6 +57,14 @@ test.describe('Shared memory: the Memory page', () => {
           expect(config).toContain('backfill_on_start = false');
         });
 
+        await test.step('the buttons are in one row above the facts, in sight without scrolling', async () => {
+          const buttons = [settings.window.byId('memory-browse'), page.importFind, page.clean];
+          const bounds = await Promise.all(buttons.map(async (button) => (await button.query())?.bounds));
+          const state = (await page.state.query())?.bounds;
+          expect(new Set(bounds.map((box) => Math.round(box?.y ?? -1))).size).toBe(1);
+          expect((bounds[0]?.y ?? 0) + (bounds[0]?.height ?? 0)).toBeLessThanOrEqual(state?.y ?? 0);
+        });
+
         await test.step('unticked: the store stops, its data stays', async () => {
           const address = (await page.address.query())?.text ?? '';
           await page.enable.click();

@@ -920,6 +920,62 @@ refuses as `unsupported`.
 
 Result: [MemoryImportResult](types.md#memoryimportresult).
 
+### `memory.pages`
+
+Every page of every project for the memory's browser (`docs/memory-browser/PLAN.md`), the last changed first, with
+who added and last changed each. With `query` only the pages that have every word of it somewhere in their title,
+text, project or path, in any case and also inside a longer word; each then carries the text around the first match.
+Everything is read from the store at the call. Needs the running store (`failed` otherwise); a screenshot run refuses
+as `unsupported`, as it does the two calls below.
+
+| Parameter | Type |
+|---|---|
+| `query` | string (optional) |
+
+Result: [MemoryPageInfo](types.md#memorypageinfo)[].
+
+### `memory.page`
+
+A page's present text and its versions, newest first (200 at most). `failed` when the page is there no more.
+
+| Parameter | Type |
+|---|---|
+| `workspace` | string |
+| `project` | string |
+| `path` | string |
+
+Result: [MemoryPageText](types.md#memorypagetext).
+
+### `memory.pageDiff`
+
+What a version changed in the page's text against the one before it, line by line; empty for the first version and
+for one that wrote the same text.
+
+| Parameter | Type |
+|---|---|
+| `workspace` | string |
+| `project` | string |
+| `path` | string |
+| `versionId` | string |
+
+Result: [MemoryDiffLine](types.md#memorydiffline)[].
+
+### `memory.savePage`
+
+Writes a page's edited text over the version it was made from; its title, kind, tags and the rest stay. Recorded as
+the user's. `conflict`, and nothing written, when the page was changed or removed since. `failed` for a page the store
+writes itself (`canEdit` is false) and when the store refuses the text.
+
+| Parameter | Type |
+|---|---|
+| `workspace` | string |
+| `project` | string |
+| `path` | string |
+| `versionId` | string: `versionId` of the [MemoryPageText](types.md#memorypagetext) the edit started from |
+| `body` | string: the whole text, its lines ended with a line feed |
+
+Result: string, `saved` or `conflict`.
+
 ## Toolkit
 
 The shared toolkit (`docs/shared-toolkit/PLAN.md`): one set of skills, rules, subagents and MCP servers kept in step
