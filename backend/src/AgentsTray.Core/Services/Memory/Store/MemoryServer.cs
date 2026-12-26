@@ -118,10 +118,12 @@ public sealed class MemoryServer(MemoryFiles files, ILogger logger) : IDisposabl
         foreach (var argument in (string[])
                  [
                      "--data-dir", files.DataDir, "serve", "--transport", "http", "--bind",
-                     "127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture)
+                     "127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture),
+                     // The read-only JSON API the memory browser reads, behind the same token (MemoryStoreReader).
+                     "--enable-api"
                  ])
             info.ArgumentList.Add(argument);
-        ProcessEnvironment.Apply(info, MemoryVariables.For(files));
+        ProcessEnvironment.Apply(info, MemoryVariables.ForServer(files));
         try
         {
             var process = Process.Start(info) ??

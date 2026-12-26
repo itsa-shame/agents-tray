@@ -165,7 +165,7 @@ internal static class BackendServices
             Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")));
         services.AddSingleton<IBrowsersApi, BrowsersApi>();
         services.AddSingleton<IMemoryApi>(sp => new MemoryApi(sp.GetService<MemoryHost>(), sp.GetService<MemoryImports>(),
-            sp.GetService<MemoryServers>()));
+            sp.GetService<MemoryServers>(), sp.GetService<MemoryPages>()));
         services.AddSingleton<IToolkitApi>(sp => new ToolkitApi(sp.GetService<ToolkitHost>()));
     }
 }

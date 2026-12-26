@@ -9,6 +9,7 @@ using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Memory;
+using AgentsTray.Core.Services.Memory.Browse;
 using AgentsTray.Core.Services.Memory.Servers;
 using AgentsTray.Core.Services.Memory.Store;
 using AgentsTray.Core.Services.Remote;
@@ -20,6 +21,7 @@ using AgentsTray.Core.Services.ServerSetup.Keys;
 using AgentsTray.Core.Services.ServerSetup.Records;
 using AgentsTray.Core.Services.ServerSetup.Sessions;
 using AgentsTray.Core.Services.ServerSetup.Steps;
+using AgentsTray.Core.Services.Sessions;
 using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
@@ -74,6 +76,10 @@ internal static class ServerLinkServices
         services.AddSingleton(sp => new MemoryImports(sp.GetRequiredService<MemoryHost>(),
             StoreFiles(sp.GetRequiredService<AppState>()), sp.GetRequiredService<IAgentsService>(),
             sp.GetRequiredService<ISubscriptionsService>(), sp.GetRequiredService<ILogger<MemoryImports>>()));
+        services.AddSingleton(sp => new MemoryPages(sp.GetRequiredService<MemoryHost>(),
+            new MemoryWriteJournal(sp.GetRequiredService<AppState>().Paths.MemoryDir),
+            sp.GetRequiredService<ISessionsService>(), sp.GetRequiredService<MemoryServersFile>(),
+            sp.GetRequiredService<ILogger<MemoryPages>>()));
         services.AddSingleton(sp => new ServerLaunches(sp.GetRequiredService<MachineRouter>(),
             sp.GetRequiredService<MachineLinks>(), sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<ILaunchService>(), sp.GetRequiredService<IdeLaunchPasses>(),
@@ -140,7 +146,7 @@ internal static class ServerLinkServices
     {
         var state = services.GetRequiredService<AppState>();
         return new MemoryConnections(state, services.GetRequiredService<IAgentsService>(), StoreFiles(state),
-            options.Os, services.GetRequiredService<ILogger<MemoryConnections>>());
+            options.Os, services.GetRequiredService<ILogger<MemoryConnections>>(), cli: options.CliPath);
     }
 
     /// <summary>

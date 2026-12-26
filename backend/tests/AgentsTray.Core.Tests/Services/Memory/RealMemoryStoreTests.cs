@@ -2,6 +2,7 @@ using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Domain.Processes;
 using AgentsTray.Core.Services.Memory;
+using AgentsTray.Core.Services.Memory.Servers;
 using AgentsTray.Core.Services.Memory.Store;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit.Abstractions;
@@ -56,6 +57,13 @@ public sealed class RealMemoryStoreTests(ITestOutputHelper output)
 
         await store.StartAsync(CancellationToken.None);
         Assert.Equal(port, store.Port);
+        // A server's key makes a user in the store, which must start again with it.
+        var key = new MemoryKeys(files, new ProcessCommandRunner(TimeSpan.FromSeconds(30))).Issue("build-box");
+        Assert.StartsWith("aim_", key.Token);
+        store.Stop();
+
+        await store.StartAsync(CancellationToken.None);
+        Assert.True(await MemoryHealth.AnswersAsync(port, CancellationToken.None));
         store.Stop();
         MakeDeletable(files.DataDir);
     }

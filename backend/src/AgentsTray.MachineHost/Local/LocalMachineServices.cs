@@ -72,7 +72,9 @@ public static class LocalMachineServices
             return new InstallationService(sp.GetRequiredService<IAgentsService>(), state.Paths,
                 () => state.Accounts.Accounts, sp.GetRequiredService<IHttpText>());
         });
-        services.TryAddSingleton<ISessionSource>(sp => LiveSessions(sp, options.Os));
+        services.TryAddSingleton<ISessionsService>(sp => Sessions(sp, options.Os));
+        services.TryAddSingleton<ISessionSource>(sp => new LiveSessionSource(sp.GetRequiredService<ISessionsService>(),
+            new HistoryService(sp.GetRequiredService<ISessionsService>(), sp.GetRequiredService<ILogger<HistoryService>>())));
 
         services.TryAddSingleton(_ => new RunnerRegistry(ProcessInspectors.For(options.Os).ParentId));
         services.TryAddSingleton<IRunnerDesktop, NoRunnerDesktop>();
@@ -111,17 +113,15 @@ public static class LocalMachineServices
     ///     The live files: the subscription folders follow the subscriptions as they change, and an agent the newest
     ///     install scan found counts as installed too.
     /// </summary>
-    private static LiveSessionSource LiveSessions(IServiceProvider services, HostOs os)
+    private static SessionsService Sessions(IServiceProvider services, HostOs os)
     {
         var agents = services.GetRequiredService<IAgentsService>();
         var installations = services.GetRequiredService<IInstallationService>();
         var sources = SessionSources.For(services.GetRequiredService<AppState>().Paths, os,
             services.GetRequiredService<ISubscriptionsService>().FoldersOf);
-        var sessions = new SessionsService(agents, sources,
+        return new SessionsService(agents, sources,
             agent => agents.Find(agent).FindExecutable() is not null || installations.Last?.For(agent).IsEmpty == false,
             services.GetRequiredService<ILogger<SessionsService>>());
-        return new LiveSessionSource(sessions,
-            new HistoryService(sessions, services.GetRequiredService<ILogger<HistoryService>>()));
     }
 
     /// <summary>

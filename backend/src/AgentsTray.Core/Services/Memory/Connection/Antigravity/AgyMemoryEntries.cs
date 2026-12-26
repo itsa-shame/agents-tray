@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Services.Memory.Connection.Antigravity;
 
@@ -34,12 +35,13 @@ public static class AgyMemoryEntries
     public static string? WithServer(string? json, MemoryLink link, bool connected, out bool foreign)
     {
         var taken = false;
+        var (command, arguments) = link.ServerCommand(AgentKind.Antigravity, false);
         var text = MemoryJson.Edit(json, "mcp_config.json", root => taken = !McpServersJson.Apply(root, link,
             connected
                 ? new JsonObject
                 {
-                    ["command"] = link.Executable,
-                    ["args"] = MemoryJson.Strings(link.BridgeArguments(false)),
+                    ["command"] = command,
+                    ["args"] = MemoryJson.Strings(arguments),
                     ["timeout"] = ServerTimeout
                 }
                 : null));

@@ -36,6 +36,34 @@ internal sealed class RemoteMemoryApi(RemoteBackend backend) : IMemoryApi
         return backend.CallAsync<MemoryImportResult>(BackendProtocol.MemoryImport, RpcArgs.Of("choices", choices), cancel);
     }
 
+    public Task<IReadOnlyList<MemoryPageInfo>> PagesAsync(string? query, CancellationToken cancel = default)
+    {
+        return backend.CallAsync<IReadOnlyList<MemoryPageInfo>>(BackendProtocol.MemoryPages, RpcArgs.Of("query", query),
+            cancel);
+    }
+
+    public Task<MemoryPageText> PageAsync(string workspace, string project, string path,
+        CancellationToken cancel = default)
+    {
+        return backend.CallAsync<MemoryPageText>(BackendProtocol.MemoryPage,
+            RpcArgs.Of("workspace", workspace, "project", project, "path", path), cancel);
+    }
+
+    public Task<IReadOnlyList<MemoryDiffLine>> PageDiffAsync(string workspace, string project, string path,
+        string versionId, CancellationToken cancel = default)
+    {
+        return backend.CallAsync<IReadOnlyList<MemoryDiffLine>>(BackendProtocol.MemoryPageDiff,
+            RpcArgs.Of("workspace", workspace, "project", project, "path", path, "versionId", versionId), cancel);
+    }
+
+    public Task<MemorySaveOutcome> SavePageAsync(string workspace, string project, string path, string versionId,
+        string body, CancellationToken cancel = default)
+    {
+        return backend.CallAsync<MemorySaveOutcome>(BackendProtocol.MemorySavePage,
+            RpcArgs.Of("workspace", workspace, "project", project, "path", path, "versionId", versionId, "body", body),
+            cancel);
+    }
+
     internal void OnChanged(MemoryInfo info)
     {
         Changed?.Invoke(this, info);

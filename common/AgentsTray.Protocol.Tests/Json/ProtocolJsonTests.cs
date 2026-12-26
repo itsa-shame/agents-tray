@@ -596,6 +596,28 @@ public class ProtocolJsonTests
         Assert.Equal("memory.clear", BackendProtocol.MemoryClear);
     }
 
+    [Fact]
+    public void The_memory_browser_s_pages_come_back_equal()
+    {
+        var pages = JsonSerializer.Serialize(MemorySamples.Pages, ProtocolJson.Options);
+        var page = RoundTrip(MemorySamples.Page);
+
+        Assert.Equal(MemorySamples.Pages, RoundTrip(MemorySamples.Pages));
+        Assert.Equal(MemorySamples.Page.Body, page.Body);
+        Assert.Equal(MemorySamples.Page.Versions, page.Versions);
+        Assert.Equal((MemorySamples.Page.VersionId, true), (page.VersionId, page.CanEdit));
+        Assert.Equal("\"conflict\"", JsonSerializer.Serialize(MemorySaveOutcome.Conflict, ProtocolJson.Options));
+        Assert.Equal("memory.savePage", BackendProtocol.MemorySavePage);
+        Assert.Equal(MemorySamples.Diff, RoundTrip(MemorySamples.Diff));
+        Assert.Contains("\"changedBy\":{\"kind\":\"agent\",\"machineId\":\"build\"}", pages, StringComparison.Ordinal);
+        Assert.Contains("\"addedBy\":{\"kind\":\"import\",\"agent\":\"codex\"}", pages, StringComparison.Ordinal);
+        Assert.Contains("{\"kind\":\"gap\",\"text\":\"\"}",
+            JsonSerializer.Serialize(MemorySamples.Diff, ProtocolJson.Options), StringComparison.Ordinal);
+        Assert.Equal("memory.pages", BackendProtocol.MemoryPages);
+        Assert.Equal("memory.page", BackendProtocol.MemoryPage);
+        Assert.Equal("memory.pageDiff", BackendProtocol.MemoryPageDiff);
+    }
+
     /// <summary>The settings a client of before the shared memory sends back (no <c>sharedMemory</c>) read as off.</summary>
     [Fact]
     public void Settings_without_the_shared_memory_field_read_as_off()

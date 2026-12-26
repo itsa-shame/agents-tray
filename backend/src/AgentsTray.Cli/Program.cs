@@ -25,6 +25,7 @@ Command[] commands =
     new RelayCommand(paths),
     new AttachCommand(paths),
     new SshCommand(),
+    new MemoryBridgeCommand(paths),
     askpass
 ];
 

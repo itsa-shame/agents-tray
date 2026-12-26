@@ -41,6 +41,12 @@ public static class RecentSessionFinder
         return results;
     }
 
+    /// <summary>The ids of the sessions that have a transcript, by the files' names; newest first.</summary>
+    public static IEnumerable<string> SessionIds(string projectsDir)
+    {
+        return Candidates(projectsDir).Select(file => Path.GetFileNameWithoutExtension(file.Name)).Where(Ids.IsSessionId);
+    }
+
     private static string? TitleOf(TranscriptFacts facts)
     {
         if (facts.AiTitle.Length > 0) return facts.AiTitle;

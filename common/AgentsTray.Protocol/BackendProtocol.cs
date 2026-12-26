@@ -131,6 +131,12 @@ public static class BackendProtocol
     public const string MemoryImport = "memory.import";
     public const string MemoryClear = "memory.clear";
 
+    // The shared memory's browser (docs/memory-browser/PLAN.md).
+    public const string MemoryPages = "memory.pages";
+    public const string MemoryPage = "memory.page";
+    public const string MemoryPageDiff = "memory.pageDiff";
+    public const string MemorySavePage = "memory.savePage";
+
     // The shared toolkit (docs/shared-toolkit/PLAN.md).
     public const string ToolkitInfo = "toolkit.info";
     public const string ToolkitMergePreview = "toolkit.mergePreview";

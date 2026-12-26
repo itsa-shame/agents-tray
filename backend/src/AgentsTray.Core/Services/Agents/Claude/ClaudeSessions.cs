@@ -72,6 +72,16 @@ public sealed class ClaudeSessions : IAgentSessions
             .ToList();
     }
 
+    public IReadOnlyDictionary<string, string> Owners()
+    {
+        var owners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var home in Homes())
+        foreach (var sessionId in RecentSessionFinder.SessionIds(home.Paths.ProjectsDir))
+            owners.TryAdd(sessionId, home.AccountId);
+
+        return owners;
+    }
+
     /// <summary>The main folder's history first, then each subscription's, without repeats.</summary>
     public IReadOnlyList<string> RecentFolders(int max)
     {

@@ -43,4 +43,26 @@ public interface IMemoryApi
     /// </summary>
     Task<MemoryImportResult> ImportAsync(IReadOnlyCollection<MemoryImportChoice> choices,
         CancellationToken cancel = default);
+
+    /// <summary>
+    ///     The pages of every project (<c>memory.pages</c>; docs/memory-browser/PLAN.md), the last changed first, with who
+    ///     added and last changed each. Needs the store running.
+    /// </summary>
+    /// <param name="query">Words that must all be in a page's title, text, project or path; null or empty: every page.</param>
+    Task<IReadOnlyList<MemoryPageInfo>> PagesAsync(string? query, CancellationToken cancel = default);
+
+    /// <summary>A page's text and versions (<c>memory.page</c>); refused when the page is there no more.</summary>
+    Task<MemoryPageText> PageAsync(string workspace, string project, string path, CancellationToken cancel = default);
+
+    /// <summary>What a version changed against the one before it (<c>memory.pageDiff</c>); empty for the first.</summary>
+    Task<IReadOnlyList<MemoryDiffLine>> PageDiffAsync(string workspace, string project, string path, string versionId,
+        CancellationToken cancel = default);
+
+    /// <summary>
+    ///     Writes a page's edited text (<c>memory.savePage</c>) over the version it was made from; a page changed or
+    ///     removed since is left as it is. Refused for a page the store writes itself.
+    /// </summary>
+    /// <param name="versionId"><see cref="MemoryPageText.VersionId" /> of the text the edit started from.</param>
+    Task<MemorySaveOutcome> SavePageAsync(string workspace, string project, string path, string versionId, string body,
+        CancellationToken cancel = default);
 }

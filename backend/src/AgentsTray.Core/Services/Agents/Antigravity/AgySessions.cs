@@ -52,6 +52,11 @@ public sealed class AgySessions : IAgentSessions
         return _scanner.Recent(_scanner.Records(), excludeIds, max);
     }
 
+    public IReadOnlyDictionary<string, string> Owners()
+    {
+        return new Dictionary<string, string>();
+    }
+
     public IReadOnlyList<string> RecentFolders(int max)
     {
         return [];

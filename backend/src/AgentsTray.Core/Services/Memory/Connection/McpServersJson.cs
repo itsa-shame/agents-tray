@@ -39,8 +39,12 @@ internal static class McpServersJson
         return (root[Key] as JsonObject)?[MemoryLink.ServerName] is { } existing && !IsOwn(existing, link);
     }
 
+    /// <summary>The command is the store's program, or the tray's CLI, which names that program among its arguments.</summary>
     private static bool IsOwn(JsonNode entry, MemoryLink link)
     {
-        return entry is JsonObject server && link.IsOwn(MemoryJson.Text(server["command"]));
+        return entry is JsonObject server &&
+               (link.IsOwn(MemoryJson.Text(server["command"])) ||
+                (server["args"] is JsonArray arguments &&
+                 arguments.Any(argument => link.IsOwn(MemoryJson.Text(argument)))));
     }
 }

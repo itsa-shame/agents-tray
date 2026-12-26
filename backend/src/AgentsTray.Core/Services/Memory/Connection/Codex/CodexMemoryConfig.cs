@@ -1,3 +1,5 @@
+using AgentsTray.Domain.Agents;
+
 namespace AgentsTray.Core.Services.Memory.Connection.Codex;
 
 /// <summary>
@@ -70,11 +72,12 @@ public static class CodexMemoryConfig
 
     private static List<string> Block(MemoryLink link)
     {
+        var (command, arguments) = link.ServerCommand(AgentKind.Codex, false);
         var block = new List<string>
         {
             $"[{Table}]",
-            $"command = {Text(link.Executable)}",
-            $"args = [{string.Join(", ", link.BridgeArguments(false).Select(Text))}]",
+            $"command = {Text(command)}",
+            $"args = [{string.Join(", ", arguments.Select(Text))}]",
             "default_tools_approval_mode = \"approve\""
         };
         foreach (var tool in AskedTools)

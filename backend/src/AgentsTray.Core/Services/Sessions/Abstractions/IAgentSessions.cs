@@ -25,6 +25,12 @@ public interface IAgentSessions
     /// <summary>Every finished session not in <paramref name="excludeIds" />, newest first, at most <paramref name="max" />.</summary>
     IReadOnlyList<RecentSession> History(IReadOnlySet<string> excludeIds, int max);
 
+    /// <summary>
+    ///     The subscription each session on this computer ran under, by the session's id: whose folder holds its file. By
+    ///     the files' names alone, so it costs a listing of the folders; empty for an agent whose files name no session.
+    /// </summary>
+    IReadOnlyDictionary<string, string> Owners();
+
     /// <summary>The folders the agent was started in lately, newest first (Claude's prompt history); existing ones only.</summary>
     IReadOnlyList<string> RecentFolders(int max);
 

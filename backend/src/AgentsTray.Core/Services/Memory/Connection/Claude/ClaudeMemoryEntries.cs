@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Services.Memory.Connection.Claude;
 
@@ -37,13 +38,14 @@ public static class ClaudeMemoryEntries
     public static string? WithServer(string? json, MemoryLink link, bool connected, out bool foreign)
     {
         var taken = false;
+        var (command, arguments) = link.ServerCommand(AgentKind.Claude, true);
         var text = MemoryJson.Edit(json, ".claude.json", root => taken = !McpServersJson.Apply(root, link,
             connected
                 ? new JsonObject
                 {
                     ["type"] = "stdio",
-                    ["command"] = link.Executable,
-                    ["args"] = MemoryJson.Strings(link.BridgeArguments(true))
+                    ["command"] = command,
+                    ["args"] = MemoryJson.Strings(arguments)
                 }
                 : null));
         foreign = taken;

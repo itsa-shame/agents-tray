@@ -9,6 +9,21 @@ namespace AgentsTray.Core.Tests.Services.Memory;
 /// <summary>The store's data folder made by its own <c>init</c> once, then its configuration kept as the tray needs it.</summary>
 public sealed class MemorySetupTests
 {
+    [Fact]
+    public void The_server_gets_a_recovery_secret_of_its_own_at_every_start_and_the_store_s_other_commands_none()
+    {
+        using var temp = new TempDir();
+        var files = new MemoryFiles(temp.Combine("memory"), MemoryRelease.For(HostOs.Linux, Architecture.X64)!);
+
+        var first = MemoryVariables.ForServer(files);
+        var second = MemoryVariables.ForServer(files);
+
+        Assert.Equal(64, first[MemoryVariables.RecoveryToken]!.Length);
+        Assert.NotEqual(first[MemoryVariables.RecoveryToken], second[MemoryVariables.RecoveryToken]);
+        Assert.Equal(files.DataDir, first[MemoryVariables.DataDir]);
+        Assert.DoesNotContain(MemoryVariables.RecoveryToken, MemoryVariables.For(files).Keys);
+    }
+
     private const string InitConfig = "language = \"en\"\nbind = \"127.0.0.1:49374\"\n\n[auth]\ntoken_pepper = \"00ff\"\n";
 
     private static MemoryFiles Files(TempDir temp)

@@ -54,6 +54,41 @@ public static class MemorySamples
         new(AgentKind.Codex, MemoryImportGroup.AllProjects, "handbook", 1, 1)
     ];
 
+    /// <summary>The browser's list after a search: a page an agent added and a server's agent changed, and an imported one.</summary>
+    public static IReadOnlyList<MemoryPageInfo> Pages { get; } =
+    [
+        new("default", "acme-site", "facts/ports.md", "Ports", "fact",
+            new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero),
+            new MemoryWriter(MemoryWriterKind.Agent)
+                { Agent = AgentKind.Claude, AccountId = "main", SessionId = "11111111-2222-4333-8444-555555555555" },
+            new DateTimeOffset(2026, 12, 21, 9, 30, 0, TimeSpan.Zero),
+            new MemoryWriter(MemoryWriterKind.Agent) { MachineId = "build" })
+        {
+            Versions = 2, Snippet = "The site listens on 8080."
+        },
+        new("default", MemoryImportGroup.AllProjects, "imported/codex/memory.md", "memory", "fact",
+            new DateTimeOffset(2026, 12, 16, 17, 0, 0, TimeSpan.Zero),
+            new MemoryWriter(MemoryWriterKind.Import) { Agent = AgentKind.Codex },
+            new DateTimeOffset(2026, 12, 16, 17, 0, 0, TimeSpan.Zero),
+            new MemoryWriter(MemoryWriterKind.Import) { Agent = AgentKind.Codex })
+    ];
+
+    /// <summary>A page opened: its text and its two versions.</summary>
+    public static MemoryPageText Page { get; } = new("The site listens on 8080.\n",
+    [
+        new("01a2b1a0-996f-7a60-8671-88dfa9ba25a2", new DateTimeOffset(2026, 12, 21, 9, 30, 0, TimeSpan.Zero),
+            new MemoryWriter(MemoryWriterKind.Agent) { MachineId = "build" }, 26),
+        new("01a2b1a0-96f4-7242-9993-06f6c5a043de", new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero),
+            new MemoryWriter(MemoryWriterKind.User), 20)
+    ]) { VersionId = "01a2b1a0-996f-7a60-8671-88dfa9ba25a2", CanEdit = true };
+
+    /// <summary>What a version changed, in two places.</summary>
+    public static IReadOnlyList<MemoryDiffLine> Diff { get; } =
+    [
+        new(MemoryDiffLineKind.Context, "# Ports"), new(MemoryDiffLineKind.Removed, "8000"),
+        new(MemoryDiffLineKind.Added, "8080"), new(MemoryDiffLineKind.Gap, ""), new(MemoryDiffLineKind.Added, "end")
+    ];
+
     /// <summary>An import the store took all but one note of.</summary>
     public static MemoryImportResult Imported { get; } = new(2, 3, 1) { Error = "page body exceeds the size limit" };
 }

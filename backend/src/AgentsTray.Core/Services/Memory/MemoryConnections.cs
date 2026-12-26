@@ -19,13 +19,15 @@ namespace AgentsTray.Core.Services.Memory;
 ///     A server's part: whether it holds the link to the store of another computer (its folders follow that, not the
 ///     server's own setting). Null on the computer that runs the store: the setting decides.
 /// </param>
+/// <param name="cli">The tray's CLI, which records what the agents write (<see cref="MemoryLink.Cli" />); null: nothing is.</param>
 public sealed class MemoryConnections(
     AppState state,
     IAgentsService agents,
     MemoryFiles? files,
     HostOs os,
     ILogger<MemoryConnections> logger,
-    Func<bool>? linked = null) : IMemoryConnections
+    Func<bool>? linked = null,
+    string? cli = null) : IMemoryConnections
 {
     private readonly Lock _gate = new();
     private string? _reconciled;
@@ -43,7 +45,7 @@ public sealed class MemoryConnections(
             if (!enabled && !Directory.Exists(files.Root)) return [];
 
             var ready = enabled && files.IsInstalled();
-            var link = MemoryLink.Of(files, os);
+            var link = MemoryLink.Of(files, os) with { Cli = cli };
             var results = new List<MemoryConnectionResult>();
             foreach (var agent in agents.All)
             foreach (var folder in SubscriptionFolders.For(state.Accounts, agent.Kind, agent.Subscriptions.MainFolder,
@@ -52,7 +54,8 @@ public sealed class MemoryConnections(
                 if (!Directory.Exists(folder.Path)) continue;
 
                 var wanted = ready && state.Accounts.Find(folder.AccountId)?.SharedMemory == true;
-                results.Add(Apply(agent, folder.AccountId, folder.Path, link, wanted));
+                results.Add(Apply(agent, folder.AccountId, folder.Path, link with { AccountId = folder.AccountId },
+                    wanted));
             }
 
             return results;

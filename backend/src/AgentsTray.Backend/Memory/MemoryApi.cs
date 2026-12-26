@@ -1,3 +1,4 @@
+using AgentsTray.Core.Services.Memory.Browse;
 using AgentsTray.Core.Services.Memory.Models;
 using AgentsTray.Core.Services.Memory.Store;
 using AgentsTray.Domain.Memory;
@@ -13,8 +14,12 @@ namespace AgentsTray.Backend.Memory;
 /// </summary>
 /// <param name="imports">The import of the agents' own notes; null where there is no store.</param>
 /// <param name="servers">The servers' part of the store; null where no server is followed.</param>
-internal sealed class MemoryApi(MemoryHost? host, MemoryImports? imports = null, MemoryServers? servers = null)
-    : IMemoryApi
+/// <param name="pages">The store's pages for the browser; null where there is no store.</param>
+internal sealed class MemoryApi(
+    MemoryHost? host,
+    MemoryImports? imports = null,
+    MemoryServers? servers = null,
+    MemoryPages? pages = null) : IMemoryApi
 {
     public event EventHandler<MemoryInfo>? Changed
     {
@@ -72,6 +77,7 @@ internal sealed class MemoryApi(MemoryHost? host, MemoryImports? imports = null,
                     {
                         imports?.Forget();
                         servers?.ForgetKeys();
+                        pages?.Forget();
                     }).ConfigureAwait(false);
                 }
                 catch (MemoryException error)
@@ -79,6 +85,32 @@ internal sealed class MemoryApi(MemoryHost? host, MemoryImports? imports = null,
                     throw new BackendException(BackendErrorCode.Failed, error.Message);
                 }
             });
+    }
+
+    public Task<IReadOnlyList<MemoryPageInfo>> PagesAsync(string? query, CancellationToken cancel = default)
+    {
+        return pages?.PagesAsync(query, cancel) ?? Task.FromException<IReadOnlyList<MemoryPageInfo>>(NoStore());
+    }
+
+    public Task<MemoryPageText> PageAsync(string workspace, string project, string path,
+        CancellationToken cancel = default)
+    {
+        return pages?.PageAsync(new StorePath(workspace, project, path), cancel) ??
+               Task.FromException<MemoryPageText>(NoStore());
+    }
+
+    public Task<IReadOnlyList<MemoryDiffLine>> PageDiffAsync(string workspace, string project, string path,
+        string versionId, CancellationToken cancel = default)
+    {
+        return pages?.DiffAsync(new StorePath(workspace, project, path), versionId, cancel) ??
+               Task.FromException<IReadOnlyList<MemoryDiffLine>>(NoStore());
+    }
+
+    public Task<MemorySaveOutcome> SavePageAsync(string workspace, string project, string path, string versionId,
+        string body, CancellationToken cancel = default)
+    {
+        return pages?.SaveAsync(new StorePath(workspace, project, path), versionId, body, cancel) ??
+               Task.FromException<MemorySaveOutcome>(NoStore());
     }
 
     private static BackendException NoStore()

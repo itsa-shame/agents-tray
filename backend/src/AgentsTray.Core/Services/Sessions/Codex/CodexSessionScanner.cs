@@ -93,6 +93,17 @@ public sealed class CodexSessionScanner
     }
 
     /// <summary>Finished sessions of every day folder of every subscription, newest first, for the session search.</summary>
+    /// <summary>The subscription of every thread that has a rollout, by the files' names.</summary>
+    public IReadOnlyDictionary<string, string> Owners()
+    {
+        var owners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var home in _homes())
+        foreach (var file in CodexRolloutFiles.Recent(home.Paths.SessionsDir, int.MaxValue))
+            owners.TryAdd(file.ThreadId, home.AccountId);
+
+        return owners;
+    }
+
     public IReadOnlyList<RecentSession> History(IReadOnlySet<string> excludeIds, int max)
     {
         return Finished(excludeIds, max, int.MaxValue);

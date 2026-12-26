@@ -47,6 +47,11 @@ public sealed class CodexSessions : IAgentSessions
         return _scanner.History(excludeIds, max);
     }
 
+    public IReadOnlyDictionary<string, string> Owners()
+    {
+        return _scanner.Owners();
+    }
+
     public IReadOnlyList<string> RecentFolders(int max)
     {
         return [];
