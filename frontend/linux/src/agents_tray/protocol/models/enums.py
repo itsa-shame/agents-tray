@@ -296,6 +296,33 @@ class MemoryState(enum.StrEnum):
     FAILED = "failed"
 
 
+class MemoryWriterKind(enum.StrEnum):
+    """AgentsTray.Domain.Memory.MemoryWriterKind: who wrote a version of a page, as far as it is known."""
+
+    UNKNOWN = "unknown"
+    AGENT = "agent"
+    IMPORT = "import"
+    USER = "user"
+    STORE = "store"
+
+
+class MemoryDiffLineKind(enum.StrEnum):
+    """AgentsTray.Domain.Memory.MemoryDiffLineKind; GAP: unchanged lines left out between two changes."""
+
+    CONTEXT = "context"
+    ADDED = "added"
+    REMOVED = "removed"
+    GAP = "gap"
+
+
+class MemorySaveOutcome(enum.StrEnum):
+    """AgentsTray.Domain.Memory.MemorySaveOutcome; CONFLICT: the page was changed or removed since it was read, and
+    nothing was written."""
+
+    SAVED = "saved"
+    CONFLICT = "conflict"
+
+
 class MemoryProblem(enum.StrEnum):
     """AgentsTray.Domain.Memory.MemoryProblem: why the shared memory's store is not running; the client words each."""
 

@@ -24,6 +24,10 @@ class MemoryActions(Protocol):
         answer was no."""
         ...
 
+    def open_memory_browser(self) -> None:
+        """Opens the memory browser in its window, or brings it forward (docs/memory-browser/PLAN.md)."""
+        ...
+
     async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
         """What the agents' own memory here holds, by project and type (memory.importPreview)."""
         ...

@@ -414,6 +414,9 @@ class FakeSettingsActions:
         await asyncio.sleep(0)
         return self.cleaned()
 
+    def open_memory_browser(self) -> None:
+        self.calls.append(("open_memory_browser", ()))
+
     async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
         self.calls.append(("memory_import_preview", ()))
         await asyncio.sleep(0)

@@ -179,6 +179,10 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         """Asks first, then removes everything the store holds; None for a no; raises BackendError on a refusal."""
         ...
 
+    def open_memory_browser(self) -> None:
+        """Opens the memory browser in its window, or brings it forward (docs/memory-browser/PLAN.md)."""
+        ...
+
     async def memory_import_preview(self) -> tuple[MemoryImportGroup, ...]:
         """What the agents' own memory here holds, by project and type; raises BackendError on a refusal."""
         ...

@@ -37,10 +37,14 @@ from .models import (
     Machine,
     MachineProbe,
     MachineRunOutcome,
+    MemoryDiffLine,
     MemoryImportChoice,
     MemoryImportGroup,
     MemoryImportResult,
     MemoryInfo,
+    MemoryPageInfo,
+    MemoryPageText,
+    MemorySaveOutcome,
     MutagenInfo,
     NewBrowserProfile,
     PublicKeyFile,
@@ -113,6 +117,12 @@ MEMORY_SET_ENABLED = "memory.setEnabled"
 MEMORY_IMPORT_PREVIEW = "memory.importPreview"
 MEMORY_IMPORT = "memory.import"
 MEMORY_CLEAR = "memory.clear"
+
+# The shared memory's browser (docs/memory-browser/PLAN.md).
+MEMORY_PAGES = "memory.pages"
+MEMORY_PAGE = "memory.page"
+MEMORY_PAGE_DIFF = "memory.pageDiff"
+MEMORY_SAVE_PAGE = "memory.savePage"
 # The shared toolkit (docs/shared-toolkit/PLAN.md).
 TOOLKIT_CHANGED = "toolkit.changed"
 TOOLKIT_INFO = "toolkit.info"
@@ -275,6 +285,14 @@ _MEMORY_SET_ENABLED_PARAMS: Params = (("enabled", BOOL),)
 _MEMORY_IMPORT_PREVIEW_RESULT: Codec[tuple[MemoryImportGroup, ...]] = list_of(obj(MemoryImportGroup))
 _MEMORY_IMPORT_PARAMS: Params = (("choices", list_of(obj(MemoryImportChoice))),)
 _MEMORY_IMPORT_RESULT: Codec[MemoryImportResult] = obj(MemoryImportResult)
+_MEMORY_PAGES_PARAMS: Params = (("query", opt(STR)),)
+_MEMORY_PAGES_RESULT: Codec[tuple[MemoryPageInfo, ...]] = list_of(obj(MemoryPageInfo))
+_MEMORY_PAGE_PARAMS: Params = (("workspace", STR), ("project", STR), ("path", STR))
+_MEMORY_PAGE_RESULT: Codec[MemoryPageText] = obj(MemoryPageText)
+_MEMORY_PAGE_DIFF_PARAMS: Params = (*_MEMORY_PAGE_PARAMS, ("versionId", STR))
+_MEMORY_PAGE_DIFF_RESULT: Codec[tuple[MemoryDiffLine, ...]] = list_of(obj(MemoryDiffLine))
+_MEMORY_SAVE_PAGE_PARAMS: Params = (*_MEMORY_PAGE_DIFF_PARAMS, ("body", STR))
+_MEMORY_SAVE_PAGE_RESULT: Codec[MemorySaveOutcome] = enum_of(MemorySaveOutcome)
 _SUBSCRIPTIONS_SET_MASTER_PARAMS: Params = (
     ("machineId", opt(STR)),
     ("id", STR),
@@ -798,6 +816,25 @@ class MemoryApi:
     async def import_notes(self, choices: tuple[MemoryImportChoice, ...]) -> MemoryImportResult:
         """Writes the notes of the chosen groups into the store."""
         return await self._call(MEMORY_IMPORT, encode_params(_MEMORY_IMPORT_PARAMS, choices), _MEMORY_IMPORT_RESULT)
+
+    async def pages(self, query: str | None) -> tuple[MemoryPageInfo, ...]:
+        """The pages of every project, the last changed first; with `query` those that have every word of it."""
+        return await self._call(MEMORY_PAGES, encode_params(_MEMORY_PAGES_PARAMS, query), _MEMORY_PAGES_RESULT)
+
+    async def page(self, workspace: str, project: str, path: str) -> MemoryPageText:
+        """A page's text and versions; refused when the page is there no more."""
+        params = encode_params(_MEMORY_PAGE_PARAMS, workspace, project, path)
+        return await self._call(MEMORY_PAGE, params, _MEMORY_PAGE_RESULT)
+
+    async def page_diff(self, workspace: str, project: str, path: str, version_id: str) -> tuple[MemoryDiffLine, ...]:
+        """What a version changed against the one before it; empty for the first."""
+        params = encode_params(_MEMORY_PAGE_DIFF_PARAMS, workspace, project, path, version_id)
+        return await self._call(MEMORY_PAGE_DIFF, params, _MEMORY_PAGE_DIFF_RESULT)
+
+    async def save_page(self, workspace: str, project: str, path: str, version_id: str, body: str) -> MemorySaveOutcome:
+        """A page's edited text over the version it was made from; a page changed since is left as it is."""
+        params = encode_params(_MEMORY_SAVE_PAGE_PARAMS, workspace, project, path, version_id, body)
+        return await self._call(MEMORY_SAVE_PAGE, params, _MEMORY_SAVE_PAGE_RESULT)
 
 
 class ToolkitApi:

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
 
@@ -18,12 +19,19 @@ from agents_tray.protocol.models import (
     AppConfig,
     Machine,
     MachineMemory,
+    MemoryDiffLine,
+    MemoryDiffLineKind,
     MemoryImportChoice,
     MemoryImportGroup,
     MemoryImportResult,
     MemoryInfo,
+    MemoryPageInfo,
+    MemoryPageText,
     MemoryProblem,
+    MemorySaveOutcome,
     MemoryState,
+    MemoryWriter,
+    MemoryWriterKind,
 )
 from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
 
@@ -167,3 +175,52 @@ def test_a_change_of_the_store_reaches_its_event() -> None:
         await remote.close()
 
     asyncio.run(run())
+
+
+def test_the_memory_browsers_pages_read_as_the_backend_sends_them() -> None:
+    page = {
+        "workspace": "default",
+        "project": "acme-site",
+        "path": "facts/ports.md",
+        "title": "Ports",
+        "kind": "fact",
+        "added": "2026-12-20T10:00:00+00:00",
+        "addedBy": {"kind": "import", "agent": "codex"},
+        "changed": "2026-12-21T09:30:00+00:00",
+        "changedBy": {"kind": "agent", "machineId": "build"},
+        "versions": 2,
+        "snippet": "listens on 8080",
+    }
+    (info,) = from_json(list_of(obj(MemoryPageInfo)), [page])
+
+    assert info.added_by == MemoryWriter(kind=MemoryWriterKind.IMPORT, agent=AgentKind.CODEX)
+    assert info.changed_by == MemoryWriter(kind=MemoryWriterKind.AGENT, machine_id="build")
+    assert (info.versions, info.snippet, info.changed.hour) == (2, "listens on 8080", 9)
+
+    version = {"id": "v1", "time": "2026-12-20T10:00:00+00:00", "writer": {"kind": "user"}, "characters": 4}
+    text = from_json(obj(MemoryPageText), {"body": "8080", "versions": [version], "versionId": "v1", "canEdit": True})
+    assert text.can_edit and text.version_id == "v1" and text.versions[0].writer.kind is MemoryWriterKind.USER
+    assert from_json(obj(MemoryDiffLine), {"kind": "gap", "text": ""}).kind is MemoryDiffLineKind.GAP
+
+
+def test_the_memory_browsers_calls_name_the_page_and_the_version() -> None:
+    sent: list[tuple[str, object]] = []
+
+    async def call(method: str, params: Mapping[str, object] | None, result: _wire.Codec[Any]) -> Any:
+        sent.append((method, params))
+        return from_json(result, "conflict" if method == api.MEMORY_SAVE_PAGE else [])
+
+    async def scenario() -> None:
+        memory = api.MemoryApi(call)
+        assert await memory.pages("ports") == ()
+        assert await memory.page_diff("default", "acme-site", "facts/ports.md", "v1") == ()
+        saved = await memory.save_page("default", "acme-site", "facts/ports.md", "v1", "8080")
+        assert saved is MemorySaveOutcome.CONFLICT
+
+    asyncio.run(scenario())
+    place = {"workspace": "default", "project": "acme-site", "path": "facts/ports.md", "versionId": "v1"}
+    assert sent == [
+        ("memory.pages", {"query": "ports"}),
+        ("memory.pageDiff", place),
+        ("memory.savePage", {**place, "body": "8080"}),
+    ]

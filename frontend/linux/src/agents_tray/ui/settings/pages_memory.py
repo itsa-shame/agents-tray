@@ -1,8 +1,7 @@
 """Settings › Agents › Memory (docs/shared-memory/PLAN.md; the Windows client's Components/Memory/MemoryPage.xaml): the
-help, the switch of the shared memory, what keeps its store from running (with Try again), the store's facts (its state
-with the download's bar, its version, program, data folder with its size, its address while it runs) and, while it
-runs, the import of the agents' own notes: Scan for built-in memories, a filter and Select all over a box of check
-boxes (one per agent, project and type) that scrolls on its own, Import and what it did.
+help, the switch of the shared memory, what keeps its store from running (with Try again), a row of buttons (the
+memory's browser, the import of the agents' own notes in a sheet, Clean all) and the store's facts (its state with the
+download's bar, its version, program, data folder with its size, its address while it runs).
 """
 
 from __future__ import annotations
@@ -24,9 +23,10 @@ from agents_tray.ui.settings.layout import (
     section_title,
     spaced,
 )
-from agents_tray.ui.widgets import label, vbox
+from agents_tray.ui.widgets import hbox, label
 
 _FACT_ROW_SPACING = 4
+_BUTTONS_SPACING = 8
 _PROGRESS_WIDTH = 320
 
 
@@ -73,21 +73,22 @@ class MemoryPage(Gtk.Box):
         # The bar sits under the state and has no label of its own.
         for index, caption_label in zip((0, 2, 3, 4, 5, 6), self._labels, strict=True):
             self._facts.attach(caption_label, 0, index, 1, 1)
+        # In one row above the facts, so that they are in sight without scrolling.
+        self._browse = form_button(ButtonKind.STANDARD, model.browse, "memory-browse")
+        self._find = form_button(ButtonKind.STANDARD, model.open_import, "memory-import-find")
         # Everything the store holds removed, after a question: it cannot be undone.
-        self._clean = spaced(form_button(ButtonKind.STANDARD, model.clean, "memory-clean"), EDITOR_MARGIN)
-        self._clean.set_halign(Gtk.Align.START)
+        self._clean = form_button(ButtonKind.STANDARD, model.clean, "memory-clean")
+        self._buttons = spaced(hbox(_BUTTONS_SPACING, self._browse, self._find, self._clean), EDITOR_MARGIN)
         self._cleaned = caption(EDITOR_MARGIN, "at-accent-text", name="memory-cleaned")
-        self._import = _ImportSection(model)
         for child in (
             self._title,
             self._help,
             self._enable,
             self._error,
             self._retry,
-            self._facts,
-            self._clean,
+            self._buttons,
             self._cleaned,
-            self._import.widget,
+            self._facts,
         ):
             self.append(child)
         binder.watch(model, "t", self._texts)
@@ -107,6 +108,7 @@ class MemoryPage(Gtk.Box):
                 "size_text",
                 "address_text",
                 "has_address",
+                "show_browse",
                 "show_import",
                 "show_clean",
                 "can_clean",
@@ -122,6 +124,10 @@ class MemoryPage(Gtk.Box):
         self._enable.set_label(t.memory_enable)
         self._retry.set_text(t.memory_retry)
         self._clean.set_text(t.memory_clean)
+        self._browse.set_text(t.memory_browse)
+        self._browse.set_tooltip_text(t.memory_browse_help)
+        self._find.set_text(t.memory_import_find)
+        self._find.set_tooltip_text(t.memory_import_help)
         fields = (
             t.memory_state_field,
             t.memory_version_field,
@@ -132,7 +138,6 @@ class MemoryPage(Gtk.Box):
         )
         for caption_label, text in zip(self._labels, fields, strict=True):
             caption_label.set_label(text)
-        self._import.set_texts()
 
     def _show_switch(self) -> None:
         self._enable_check.refresh()
@@ -162,31 +167,6 @@ class MemoryPage(Gtk.Box):
         self._clean.set_sensitive(model.can_clean)
         self._cleaned.set_label(model.cleaned or "")
         self._cleaned.set_visible(model.cleaned is not None)
-        self._import.widget.set_visible(model.show_import)
-
-
-_TOOLS_SPACING = 8
-"""Between the filter and Select all."""
-
-_LIST_HEIGHT = 200
-"""The rows' box: about seven rows high."""
-
-
-class _ImportSection:
-    """The import of the agents' own notes: what it does and "Scan for built-in memories…", which opens its sheet
-    (memory_import_sheet.py)."""
-
-    def __init__(self, model: MemoryViewModel) -> None:
-        self._model = model
-        self._title = spaced(label("", "at-body", "at-strong"), SECTION_MARGIN)
-        self._help = caption(HELP_MARGIN, name="memory-import-help")
-        self._find = spaced(form_button(ButtonKind.STANDARD, model.open_import, "memory-import-find"), EDITOR_MARGIN)
-        self._find.set_halign(Gtk.Align.START)
-        self.widget = vbox(0, self._title, self._help, self._find)
-        self.widget.set_name("memory-import")
-
-    def set_texts(self) -> None:
-        t = self._model.t
-        self._title.set_label(t.memory_import_title)
-        self._help.set_label(t.memory_import_help)
-        self._find.set_text(t.memory_import_find)
+        self._browse.set_visible(model.show_browse)
+        self._find.set_visible(model.show_import)
+        self._buttons.set_visible(model.show_browse or model.show_import or model.show_clean)

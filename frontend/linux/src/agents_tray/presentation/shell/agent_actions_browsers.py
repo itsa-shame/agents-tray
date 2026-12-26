@@ -11,7 +11,7 @@ import logging
 
 from agents_tray.domain import browsers
 from agents_tray.domain.text import equals_ignore_case
-from agents_tray.presentation.shell.agent_actions_master import MasterActions
+from agents_tray.presentation.shell.agent_actions_memory import MemoryPageActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.protocol.models import (
     AgentKind,
@@ -27,7 +27,7 @@ from agents_tray.protocol.rpc import BackendError
 _log = logging.getLogger(__name__)
 
 
-class BrowserActions(MasterActions):
+class BrowserActions(MemoryPageActions):
     async def list_browsers(self) -> BrowserInventory:
         """The browsers installed here and their profiles; none when the backend could not say."""
         try:

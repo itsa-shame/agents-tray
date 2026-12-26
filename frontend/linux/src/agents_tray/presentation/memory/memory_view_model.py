@@ -40,6 +40,7 @@ _FACTS = (
     "address_text",
     "has_address",
     "can_retry",
+    "show_browse",
     "show_import",
     "show_clean",
     "can_clean",
@@ -171,6 +172,15 @@ class MemoryViewModel(NotifyingModel):
     def can_retry(self) -> bool:
         """A store that failed is tried again by enabling it once more."""
         return self._info is not None and self._info.state == MemoryState.FAILED and not self._busy
+
+    @property
+    def show_browse(self) -> bool:
+        """The store runs: its pages can be browsed."""
+        return self._info is not None and self._info.state == MemoryState.RUNNING
+
+    def browse(self) -> None:
+        """ "Browse the memory…": the browser in a window of its own."""
+        self._actions.open_memory_browser()
 
     @property
     def show_import(self) -> bool:

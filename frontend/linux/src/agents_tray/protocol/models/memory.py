@@ -4,9 +4,10 @@ store on this computer, a server's part of it, and the agents' own notes importe
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
-from .._wire import BOOL, INT, STR, Field, enum_of, opt, register
-from .enums import AgentKind, MemoryProblem, MemoryState
+from .._wire import BOOL, DATETIME, INT, STR, Field, enum_of, list_of, obj, opt, register
+from .enums import AgentKind, MemoryDiffLineKind, MemoryProblem, MemoryState, MemoryWriterKind
 
 ALL_PROJECTS = "_global"
 """The store's own project for what holds in every project: notes that are about no project go there."""
@@ -84,6 +85,128 @@ class MemoryImportResult:
     failed: int = 0
     error: str | None = None
     """What the store said about the first note it did not take."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MemoryWriter:
+    """AgentsTray.Domain.Memory.MemoryWriter: who wrote a version of a page; what is not known is None."""
+
+    kind: MemoryWriterKind = MemoryWriterKind.UNKNOWN
+    agent: AgentKind | None = None
+    """The agent that wrote it; of an import, the agent whose notes were imported."""
+    account_id: str | None = None
+    session_id: str | None = None
+    machine_id: str | None = None
+    """The server the agent ran on; None for this computer."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MemoryPageInfo:
+    """AgentsTray.Domain.Memory.MemoryPageInfo: a page in the browser's list (memory.pages)."""
+
+    workspace: str
+    project: str
+    path: str
+    title: str
+    kind: str
+    added: datetime
+    added_by: MemoryWriter
+    changed: datetime
+    changed_by: MemoryWriter
+    versions: int = 1
+    snippet: str | None = None
+    """The text around a search's first match."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MemoryPageVersion:
+    """AgentsTray.Domain.Memory.MemoryPageVersion."""
+
+    id: str
+    time: datetime
+    writer: MemoryWriter
+    characters: int = 0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MemoryPageText:
+    """AgentsTray.Domain.Memory.MemoryPageText: a page opened (memory.page), its versions newest first."""
+
+    body: str
+    versions: tuple[MemoryPageVersion, ...] = ()
+    version_id: str = ""
+    """The version `body` is of: an edit names it."""
+    can_edit: bool = False
+    """False for the store's own reports, which it writes anew every day."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MemoryDiffLine:
+    """AgentsTray.Domain.Memory.MemoryDiffLine: a line of what a version changed (memory.pageDiff)."""
+
+    kind: MemoryDiffLineKind
+    text: str = ""
+
+
+register(
+    MemoryWriter,
+    (
+        Field("kind", "kind", enum_of(MemoryWriterKind)),
+        Field("agent", "agent", opt(enum_of(AgentKind))),
+        Field("account_id", "accountId", opt(STR)),
+        Field("session_id", "sessionId", opt(STR)),
+        Field("machine_id", "machineId", opt(STR)),
+    ),
+)
+
+
+register(
+    MemoryPageInfo,
+    (
+        Field("workspace", "workspace", STR),
+        Field("project", "project", STR),
+        Field("path", "path", STR),
+        Field("title", "title", STR),
+        Field("kind", "kind", STR),
+        Field("added", "added", DATETIME),
+        Field("added_by", "addedBy", obj(MemoryWriter)),
+        Field("changed", "changed", DATETIME),
+        Field("changed_by", "changedBy", obj(MemoryWriter)),
+        Field("versions", "versions", INT),
+        Field("snippet", "snippet", opt(STR)),
+    ),
+)
+
+
+register(
+    MemoryPageVersion,
+    (
+        Field("id", "id", STR),
+        Field("time", "time", DATETIME),
+        Field("writer", "writer", obj(MemoryWriter)),
+        Field("characters", "characters", INT),
+    ),
+)
+
+
+register(
+    MemoryPageText,
+    (
+        Field("body", "body", STR),
+        Field("versions", "versions", list_of(obj(MemoryPageVersion))),
+        Field("version_id", "versionId", STR),
+        Field("can_edit", "canEdit", BOOL),
+    ),
+)
+
+
+register(
+    MemoryDiffLine,
+    (
+        Field("kind", "kind", enum_of(MemoryDiffLineKind)),
+        Field("text", "text", STR),
+    ),
+)
 
 
 register(

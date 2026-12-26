@@ -37,6 +37,7 @@ from agents_tray.startup import StartupOptions
 from agents_tray.ui.card.page import CardPage
 from agents_tray.ui.controller_launch import LaunchMethodsLink
 from agents_tray.ui.controller_machines import MachinesLink
+from agents_tray.ui.controller_memory import MemoryBrowserLink
 from agents_tray.ui.controller_menus import CardMenus
 from agents_tray.ui.controller_panels import Panels
 from agents_tray.ui.dialogs import AdwDialogs
@@ -119,6 +120,7 @@ class TrayController:
         self.panels = Panels(self)
         self.card_menus = CardMenus(self)
         self.machines = MachinesLink(self)
+        self.memory = MemoryBrowserLink(self)
         self._launch: LaunchMethodsLink | None = None
         self.folders: FolderMappings | None = None
         shell.card.connect("notify::is-active", self._on_active_changed)
@@ -161,6 +163,7 @@ class TrayController:
         backend.memory_changed.connect(settings.show_memory)
         backend.toolkit_changed.connect(settings.show_toolkit)
         self.machines.start()
+        self.memory.start()
         backend.state.changed.connect(self._on_state_changed)
         self.shell.tray_activated.connect(self._toggle_card)
         self.shell.tray_menu_requested.connect(self._tray_menu_soon)
@@ -253,6 +256,8 @@ class TrayController:
         return self.panels.settings_window or self.shell.card
 
     def dialog_owner(self) -> object:
+        if self.memory.active_window is not None:
+            return self.memory.active_window
         if self.panels.settings_active and self.panels.settings_window is not None:
             return self.panels.settings_window
         if not self.card_visible:
@@ -345,6 +350,7 @@ class TrayController:
         self._update_tray_icon(force=True)
         self.panels.rename()
         self.machines.retext()
+        self.memory.retext()
         spawn(self._refresh(), _log, "refresh")
 
     def _on_folders_changed(self) -> None:

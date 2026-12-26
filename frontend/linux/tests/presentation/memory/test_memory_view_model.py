@@ -57,7 +57,7 @@ def test_a_running_store_shows_its_facts_and_keeps_its_size_when_a_change_brings
 
     page.show(RUNNING)
 
-    assert page.is_enabled and page.show_import
+    assert page.is_enabled and page.show_import and page.show_browse
     assert page.state_text == EN.memory_state_running
     assert page.version_text == "3.7.5"
     assert page.program_text == RUNNING.executable
