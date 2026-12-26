@@ -126,7 +126,9 @@ public sealed partial class MemoryImport(MemoryFiles files, ICommandRunner runne
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (lines.Length == 0) return $"exit code {exitCode}";
 
-        var first = lines[0].StartsWith(prefix, StringComparison.Ordinal) ? lines[0][prefix.Length..] : lines[0];
+        // The program may log lines of its own before the error.
+        var told = Array.Find(lines, line => line.StartsWith(prefix, StringComparison.Ordinal));
+        var first = told is null ? lines[0] : told[prefix.Length..];
         var at = Array.FindIndex(lines, line => line.StartsWith(causedBy, StringComparison.Ordinal));
         if (at < 0) return first;
 

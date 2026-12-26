@@ -234,6 +234,8 @@ public sealed class MemoryImportTests
         Assert.Equal("writing page via server: could not reach http://127.0.0.1:49374/admin/write-page.",
             MemoryImport.Failure(unreachable, 1));
         Assert.Equal("unknown kind 'note'", MemoryImport.Failure("Error: unknown kind 'note'\n", 1));
+        Assert.Equal("the project is restricted", MemoryImport.Failure(
+            "2026-12-26T10:00:00Z  INFO ai_memory_cli: ai-memory starting\nError: the project is restricted\n", 1));
         Assert.Equal("the page is too large", MemoryImport.Failure("the page is too large", 2));
         Assert.Equal("exit code 3", MemoryImport.Failure(" \n", 3));
     }

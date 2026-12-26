@@ -176,7 +176,7 @@ computer; a folder kept in step with the server (REM-15).
 ### MEM-09 · Clean all empties the shared memory
 `P2` · `config`
 
-**Needs:** MEM-07 done: the store runs and holds imported pages.
+**Needs:** MEM-07 done: the store runs and holds imported pages. A session of a connected agent is open.
 
 1. Open **Agents › Memory** and press **Clean all…** under the store's facts. Answer **Cancel**.
 2. Press **Clean all…** again and answer **Clean all**.

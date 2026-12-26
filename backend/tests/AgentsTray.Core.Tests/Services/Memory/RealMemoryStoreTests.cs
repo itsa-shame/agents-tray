@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Domain.Processes;
@@ -97,9 +98,14 @@ public sealed class RealMemoryStoreTests(ITestOutputHelper output)
         Directory.CreateDirectory(Path.Combine(files.DataDir, "hook-spool"));
         await File.WriteAllTextAsync(Path.Combine(files.DataDir, "hook-spool", "queued.json"), "{}");
 
+        // An agent's open session keeps the store's bridge running, and the clean works all the same.
+        using var bridge = Bridge(files);
+        Assert.Contains("\"result\"", await AskAsync(bridge));
+
         // While it runs: the store is stopped by the clean itself.
         store.Clear();
 
+        Assert.False(bridge.HasExited);
         Assert.False(store.Running);
         Assert.Empty(Directory.GetFiles(Path.Combine(files.DataDir, "wiki"), "*", SearchOption.AllDirectories));
         Assert.Empty(Directory.GetFiles(Path.Combine(files.DataDir, "db"), "*", SearchOption.AllDirectories));
@@ -111,8 +117,30 @@ public sealed class RealMemoryStoreTests(ITestOutputHelper output)
         Assert.Equal(port, store.Port);
         Assert.True(await MemoryHealth.AnswersAsync(port, CancellationToken.None));
         Assert.Empty(Directory.GetFiles(Path.Combine(files.DataDir, "wiki"), "site.md", SearchOption.AllDirectories));
+        bridge.Kill();
+        await bridge.WaitForExitAsync();
         store.Stop();
         MakeDeletable(files.DataDir);
+    }
+
+    /// <summary>The store's stdio bridge as an agent's MCP entry runs it.</summary>
+    private static Process Bridge(MemoryFiles files)
+    {
+        var info = new ProcessStartInfo(files.Executable, ["mcp-bridge", "--no-session-id", "--data-dir", files.DataDir])
+        {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true
+        };
+        ProcessEnvironment.Apply(info, MemoryVariables.For(files));
+        return Process.Start(info)!;
+    }
+
+    /// <summary>The bridge's answer to the client's first message.</summary>
+    private static async Task<string> AskAsync(Process bridge)
+    {
+        await bridge.StandardInput.WriteLineAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"tests","version":"1"}}}""");
+        await bridge.StandardInput.FlushAsync();
+        return await bridge.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(20)) ?? "";
     }
 
     /// <summary>The wiki is a git repository, whose objects are read-only files: made writable so the scratch folder can go.</summary>

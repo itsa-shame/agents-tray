@@ -10,6 +10,34 @@ namespace AgentsTray.Core.Tests.Services.Memory;
 public sealed class MemorySetupTests
 {
     [Fact]
+    public void Cleaning_takes_the_index_the_pages_and_the_raw_data_and_leaves_the_rest()
+    {
+        using var temp = new TempDir();
+        var files = new MemoryFiles(temp.Combine("memory"), MemoryRelease.For(HostOs.Linux, Architecture.X64)!);
+        string Data(params string[] parts) => Path.Combine([files.DataDir, .. parts]);
+        foreach (var file in (string[])
+                 [
+                     Data("db", "index.sqlite"), Data("wiki", "default", "site", "facts", "ports.md"),
+                     Data("wiki", ".git", "objects", "aa", "bb"), Data("raw", "a.json"), Data("auth-tokens", "default"),
+                     files.ConfigFile
+                 ])
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, "x");
+        }
+
+        File.SetAttributes(Data("wiki", ".git", "objects", "aa", "bb"), FileAttributes.ReadOnly);
+
+        MemoryDataWipe.Run(files);
+        // Emptied already: nothing to do.
+        MemoryDataWipe.Run(files);
+
+        foreach (var folder in (string[])["db", "wiki", "raw"]) Assert.Empty(Directory.GetFileSystemEntries(Data(folder)));
+        Assert.True(File.Exists(files.ConfigFile));
+        Assert.True(File.Exists(Data("auth-tokens", "default")));
+    }
+
+    [Fact]
     public void The_server_gets_a_recovery_secret_of_its_own_at_every_start_and_the_store_s_other_commands_none()
     {
         using var temp = new TempDir();

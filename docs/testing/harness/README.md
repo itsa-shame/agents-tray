@@ -365,6 +365,7 @@ shown, that one is meant; otherwise none or several is an error whose `data` hol
 | `select` | `target`, `value` (an option's value, e.g. `Ru`) | properties after (opens the app's select and taps the option's row) |
 | `waitFor` | `target`, `state?` (`attached`, `detached`, `visible`, `hidden`, `enabled`, `disabled`, `actionable` = shown and enabled), `text?`, `contains?`, `match?` (`{"model.Row.Working": true}`), `timeoutMs?` | properties when reached; the harness's `click`, `fill`, `toggle` and `select` wait for `actionable` first, as Playwright's actions do |
 | `screenshot` | `window` or `target`, `name?` | `{path}` under `<artifacts>/screenshots` |
+| `window.close` | `window` | — (what the title bar's close button does: the window may ask first and stay; not journaled) |
 | `tray.activate` / `tray.menu` / `tray.invoke` | — / — / `path` (entry texts, submenus first) | — / the menu's entries / — |
 | `tray.state` | — | what the icon shows: `tooltip`, the `sessions` and `working` ones it counts, the badge's label (`badge`, null without one; `9+` from ten), and `drawn`: whether the icon handed to the tray is the one drawn for that state |
 | `hotkey.press` / `hotkey.record` | `action` / `modifiers` + `key`, or `cancel` | — / `{delivered}` |

@@ -45,7 +45,6 @@ public sealed class MemoryStoreEmulator(EmulatorContext context) : IEmulator
         if (args is [.., "init"]) return Init(dataDir);
         if (Arguments.Has(args, "hook") && Arguments.Has(args, "--check-capture")) return CheckCapture();
         if (Arguments.Has(args, "write-page")) return WritePage(dataDir, args);
-        if (args is [.., "reset", "--confirm"]) return Reset(dataDir);
         if (Arguments.Has(args, "serve") && Arguments.ValueAfter(args, "--transport") == "http" &&
             Port(Arguments.ValueAfter(args, "--bind")) is { } port)
             return await ServeAsync(dataDir, port);
@@ -120,26 +119,6 @@ public sealed class MemoryStoreEmulator(EmulatorContext context) : IEmulator
         File.WriteAllText(file, PageText(Arguments.ValueAfter(args, "--title") ?? "", Arguments.ValueAfter(args, "--kind") ?? "fact",
             tags, context.Input.ReadToEnd()));
         _logger.LogInformation("ai-memory (emulated): wrote {Project}/{Path}", project, path);
-        return 0;
-    }
-
-    /// <summary>
-    ///     <c>reset --confirm</c>: the pages, the index and the raw data removed, their folders left. As the real
-    ///     program on Windows, it fails while the store runs: its files are in use then.
-    /// </summary>
-    private int Reset(string dataDir)
-    {
-        if (Answers(dataDir))
-            return Fail("Error: removing db\nCaused by: The process cannot access the file because it is being used by another process.");
-
-        foreach (var folder in new[] { "wiki", "db", "raw" })
-        {
-            var path = Path.Combine(dataDir, folder);
-            if (Directory.Exists(path)) Directory.Delete(path, true);
-            Directory.CreateDirectory(path);
-        }
-
-        _logger.LogInformation("ai-memory (emulated): reset {DataDir}", dataDir);
         return 0;
     }
 

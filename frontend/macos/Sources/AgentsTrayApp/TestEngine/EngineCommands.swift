@@ -7,7 +7,7 @@ import AppKit
 @MainActor
 enum EngineCommands {
     static let names = ["hello", "windows", "query", "queryAll", "tree", "click", "hover", "fill", "toggle", "select",
-                        "waitFor", "screenshot", "tray.activate", "tray.menu", "tray.invoke", "tray.state", "hotkey.press",
+                        "waitFor", "screenshot", "window.close", "tray.activate", "tray.menu", "tray.invoke", "tray.state", "hotkey.press",
                         "hotkey.record", "picker.answer", "dialog.answer", "pending", "note", "exit"]
     private static let defaultTimeoutMs = 5_000
 
@@ -29,6 +29,7 @@ enum EngineCommands {
         case "select": return try select(p, engine)
         case "waitFor": return try await waitFor(p)
         case "screenshot": return try screenshot(p, engine)
+        case "window.close": return try closeWindow(p)
         default: return try await shell(method, p, engine: engine)
         }
     }
@@ -48,6 +49,16 @@ enum EngineCommands {
             ["name": name, "title": window.title, "page": name, "width": window.frame.width,
              "height": window.contentLayoutRect.height, "number": window.windowNumber]
         }
+    }
+
+    /// What the title bar's close button does: the window may ask first and stay.
+    private static func closeWindow(_ p: [String: Any]) throws -> Any? {
+        guard let name = p["window"] as? String, let window = EngineFinder.windows()[name] else {
+            throw EngineError(code: EngineError.notFound, message: "No open window to close.")
+        }
+        // On the next turn: the button's own path may run a dialog.
+        DispatchQueue.main.async { window.performClose(nil) }
+        return nil
     }
 
     private static func click(_ p: [String: Any], _ engine: Engine) throws -> [String: Any] {

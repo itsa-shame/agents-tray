@@ -123,4 +123,55 @@ test.describe('Shared memory: the browser', () => {
         expect(fs.readFileSync(file, 'utf8')).toContain('Моя правка');
       });
     });
+
+  test('MEM-11 · the close button and another page ask before an edit is dropped', cases('MEM-11'),
+    async ({ app, sandbox, settings }) => {
+      await settings.open('Memory');
+      await settings.memory.enable.click();
+      await settings.memory.state.waitFor({ text: 'running', ...SLOW });
+      const [ports, zone] = ['facts/ports.md', 'facts/zone.md'].map((page) => memoryPageFile(sandbox.dataDir, 'site', page));
+      fs.mkdirSync(path.dirname(ports!), { recursive: true });
+      fs.writeFileSync(ports!, '---\ntitle: Ports\nkind: fact\n---\n\n8080\n');
+      fs.writeFileSync(zone!, '---\ntitle: Zone\nkind: fact\n---\n\nUTC\n');
+      await settings.window.byId('memory-browse').click();
+      const browser = await new MemoryBrowserWindow(app).waitOpen();
+      await browser.row('site', 'facts/ports.md').waitFor(SLOW);
+      await browser.row('site', 'facts/ports.md').click();
+      await browser.edit.waitFor({ state: 'visible', ...SLOW });
+      await browser.edit.click();
+      await browser.editor.fill('9090');
+
+      const asked = async (answer: string): Promise<void> => {
+        expect((await app.dialogs.waitFor()).title).toBe('Drop the changes?');
+        await app.dialogs.answer(answer);
+      };
+
+      await test.step('another page: Cancel keeps the page and the edited text', async () => {
+        await browser.row('site', 'facts/zone.md').click();
+        await asked('Cancel');
+        expect((await browser.title.query())?.text).toBe('Ports');
+        expect((await browser.editor.query())?.text).toContain('9090');
+      });
+
+      await test.step('the close button: Cancel keeps the window and the edited text', async () => {
+        await browser.window.close();
+        await asked('Cancel');
+        expect(await app.windowNames()).toContain('memory-browser');
+        expect((await browser.editor.query())?.text).toContain('9090');
+      });
+
+      await test.step('the close button: Drop closes the window, the page stays as it was', async () => {
+        await browser.window.close();
+        await asked('Drop');
+        await expect.poll(() => app.windowNames()).not.toContain('memory-browser');
+        expect(fs.readFileSync(ports!, 'utf8')).toContain('8080');
+      });
+
+      await test.step('nothing edited: the close button closes at once', async () => {
+        await settings.window.byId('memory-browse').click();
+        await browser.waitOpen();
+        await browser.window.close();
+        await expect.poll(() => app.windowNames()).not.toContain('memory-browser');
+      });
+    });
 });

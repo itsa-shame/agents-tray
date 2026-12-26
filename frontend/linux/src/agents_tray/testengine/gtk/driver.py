@@ -40,6 +40,12 @@ class GtkDriver:
     def tree(self) -> GtkTree:
         return self._tree
 
+    def close_window(self, name: str) -> None:
+        window = next((window for found, window in self._tree.windows() if found == name), None)
+        if not isinstance(window, Gtk.Window):
+            raise EngineError(RpcErrorCode.NOT_FOUND, f"No window '{name}'.")
+        window.close()
+
     def window_infos(self) -> Sequence[dict[str, object]]:
         infos: list[dict[str, object]] = []
         for name, window in self._tree.windows():

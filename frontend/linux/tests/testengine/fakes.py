@@ -102,6 +102,9 @@ class FakeDriver:
     def tree(self) -> FakeTree:
         return self._tree
 
+    def close_window(self, name: str) -> None:
+        self.done.append(("close", name, ()))
+
     def window_infos(self) -> Sequence[dict[str, object]]:
         return [
             {"name": name, "title": name.title(), "page": None, "width": 380, "height": 400}

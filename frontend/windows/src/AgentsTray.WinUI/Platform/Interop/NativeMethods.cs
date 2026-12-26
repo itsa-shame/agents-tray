@@ -13,6 +13,8 @@ internal static class NativeMethods
     public const int WM_APP = 0x8000;
     public const int WM_CONTEXTMENU = 0x007B;
     public const int WM_SETTINGCHANGE = 0x001A;
+    public const int WM_SYSCOMMAND = 0x0112;
+    public const int SC_CLOSE = 0xF060;
     public const int WM_DWMCOLORIZATIONCOLORCHANGED = 0x0320;
     public const int NIN_SELECT = WM_USER;
     public const int NIN_KEYSELECT = WM_USER + 1;

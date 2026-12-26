@@ -1,4 +1,5 @@
 using AgentsTray.WinUI.Common;
+using AgentsTray.WinUI.Platform.Interop;
 using AgentsTray.WinUI.TestEngine.Channel;
 using AgentsTray.WinUI.TestEngine.Commands.Models;
 using AgentsTray.WinUI.TestEngine.Helpers;
@@ -14,7 +15,7 @@ namespace AgentsTray.WinUI.TestEngine.Commands;
 
 /// <summary>
 ///     The controls: <c>windows</c>, <c>query</c>, <c>queryAll</c>, <c>tree</c>, <c>click</c>, <c>hover</c>,
-///     <c>fill</c>, <c>toggle</c>, <c>select</c>, <c>waitFor</c>, <c>screenshot</c>.
+///     <c>fill</c>, <c>toggle</c>, <c>select</c>, <c>waitFor</c>, <c>screenshot</c>, <c>window.close</c>.
 /// </summary>
 public static class UiCommands
 {
@@ -34,7 +35,8 @@ public static class UiCommands
             .Add("toggle", async (p, _) => await ToggleAsync(engine, p))
             .Add("select", async (p, _) => await SelectAsync(engine, p))
             .Add("waitFor", async (p, token) => await WaitForAsync(p, token))
-            .Add("screenshot", async (p, _) => await ScreenshotAsync(engine, p));
+            .Add("screenshot", async (p, _) => await ScreenshotAsync(engine, p))
+            .Add("window.close", async (p, _) => await UiThread.RunAsync(() => Close(p)));
     }
 
     private static object Windows()
@@ -198,9 +200,22 @@ public static class UiCommands
             return ElementFinder.Find(p.Target()) as UIElement
                    ?? throw new EngineException(RpcErrorCodes.NotActionable, "Only a visual control can be captured.");
 
+        var window = NamedWindow(p);
+        return window.Content ?? throw new EngineException(RpcErrorCodes.WrongState, $"The window '{window.Title}' has no content.");
+    }
+
+    private static Window NamedWindow(RpcParams p)
+    {
         var name = p.String("window");
-        var window = VisualTree.Windows().FirstOrDefault(item => item.Name == name).Window
-                     ?? throw new EngineException(RpcErrorCodes.NotFound, $"No window '{name}'.");
-        return window.Content ?? throw new EngineException(RpcErrorCodes.WrongState, $"The window '{name}' has no content.");
+        return VisualTree.Windows().FirstOrDefault(item => item.Name == name).Window
+               ?? throw new EngineException(RpcErrorCodes.NotFound, $"No window '{name}'.");
+    }
+
+    /// <summary>What the title bar's close button sends: the window may ask first and stay.</summary>
+    private static object? Close(RpcParams p)
+    {
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(NamedWindow(p));
+        NativeMethods.PostMessageW(hwnd, NativeMethods.WM_SYSCOMMAND, NativeMethods.SC_CLOSE, IntPtr.Zero);
+        return null;
     }
 }

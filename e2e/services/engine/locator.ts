@@ -113,6 +113,11 @@ export class AppWindow {
     return this.client.call('screenshot', { window: this.name, name });
   }
 
+  /** What the title bar's close button does: the window may ask first and stay. */
+  async close(): Promise<void> {
+    await this.client.call('window.close', { window: this.name });
+  }
+
   tree(options: { hidden?: boolean } = {}): Promise<Record<string, unknown>> {
     return this.client.call('tree', { window: this.name, ...options });
   }

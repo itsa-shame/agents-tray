@@ -37,6 +37,10 @@ class UiDriver[N](Protocol):
         """`[{name, title, page, width, height}]` of the open windows."""
         ...
 
+    def close_window(self, name: str) -> None:
+        """Asks the window to close as its close button does."""
+        ...
+
     async def next_turn(self) -> None:
         """Returns once the main loop has run what an action dispatched (idle callbacks queued before)."""
         ...

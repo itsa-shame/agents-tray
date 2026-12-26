@@ -1,5 +1,5 @@
 """The controls: `windows`, `query`, `queryAll`, `tree`, `click`, `hover`, `fill`, `toggle`, `select`, `waitFor`,
-`screenshot` (Commands/UiCommands.cs)."""
+`screenshot`, `window.close` (Commands/UiCommands.cs)."""
 
 from __future__ import annotations
 
@@ -42,6 +42,7 @@ def register[N](table: CommandTable, engine: Engine[N]) -> None:
         .add("select", commands.select)
         .add("waitFor", commands.wait_for)
         .add("screenshot", commands.screenshot)
+        .add("window.close", commands.close_window)
     )
 
 
@@ -52,6 +53,11 @@ class _UiCommands[N]:
 
     async def windows(self, _params: RpcParams) -> object:
         return [compact(**info) for info in self._driver.window_infos()]
+
+    async def close_window(self, params: RpcParams) -> object:
+        """What the title bar's close button does: the window may ask first and stay."""
+        self._driver.close_window(params.string("window"))
+        return None
 
     async def query(self, params: RpcParams) -> object:
         tree = self._driver.tree

@@ -51,5 +51,5 @@ refused to start comes back too.
 
 ## State
 
-Done on Windows, Linux and macOS; the backend's and the CLI's parts are shared. MEM-10 passes on the three systems
-with the stand-in store. The dialog that asks about an unsaved edit when the window closes is checked by hand (MEM-11).
+Done on Windows, Linux and macOS; the backend's and the CLI's parts are shared. MEM-10 and MEM-11 pass on the three
+systems with the stand-in store; how a page looks as Markdown is checked by hand (MEM-11's first step).

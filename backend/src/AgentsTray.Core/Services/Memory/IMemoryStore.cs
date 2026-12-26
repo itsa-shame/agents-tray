@@ -39,7 +39,7 @@ public interface IMemoryStore : IDisposable
     void Stop();
 
     /// <summary>
-    ///     Everything the store holds removed by its own program (<c>reset --confirm</c>): every page with its
+    ///     Everything the store holds removed (<see cref="Store.MemoryDataWipe" />): every page with its
     ///     history, the index with the sessions, the observations and the servers' keys, and what its hooks still
     ///     had queued. The store is stopped first (its files are in use while it runs) and is not started again
     ///     here; its configuration, its port and its root token stay.
