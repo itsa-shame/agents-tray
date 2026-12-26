@@ -30,8 +30,9 @@ Start agents, watch every subscription's limits, see every running session.
 > any warranty.
 
 > [!NOTE]
-> **The history starts at 0.13.0.** For security, the earlier commits and releases were removed before this repository
-> was opened. What changed in the earlier versions is still in the [changelog](CHANGELOG.md).
+> **The history was cleaned before this repository was opened.** For security, identifiers of a personal account were
+> removed from the earlier commits, and the releases before 0.13.0 were deleted. What changed in them is still in the
+> [changelog](CHANGELOG.md).
 
 ## What it does
 
