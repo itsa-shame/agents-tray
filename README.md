@@ -96,8 +96,7 @@ desktop: [Install](../../wiki/Install) in the wiki.
 
 - **Using it**: the [wiki](../../wiki), from [the card](../../wiki/Using-the-card) to
   [troubleshooting](../../wiki/Troubleshooting).
-- **What leaves your computer**: [what the agents themselves send](../../wiki/What-agents-send), and
-  [how the tray works](../../wiki/How-it-works).
+- **How it works**: [where sessions, limits and accounts come from](../../wiki/How-it-works).
 - **Inside**: [the architecture in pictures](docs/architecture/README.md), [the backend's protocol](docs/protocol/README.md),
   [decisions](docs/decisions.md), [traps](docs/traps.md), [known issues](docs/testing/KNOWN-ISSUES.md).
 
