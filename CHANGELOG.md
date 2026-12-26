@@ -3,7 +3,7 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
-## Unreleased
+## 0.13.0 — 2026-12-26
 
 ### Shared memory
 
@@ -18,6 +18,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - The tray now records which agent and subscription wrote a page: an agent's `ai-memory` entry runs through
   `agents-tray-cli memory-bridge`. Pages written before show "author not recorded", except session summaries and
   imported notes, whose origin is known.
+- Fixed: **Clean all…** was refused while any agent had an open session with the shared memory, and did not say why.
 - Fixed: with a server connected to the shared memory the store did not start again after the tray restarted.
 
 ## 0.12.0 — 2026-12-18

@@ -9,7 +9,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <Product>Agents tray</Product>
-        <Version>0.12.0</Version>
+        <Version>0.13.0</Version>
         <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
         <!-- One MAUI version for every project: the workload's on Windows/macOS, a NuGet package for the UI library and the Linux head. -->
         <MauiControlsVersion>10.0.110</MauiControlsVersion>
