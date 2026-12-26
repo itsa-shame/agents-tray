@@ -25,7 +25,7 @@ test.describe('Remote agents: Settings › Machines', () => {
         const rows = await settings.treeRows();
         const at = rows.findIndex((row) => row.page === 'Machines');
         expect(rows[at]).toMatchObject({ depth: 0, selected: true });
-        expect(rows[at - 1].page).toBe(CLIENT.settingsPages.includes('Memory') ? 'Memory' : 'Configurations');
+        expect(rows[at - 1].page).toBe(CLIENT.settingsPages[CLIENT.settingsPages.indexOf('Machines') - 1]);
         // Where the client has them, the folders' pages are listed under Machines; the next section is Launch.
         const under = rows.slice(at + 1, rows.findIndex((row, index) => index > at && row.depth === 0));
         expect([[], ['FolderSync', 'Mutagen']]).toContainEqual(under.map((row) => row.page));

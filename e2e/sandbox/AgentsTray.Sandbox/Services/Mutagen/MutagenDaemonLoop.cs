@@ -69,6 +69,10 @@ public sealed class MutagenDaemonLoop(MutagenStore store, ILogger logger)
         var ignores = new IgnoreRules(session.Ignores);
         var alpha = new SyncTree(session.Alpha, ignores);
         var beta = new SyncTree(server.OnDisk(session.BetaPath), ignores);
+        using var cycle = store.Cycling(session.Name);
+        // Ended, or ended and made anew, since the sessions were listed: its folders are not this cycle's any more.
+        if (store.Find(session.Name)?.Identifier != session.Identifier) return;
+
         Directory.CreateDirectory(beta.Root);
         try
         {

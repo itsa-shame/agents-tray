@@ -78,8 +78,18 @@ public sealed class MutagenStore(string dataDirectory)
         return next;
     }
 
+    /// <summary>
+    ///     Held through a cycle of the session, and by its removal: a session ended by <c>terminate</c> touches no file
+    ///     any more, as Mutagen's, whose loop is stopped before the command answers.
+    /// </summary>
+    public IDisposable Cycling(string name)
+    {
+        return FileLock.For(Path.Combine(Folder, name + ".cycle"));
+    }
+
     public void Remove(string name)
     {
+        using var cycle = Cycling(name);
         using var held = FileLock.For(SessionFile(name));
         SharedFile.TryDelete(SessionFile(name));
         SharedFile.TryDelete(AncestorFile(name));
