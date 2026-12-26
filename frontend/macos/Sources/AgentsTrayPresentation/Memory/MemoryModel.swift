@@ -101,6 +101,14 @@ public final class MemoryModel {
     /// The line after a clean; nil before one and once the store is switched.
     public var cleaned: String? { isCleaned ? texts.memoryCleaned : nil }
 
+    /// The store runs: its pages can be browsed.
+    public var showsBrowse: Bool { info?.state == .running }
+
+    /// "Browse the memory…": the browser in a window of its own.
+    public func browse() {
+        actions.openMemoryBrowser()
+    }
+
     /// The store runs: Claude Code's own notes can be looked for and imported.
     public var showsImport: Bool { info?.state == .running }
 

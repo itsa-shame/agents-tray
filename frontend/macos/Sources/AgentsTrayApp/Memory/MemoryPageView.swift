@@ -3,9 +3,9 @@ import AgentsTrayProtocol
 import SwiftUI
 
 /// Settings › Agents › Memory (docs/shared-memory/PLAN.md): the help, the switch of the shared memory, what keeps its
-/// store from running (with Try again), the store's facts (its state with the download's bar, its version, program,
-/// data folder with its size, its address while it runs) and, while it runs, the import of the agents' own notes in
-/// a sheet (MemoryImportSheetView).
+/// store from running (with Try again), a row of buttons (the memory's browser, the import of the agents' own notes in
+/// a sheet, MemoryImportSheetView, and Clean all) and the store's facts (its state with the download's bar, its version,
+/// program, data folder with its size, its address while it runs).
 struct MemoryPageView: View {
     private static let labelWidth: CGFloat = 130
 
@@ -25,30 +25,33 @@ struct MemoryPageView: View {
                 Button(texts.memoryRetry, action: retry).buttonStyle(.link)
                     .control("memory-retry", text: texts.memoryRetry, actions: ControlActions(click: retry))
             }
+            if model.showsBrowse || model.showsImport || model.showsClean { buttons }
+            if let cleaned = model.cleaned { HelpText(id: "memory-cleaned", text: cleaned, color: .green) }
             if model.hasInfo { facts }
+        }
+    }
+
+    /// In one row above the facts, so that they are in sight without scrolling: the memory's browser, the import's sheet
+    /// and Clean all.
+    private var buttons: some View {
+        let texts = model.texts
+        return HStack(spacing: 8) {
+            if model.showsBrowse {
+                Button(texts.memoryBrowse) { model.browse() }.help(texts.memoryBrowseHelp)
+                    .control("memory-browse", text: texts.memoryBrowse, actions: ControlActions(click: { model.browse() }))
+            }
+            if model.showsImport {
+                Button(texts.memoryImportFind) { model.openImport() }.help(texts.memoryImportHelp)
+                    .control("memory-import-find", text: texts.memoryImportFind,
+                             actions: ControlActions(click: { model.openImport() }))
+            }
             if model.showsClean {
                 let clean = asyncAction { await model.clean() }
                 Button(texts.memoryClean, action: clean).disabled(!model.canClean)
                     .control("memory-clean", text: texts.memoryClean, enabled: model.canClean,
                              actions: ControlActions(click: clean))
             }
-            if let cleaned = model.cleaned { HelpText(id: "memory-cleaned", text: cleaned, color: .green) }
-            if model.showsImport { importSection }
         }
-    }
-
-    /// The import's title, what it does and "Scan for built-in memories…", which opens its sheet.
-    private var importSection: some View {
-        let texts = model.texts
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(texts.memoryImportTitle).font(.headline)
-            HelpText(id: "memory-import-help", text: texts.memoryImportHelp)
-            Button(texts.memoryImportFind) { model.openImport() }
-                .control("memory-import-find", text: texts.memoryImportFind,
-                         actions: ControlActions(click: { model.openImport() }))
-        }
-        .padding(.top, 8)
-        .control("memory-import")
     }
 
     private var facts: some View {

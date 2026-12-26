@@ -1,0 +1,21 @@
+{
+  "workspace": "default",
+  "project": "acme-site",
+  "path": "facts/ports.md",
+  "title": "Ports",
+  "kind": "fact",
+  "added": "2026-12-20T10:00:00+00:00",
+  "addedBy": {
+    "kind": "agent",
+    "agent": "claude",
+    "accountId": "main",
+    "sessionId": "11111111-2222-4333-8444-555555555555"
+  },
+  "changed": "2026-12-21T09:30:00+00:00",
+  "changedBy": {
+    "kind": "agent",
+    "machineId": "build"
+  },
+  "versions": 2,
+  "snippet": "The site listens on 8080."
+}

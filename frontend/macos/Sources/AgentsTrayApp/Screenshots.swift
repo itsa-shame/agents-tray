@@ -157,6 +157,7 @@ final class NoActions: CardActions, MachinesActions, FoldersActions, MemoryActio
     func stop(_ session: SessionRow) {}
     func openFolder(_ path: String) {}
     func openDataFolder() {}
+    func openMemoryBrowser() {}
     func signIn(_ agent: AgentKind, machineId: String?) {}
     func setSubscriptionView(_ view: TileMode) {}
     func pinFolder(_ folder: String?) {}

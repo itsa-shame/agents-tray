@@ -4,7 +4,7 @@
 /// AgentsTray.Protocol.Api.IMemoryApi: one store on this computer for every connected subscription and agent; its
 /// state comes as `memory.changed` (RemoteBackend.onMemoryChanged).
 public struct MemoryAPI: Sendable {
-    private let rpc: any RpcCalling
+    let rpc: any RpcCalling
 
     public init(rpc: any RpcCalling) {
         self.rpc = rpc

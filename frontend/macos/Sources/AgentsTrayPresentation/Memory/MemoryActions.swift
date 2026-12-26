@@ -12,6 +12,8 @@ public protocol MemoryActions: AnyObject {
     /// Asks whether everything in the shared memory may go, and removes it (`memory.clear`); nil when the answer
     /// was no.
     func cleanMemory() async throws -> MemoryInfo?
+    /// Opens the memory browser in its window, or brings it forward (docs/memory-browser/PLAN.md).
+    func openMemoryBrowser()
     /// What the agents' own memory here holds, by project and type (`memory.importPreview`).
     func memoryImportPreview() async throws -> [MemoryImportGroup]
     /// The notes of the chosen groups written into the store (`memory.import`).

@@ -100,6 +100,11 @@ public enum BackendMethod {
     public static let memoryImportPreview = "memory.importPreview"
     public static let memoryImport = "memory.import"
     public static let memoryClear = "memory.clear"
+    // The memory browser (docs/memory-browser/PLAN.md).
+    public static let memoryPages = "memory.pages"
+    public static let memoryPage = "memory.page"
+    public static let memoryPageDiff = "memory.pageDiff"
+    public static let memorySavePage = "memory.savePage"
     public static let toolkitChanged = "toolkit.changed"
     public static let toolkitInfo = "toolkit.info"
     public static let toolkitMergePreview = "toolkit.mergePreview"

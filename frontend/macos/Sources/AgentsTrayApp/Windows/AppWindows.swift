@@ -13,6 +13,7 @@ final class AppWindows {
     let settings: SettingsModel
     /// Add machine, Clean and a folder's review.
     let machines: MachineWindows
+    let memory: MemoryWindow
     /// The last scan (running sessions are left out of the history; it says whether to name agents).
     var lastSnapshot: () -> SessionsSnapshot? = { nil }
 
@@ -30,6 +31,7 @@ final class AppWindows {
                                  toolkit: actions)
         sheets = SettingsSheetPresenter(settings: settings)
         machines = MachineWindows(backend: backend, actions: actions)
+        memory = MemoryWindow(backend: backend, actions: actions)
     }
 
     /// The open windows by the engine's names.
@@ -37,6 +39,7 @@ final class AppWindows {
         var windows: [String: NSWindow] = [:]
         if let historyWindow, historyWindow.isVisible { windows["history"] = historyWindow }
         if let settingsWindow, settingsWindow.isVisible { windows["settings"] = settingsWindow }
+        if let browser = memory.window, browser.isVisible { windows["memory-browser"] = browser }
         return windows.merging(machines.open) { own, _ in own }
     }
 
@@ -44,6 +47,7 @@ final class AppWindows {
         history.apply(backend.state)
         settings.apply(backend.state, info: backend.info, snapshot: lastSnapshot())
         machines.retext()
+        memory.retext()
     }
 
     /// After every scan: an open settings window takes the fresh subscriptions and agents (and the Installations page

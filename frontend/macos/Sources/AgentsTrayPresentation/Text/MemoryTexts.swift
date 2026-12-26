@@ -103,7 +103,7 @@ let memoryRussianTexts: [String: String] = [
     "MemoryCleaned": "Общая память пуста.",
     "MemoryImportTitle": "Встроенная память агентов",
     "MemoryImportHelp": "Копирует в общую память то, что агенты запомнили сами. Их файлы не меняются.",
-    "MemoryImportFind": "Найти встроенную память агентов…",
+    "MemoryImportFind": "Найти память агентов…",
     "MemoryImportGroup": "{0} · {1} · {2} · заметок: {3}, новых: {4}",
     "MemoryImportAllProjects": "все проекты",
     "MemoryImportFilter": "Фильтр по агенту, проекту или типу",

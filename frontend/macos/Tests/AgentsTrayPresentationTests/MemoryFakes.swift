@@ -43,6 +43,12 @@ final class FakeMemoryActions: MemoryActions {
         return cleanedInfo
     }
 
+    private(set) var browsed = 0
+
+    func openMemoryBrowser() {
+        browsed += 1
+    }
+
     func memoryImportPreview() async throws -> [MemoryImportGroup] {
         guard let groups else { throw BackendError(.unavailable, "the folder cannot be read") }
         return groups

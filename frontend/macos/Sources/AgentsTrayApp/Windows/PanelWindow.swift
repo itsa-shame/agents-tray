@@ -14,6 +14,10 @@ final class PanelWindow: NSWindow, NSWindowDelegate {
     /// Whether Esc and Cmd+W may close it now (Add machine keeps its window while a setup runs; its close button still
     /// closes it, and the run goes on in the backend).
     var keysMayClose: () -> Bool = { true }
+    /// Whether the close button may close it now (the memory browser asks about an edit first).
+    var mayClose: () -> Bool = { true }
+    /// The window got the focus.
+    var onFocus: (() -> Void)?
 
     init<Content: View>(name: String, instance: String, title: String, size: NSSize, content: Content) {
         self.name = name
@@ -53,6 +57,14 @@ final class PanelWindow: NSWindow, NSWindowDelegate {
             return true
         }
         return super.performKeyEquivalent(with: event)
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        mayClose()
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        onFocus?()
     }
 
     func windowWillClose(_ notification: Notification) {

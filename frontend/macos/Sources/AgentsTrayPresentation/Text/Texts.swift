@@ -9,11 +9,13 @@ public struct Texts: Sendable {
     /// Every English text: the app's, then remote agents' (RemoteTexts.swift).
     private static let englishTable = englishTexts.merging(remoteEnglishTexts) { own, _ in own }
         .merging(memoryEnglishTexts) { own, _ in own }
+        .merging(memoryBrowserEnglishTexts) { own, _ in own }
         .merging(sheetEnglishTexts) { own, _ in own }
         .merging(toolkitEnglishTexts) { own, _ in own }
         .merging(toolkitHistoryEnglishTexts) { own, _ in own }
     private static let russianTable = russianTexts.merging(remoteRussianTexts) { own, _ in own }
         .merging(memoryRussianTexts) { own, _ in own }
+        .merging(memoryBrowserRussianTexts) { own, _ in own }
         .merging(sheetRussianTexts) { own, _ in own }
         .merging(toolkitRussianTexts) { own, _ in own }
         .merging(toolkitHistoryRussianTexts) { own, _ in own }

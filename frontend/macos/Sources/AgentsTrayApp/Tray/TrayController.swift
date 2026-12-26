@@ -36,6 +36,7 @@ final class TrayController: NSObject {
         panel = CardPanel(model: model)
         super.init()
         actions.hideCard = { [weak self] in self?.panel.hide() }
+        actions.openMemoryWindow = { [weak self] in self?.windows.memory.show() }
         actions.showHistory = { [weak self] in self?.windows.showHistory() }
         actions.showSettings = { [weak self] page in self?.windows.showSettings(page) }
         actions.showMethods = { [weak self] agent, id in self?.windows.showMethods(of: agent, accountId: id) }

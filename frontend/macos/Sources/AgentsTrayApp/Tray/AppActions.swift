@@ -37,6 +37,7 @@ final class AppActions: CardActions {
     /// The windows of their own: Add machine, Clean, a folder's review (set by the tray's windows).
     var openAddMachineWindow: (() -> Void)?
     var openCleanWindow: ((Machine) -> Void)?
+    var openMemoryWindow: (() -> Void)?
     /// Shows a review in its window and waits for the answers; nil when it was cancelled. `forLaunch`: "Copy and start".
     var reviewFolder: ((FolderReview, Bool) async -> FolderAnswers?)?
     /// The server calls the card gave up while they waited (their call ids), until they return.
