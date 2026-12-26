@@ -29,11 +29,6 @@ Start agents, watch every subscription's limits, see every running session.
 > under a human's direction; no person has reviewed the code line by line. Use it at your own risk: it comes without
 > any warranty.
 
-> [!NOTE]
-> **The history was cleaned before this repository was opened.** For security, identifiers of a personal account were
-> removed from the earlier commits, and the releases before 0.13.0 were deleted. What changed in them is still in the
-> [changelog](CHANGELOG.md).
-
 ## What it does
 
 | Feature | What you get |
