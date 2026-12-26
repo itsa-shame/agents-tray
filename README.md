@@ -29,6 +29,10 @@ Start agents, watch every subscription's limits, see every running session.
 > under a human's direction; no person has reviewed the code line by line. Use it at your own risk: it comes without
 > any warranty.
 
+> [!NOTE]
+> **The history starts at 0.13.0.** For security, the earlier commits and releases were removed before this repository
+> was opened. What changed in the earlier versions is still in the [changelog](CHANGELOG.md).
+
 ## What it does
 
 | Feature | What you get |
@@ -115,7 +119,8 @@ the archives.
 [`AGENTS.md`](AGENTS.md) has the layout, the build and test commands, the conventions and how a release is made;
 [`docs/testing`](docs/testing/README.md) the test plans and the end-to-end harness.
 
-Issues and pull requests are closed here. You are welcome to fork the project under its license.
+Found a bug or miss something? Open an [issue](../../issues). Pull requests are closed; you are welcome to fork the
+project under its license.
 
 ## License
 
