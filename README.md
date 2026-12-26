@@ -31,7 +31,7 @@ Start agents, watch every subscription's limits, see every running session.
 
 ## What it does
 
-| | |
+| Feature | What you get |
 |---|---|
 | **Start agents** | A new agent on the subscription you pick, in the default, the last or a chosen folder, with that subscription's [flags and variables](../../wiki/Launch-configurations). It opens in your terminal, or in VS Code, a JetBrains IDE or LazyVim ([launch methods](../../wiki/Launch-methods)) |
 | **Several subscriptions** | A tile per account, its rings filled with the 5-hour and weekly limits. Accounts of one agent work side by side, each chosen per process ([subscriptions](../../wiki/Subscriptions)) |
