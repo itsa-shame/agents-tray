@@ -3,6 +3,7 @@ using AgentsTray.Backend.Ide;
 using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
 using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.AgentTools;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Remote;
@@ -66,6 +67,9 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     /// <summary>The launches the clients wait on until their agent opened (runners settle them).</summary>
     internal LaunchWatch LaunchWatch { get; }
 
+    /// <summary>The sessions agents opened, whose prompts wait for their runners.</summary>
+    internal OpenedSessions OpenedSessions { get; }
+
     /// <summary>The SSH layer: the tray's SSH configuration, relays to servers, the setup runs' passwords for askpass.</summary>
     internal IRemoteService Remote { get; }
 
@@ -73,18 +77,23 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     public RpcEndpoints Endpoints { get; }
 
     /// <summary>
-    ///     When the last setup, update or clean ended (<see cref="DateTime.MinValue" /> before any, and where none can run);
+    ///     When the last headless run, setup, update or clean ended (<see cref="DateTime.MinValue" /> before any, and where none can run);
     ///     null while one goes on.
     /// </summary>
-    public DateTime? WorkIdleSince => _setup is { } setup ? setup.IdleSince : DateTime.MinValue;
+    public DateTime? WorkIdleSince =>
+        _headless.IdleSince is { } headless && (_setup is null ? DateTime.MinValue : _setup.IdleSince) is { } setup
+            ? headless > setup ? headless : setup
+            : null;
 
     private readonly Folders.FolderSync? _folderSync;
+    private readonly HeadlessRuns _headless;
     private readonly IInstallationService _installations;
     private readonly MachineLinks? _links;
     private readonly ILogger<LocalBackend> _logger;
     private readonly Memory.MemoryHost? _memory;
     private readonly Memory.MemoryServers? _memoryServers;
     private readonly Toolkit.ToolkitHost? _toolkit;
+    private readonly ToolsConnections? _tools;
     private int _memoryServersStarted;
     private readonly ServiceProvider _services;
     private readonly ISessionSource _sessions;
@@ -112,6 +121,8 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         RunnerActions = services.GetRequiredService<RunnerActions>();
         IdeHelpers = services.GetRequiredService<IdeHelperHub>();
         LaunchWatch = services.GetRequiredService<LaunchWatch>();
+        OpenedSessions = services.GetRequiredService<OpenedSessions>();
+        _headless = services.GetRequiredService<HeadlessRuns>();
         Endpoints = services.GetRequiredService<RpcEndpoints>();
         Remote = services.GetRequiredService<IRemoteService>();
         _sessions = services.GetRequiredService<ISessionSource>();
@@ -126,6 +137,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _memory = services.GetService<Memory.MemoryHost>();
         _memoryServers = services.GetService<Memory.MemoryServers>();
         _toolkit = services.GetService<Toolkit.ToolkitHost>();
+        _tools = services.GetService<ToolsConnections>();
     }
 
     /// <summary>
@@ -147,6 +159,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _folderSync?.Start();
         _memory?.Start();
         _toolkit?.Start();
+        _tools?.Start();
         if (Interlocked.Exchange(ref _memoryServersStarted, 1) == 0) _memoryServers?.Start();
     }
 

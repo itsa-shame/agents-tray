@@ -137,7 +137,7 @@ public static class SettingsSearch
                 break;
             case SettingsPageId.Method:
                 yield return new SettingsEntry(page, SettingsKeys.Methods, InEveryLanguage(t =>
-                    $"{t.MethodScopeField} {t.MethodScopeAll} {t.MethodsField} {t.MethodHelp} {t.InstallPlugin} {t.MethodSubscriptionsHelp} {t.StopActionField} {t.SearchWordsMethod}"));
+                    $"{t.MethodScopeField} {t.MethodScopeAll} {t.MethodsField} {t.MethodHelp} {t.InstallPlugin} {t.MethodSubscriptionsHelp} {t.StopActionField} {t.AgentSessionsField} {t.AgentsOpenSessions} {t.AgentsRunHeadless} {t.SearchWordsMethod}"));
                 break;
             case SettingsPageId.Folders:
                 yield return new SettingsEntry(page, SettingsKeys.DefaultFolder, InEveryLanguage(t =>

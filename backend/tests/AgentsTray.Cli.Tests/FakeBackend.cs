@@ -33,6 +33,19 @@ internal sealed class FakeBackend : IAsyncDisposable
     /// <summary>The prompts askpass.password was asked with.</summary>
     public ConcurrentQueue<string> Prompts { get; } = new();
 
+    /// <summary>Every launch.openSession: its request and prompt.</summary>
+    public ConcurrentQueue<(LaunchRequest Request, string Prompt)> Opened { get; } = new();
+
+    /// <summary>What every call on headless runs answers.</summary>
+    public HeadlessRun HeadlessAnswer { get; set; } = new("0123456789abcdef0123456789abcdef", AgentKind.Codex, "codex",
+        "/p", DateTimeOffset.UnixEpoch, HeadlessState.Running);
+
+    /// <summary>The calls on headless runs: the method, then the prompt or the run.</summary>
+    public ConcurrentQueue<string> HeadlessCalls { get; } = new();
+
+    public OpenedSession OpenAnswer { get; set; } =
+        new(new LaunchOutcome.Started("a"), PromptOutcome.Typed);
+
     private readonly LaunchSettings? _answer;
     private readonly string? _rawAnswer;
     private readonly bool _silent;
@@ -117,6 +130,15 @@ internal sealed class FakeBackend : IAsyncDisposable
                 {
                     return Task.FromResult<JsonElement?>(answer.RootElement.Clone());
                 }
+            case BackendProtocol.LaunchOpenSession:
+                Opened.Enqueue((parameters.Get<LaunchRequest>("request"), parameters.Get<string>("prompt")));
+                return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(OpenAnswer,
+                    ProtocolJson.Info<OpenedSession>()));
+            case BackendProtocol.LaunchRunHeadless or BackendProtocol.LaunchHeadlessRun
+                or BackendProtocol.LaunchStopHeadless:
+                HeadlessCalls.Enqueue($"{method} {parameters.Optional<string>("prompt") ?? parameters.Get<string>("id")}");
+                return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(HeadlessAnswer,
+                    ProtocolJson.Info<HeadlessRun>()));
             case RunnerProtocol.Attach:
                 Attached.Enqueue(parameters.As<RunnerAttach>());
                 if (_refuseRunners)

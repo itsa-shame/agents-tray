@@ -22,6 +22,10 @@ extension Texts {
     public var stopCloseTab: String { text("StopCloseTab") }
     public var stopCloseWindow: String { text("StopCloseWindow") }
     public var stopActionHelp: String { text("StopActionHelp") }
+    public var agentSessionsField: String { text("AgentSessionsField") }
+    public var agentsOpenSessions: String { text("AgentsOpenSessions") }
+    public var agentsRunHeadless: String { text("AgentsRunHeadless") }
+    public var agentSessionsHelp: String { text("AgentSessionsHelp") }
     public var methodDefaultChoice: String { text("MethodDefaultChoice") }
     public var methodSearching: String { text("MethodSearching") }
     public var methodScopeField: String { text("MethodScopeField") }

@@ -19,7 +19,9 @@ public sealed record GeneralSettings(
     string? LaunchApp = null,
     StopAction StopAction = StopAction.CloseTab,
     bool SharedMemory = false,
-    bool SharedToolkit = false)
+    bool SharedToolkit = false,
+    bool AgentsOpenSessions = false,
+    bool AgentsRunHeadless = false)
 {
     /// <summary>What a value that is missing or not valid falls back to: the values of <see cref="AppConfig.Defaults" />.</summary>
     public static readonly GeneralSettings Default =
@@ -29,6 +31,7 @@ public sealed record GeneralSettings(
     {
         return new GeneralSettings(config.Language, config.Terminal, config.TerminalApp, config.DefaultAgent,
             config.PinnedFolder, config.LastFolder, config.SubscriptionView, config.LaunchMethods.DefaultId,
-            config.StopAction, config.SharedMemory, config.SharedToolkit);
+            config.StopAction, config.SharedMemory, config.SharedToolkit,
+            config.AgentSessions.Open, config.AgentSessions.Headless);
     }
 }

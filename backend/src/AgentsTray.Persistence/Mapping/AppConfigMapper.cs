@@ -38,6 +38,7 @@ public static class AppConfigMapper
             StopAction = general.StopAction,
             SharedMemory = general.SharedMemory,
             SharedToolkit = general.SharedToolkit,
+            AgentSessions = new AgentSessions(general.AgentsOpenSessions, general.AgentsRunHeadless),
             Tiles = ReadTiles(work.TileLooks.FindAll()),
             History = ReadHistory(work.HistoryFolders.FindAll()),
             HiddenFolders = new HiddenFolders(work.HiddenFolders.FindAll().Select(hidden => hidden.Folder)),

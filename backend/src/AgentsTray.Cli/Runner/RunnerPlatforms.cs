@@ -1,3 +1,4 @@
+using AgentsTray.Cli.Runner.Typing;
 using AgentsTray.Cli.Runner.Unix;
 using AgentsTray.Cli.Runner.Windows;
 using AgentsTray.Core.Platform;
@@ -15,11 +16,13 @@ internal static class RunnerPlatforms
     ///     The runner's part on this system, made before the agent starts (Windows: the runner in its job object); one that
     ///     only attaches when that cannot be set up.
     /// </summary>
-    internal static IRunnerPlatform Prepare(HostOs os, ILogger logger)
+    /// <param name="console">The session's own pseudo terminal, when it has one (macOS, Linux): the runner can type there.</param>
+    internal static IRunnerPlatform Prepare(HostOs os, ILogger logger, IRunnerConsole? console = null)
     {
         IRunnerPlatform? platform = os == HostOs.Windows
             ? OperatingSystem.IsWindows() ? WindowsRunnerPlatform.TryCreate(logger) : null
             : UnixRunnerPlatform.TryCreate(new ProcessCommandRunner(PsTimeout), logger);
-        return platform ?? new PortableRunnerPlatform();
+        platform ??= new PortableRunnerPlatform();
+        return console is null ? platform : new TypingRunnerPlatform(platform, console);
     }
 }

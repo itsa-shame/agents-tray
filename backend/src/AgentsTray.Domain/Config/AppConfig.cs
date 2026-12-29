@@ -88,6 +88,9 @@ public sealed record AppConfig(
     /// </summary>
     public bool SharedToolkit { get; init; }
 
+    /// <summary>What agents may do with other agents (general_settings.agents_open_sessions, agents_run_headless).</summary>
+    public AgentSessions AgentSessions { get; init; } = AgentSessions.None;
+
     /// <summary>Each subscription's browser profile, opened by the tray (<see cref="BrowserProfiles" />; browser_profiles).</summary>
     public BrowserProfiles Browsers { get; init; } = BrowserProfiles.None;
 

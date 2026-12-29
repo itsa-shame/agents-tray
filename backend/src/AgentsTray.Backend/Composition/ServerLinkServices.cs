@@ -6,6 +6,7 @@ using AgentsTray.Backend.Toolkit;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.AgentTools;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Memory;
@@ -70,6 +71,8 @@ internal static class ServerLinkServices
         });
         services.AddSingleton(sp => Folders(sp, options));
         services.AddSingleton<IMemoryConnections>(sp => Connections(sp, options));
+        services.AddSingleton(sp => new ToolsConnections(sp.GetRequiredService<AppState>(),
+            sp.GetRequiredService<IAgentsService>(), options.CliPath, sp.GetRequiredService<ILogger<ToolsConnections>>()));
         services.AddSingleton(sp => Memory(sp, options));
         services.AddSingleton(sp => Toolkit(sp, options));
         services.AddSingleton(sp => MemoryOfServers(sp, options));

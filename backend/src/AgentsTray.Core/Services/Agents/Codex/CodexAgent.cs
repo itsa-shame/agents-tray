@@ -1,5 +1,6 @@
 using AgentsTray.Core.Services.Agents.Abstractions;
 using AgentsTray.Core.Services.Agents.Models;
+using AgentsTray.Core.Services.AgentTools;
 using AgentsTray.Core.Services.Installations.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Memory.Connection.Codex;
@@ -33,6 +34,13 @@ public sealed class CodexAgent(CodexPaths paths, AgentMachine machine) : AgentBa
     public override IAgentMemorySource OwnMemory { get; } = new CodexMemorySource();
 
     public override IReadOnlyList<IPortableStore> Portable { get; } = CodexPortable.Stores();
+
+    /// <summary>Folds above 1000 characters (0.178.0).</summary>
+    public override PromptInput PromptInput { get; } = new(false, 1000);
+
+    public override IAgentHeadless Headless { get; } = new CodexHeadless();
+
+    public override IToolsConnection Tools { get; } = new CodexToolsConnection();
 
     /// <summary>Once <c>codex login</c> has written its file (the default, file credential store).</summary>
     public override bool IsSignedIn()

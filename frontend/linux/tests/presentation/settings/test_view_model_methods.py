@@ -5,7 +5,7 @@ from __future__ import annotations
 from agents_tray.domain import launch_methods
 from agents_tray.presentation.settings import methods_page
 from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.protocol.models import AgentKind, HelperInstallOutcome, LaunchHelperState, StopAction
+from agents_tray.protocol.models import AgentKind, AgentSessions, HelperInstallOutcome, LaunchHelperState, StopAction
 from presentation.settings.method_apps import APPS
 from presentation.settings.settings_fakes import (
     CODEX,
@@ -197,5 +197,23 @@ def test_the_stop_action_is_drafted_and_ok_saves_it() -> None:
         assert view_model.stop_closes_window and view_model.can_apply
         view_model.ok()
         assert opened.actions.applied[-1].stop == StopAction.CLOSE_WINDOW
+
+    run(scenario)
+
+
+def test_what_agents_may_do_is_off_until_ticked_and_each_box_is_its_own() -> None:
+    async def scenario() -> None:
+        opened = open_settings(FakeSettingsActions(apps=APPS))
+        show(opened)
+        view_model = opened.view_model
+
+        assert not view_model.agents_open_sessions and not view_model.agents_run_headless
+        view_model.toggle_agents_run_headless()
+        view_model.toggle_agents_open_sessions()
+        view_model.toggle_agents_run_headless()
+
+        assert view_model.agents_open_sessions and not view_model.agents_run_headless
+        view_model.ok()
+        assert opened.actions.applied[-1].agent_sessions == AgentSessions(open=True, headless=False)
 
     run(scenario)

@@ -72,12 +72,28 @@ launch's window is closed by the IDE's plugin ([ide-helpers.md](ide-helpers.md#c
 
 Result: [RunnerStopResult](#runnerstopresult).
 
+### `runner.type`
+
+One attempt to paste a prompt into the agent's input, as one bracketed paste and without Enter: the user reads and sends
+it ([docs/open-session](../open-session/PLAN.md)). Control characters but line breaks and tabs are dropped, so nothing
+in the text can end the paste and press a key. The runner then looks for the text, or for the agent's placeholder of a
+long paste, on the console's screen for up to 3 s (twice that when it pastes again), and it must stay there for 1.5 s:
+an agent may show its input for a moment and then put a question over it. An attempt after such a one first looks
+whether the prompt is back before it pastes again. The backend allows 10 s and decides about another attempt. The text is never logged.
+
+| Parameter | Type |
+|---|---|
+| `text` | string: the prompt; one with nothing to show is `invalidArgument` |
+| `secondUnfolds` | boolean, optional (false): the agent shows a folded paste in full when it is pasted once more (Claude Code), so the runner does that |
+
+Result: [RunnerTypeResult](#runnertyperesult).
+
 ## What a runner can do, per system
 
 | System | `can` | How |
 |---|---|---|
-| Windows | `focus`, `stop` | The runner puts itself in a job object before it starts the agent, so the agent and everything it starts are in it from their first instruction (a process that asks to break away may). Stop ends the job's processes, in rounds while new ones appear. Focus: the runner's console window is the pseudo console Windows Terminal owns; its owner is the terminal window. The tab is the one titled like the runner's console (UI Automation, a tab-item condition the terminal evaluates); when none or several are, the console takes a unique title for a moment and the tab that shows it is selected. The window's handle goes back for the client to activate. When the job cannot be made, `can` is empty. |
-| macOS, Linux | `stop` | The runner's process group is the session's: a Linux terminal runs the runner as the leader of a session of its own; on macOS it replaces the shell of a Terminal tab, whose `login` leads the group; a shell with job control gives it a group of its own. The agent and what it starts stay in that group, orphans too. Stop ends the group, but the runner and its ancestors (`login`), and every process below one of its members (a tool that started a session of its own), in rounds, with SIGKILL (from `ps -A -o pid=,ppid=,pgid=,comm=`). A runner whose group holds other commands of the shell that ran it (a script) offers no `stop`. No `focus`: the clients bring the session forward themselves (they have the user's click; macOS Terminal by its tab's tty, Hyprland by `hyprctl`). `tty` names the runner's terminal for `runner.end`. |
+| Windows | `focus`, `stop`, `type` | The runner puts itself in a job object before it starts the agent, so the agent and everything it starts are in it from their first instruction (a process that asks to break away may). Stop ends the job's processes, in rounds while new ones appear. Focus: the runner's console window is the pseudo console Windows Terminal owns; its owner is the terminal window. The tab is the one titled like the runner's console (UI Automation, a tab-item condition the terminal evaluates); when none or several are, the console takes a unique title for a moment and the tab that shows it is selected. The window's handle goes back for the client to activate. Type: the runner shares the agent's console, writes the paste into its input (`WriteConsoleInput`) and reads its screen. When the job cannot be made, `can` is empty. |
+| macOS, Linux | `stop`; `type` for a run with `--ticket` | The runner's process group is the session's: a Linux terminal runs the runner as the leader of a session of its own; on macOS it replaces the shell of a Terminal tab, whose `login` leads the group; a shell with job control gives it a group of its own. The agent and what it starts stay in that group, orphans too. Stop ends the group, but the runner and its ancestors (`login`), and every process below one of its members (a tool that started a session of its own), in rounds, with SIGKILL (from `ps -A -o pid=,ppid=,pgid=,comm=`). A runner whose group holds other commands of the shell that ran it (a script) offers no `stop`. No `focus`: the clients bring the session forward themselves (they have the user's click; macOS Terminal by its tab's tty, Hyprland by `hyprctl`). `tty` names the runner's terminal for `runner.end`. Type: a run with a ticket puts the agent on a pseudo terminal of its own (`pty-child` leads the session there and becomes the agent), passes keys, output and the window's size through, and keeps a model of the screen; every other run has the terminal itself. |
 
 ## A server's session
 
@@ -120,13 +136,14 @@ protocol:
 | `agent` | [AgentKind](types.md#agentkind) |  | |
 | `accountId` | string |  | the subscription of the launch |
 | `folder` | string |  | the launch's folder |
-| `can` | string[] |  | the requests it serves: `focus`, `stop` |
+| `can` | string[] |  | the requests it serves: `focus`, `stop`, `type` |
 | `startedAt` | date-time |  | when it started the agent |
 | `build` | string | yes | the build it was made from (`<Version>+<commit>`) |
 | `tty` | string | yes | its terminal device on macOS and Linux (`/dev/ttys003`, `/dev/pts/2`); null on Windows |
 | `launch` | string | yes | the IDE launch request it came from (`run --launch <id>`, [ide-helpers.md](ide-helpers.md)): the backend asks that IDE's helper to show its tab; null in a terminal. The local runner of a server's session names that session's launch here, in a terminal too |
 | `machine` | string | yes | the local runner of a server's session (`run --machine`): the server; null for an agent of this computer |
 | `serverLaunch` | string | yes | on a server, the launch of the tray's tmux session the run serves (`run --server-launch`, started by `attach`); null elsewhere |
+| `ticket` | string | yes | the launch's ticket (`run --ticket`): the backend types the prompt waiting for it; null for a launch without a prompt |
 
 ### RunnerWelcome
 
@@ -148,3 +165,9 @@ protocol:
 |---|---|---|
 | `ended` | integer | how many of the session's other processes it ended |
 | `started` | integer | how many other processes the session had |
+
+### RunnerTypeResult
+
+| Field | Type | Meaning |
+|---|---|---|
+| `outcome` | string | `typed`: the input shows the prompt; `folded`: it holds the prompt behind a placeholder; `notReady`: the agent does not read single keys yet, nothing was pasted; `ignored`: the agent read the paste and shows nothing of it (a question before its input); `unread`: the agent has not read the paste yet, so another attempt could double it |

@@ -61,6 +61,22 @@ public sealed class RunnerSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_prompt_reaches_the_platform_and_never_the_log()
+    {
+        await using var backend = new FakeBackend(_data.Path, _data.Path, null);
+        await using var runner = Runner();
+        runner.Start();
+
+        var connection = await backend.WaitForRunnerAsync(AttachWait);
+        var typed = await connection.CallAsync<RunnerTypeResult>(RunnerProtocol.Type,
+            RpcArgs.Of("text", "Fix it\nand test it", "secondUnfolds", true));
+
+        Assert.Equal(new RunnerTypeResult(RunnerTyping.Typed), typed);
+        Assert.Equal(["type Fix it\nand test it unfold"], _platform.Calls);
+        Assert.DoesNotContain(_logger.Lines, line => line.Text.Contains("Fix it", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task The_runner_attaches_once_a_backend_comes_and_again_after_it_went()
     {
         await using var runner = Runner();
@@ -232,6 +248,12 @@ public sealed class RunnerSessionTests : IDisposable
             StopGate?.Wait();
             Stopped = true;
             return new RunnerStopResult(3, 4);
+        }
+
+        public RunnerTypeResult Type(string text, bool secondUnfolds)
+        {
+            _calls.Enqueue(secondUnfolds ? $"type {text} unfold" : $"type {text}");
+            return new RunnerTypeResult(RunnerTyping.Typed);
         }
 
         public void CloseWindow()

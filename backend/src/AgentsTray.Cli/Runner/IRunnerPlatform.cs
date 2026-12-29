@@ -9,7 +9,7 @@ namespace AgentsTray.Cli.Runner;
 /// </summary>
 internal interface IRunnerPlatform : IDisposable
 {
-    /// <summary>The methods it serves (<see cref="RunnerProtocol.CanFocus" />, <see cref="RunnerProtocol.CanStop" />).</summary>
+    /// <summary>The methods it serves (<see cref="RunnerProtocol.CanFocus" />, …).</summary>
     IReadOnlyList<string> Can { get; }
 
     /// <summary>Set once a stop the backend asked for has ended the session: the run then ends as a success.</summary>
@@ -30,6 +30,11 @@ internal interface IRunnerPlatform : IDisposable
     /// <param name="closeWindow">Close the whole window that holds the runner's tab once the run ended.</param>
     /// <exception cref="BackendException"><see cref="BackendErrorCode.InvalidArgument" />: not the runner's process.</exception>
     RunnerStopResult Stop(int pid, int spare, bool closeWindow);
+
+    /// <summary>One attempt to paste a prompt into the agent's input, without Enter.</summary>
+    /// <param name="secondUnfolds">The agent shows a folded paste in full when it is pasted once more.</param>
+    /// <exception cref="BackendException"><see cref="BackendErrorCode.InvalidArgument" />: an empty prompt.</exception>
+    RunnerTypeResult Type(string text, bool secondUnfolds);
 
     /// <summary>
     ///     Closes the window that holds the runner's tab, every tab in it (a stop that asked for it, once the run ended):

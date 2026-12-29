@@ -24,10 +24,15 @@ public static class RunnerProtocol
     public const string Focus = "runner.focus";
     public const string Stop = "runner.stop";
 
+    /// <summary>One attempt to paste a prompt into the agent's input, without Enter.</summary>
+    public const string Type = "runner.type";
+
     /// <summary>What a runner can do on its system, in <c>RunnerAttach.Can</c>: the methods it serves.</summary>
     public const string CanFocus = "focus";
 
     public const string CanStop = "stop";
+
+    public const string CanType = "type";
 
     /// <summary>How often a runner tries the backend's channel while it has no connection.</summary>
     public static readonly TimeSpan RetryEvery = TimeSpan.FromSeconds(2);

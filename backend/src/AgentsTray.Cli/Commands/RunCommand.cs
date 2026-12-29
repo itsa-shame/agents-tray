@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using AgentsTray.Cli.Runner;
 using AgentsTray.Cli.Runner.Remote;
+using AgentsTray.Cli.Runner.Unix.Pty;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
@@ -45,6 +47,7 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
         """
         run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>] [--sign-in [--device-auth]]
             [--config <id>] [--launch <id>] [--machine <id> [--new --server-cwd <folder>]] [--server-launch <id>]
+            [--ticket <id>]
             Starts the agent in the folder (default: the current one) and waits for it; --account picks the
             subscription (default: the main one), --sign-in runs its sign-in instead (claude auth login, codex login;
             Antigravity asks on its start; --device-auth: Codex's
@@ -54,7 +57,7 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
             restores and runs again starts nothing. --machine runs the agent on that server instead (the tray passes it
             with the launch, whose pass it uses up too): ssh -t attaches this terminal to the launch's session there,
             --new creates it in the server's folder --server-cwd. --server-launch is the server's own run inside that
-            session (started by attach).
+            session (started by attach). --ticket names the launch to the tray, which may type a prompt into this session.
         """;
 
     public override CommandWindow Window => CommandWindow.AgentTab;
@@ -62,7 +65,7 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
     protected override IReadOnlyCollection<string> Options =>
     [
         "--cwd", "--agent", "--account", "--resume", "--config", IdeRequest.LaunchOption, AttachCommands.MachineOption,
-        AttachCommands.ServerFolderOption, AttachCommands.ServerLaunchOption
+        AttachCommands.ServerFolderOption, AttachCommands.ServerLaunchOption, TerminalCommands.TicketOption
     ];
 
     protected override IReadOnlyCollection<string> Flags =>
@@ -85,6 +88,7 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
         var serverLaunch =
             arguments.Optional(AttachCommands.ServerLaunchOption, IdeRequest.IsId, "a server session's launch id");
         if (serverLaunch is not null) UseServerPath();
+        var ticket = arguments.Optional(TerminalCommands.TicketOption, IdeRequest.IsId, "a launch's ticket");
         var planner = new RunPlanner(agents, paths, UserEnvironments.For(Host.Current, Host.HomeDirectory()), logger,
             serverLaunch is null ? null : new ServerAgentNotes(Host.HomeDirectory(), SudoTakesNoPassword(logger)));
         ProcessStartSpec spec;
@@ -100,8 +104,9 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
         var markers = request.Agent == AgentKind.Claude ? new LaunchMarkerStore(paths.LaunchDir) : null;
         using var runnerLog = RunnerLog.Create(paths.LogDir);
         var runnerLogger = runnerLog.CreateLogger(RunnerLog.Category);
-        using var platform = RunnerPlatforms.Prepare(Host.Current, runnerLogger);
-        var process = Start(spec, logger);
+        using var pty = PtyFor(ticket, logger);
+        using var platform = RunnerPlatforms.Prepare(Host.Current, runnerLogger, pty);
+        var process = pty is null || OperatingSystem.IsWindows() ? Start(spec, logger) : StartOn(pty, spec);
         using (process)
         {
             if (markers is not null)
@@ -109,13 +114,14 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
 
             var attach = new RunnerAttach(RunnerProtocol.Version, Environment.ProcessId, process.Id, request.Agent,
                 request.AccountId, request.Folder, platform.Can, DateTimeOffset.UtcNow, BackendBuild.Current,
-                platform.Tty, launch, ServerLaunch: serverLaunch);
+                platform.Tty, launch, ServerLaunch: serverLaunch, Ticket: ticket);
             await using var runner = new RunnerSession(Path.Combine(paths.DataDir, BackendProtocol.InstanceFolder),
                 attach, platform, runnerLogger);
             runner.Start();
             try
             {
                 await process.WaitForExitAsync();
+                if (pty is not null && !OperatingSystem.IsWindows()) await pty.DrainAsync();
                 var exitCode = platform.Stopped ? ExitCodes.Ok : process.ExitCode;
                 await runner.EndAsync(exitCode, platform.Stopped);
                 if (platform.Stopped && platform.CloseWindowAsked) platform.CloseWindow();
@@ -212,6 +218,44 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
         {
             DeviceAuth = arguments.Has(TerminalCommands.DeviceAuthOption)
         };
+    }
+
+    /// <summary>
+    ///     A launch with a ticket may get a prompt typed: on macOS and Linux only a pseudo terminal of the runner's own lets
+    ///     it type. Without one the agent starts all the same, and the prompt is not typed.
+    /// </summary>
+    private static PtySession? PtyFor(string? ticket, ILogger logger)
+    {
+        if (ticket is null || OperatingSystem.IsWindows()) return null;
+
+        try
+        {
+            return PtySession.Open();
+        }
+        catch (Win32Exception error)
+        {
+            logger.LogWarning("run: no pseudo terminal ({Message}); the prompt will not be typed", error.Message);
+            return null;
+        }
+    }
+
+    /// <summary>The agent on the pseudo terminal; what it says before it has that terminal comes through a pipe.</summary>
+    [UnsupportedOSPlatform("windows")]
+    private static Process StartOn(PtySession pty, ProcessStartSpec spec)
+    {
+        var info = StartInfoFor(PtyChildCommand.Wrap(spec, pty.Terminal));
+        ProcessEnvironment.Apply(info, spec.Environment);
+        // Redirected, so .NET does not take the terminal around for the child's and change its settings.
+        info.RedirectStandardInput = info.RedirectStandardOutput = info.RedirectStandardError = true;
+        try
+        {
+            return Process.Start(info) ?? throw new CommandFailure($"Could not start {Path.GetFileName(spec.FileName)}.");
+        }
+        catch (Win32Exception error)
+        {
+            throw new CommandFailure($"Could not start {Path.GetFileName(spec.FileName)}: {error.Message}",
+                cause: error);
+        }
     }
 
     /// <summary>The agent in this terminal, with the variables of its plan.</summary>

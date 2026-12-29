@@ -423,14 +423,15 @@ extension SettingsDraft {
     func with(language: Language? = nil, folder: FolderPin? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil,
               history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs?? = .none,
               defaultChoice: DefaultChoice? = nil, methods: LaunchMethods? = nil,
-              stop: StopAction? = nil, hidden: [String]? = nil, telemetry: [String]? = nil,
+              stop: StopAction? = nil, agentSessions: AgentSessions? = nil, hidden: [String]? = nil, telemetry: [String]? = nil,
               browsers: [SubscriptionBrowser]?? = .none) -> SettingsDraft
     {
         SettingsDraft(language: language ?? self.language, default: defaultChoice ?? self.default,
                       folder: folder ?? self.folder, terminal: terminal, hotkeys: hotkeys, view: view ?? self.view,
                       tiles: tiles ?? self.tiles, history: history ?? self.history,
                       versions: versions ?? self.versions, launch: launch ?? self.launch, terminalApp: terminalApp,
-                      methods: methods ?? self.methods, stop: stop ?? self.stop, hidden: hidden ?? self.hidden,
+                      methods: methods ?? self.methods, stop: stop ?? self.stop,
+                      agentSessions: agentSessions ?? self.agentSessions, hidden: hidden ?? self.hidden,
                       telemetry: telemetry ?? self.telemetry, browsers: browsers ?? self.browsers)
     }
 }

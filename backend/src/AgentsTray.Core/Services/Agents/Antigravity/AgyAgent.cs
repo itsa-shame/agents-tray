@@ -1,5 +1,6 @@
 using AgentsTray.Core.Services.Agents.Abstractions;
 using AgentsTray.Core.Services.Agents.Models;
+using AgentsTray.Core.Services.AgentTools;
 using AgentsTray.Core.Services.Installations.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Memory.Connection.Antigravity;
@@ -32,6 +33,15 @@ public sealed class AgyAgent(AntigravityPaths paths, AgentMachine machine) : Age
     public override IAgentMemorySource OwnMemory { get; } = new AgyMemorySource();
 
     public override IReadOnlyList<IPortableStore> Portable { get; } = AgyPortable.Stores();
+
+    /// <summary>Shows 800 characters and 12 lines; folds 1010 characters or 20 lines (1.6.5).</summary>
+    public override PromptInput PromptInput { get; } = new(false, 800, 12);
+
+    public override IAgentHeadless Headless { get; } = new AgyHeadless();
+
+    public override IToolsConnection Tools { get; } = new JsonToolsConnection(
+        folder => Path.Combine(folder, "config", "mcp_config.json"),
+        entry => entry["timeout"] = (int)ToolsServer.ToolTime.TotalMilliseconds);
 
     /// <summary>Once its CLI has worked here signed in (<see cref="AntigravityPaths.SignedInTraces" />).</summary>
     public override bool IsSignedIn()

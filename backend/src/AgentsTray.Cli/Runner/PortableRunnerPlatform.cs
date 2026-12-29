@@ -35,6 +35,11 @@ internal sealed class PortableRunnerPlatform : IRunnerPlatform
         throw Unsupported(RunnerProtocol.Stop);
     }
 
+    public RunnerTypeResult Type(string text, bool secondUnfolds)
+    {
+        throw Unsupported(RunnerProtocol.Type);
+    }
+
     private static BackendException Unsupported(string method)
     {
         return new BackendException(BackendErrorCode.InvalidArgument, $"This runner does not serve {method}.");

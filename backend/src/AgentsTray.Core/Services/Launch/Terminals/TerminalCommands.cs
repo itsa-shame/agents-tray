@@ -16,6 +16,9 @@ public static class TerminalCommands
     /// <summary><c>run --sign-in</c>'s switch for Codex's remote sign-in (<c>codex login --device-auth</c>): a server's.</summary>
     public const string DeviceAuthOption = "--device-auth";
 
+    /// <summary><c>run</c>'s option for the launch's ticket (<see cref="LaunchRequest.Ticket" />), which its runner reports.</summary>
+    public const string TicketOption = "--ticket";
+
     /// <summary>
     ///     A terminal running Neovim takes no <c>NVIM</c> from the tray's environment: the tray's Neovim plugin leaves a
     ///     Neovim alone that has it (one started inside another's terminal, as git's editor).
@@ -65,6 +68,8 @@ public static class TerminalCommands
             arguments.Add("--sign-in");
         else if (request.ConfigId is { } config) arguments.AddRange(["--config", config]);
 
+        if (request.Ticket is { } ticket) arguments.AddRange([TicketOption, ticket]);
+
         return arguments;
     }
 
@@ -113,6 +118,9 @@ public static class TerminalCommands
 
         if (request.ConfigId is not null && !LaunchConfigs.IsId(request.ConfigId))
             throw new ArgumentException("The configuration id is not valid.", nameof(request));
+
+        if (request.Ticket is not null && !IdeRequest.IsId(request.Ticket))
+            throw new ArgumentException("The launch's ticket is not valid.", nameof(request));
 
         if (request.SignIn && request.ResumeSessionId is not null)
             throw new ArgumentException("A sign-in does not resume a session.", nameof(request));

@@ -177,6 +177,10 @@ internal sealed class RunnerSession : IAsyncDisposable
                 var spare = parameters.Get<int>("spare");
                 var closeWindow = parameters.Optional<bool>("closeWindow");
                 return Run(method, () => _platform.Stop(stopPid, spare, closeWindow));
+            case RunnerProtocol.Type:
+                var text = parameters.Get<string>("text");
+                var secondUnfolds = parameters.Optional<bool>("secondUnfolds");
+                return Run(method, () => _platform.Type(text, secondUnfolds));
             default:
                 throw RpcException.UnknownMethod(method);
         }

@@ -74,6 +74,7 @@ internal static class Samples
             .WithSubscription(AgentKind.Codex, "codex-team", "rider")
             .WithSubscription(AgentKind.Claude, Server + "/main", "foot"),
         StopAction = StopAction.CloseWindow,
+        AgentSessions = new AgentSessions(true, false),
         Browsers = BrowserProfiles.None.With("work", new BrowserProfile(BrowserKind.Chrome, "Profile 2"))
     };
 
@@ -214,7 +215,8 @@ internal static class Samples
         LaunchConfigs.None, TerminalAppChoice.From("alacritty"),
         LaunchMethods.None.WithDefault("vscode").WithSubscription(AgentKind.Claude, "work", "foot"),
         StopAction.CloseWindow, HiddenFolders.None.Hide("/tmp"),
-        TelemetryChoices.None.With(TelemetrySwitches.ClaudeErrorReports, false));
+        TelemetryChoices.None.With(TelemetrySwitches.ClaudeErrorReports, false),
+        AgentSessions: new AgentSessions(true, true));
 
     /// <summary>A server's host key offered for confirmation, and one that could not be read.</summary>
     public static IReadOnlyList<HostKeyOffer> HostKeys { get; } =

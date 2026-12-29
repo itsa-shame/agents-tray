@@ -191,7 +191,7 @@ public enum SettingsSearch {
             }
         case .method:
             add(SettingsKey.methods) {
-                "\($0.methodScopeField) \($0.methodScopeAll) \($0.methodsField) \($0.methodHelp) \($0.installPlugin) \($0.methodSubscriptionsHelp) \($0.stopActionField) \($0.searchWordsMethod)"
+                "\($0.methodScopeField) \($0.methodScopeAll) \($0.methodsField) \($0.methodHelp) \($0.installPlugin) \($0.methodSubscriptionsHelp) \($0.stopActionField) \($0.agentSessionsField) \($0.agentsOpenSessions) \($0.agentsRunHeadless) \($0.searchWordsMethod)"
             }
         case .folders:
             add(SettingsKey.defaultFolder) {
@@ -245,6 +245,7 @@ extension SettingsDraft {
             terminalApp: terminalApp.flatMap { $0.app == config.terminalApp ? nil : $0 },
             methods: methods == config.launchMethods ? nil : methods,
             stop: stop == config.stopAction ? nil : stop,
+            agentSessions: agentSessions == config.agentSessions ? nil : agentSessions,
             hidden: hidden.flatMap { HiddenFolders.equal($0, config.hiddenFolders) ? nil : $0 },
             telemetry: telemetry.flatMap { TelemetrySwitches.equal($0, config.telemetry) ? nil : $0 },
             browsers: browsers.flatMap { Set($0) == Set(config.browsers) ? nil : $0 })

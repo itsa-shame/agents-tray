@@ -24,6 +24,29 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
         return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchLaunch, RpcArgs.Of("request", request));
     }
 
+    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+    {
+        return backend.CallAsync<OpenedSession>(BackendProtocol.LaunchOpenSession,
+            RpcArgs.Of("request", request, "prompt", prompt));
+    }
+
+    public Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, int caller)
+    {
+        return backend.CallAsync<HeadlessRun>(BackendProtocol.LaunchRunHeadless,
+            RpcArgs.Of("request", request, "prompt", prompt, "caller", caller));
+    }
+
+    public Task<HeadlessRun> HeadlessRunAsync(string id, int waitSeconds)
+    {
+        return backend.CallAsync<HeadlessRun>(BackendProtocol.LaunchHeadlessRun,
+            RpcArgs.Of("id", id, "waitSeconds", waitSeconds));
+    }
+
+    public Task<HeadlessRun> StopHeadlessAsync(string id)
+    {
+        return backend.CallAsync<HeadlessRun>(BackendProtocol.LaunchStopHeadless, RpcArgs.Of("id", id));
+    }
+
     public Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method)
     {
         return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchInstall,

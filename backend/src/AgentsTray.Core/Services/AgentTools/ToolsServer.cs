@@ -1,0 +1,42 @@
+using AgentsTray.Domain.Config;
+
+namespace AgentsTray.Core.Services.AgentTools;
+
+/// <summary>
+///     The tray's MCP server as an agent's settings name it (docs/open-session/PLAN.md): the CLI's <c>mcp</c> with the
+///     tools the user allowed.
+/// </summary>
+public sealed record ToolsServer(string Command, IReadOnlyList<string> Arguments)
+{
+    /// <summary>The server's name in every agent.</summary>
+    public const string Name = "agents-tray";
+
+    public const string CommandName = "mcp";
+    public const string OpenSessionFlag = "--open-session";
+    public const string HeadlessFlag = "--headless";
+
+    /// <summary>
+    ///     How long an agent waits for a tool: longer than the 45 s a tool of the server may take (Codex waits 60 s by
+    ///     itself, the Antigravity CLI less).
+    /// </summary>
+    public static readonly TimeSpan ToolTime = TimeSpan.FromSeconds(120);
+
+    /// <summary>The CLI's file name without its extension: what tells the tray's entry, of any install, from a user's own.</summary>
+    private const string Cli = "agents-tray-cli";
+
+    /// <summary>Null when nothing is allowed: no entry.</summary>
+    public static ToolsServer? For(string cli, AgentSessions allowed)
+    {
+        if (!allowed.Any) return null;
+
+        string[] open = allowed.Open ? [OpenSessionFlag] : [];
+        string[] headless = allowed.Headless ? [HeadlessFlag] : [];
+        return new ToolsServer(cli, [CommandName, .. open, .. headless]);
+    }
+
+    /// <summary>Whether an entry's command runs the tray's CLI.</summary>
+    public static bool IsOwn(string? command)
+    {
+        return command?.Contains(Cli, StringComparison.OrdinalIgnoreCase) == true;
+    }
+}

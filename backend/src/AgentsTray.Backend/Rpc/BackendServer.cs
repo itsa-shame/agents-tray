@@ -206,6 +206,7 @@ public sealed class BackendServer : IAsyncDisposable
         }
 
         _backend.LaunchWatch.RunnerAttached(runner);
+        _backend.OpenedSessions.RunnerAttached(new AttachedRunner(runner, connection));
 
         _logger.LogInformation(
             "backend: runner pid {Pid} attached ({Agent} pid {AgentPid} in {Folder}, can {Can}, build {Build}{Session})",

@@ -1,5 +1,6 @@
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.AgentTools;
 using AgentsTray.Core.Services.Memory.Connection;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions.Folders;
@@ -64,6 +65,6 @@ public sealed class ToolkitFolders(AppState state, IAgentsService agents, HostOs
 
     private static bool IsReserved(PortableItem item)
     {
-        return item is PortableServer { Name: MemoryLink.ServerName };
+        return item is PortableServer { Name: MemoryLink.ServerName or ToolsServer.Name };
     }
 }

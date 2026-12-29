@@ -41,6 +41,12 @@ internal sealed class GeneralSettingsEntity
     /// <summary>The shared toolkit is enabled on this computer (schema 12).</summary>
     public bool SharedToolkit { get; set; }
 
+    /// <summary>Agents may open sessions of other agents (schema 13).</summary>
+    public bool AgentsOpenSessions { get; set; }
+
+    /// <summary>Agents may run other agents without a terminal (schema 13).</summary>
+    public bool AgentsRunHeadless { get; set; }
+
     public const int SingleId = 1;
 
     /// <summary>The settings; each value that is not valid reads as its <see cref="GeneralSettings.Default" />.</summary>
@@ -58,7 +64,9 @@ internal sealed class GeneralSettingsEntity
             LaunchAppIds.IsId(LaunchApp) ? LaunchApp : null,
             StopActions.Parse(StopAction) ?? defaults.StopAction,
             SharedMemory,
-            SharedToolkit);
+            SharedToolkit,
+            AgentsOpenSessions,
+            AgentsRunHeadless);
     }
 
     public static GeneralSettingsEntity From(GeneralSettings settings)
@@ -75,7 +83,9 @@ internal sealed class GeneralSettingsEntity
             LaunchApp = settings.LaunchApp,
             StopAction = StopActions.Code(settings.StopAction),
             SharedMemory = settings.SharedMemory,
-            SharedToolkit = settings.SharedToolkit
+            SharedToolkit = settings.SharedToolkit,
+            AgentsOpenSessions = settings.AgentsOpenSessions,
+            AgentsRunHeadless = settings.AgentsRunHeadless
         };
     }
 }

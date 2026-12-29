@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
-from .._wire import BOOL, DATETIME, INT, STR, Field, dict_of, enum_of, list_of, obj, opt, register
+from .._wire import BOOL, DATETIME, INT, STR, Field, dict_of, enum_of, list_of, obj, obj_or, opt, register
 from .accounts import AccountsState, DefaultChoice
 from .browsers import SubscriptionBrowser
 from .enums import AgentKind, HotkeyModifiers, Language, StopAction, TerminalTarget, TileColor, TileMode
@@ -17,6 +17,14 @@ from .launch import AgentLaunchConfigs, LaunchMethods
 class AgentVersionPref:
     install: str | None = None
     pinned: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AgentSessions:
+    """What agents may do with other agents through the tray's MCP server (docs/open-session/PLAN.md)."""
+
+    open: bool = False
+    headless: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -37,6 +45,7 @@ class AppConfig:
     launch_configs: Mapping[AgentKind, AgentLaunchConfigs]
     launch_methods: LaunchMethods
     stop_action: StopAction = StopAction.CLOSE_TAB
+    agent_sessions: AgentSessions = AgentSessions()
     browsers: tuple[SubscriptionBrowser, ...] = ()
     """Each subscription's browser profile, by its key."""
     hidden_folders: tuple[str, ...] = ()
@@ -141,6 +150,7 @@ class SettingsDraft:
     terminal_app: TerminalAppChoice | None = None
     methods: LaunchMethods | None = None
     stop: StopAction | None = None
+    agent_sessions: AgentSessions | None = None
     hidden: tuple[str, ...] | None = None
     telemetry: tuple[str, ...] | None = None
     browsers: tuple[SubscriptionBrowser, ...] | None = None
@@ -179,6 +189,15 @@ register(
 
 
 register(
+    AgentSessions,
+    (
+        Field("open", "open", BOOL),
+        Field("headless", "headless", BOOL),
+    ),
+)
+
+
+register(
     AppConfig,
     (
         Field("language", "language", enum_of(Language)),
@@ -197,6 +216,7 @@ register(
         Field("launch_configs", "launchConfigs", dict_of(enum_of(AgentKind), obj(AgentLaunchConfigs))),
         Field("launch_methods", "launchMethods", obj(LaunchMethods)),
         Field("stop_action", "stopAction", enum_of(StopAction)),
+        Field("agent_sessions", "agentSessions", obj_or(AgentSessions, AgentSessions())),
         Field("hidden_folders", "hiddenFolders", list_of(STR)),
         Field("telemetry", "telemetry", list_of(STR)),
         Field("browsers", "browsers", list_of(obj(SubscriptionBrowser))),
@@ -320,6 +340,7 @@ register(
         Field("terminal_app", "terminalApp", opt(obj(TerminalAppChoice))),
         Field("methods", "methods", opt(obj(LaunchMethods))),
         Field("stop", "stop", opt(enum_of(StopAction))),
+        Field("agent_sessions", "agentSessions", opt(obj(AgentSessions))),
         Field("hidden", "hidden", opt(list_of(STR))),
         Field("telemetry", "telemetry", opt(list_of(STR))),
         Field("browsers", "browsers", opt(list_of(obj(SubscriptionBrowser)))),

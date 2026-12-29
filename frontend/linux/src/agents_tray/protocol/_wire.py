@@ -372,6 +372,18 @@ class _Object[T](Codec[T]):
         return self.cls(**values)
 
 
+class _ObjectOr[T](_Object[T]):
+    """A registered dataclass an older backend leaves out: its own default then."""
+
+    def __init__(self, cls: type[T], default: T) -> None:
+        super().__init__(cls)
+        self.default = default
+
+    @override
+    def missing(self, path: str) -> T:
+        return self.default
+
+
 class _Union(Codec[Any]):
     """A closed hierarchy: each case a registered dataclass, written with "kind" first."""
 
@@ -432,6 +444,10 @@ def enum_of[E: enum.Enum](cls: type[E]) -> Codec[E]:
 
 def obj[T](cls: type[T]) -> Codec[T]:
     return _Object(cls)
+
+
+def obj_or[T](cls: type[T], default: T) -> Codec[T]:
+    return _ObjectOr(cls, default)
 
 
 def union_of(cases: Mapping[str, type[Any]]) -> Codec[Any]:

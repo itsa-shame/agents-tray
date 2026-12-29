@@ -45,6 +45,10 @@ class MethodTexts(TextsBase):
     search_words_method = Text("SearchWordsMethod")
     stop_action_field = Text("StopActionField")
     stop_action_help = Text("StopActionHelp")
+    agent_sessions_field = Text("AgentSessionsField")
+    agents_open_sessions = Text("AgentsOpenSessions")
+    agents_run_headless = Text("AgentsRunHeadless")
+    agent_sessions_help = Text("AgentSessionsHelp")
     stop_close_tab = Text("StopCloseTab")
     stop_close_window = Text("StopCloseWindow")
 

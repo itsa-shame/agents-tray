@@ -15,17 +15,22 @@ using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Browsers;
+using AgentsTray.Core.Services.Installations.Freeze;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Apps;
 using AgentsTray.Core.Services.Launch.Helpers;
 using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.Launch.Run;
 using AgentsTray.Core.Services.Launch.Terminals;
 using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.ServerSetup;
+using AgentsTray.Core.Services.Sessions.Processes;
 using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Processes;
 using AgentsTray.MachineHost.Hosting;
 using AgentsTray.MachineHost.Local;
 using AgentsTray.MachineHost.Runners;
@@ -123,7 +128,28 @@ internal static class BackendServices
             sp.GetRequiredService<IdeHelperHub>()));
         services.AddSingleton(sp => new LaunchWatch(options.Os, TimeProvider.System,
             sp.GetRequiredService<ILogger<LaunchWatch>>()));
+        services.AddSingleton(sp => new OpenedSessions(sp.GetRequiredService<IAgentsService>(),
+            new PromptFiles(sp.GetRequiredService<AppState>().Paths), TimeProvider.System,
+            sp.GetRequiredService<ILogger<OpenedSessions>>()));
+        services.AddSingleton(sp => new HeadlessRuns(sp.GetRequiredService<IAgentsService>(), HeadlessPlan(sp, options.Os),
+            ProcessInspectors.For(options.Os).ParentId, TimeProvider.System,
+            sp.GetRequiredService<ILogger<HeadlessRuns>>()));
         services.AddSingleton<ServerTerminals>();
+    }
+
+    /// <summary>A headless run's launch: what the CLI's <c>run</c> would start for the request, with the settings in use.</summary>
+    private static Func<LaunchRequest, ProcessStartSpec> HeadlessPlan(IServiceProvider services, HostOs os)
+    {
+        var state = services.GetRequiredService<AppState>();
+        var planner = new RunPlanner(services.GetRequiredService<IAgentsService>(), state.Paths,
+            UserEnvironments.For(os, Host.HomeDirectory()), services.GetRequiredService<ILogger<RunPlanner>>());
+        return request =>
+        {
+            var config = request.ConfigId ??
+                         state.Config.LaunchConfigs.For(request.Agent).ForSubscription(request.AccountId)?.Id;
+            var run = new RunRequest(request.Agent, request.AccountId, null, request.Folder, false, config);
+            return planner.Plan(run, LaunchSettings.From(run.Query, state.Config, state.Accounts));
+        };
     }
 
     /// <summary>One class per API of the protocol; what only a backend with servers has is null in a screenshot run.</summary>
@@ -156,7 +182,9 @@ internal static class BackendServices
         services.AddSingleton<ILaunchApi>(sp => new LaunchApi(sp.GetRequiredService<ILaunchService>(),
             sp.GetRequiredService<AppState>().Paths.DataDir, sp.GetRequiredService<LaunchWatch>(),
             sp.GetRequiredService<MachineRouter>(), sp.GetRequiredService<ServerTerminals>(),
-            sp.GetService<ServerLaunches>(), sp.GetRequiredService<IdeLaunchPasses>()));
+            sp.GetService<ServerLaunches>(), sp.GetRequiredService<IdeLaunchPasses>(),
+            sp.GetRequiredService<OpenedSessions>(), sp.GetRequiredService<HeadlessRuns>(),
+            () => sp.GetRequiredService<AppState>().Config.AgentSessions));
         services.AddSingleton<IFoldersApi>(sp => new FoldersApi(sp.GetService<FolderSync>()));
         services.AddSingleton<IBrowsersService>(sp => new BrowsersService(options.Os, Machine.Current,
             new ProcessLauncher(options.Os, sp.GetRequiredService<ILogger<ProcessLauncher>>(), options.StartProcess),

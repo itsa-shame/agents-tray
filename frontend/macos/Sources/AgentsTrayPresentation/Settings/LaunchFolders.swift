@@ -76,7 +76,7 @@ extension SettingsModel {
                               subscriptionView: saved.subscriptionView, tiles: saved.tiles, history: saved.history,
                               pinnedSessions: saved.pinnedSessions, versions: saved.versions,
                               launchConfigs: saved.launchConfigs, launchMethods: saved.launchMethods,
-                              stopAction: saved.stopAction, hiddenFolders: hidden, telemetry: saved.telemetry)
+                              stopAction: saved.stopAction, agentSessions: saved.agentSessions, hiddenFolders: hidden, telemetry: saved.telemetry)
         let filter = launchFolderFilter.trimmingCharacters(in: .whitespaces).lowercased()
         let now = Date()
         let rows = FolderChoices.known(shown, recentFolders: recentLaunchFolders).enumerated().compactMap { index, folder in

@@ -8,14 +8,17 @@ internal static class SessionProcesses
     /// <summary>
     ///     A Unix session: the runner, the processes of its process group (an orphan keeps its group when its parent ends)
     ///     and every process below one of them (one that left the group, as a tool started in a session of its own does);
+    ///     the group an agent leads on the runner's pseudo terminal counts as the runner's, orphans too;
     ///     never one of the runner's ancestors (macOS Terminal's login leads the group of its tab).
     /// </summary>
     public static IReadOnlySet<int> UnixMembers(IReadOnlyList<ProcessRow> rows, int runner)
     {
         var group = rows.FirstOrDefault(row => row.Pid == runner)?.Group ?? runner;
         var ancestors = Ancestors(rows, runner);
-        var members = rows.Where(row => row.Group == group && !ancestors.Contains(row.Pid)).Select(row => row.Pid)
-            .ToHashSet();
+        var groups = rows.Where(row => row.Parent == runner && row.Group == row.Pid).Select(row => row.Group)
+            .Append(group).ToHashSet();
+        var members = rows.Where(row => groups.Contains(row.Group) && !ancestors.Contains(row.Pid))
+            .Select(row => row.Pid).ToHashSet();
         members.Add(runner);
         bool grew;
         do

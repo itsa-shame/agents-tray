@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.Versioning;
+using AgentsTray.Cli.Runner.Typing;
 using AgentsTray.Core.Services.Sessions.Processes;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Models;
@@ -15,7 +16,8 @@ namespace AgentsTray.Cli.Runner.Windows;
 [SupportedOSPlatform("windows")]
 internal sealed class WindowsRunnerPlatform : IRunnerPlatform
 {
-    public IReadOnlyList<string> Can { get; } = [RunnerProtocol.CanFocus, RunnerProtocol.CanStop];
+    public IReadOnlyList<string> Can { get; } =
+        [RunnerProtocol.CanFocus, RunnerProtocol.CanStop, RunnerProtocol.CanType];
 
     public bool Stopped => Volatile.Read(ref _stopped);
 
@@ -31,6 +33,7 @@ internal sealed class WindowsRunnerPlatform : IRunnerPlatform
 
     private readonly JobObject _job;
     private readonly ILogger _logger;
+    private readonly PromptTyping _typing = new(new WindowsConsole());
     private bool _stopped;
     private bool _closeWindow;
 
@@ -98,6 +101,19 @@ internal sealed class WindowsRunnerPlatform : IRunnerPlatform
         _logger.LogInformation("runner: stopped pid {Pid} and {Ended} of {Started} other processes of the session", pid,
             ended, seen.Count);
         return new RunnerStopResult(ended, seen.Count);
+    }
+
+    /// <summary>Through the console the runner shares with the agent.</summary>
+    public RunnerTypeResult Type(string text, bool secondUnfolds)
+    {
+        try
+        {
+            return _typing.Type(text, secondUnfolds);
+        }
+        catch (Win32Exception error)
+        {
+            throw new BackendException(BackendErrorCode.Failed, $"The console could not be used: {error.Message}");
+        }
     }
 
     public void CloseWindow()

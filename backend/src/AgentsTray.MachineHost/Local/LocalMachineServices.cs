@@ -3,6 +3,7 @@ using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.AgentTools;
 using AgentsTray.Core.Services.FolderSync.Copies;
 using AgentsTray.Core.Services.FolderSync.Git;
 using AgentsTray.Core.Services.Installations;
@@ -64,6 +65,7 @@ public static class LocalMachineServices
                 sp.GetRequiredService<IInstallationService>().FollowFreeze(agent, folder);
                 // A copy may have brought another folder's entries of the shared memory, or dropped this one's.
                 sp.GetService<IMemoryConnections>()?.Reconcile();
+                sp.GetService<ToolsConnections>()?.Reconcile();
             }));
         services.TryAddSingleton<IHttpText, HttpText>();
         services.TryAddSingleton<IInstallationService>(sp =>

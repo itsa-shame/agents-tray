@@ -154,6 +154,18 @@ public class LaunchConfigTests
     }
 
     [Fact]
+    public void The_cli_gets_the_ticket_of_a_launch_that_has_one()
+    {
+        const string ticket = "0123456789abcdef0123456789abcdef";
+        var request = new LaunchRequest("/p", "main", null);
+
+        Assert.Equal(["run", "--account", "main", "--ticket", ticket],
+            TerminalCommands.RunArguments(HostOs.Linux, request with { Ticket = ticket }));
+        Assert.Throws<ArgumentException>(() =>
+            TerminalCommands.RunArguments(HostOs.Linux, request with { Ticket = "x; calc" }));
+    }
+
+    [Fact]
     public void Known_flags_have_unique_names_and_reserved_flags_are_not_offered()
     {
         foreach (var agent in AgentKinds.All)

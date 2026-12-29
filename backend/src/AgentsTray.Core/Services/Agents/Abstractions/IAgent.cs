@@ -1,3 +1,5 @@
+using AgentsTray.Core.Services.Agents.Models;
+using AgentsTray.Core.Services.AgentTools;
 using AgentsTray.Core.Services.Installations.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Sessions.Abstractions;
@@ -44,6 +46,15 @@ public interface IAgent
     ///     instructions): docs/shared-memory/PLAN.md, T6.
     /// </summary>
     IReadOnlyList<IPortableStore> Portable { get; }
+
+    /// <summary>How its input shows a pasted prompt: docs/open-session/PLAN.md.</summary>
+    PromptInput PromptInput { get; }
+
+    /// <summary>How it runs without a terminal.</summary>
+    IAgentHeadless Headless { get; }
+
+    /// <summary>Where the tray's own MCP server stands in one of its folders.</summary>
+    IToolsConnection Tools { get; }
 
     /// <summary>
     ///     Its executable: the installer's own place first, then other well-known places, then PATH; null when it is

@@ -30,4 +30,10 @@ public sealed record LaunchRequest(
     ///     folder's first copy); null = a call that cannot be cancelled.
     /// </summary>
     public string? CallId { get; init; }
+
+    /// <summary>
+    ///     Names the launch to its own runner (<c>run --ticket</c>), so a prompt waiting for the session reaches this one and
+    ///     no other in the same folder. The backend's own: a client leaves it out.
+    /// </summary>
+    public string? Ticket { get; init; }
 }

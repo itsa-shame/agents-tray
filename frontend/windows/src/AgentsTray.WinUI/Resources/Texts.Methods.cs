@@ -30,6 +30,10 @@ public sealed partial class Texts
     public string StopCloseTab => Get();
     public string StopCloseWindow => Get();
     public string StopActionHelp => Get();
+    public string AgentSessionsField => Get();
+    public string AgentsOpenSessions => Get();
+    public string AgentsRunHeadless => Get();
+    public string AgentSessionsHelp => Get();
     public string MethodPluginNeeded => Get();
     public string LaunchMethodMenu => Get();
     public string EditLaunchMethods => Get();

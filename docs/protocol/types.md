@@ -832,6 +832,7 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `stopAction` | [StopAction](#stopaction) |  | What Stop closes besides the agent; `closeTab` by default. |
 | `sharedMemory` | boolean |  | Shared memory is wanted on this computer: the backend runs the store while it is set. Changed by [`memory.setEnabled`](methods.md#memorysetenabled), not by `settings.apply`; false when left out. |
 | `sharedToolkit` | boolean |  | The shared toolkit is enabled on this computer. Changed by [`toolkit.enable`](methods.md#toolkitenable) and [`toolkit.disable`](methods.md#toolkitdisable), not by `settings.apply`; false when left out. |
+| `agentSessions` | object |  | What agents may do with other agents through the tray's MCP server ([docs/open-session](../open-session/PLAN.md)): `open` (boolean) sessions with a prompt the user sends, `headless` (boolean) runs without a terminal; both false until the user allows them. |
 | `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] |  | Each subscription's browser profile, by its key. A Claude subscription of this computer with one starts with Claude in Chrome on. |
 
 ### BackendHello
@@ -1340,6 +1341,33 @@ A launch answered as started has come out (`launch.settled`): its agent opened, 
 | `launch` | string |  | The launch's id, as `started`'s `launchId` gave it. |
 | `settlement` | [LaunchSettlement](#launchsettlement) |  |  |
 
+### OpenedSession
+
+A session opened for an agent with a prompt ([`launch.openSession`](methods.md#launchopensession)).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `launch` | [LaunchOutcome](#launchoutcome) |  | What the launch came to. |
+| `prompt` | string | yes | `typed`: the input shows it; `folded`: the input holds it behind the agent's placeholder; `waiting`: not typed yet, the tray goes on trying; `notTyped`: the session opened, the prompt did not get in; `notOpened`: no session opened in time; `unsupported`: the tray cannot type there (macOS, Linux). Left out when nothing was started. |
+| `promptFile` | string | yes | The file that holds a prompt too long for the input. |
+
+### HeadlessRun
+
+An agent run without a terminal ([`launch.runHeadless`](methods.md#launchrunheadless)).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | 32 hex digits. |
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `accountId` | string |  | The subscription. |
+| `folder` | string |  |  |
+| `startedAt` | date-time |  |  |
+| `state` | string |  | `running`, `done`, `failed`, `stopped` (on request), `timedOut` (an hour). |
+| `endedAt` | date-time | yes |  |
+| `sessionId` | string | yes | The agent's session, which can be resumed in a terminal. |
+| `answer` | string | yes | The final answer of a run that is `done`. |
+| `error` | string | yes | Why there is none. |
+
 ### LaunchRequest
 
 Start an agent in `Folder`, optionally resuming a session. The subscription (`AccountId`) matters for Claude and Codex; Antigravity uses its own login.
@@ -1354,6 +1382,7 @@ Start an agent in `Folder`, optionally resuming a session. The subscription (`Ac
 | `configId` | string | yes | The agent's launch configuration (flags, variables) the CLI looks up in the settings; null = none. |
 | `machineId` | string | yes | The machine the agent runs on (the subscription's); left out for this computer. |
 | `callId` | string | yes | The client's id of this call, which [`launch.cancel`](methods.md#launchcancel) names while the call waits (a server's launch, for its folder's first copy); left out for a call that is not cancelled. |
+| `ticket` | string | yes | The backend's own (`run --ticket`); a client leaves it out. |
 
 ### Machine
 
@@ -2021,6 +2050,7 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `terminalApp` | [TerminalAppChoice](#terminalappchoice) | yes |  |
 | `methods` | [LaunchMethods](#launchmethods) | yes |  |
 | `stop` | [StopAction](#stopaction) | yes |  |
+| `agentSessions` | object | yes | [AppConfig](#appconfig) `agentSessions`, as a whole. |
 | `hidden` | string[] | yes | The hidden folders as a whole ([AppConfig](#appconfig) `hiddenFolders`). |
 | `telemetry` | string[] | yes | The telemetry switches left on, as a whole ([AppConfig](#appconfig) `telemetry`). |
 | `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] | yes | The subscriptions' browser profiles, as a whole ([AppConfig](#appconfig) `browsers`). |

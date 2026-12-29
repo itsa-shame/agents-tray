@@ -1359,6 +1359,18 @@
     <data name="StopActionHelp" xml:space="preserve">
     <value>Окно целиком — это окно IDE (его закрывает плагин, вместе со всеми агентами и открытыми в нём файлами; нужен плагин 1.2.0 или новее) или окно Windows Terminal со всеми вкладками (он сначала спросит, если открыты другие вкладки). Остальные терминалы дают каждому агенту своё окно, и оно закрывается в любом случае.</value>
   </data>
+    <data name="AgentSessionsField" xml:space="preserve">
+    <value>Что агентам можно делать с другими агентами:</value>
+  </data>
+    <data name="AgentsOpenSessions" xml:space="preserve">
+    <value>Открывать их сессии с промптом, который прочтёте и отправите вы</value>
+  </data>
+    <data name="AgentsRunHeadless" xml:space="preserve">
+    <value>Запускать их без терминала; промпт уходит сразу</value>
+  </data>
+    <data name="AgentSessionsHelp" xml:space="preserve">
+    <value>Агенты получат MCP-сервер трея в настройках каждой подписки на этом компьютере и увидят его в следующей сессии. Запуск без терминала тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска.</value>
+  </data>
     <data name="MethodPluginNeeded" xml:space="preserve">
     <value>{0} (нужен плагин)</value>
   </data>

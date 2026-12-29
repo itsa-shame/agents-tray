@@ -44,7 +44,8 @@ is `~/.codex` (or the user's own) and `<data>/codex/<id>`; `--gemini_dir` is agy
   - Antigravity: `agy [--conversation <id>]` with `--gemini_dir` and `SSH_CONNECTION` for a folder subscription;
   - a launch configuration's flags and variables, checked again; the install chosen in Installations.
 - **While the agent runs**, `run` is its runner ([runner.md](../protocol/runner.md)): in a job object on Windows,
-  attached to the backend (`runner.attach`, again every 2 s without one), answering `runner.focus` and `runner.stop`.
+  attached to the backend (`runner.attach`, again every 2 s without one), answering `runner.focus`, `runner.stop`
+  and `runner.type`.
   After a stop the backend asked for it exits 0; on macOS `runner.end` lets the backend close Terminal's window.
 - **Focus and stop of an IDE launch** go to its helper (`ide.focus`, `ide.close`).
 
@@ -112,6 +113,7 @@ Never commit them and never reset them without asking. `<data>` is `%LOCALAPPDAT
 | `AGY_CLI_DISABLE_AUTO_UPDATE` | the Antigravity freeze: HKCU\Environment, `~/.config/environment.d/agents-tray.conf` or a marked block in `~/.zprofile` |
 | VS Code's extensions folder, a JetBrains IDE's plugins folder | the tray's IDE plugins, installed from Settings › Launch › Method |
 | a Chrome or Edge profile `AgentsTray-<id>` | a browser profile the tray made for a subscription |
+| `<data>/prompts/` | prompts too long for an agent's input, a file each, kept a week ([open-session](../open-session/PLAN.md)) |
 | `<data>/memory/` | the shared memory: the store's pinned build (`<version>/`, downloaded when shared memory is first turned on), its data (`data/`: the pages, the index, the token), its home (`home/`, kept empty), `servers.json` (the port and the key's id per server, never a key), `imports.json` (which notes of Claude Code were imported) and `writes.jsonl` (which agent, subscription and session wrote which version of a page) |
 | the agents' settings of a connected subscription | the entries named `ai-memory`: an MCP server in `.claude.json`, Codex's `config.toml` and Antigravity's `mcp_config.json`, hooks in Claude's `settings.json`, Codex's `hooks.json` and Antigravity's `hooks.json`, and Antigravity's permission for the server's tools. Written while shared memory is on and the subscription is connected, removed otherwise; an entry of the user's own under that name is left alone |
 | `<data>/toolkit/` | the shared toolkit ([docs/shared-toolkit](../shared-toolkit/PLAN.md)): `state.json` (the set's entries by kind and name with their hashes, and what each folder held at the last pass) and `items/` (each entry's value in a form no agent owns, by its hash); written only while the toolkit is on, kept when it is turned off. On a server: `owner`, the install id of the computer whose toolkit the server follows |

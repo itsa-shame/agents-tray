@@ -382,6 +382,14 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AgentsOpenSessions")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("agents_open_sessions");
+
+                    b.Property<bool>("AgentsRunHeadless")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("agents_run_headless");
+
                     b.Property<string>("DefaultAgent")
                         .IsRequired()
                         .HasColumnType("TEXT")

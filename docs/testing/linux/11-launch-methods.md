@@ -162,3 +162,18 @@ its own exit (`/exit`) before the next case.
 - Step 2: the agent ends and the window that held it closes (VS Code's window); `general_settings.stop_action`
   is `closeWindow`.
 - Step 3: only the agent's tab closes; the window stays.
+
+### LCH-17 · An agent opens a session of another agent
+
+**Before:** Claude Code and Codex signed in; a project folder both have been started in.
+
+1. On the page tick **Open their sessions, with a prompt you read and send**, **OK**. The box was not ticked before.
+2. Start Claude Code from the tray and ask: "Hand over to a new Codex session in this folder: list the three largest
+   files, change nothing." Allow the tool `open_session`.
+   - A Codex session opens in the subscription's launch method; within seconds the prompt stands in its input and is
+     not sent. Claude Code says so.
+3. Repeat with Codex's update menu or folder question on the screen: the prompt appears once after the question is
+   answered.
+4. Tick **Run them without a terminal; the prompt is sent at once**, **OK**, start a new Claude Code session and ask for a
+   second opinion by Codex. Allow `run_headless`: no window opens and the answer comes back into the conversation.
+5. Untick both, **OK**. A new session has no tools of `agents-tray`, and the entry is gone from the agents' settings.

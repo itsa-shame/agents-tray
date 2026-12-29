@@ -34,6 +34,21 @@ public struct AgentVersionPref: WireModel {
 /// AgentsTray.Domain.Config.AgentVersionPrefs
 public typealias AgentVersionPrefs = [AgentKind: AgentVersionPref]
 
+/// AgentsTray.Domain.Config.AgentSessions
+public struct AgentSessions: WireModel {
+    /// Open a session with a prompt typed into its input, which the user sends.
+    public let open: Bool
+    /// Run an agent without a terminal: the prompt is sent at once.
+    public let headless: Bool
+
+    public static let none = AgentSessions(open: false, headless: false)
+
+    public init(open: Bool, headless: Bool) {
+        self.open = open
+        self.headless = headless
+    }
+}
+
 /// AgentsTray.Domain.Config.AppConfig
 public struct AppConfig: WireModel {
     public let language: Language
@@ -52,6 +67,8 @@ public struct AppConfig: WireModel {
     public let launchConfigs: LaunchConfigs
     public let launchMethods: LaunchMethods
     public let stopAction: StopAction
+    /// What agents may do with other agents through the tray's MCP server.
+    public let agentSessions: AgentSessions
     /// Folders left out of "New agent in"; the default folder never is.
     public let hiddenFolders: [String]
     /// The telemetry switches left on, by id; every other one is off at launch.
@@ -64,7 +81,7 @@ public struct AppConfig: WireModel {
     /// The shared toolkit is enabled on this computer (docs/shared-toolkit/PLAN.md).
     public let sharedToolkit: Bool
 
-    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, hiddenFolders: [String] = [], telemetry: [String] = [], browsers: [SubscriptionBrowser] = [], sharedMemory: Bool = false, sharedToolkit: Bool = false) {
+    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, agentSessions: AgentSessions = .none, hiddenFolders: [String] = [], telemetry: [String] = [], browsers: [SubscriptionBrowser] = [], sharedMemory: Bool = false, sharedToolkit: Bool = false) {
         self.language = language
         self.home = home
         self.terminal = terminal
@@ -81,6 +98,7 @@ public struct AppConfig: WireModel {
         self.launchConfigs = launchConfigs
         self.launchMethods = launchMethods
         self.stopAction = stopAction
+        self.agentSessions = agentSessions
         self.hiddenFolders = hiddenFolders
         self.telemetry = telemetry
         self.browsers = browsers
@@ -105,6 +123,7 @@ public struct AppConfig: WireModel {
         case launchConfigs
         case launchMethods
         case stopAction
+        case agentSessions
         case hiddenFolders
         case telemetry
         case browsers
@@ -130,6 +149,7 @@ public struct AppConfig: WireModel {
         launchConfigs = try container.decode(LaunchConfigs.self, forKey: .launchConfigs)
         launchMethods = try container.decodeIfPresent(LaunchMethods.self, forKey: .launchMethods) ?? .none
         stopAction = try container.decodeIfPresent(StopAction.self, forKey: .stopAction) ?? .closeTab
+        agentSessions = try container.decodeIfPresent(AgentSessions.self, forKey: .agentSessions) ?? .none
         hiddenFolders = try container.decodeIfPresent([String].self, forKey: .hiddenFolders) ?? []
         telemetry = try container.decodeIfPresent([String].self, forKey: .telemetry) ?? []
         browsers = try container.decodeIfPresent([SubscriptionBrowser].self, forKey: .browsers) ?? []
@@ -155,6 +175,7 @@ public struct AppConfig: WireModel {
         try container.encode(launchConfigs, forKey: .launchConfigs)
         try container.encode(launchMethods, forKey: .launchMethods)
         try container.encode(stopAction, forKey: .stopAction)
+        try container.encode(agentSessions, forKey: .agentSessions)
         try container.encode(hiddenFolders, forKey: .hiddenFolders)
         try container.encode(telemetry, forKey: .telemetry)
         try container.encode(browsers, forKey: .browsers)

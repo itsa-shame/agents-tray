@@ -76,6 +76,11 @@ internal sealed class UnixRunnerPlatform : IRunnerPlatform
         throw new BackendException(BackendErrorCode.InvalidArgument, $"This runner does not serve {RunnerProtocol.Focus}.");
     }
 
+    public RunnerTypeResult Type(string text, bool secondUnfolds)
+    {
+        throw new BackendException(BackendErrorCode.InvalidArgument, $"This runner does not serve {RunnerProtocol.Type}.");
+    }
+
     public RunnerStopResult Stop(int pid, int spare, bool closeWindow)
     {
         var self = Environment.ProcessId;

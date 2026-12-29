@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Protocol;
 using AgentsTray.WinUI.Common.Controls;
@@ -72,6 +73,24 @@ public sealed partial class SettingsViewModel
     public ICommand StopCloseWindowCommand => _stopCloseWindow ??=
         new RelayCommand(() => Change(draft => draft with { Stop = StopAction.CloseWindow }));
 
+    /// <summary>Agents may open sessions of other agents (docs/open-session/PLAN.md); off until ticked.</summary>
+    public bool AgentsOpenSessions => ShownAgentSessions.Open;
+
+    /// <summary>Agents may run other agents without a terminal; off until ticked.</summary>
+    public bool AgentsRunHeadless => ShownAgentSessions.Headless;
+
+    public ICommand ToggleAgentsOpenSessionsCommand => _toggleOpenSessions ??= new RelayCommand(() =>
+    {
+        var shown = ShownAgentSessions;
+        Change(draft => draft with { AgentSessions = shown with { Open = !shown.Open } });
+    });
+
+    public ICommand ToggleAgentsRunHeadlessCommand => _toggleRunHeadless ??= new RelayCommand(() =>
+    {
+        var shown = ShownAgentSessions;
+        Change(draft => draft with { AgentSessions = shown with { Headless = !shown.Headless } });
+    });
+
     public ICommand ChooseMethodScopeCommand => _chooseMethodScope ??= new RelayCommand<string>(scope =>
     {
         _methodScope = scope ?? MethodsPage.AllScope;
@@ -101,7 +120,12 @@ public sealed partial class SettingsViewModel
     /// <summary>The Stop setting the page shows: the drafted one, else the saved one.</summary>
     private StopAction ShownStopAction => _draft.Stop ?? _config?.StopAction ?? StopAction.CloseTab;
 
+    /// <summary>What agents may do with others as the page shows it: drafted, else saved.</summary>
+    private AgentSessions ShownAgentSessions => _draft.AgentSessions ?? _config?.AgentSessions ?? AgentSessions.None;
+
     private ICommand? _chooseMethodScope;
+    private ICommand? _toggleOpenSessions;
+    private ICommand? _toggleRunHeadless;
     private ICommand? _chooseMethod;
     private ICommand? _installHelper;
     private ICommand? _stopCloseTab;
@@ -208,6 +232,8 @@ public sealed partial class SettingsViewModel
         Raise(nameof(MethodBlockedText));
         Raise(nameof(StopClosesTab));
         Raise(nameof(StopClosesWindow));
+        Raise(nameof(AgentsOpenSessions));
+        Raise(nameof(AgentsRunHeadless));
     }
 
     /// <summary>The settings closed: install notes are forgotten and the page opens on all subscriptions again.</summary>

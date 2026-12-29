@@ -26,6 +26,8 @@ Command[] commands =
     new AttachCommand(paths),
     new SshCommand(),
     new MemoryBridgeCommand(paths),
+    new McpCommand(paths),
+    new PtyChildCommand(),
     askpass
 ];
 

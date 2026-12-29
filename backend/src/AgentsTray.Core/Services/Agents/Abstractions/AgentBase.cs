@@ -1,5 +1,6 @@
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Agents.Models;
+using AgentsTray.Core.Services.AgentTools;
 using AgentsTray.Core.Services.Installations.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Sessions.Abstractions;
@@ -33,6 +34,12 @@ public abstract class AgentBase(AgentMachine machine) : IAgent
     public abstract IAgentMemorySource OwnMemory { get; }
 
     public abstract IReadOnlyList<IPortableStore> Portable { get; }
+
+    public abstract PromptInput PromptInput { get; }
+
+    public abstract IAgentHeadless Headless { get; }
+
+    public abstract IToolsConnection Tools { get; }
 
     protected AgentMachine Machine => machine;
 

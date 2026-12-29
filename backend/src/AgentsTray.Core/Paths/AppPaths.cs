@@ -66,6 +66,9 @@ public sealed record AppPaths(string DataDir)
     /// <summary>The Antigravity CLI binaries the app replaced, one folder per version.</summary>
     public string AgyBackupsDir => Path.Combine(VersionsDir, "antigravity");
 
+    /// <summary>Prompts too long for an agent's input, a file each, kept a week (docs/open-session/PLAN.md).</summary>
+    public string PromptsDir => Path.Combine(DataDir, "prompts");
+
     /// <summary>The IDE launches' files (docs/protocol/ide-helpers.md): launches/.</summary>
     public string IdeDir => Path.Combine(DataDir, "ide");
 

@@ -7,6 +7,7 @@ using AgentsTray.Core.Services.Launch.Helpers;
 using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
@@ -34,11 +35,20 @@ public sealed class LaunchApi : ILaunchApi
     private readonly ServerTerminals _servers;
     private readonly ServerLaunches? _serverLaunches;
     private readonly LaunchWatch _watch;
+    private readonly OpenedSessions _opened;
+    private readonly HeadlessRuns _headless;
+
+    private const int MaxHeadlessWaitSeconds = 60;
+    private readonly Func<AgentSessions> _allowed;
 
     /// <param name="passes">The launches' passes, taken back when a launch is cancelled; null: none are written.</param>
     internal LaunchApi(ILaunchService launches, string dataDir, LaunchWatch watch, MachineRouter router,
-        ServerTerminals servers, ServerLaunches? serverLaunches, IdeLaunchPasses? passes)
+        ServerTerminals servers, ServerLaunches? serverLaunches, IdeLaunchPasses? passes, OpenedSessions opened,
+        HeadlessRuns headless, Func<AgentSessions> allowed)
     {
+        _allowed = allowed;
+        _headless = headless;
+        _opened = opened;
         _serverLaunches = serverLaunches;
         _passes = passes;
         _launches = launches;
@@ -66,6 +76,33 @@ public sealed class LaunchApi : ILaunchApi
         return outcome is LaunchOutcome.Started started
             ? started with { LaunchId = _watch.Watch(request, started.LaunchId) }
             : outcome;
+    }
+
+    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+    {
+        Require(_allowed().Open, "open sessions of other agents");
+        return MachineRouter.IsLocal(request.MachineId)
+            ? _opened.OpenAsync(request, prompt, LaunchAsync)
+            : throw new BackendException(BackendErrorCode.Unsupported,
+                "Sessions with a prompt are opened on this computer only.");
+    }
+
+    public Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, int caller)
+    {
+        Require(_allowed().Headless, "run other agents without a terminal");
+        return MachineRouter.IsLocal(request.MachineId)
+            ? BackendErrors.Now(() => _headless.Start(request, prompt, caller))
+            : throw new BackendException(BackendErrorCode.Unsupported, "Headless runs start on this computer only.");
+    }
+
+    public Task<HeadlessRun> HeadlessRunAsync(string id, int waitSeconds)
+    {
+        return _headless.GetAsync(id, TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 0, MaxHeadlessWaitSeconds)));
+    }
+
+    public Task<HeadlessRun> StopHeadlessAsync(string id)
+    {
+        return _headless.StopAsync(id);
     }
 
     public Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method)
@@ -177,6 +214,14 @@ public sealed class LaunchApi : ILaunchApi
 
         _passes?.DropPass(id);
         return Task.FromResult(true);
+    }
+
+    /// <summary>An agent's entry may still name a tool the user has turned off.</summary>
+    private static void Require(bool allowed, string what)
+    {
+        if (!allowed)
+            throw new BackendException(BackendErrorCode.Unsupported,
+                $"The user has not allowed agents to {what} (the tray's settings, Launch > Method).");
     }
 
     private void OnHelperSilent(HelperSilence silence)

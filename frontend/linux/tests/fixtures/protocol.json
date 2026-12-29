@@ -267,6 +267,10 @@
         ]
       },
       "stopAction": "closeWindow",
+      "agentSessions": {
+        "open": true,
+        "headless": false
+      },
       "sharedMemory": false,
       "sharedToolkit": false,
       "hiddenFolders": [
@@ -1335,6 +1339,10 @@
           ]
         },
         "stopAction": "closeWindow",
+        "agentSessions": {
+          "open": true,
+          "headless": false
+        },
         "sharedMemory": false,
         "sharedToolkit": false,
         "browsers": [

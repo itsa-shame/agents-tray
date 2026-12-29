@@ -308,6 +308,10 @@ a change to a sample changes them by hand, in the same change.
     ]
   },
   "stopAction": "closeWindow",
+  "agentSessions": {
+    "open": true,
+    "headless": false
+  },
   "sharedMemory": false,
   "browsers": [
     {
@@ -1396,6 +1400,10 @@ a change to a sample changes them by hand, in the same change.
       ]
     },
     "stopAction": "closeWindow",
+    "agentSessions": {
+      "open": true,
+      "headless": false
+    },
     "sharedMemory": false,
     "browsers": [
       {

@@ -186,7 +186,8 @@ public class AppConfigMapperTests
                 .WithSubscription(AgentKind.Codex, "codex", "rider"),
             StopAction = StopAction.CloseWindow,
             SharedMemory = true,
-            SharedToolkit = true
+            SharedToolkit = true,
+            AgentSessions = new AgentSessions(false, true)
         };
     }
 }

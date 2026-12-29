@@ -23,6 +23,10 @@ namespace AgentsTray.Protocol.Models;
 ///     On a server, the launch of the tray's tmux session the run serves (<c>run --server-launch</c>, started by
 ///     <c>attach</c>): the server's backend names it on the session (<c>ActiveSession.Launch</c>); null elsewhere.
 /// </param>
+/// <param name="Ticket">
+///     The launch's ticket (<c>run --ticket</c>): the backend types the prompt waiting for it (<see cref="RunnerProtocol.Type" />);
+///     null for a launch without a prompt.
+/// </param>
 public sealed record RunnerAttach(
     int Protocol,
     int Pid,
@@ -36,4 +40,5 @@ public sealed record RunnerAttach(
     string? Tty = null,
     string? Launch = null,
     string? Machine = null,
-    string? ServerLaunch = null);
+    string? ServerLaunch = null,
+    string? Ticket = null);

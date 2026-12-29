@@ -9,6 +9,7 @@ change of the methods holds them back).
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 
 from agents_tray.domain import launch_methods as methods_rules
@@ -20,6 +21,7 @@ from agents_tray.presentation.settings.vm_base import SettingsBase
 from agents_tray.presentation.settings.vm_support import start
 from agents_tray.protocol.models import (
     AgentKind,
+    AgentSessions,
     HelperInstallOutcome,
     LaunchApp,
     LaunchAppsSnapshot,
@@ -153,6 +155,31 @@ class MethodsPart(SettingsBase):
         """A radio of "When Stop ends an agent": drafted like the other choices."""
         self._change(self._with_draft(stop=action))
 
+    @property
+    def agents_open_sessions(self) -> bool:
+        """Agents may open sessions of other agents (docs/open-session/PLAN.md); off until ticked."""
+        return self._shown_agent_sessions.open
+
+    @property
+    def agents_run_headless(self) -> bool:
+        """Agents may run other agents without a terminal; off until ticked."""
+        return self._shown_agent_sessions.headless
+
+    def toggle_agents_open_sessions(self) -> None:
+        shown = self._shown_agent_sessions
+        self._change(self._with_draft(agent_sessions=dataclasses.replace(shown, open=not shown.open)))
+
+    def toggle_agents_run_headless(self) -> None:
+        shown = self._shown_agent_sessions
+        self._change(self._with_draft(agent_sessions=dataclasses.replace(shown, headless=not shown.headless)))
+
+    @property
+    def _shown_agent_sessions(self) -> AgentSessions:
+        """What agents may do with others as the page shows it: drafted, else saved."""
+        if self._draft.agent_sessions is not None:
+            return self._draft.agent_sessions
+        return self._config.agent_sessions if self._config is not None else AgentSessions()
+
     def choose_method_scope(self, scope: str) -> None:
         """The select: "All subscriptions" or a subscription; the table shows its methods."""
         self._method_scope = scope
@@ -248,6 +275,8 @@ class MethodsPart(SettingsBase):
             "method_blocked_text",
             "stop_closes_tab",
             "stop_closes_window",
+            "agents_open_sessions",
+            "agents_run_headless",
         )
 
     def _forget_methods(self) -> None:

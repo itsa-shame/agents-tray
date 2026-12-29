@@ -193,6 +193,22 @@ public class ProtocolJsonTests
         Assert.Equal(new RunnerFocusResult(true, 0x2a04c8), RoundTrip(new RunnerFocusResult(true, 0x2a04c8)));
         Assert.Equal(new RunnerFocusResult(false, null), RoundTrip(new RunnerFocusResult(false, null)));
         Assert.Equal(new RunnerStopResult(4, 5), RoundTrip(new RunnerStopResult(4, 5)));
+        Assert.Equal("""{"outcome":"notReady"}""",
+            JsonSerializer.Serialize(new RunnerTypeResult(RunnerTyping.NotReady), ProtocolJson.Options));
+        Assert.Equal(new RunnerTypeResult(RunnerTyping.Folded), RoundTrip(new RunnerTypeResult(RunnerTyping.Folded)));
+    }
+
+    [Fact]
+    public void An_opened_session_keeps_its_outcomes()
+    {
+        var opened = new OpenedSession(new LaunchOutcome.Started("0123456789abcdef0123456789abcdef"),
+            PromptOutcome.NotTyped, "/data/prompts/a.md");
+
+        Assert.Equal(opened, RoundTrip(opened));
+        Assert.Contains("\"prompt\":\"notTyped\"", JsonSerializer.Serialize(opened, ProtocolJson.Options),
+            StringComparison.Ordinal);
+        Assert.Equal(new OpenedSession(new LaunchOutcome.FolderMissing("/gone")),
+            RoundTrip(new OpenedSession(new LaunchOutcome.FolderMissing("/gone"))));
     }
 
     [Fact]

@@ -100,6 +100,10 @@ public static class BackendProtocol
 
     // ILaunchApi.
     public const string LaunchLaunch = "launch.launch";
+    public const string LaunchOpenSession = "launch.openSession";
+    public const string LaunchRunHeadless = "launch.runHeadless";
+    public const string LaunchHeadlessRun = "launch.headlessRun";
+    public const string LaunchStopHeadless = "launch.stopHeadless";
     public const string LaunchInstall = "launch.install";
     public const string LaunchSwitch = "launch.switch";
     public const string LaunchUninstall = "launch.uninstall";

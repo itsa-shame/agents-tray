@@ -69,12 +69,13 @@ public struct SettingsDraft: WireModel {
     public let terminalApp: TerminalAppChoice?
     public let methods: LaunchMethods?
     public let stop: StopAction?
+    public let agentSessions: AgentSessions?
     public let hidden: [String]?
     public let telemetry: [String]?
     /// The subscriptions' browser profiles, as a whole.
     public let browsers: [SubscriptionBrowser]?
 
-    public init(language: Language? = nil, `default`: DefaultChoice? = nil, folder: FolderPin? = nil, terminal: TerminalTarget? = nil, hotkeys: Hotkeys? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil, history: HistoryFolders? = nil, versions: VersionChoices? = nil, launch: LaunchConfigs? = nil, terminalApp: TerminalAppChoice? = nil, methods: LaunchMethods? = nil, stop: StopAction? = nil, hidden: [String]? = nil, telemetry: [String]? = nil, browsers: [SubscriptionBrowser]? = nil) {
+    public init(language: Language? = nil, `default`: DefaultChoice? = nil, folder: FolderPin? = nil, terminal: TerminalTarget? = nil, hotkeys: Hotkeys? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil, history: HistoryFolders? = nil, versions: VersionChoices? = nil, launch: LaunchConfigs? = nil, terminalApp: TerminalAppChoice? = nil, methods: LaunchMethods? = nil, stop: StopAction? = nil, agentSessions: AgentSessions? = nil, hidden: [String]? = nil, telemetry: [String]? = nil, browsers: [SubscriptionBrowser]? = nil) {
         self.language = language
         self.`default` = `default`
         self.folder = folder
@@ -88,6 +89,7 @@ public struct SettingsDraft: WireModel {
         self.terminalApp = terminalApp
         self.methods = methods
         self.stop = stop
+        self.agentSessions = agentSessions
         self.hidden = hidden
         self.telemetry = telemetry
         self.browsers = browsers
@@ -107,6 +109,7 @@ public struct SettingsDraft: WireModel {
         case terminalApp
         case methods
         case stop
+        case agentSessions
         case hidden
         case telemetry
         case browsers
@@ -127,6 +130,7 @@ public struct SettingsDraft: WireModel {
         terminalApp = try container.decodeIfPresent(TerminalAppChoice.self, forKey: .terminalApp)
         methods = try container.decodeIfPresent(LaunchMethods.self, forKey: .methods)
         stop = try container.decodeIfPresent(StopAction.self, forKey: .stop)
+        agentSessions = try container.decodeIfPresent(AgentSessions.self, forKey: .agentSessions)
         hidden = try container.decodeIfPresent([String].self, forKey: .hidden)
         telemetry = try container.decodeIfPresent([String].self, forKey: .telemetry)
         browsers = try container.decodeIfPresent([SubscriptionBrowser].self, forKey: .browsers)
@@ -147,6 +151,7 @@ public struct SettingsDraft: WireModel {
         try container.encodeIfPresent(terminalApp, forKey: .terminalApp)
         try container.encodeIfPresent(methods, forKey: .methods)
         try container.encodeIfPresent(stop, forKey: .stop)
+        try container.encodeIfPresent(agentSessions, forKey: .agentSessions)
         try container.encodeIfPresent(hidden, forKey: .hidden)
         try container.encodeIfPresent(telemetry, forKey: .telemetry)
         try container.encodeIfPresent(browsers, forKey: .browsers)

@@ -41,6 +41,18 @@ public sealed class UnixSessionTests
     }
 
     [Fact]
+    public void An_agent_on_the_runner_s_pseudo_terminal_leads_a_group_of_the_session()
+    {
+        IReadOnlyList<ProcessRow> rows =
+        [
+            new(400, 1, 400, "bash"), new(500, 400, 500, "agents-tray-cli"), new(501, 500, 501, "claude"),
+            new(503, 1, 501, "node"), new(600, 1, 600, "sshd")
+        ];
+
+        Assert.Equal([500, 501, 503], SessionProcesses.UnixMembers(rows, 500).Order());
+    }
+
+    [Fact]
     public void A_stop_ends_the_session_but_the_runner_and_never_the_user_s_shell()
     {
         var members = SessionProcesses.UnixMembers(Linux, 500);

@@ -13,7 +13,7 @@ running session. Agents can also run on a Debian or Ubuntu server reached over S
 |---|---|
 | Client, one per OS | Tray icon, card, history and settings windows; no logic of its own. Windows: WinUI 3 with NativeAOT; macOS: Swift (AppKit, SwiftUI); Linux: Python on GTK 4 + libadwaita |
 | `agents-tray-backend` | One per user and data folder, started by a client, gone seconds after its last client. Sessions, subscriptions, installs, launches, settings (SQLite). Clients talk to it in JSON-RPC over a named pipe or a Unix socket |
-| `agents-tray-cli` | The agents' status line; `run`, the session's runner in its terminal tab; install, switch and uninstall of an agent; `relay` and `attach` on a server |
+| `agents-tray-cli` | The agents' status line; `run`, the session's runner in its terminal tab; install, switch and uninstall of an agent; `relay` and `attach` on a server; `mcp`, the MCP server through which an agent opens sessions of others ([docs/open-session](docs/open-session/PLAN.md)) |
 | `agents-tray-server` | A server's part, started there by `relay` over ssh |
 | IDE plugins | VS Code, JetBrains and LazyVim helpers that open an agent in the IDE's terminal |
 | `ai-memory` | Not ours: the shared memory's store, downloaded when shared memory is turned on and run by the backend on a loopback port; a server runs its Linux build as a client ([docs/shared-memory](docs/shared-memory/PLAN.md)) |

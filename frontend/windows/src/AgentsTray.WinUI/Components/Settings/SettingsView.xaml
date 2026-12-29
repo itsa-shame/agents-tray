@@ -1046,6 +1046,23 @@
                             <TextBlock Text="{x:Bind ViewModel.T.StopActionHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                                        Margin="{StaticResource SettingsHelpMargin}"
                                        AutomationProperties.AutomationId="stop-action-help" />
+
+                            <!-- What agents may do with other agents through the tray's MCP server (docs/open-session). -->
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.AgentSessionsField, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Methods, Mode=OneWay}"
+                                                 TextStyle="{StaticResource TypeBody}"
+                                                 Margin="{StaticResource SettingsSectionMargin}" />
+                            <controls:RadioRow IsCheckBox="True" Text="{x:Bind ViewModel.T.AgentsOpenSessions, Mode=OneWay}"
+                                               IsChecked="{x:Bind ViewModel.AgentsOpenSessions, Mode=OneWay}"
+                                               Run="{x:Bind ViewModel.ToggleAgentsOpenSessionsCommand}"
+                                               AutomationProperties.AutomationId="agents-open-sessions" />
+                            <controls:RadioRow IsCheckBox="True" Text="{x:Bind ViewModel.T.AgentsRunHeadless, Mode=OneWay}"
+                                               IsChecked="{x:Bind ViewModel.AgentsRunHeadless, Mode=OneWay}"
+                                               Run="{x:Bind ViewModel.ToggleAgentsRunHeadlessCommand}"
+                                               AutomationProperties.AutomationId="agents-run-headless" />
+                            <TextBlock Text="{x:Bind ViewModel.T.AgentSessionsHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                       Margin="{StaticResource SettingsHelpMargin}"
+                                       AutomationProperties.AutomationId="agent-sessions-help" />
                         </StackPanel>
 
                         <!-- Machines: this computer and the servers, a server's details (MachinesPage). -->

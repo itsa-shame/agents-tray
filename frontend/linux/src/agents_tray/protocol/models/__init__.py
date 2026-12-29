@@ -26,6 +26,7 @@ from .browsers import (
     SubscriptionBrowser,
 )
 from .config import (
+    AgentSessions,
     AgentVersionPref,
     AppConfig,
     BackendHello,
@@ -249,6 +250,7 @@ __all__ = [
     "AgentInstalls",
     "AgentKind",
     "AgentLaunchConfigs",
+    "AgentSessions",
     "AgentVersionPref",
     "AppConfig",
     "AutomationPermission",

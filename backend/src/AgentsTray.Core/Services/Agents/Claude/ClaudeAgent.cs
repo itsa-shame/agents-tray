@@ -1,5 +1,6 @@
 using AgentsTray.Core.Services.Agents.Abstractions;
 using AgentsTray.Core.Services.Agents.Models;
+using AgentsTray.Core.Services.AgentTools;
 using AgentsTray.Core.Services.Installations.Abstractions;
 using AgentsTray.Core.Services.Memory.Abstractions;
 using AgentsTray.Core.Services.Memory.Connection.Claude;
@@ -32,6 +33,14 @@ public sealed class ClaudeAgent(ClaudePaths paths, AgentMachine machine) : Agent
     public override IAgentMemorySource OwnMemory { get; } = new ClaudeMemorySource();
 
     public override IReadOnlyList<IPortableStore> Portable { get; } = ClaudePortable.Stores(paths);
+
+    /// <summary>Folds from a few lines on; "paste again to expand".</summary>
+    public override PromptInput PromptInput { get; } = new(true);
+
+    public override IAgentHeadless Headless { get; } = new ClaudeHeadless();
+
+    public override IToolsConnection Tools { get; } = new JsonToolsConnection(paths.GlobalConfigFileOf,
+        entry => entry["type"] = "stdio");
 
     /// <summary>The native installer ships an .exe; no npm shim is looked for.</summary>
     protected override IReadOnlyList<string> ExecutableNames => [OnWindows ? "claude.exe" : "claude"];

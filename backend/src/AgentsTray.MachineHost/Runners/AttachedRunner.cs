@@ -13,6 +13,9 @@ public sealed record AttachedRunner(RunnerAttach Info, RpcConnection Connection)
     /// <summary>How long a runner has to end its session's processes.</summary>
     public static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
 
+    /// <summary>How long a runner has for one attempt to type a prompt: two pastes of 3 s, 1.5 s to stay and a margin.</summary>
+    public static readonly TimeSpan TypeTimeout = TimeSpan.FromSeconds(10);
+
     public bool Can(string capability)
     {
         return Info.Can.Contains(capability, StringComparer.Ordinal);
@@ -26,6 +29,16 @@ public sealed record AttachedRunner(RunnerAttach Info, RpcConnection Connection)
         timeout.CancelAfter(FocusTimeout);
         return await Connection.CallAsync<RunnerFocusResult>(RunnerProtocol.Focus, RpcArgs.Of("pid", pid), timeout.Token)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>One attempt to paste a prompt into the agent's input (<see cref="RunnerProtocol.Type" />).</summary>
+    /// <exception cref="BackendException">The runner refused, failed or went away.</exception>
+    /// <exception cref="OperationCanceledException">It did not answer within <see cref="TypeTimeout" />.</exception>
+    public async Task<RunnerTypeResult> TypeAsync(string text, bool secondUnfolds)
+    {
+        using var timeout = new CancellationTokenSource(TypeTimeout);
+        return await Connection.CallAsync<RunnerTypeResult>(RunnerProtocol.Type,
+            RpcArgs.Of("text", text, "secondUnfolds", secondUnfolds), timeout.Token).ConfigureAwait(false);
     }
 
     /// <param name="spare">A process the runner leaves running with everything below it (the backend itself).</param>

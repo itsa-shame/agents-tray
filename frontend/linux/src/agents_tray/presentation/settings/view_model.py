@@ -76,6 +76,7 @@ Method: `method_scope_options` (SelectOption[str]: "All subscriptions", then eac
 `selected_method_scope`, `method_rows` (LaunchMethodRow: choose_method(id), install_helper(id)),
 `method_choice_column`, `method_table_help`, `method_notes`, `has_method_notes`, `is_searching_apps`,
 `method_blocked_by`, `is_method_blocked`, `method_blocked_text`, `stop_closes_tab`, `stop_closes_window`,
+`agents_open_sessions`, `agents_run_headless`,
 `launch_apps` (and `launch_apps_changed`); choose_method_scope(scope), choose_stop_action(action),
 show_methods_of(agent, id) (a tile's "Edit launch methods…"), show_launch_apps(apps) (the controller's answer).
 

@@ -23,6 +23,25 @@ public interface ILaunchApi
 
     Task<LaunchOutcome> LaunchAsync(LaunchRequest request);
 
+    /// <summary>
+    ///     A session an agent asked for: launched as any other, with the prompt pasted into the agent's input and not sent.
+    ///     Answers once the prompt is there, or after 45 s that the tray goes on trying (docs/open-session/PLAN.md).
+    /// </summary>
+    Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt);
+
+    /// <summary>
+    ///     An agent run without a terminal for another one: the prompt is sent at once. Answers with the run started; its
+    ///     answer comes from <see cref="HeadlessRunAsync" />.
+    /// </summary>
+    /// <param name="caller">The process that asks, so a headless run cannot start others; 0 when it is not told.</param>
+    Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, int caller);
+
+    /// <summary>A headless run now, or as it ended when that is within <paramref name="waitSeconds" /> (at most 60).</summary>
+    Task<HeadlessRun> HeadlessRunAsync(string id, int waitSeconds);
+
+    /// <summary>Ends a headless run with everything it started; one that has ended stays as it is.</summary>
+    Task<HeadlessRun> StopHeadlessAsync(string id);
+
     Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method);
 
     Task<LaunchOutcome> SwitchAsync(AgentInstall install, string version);

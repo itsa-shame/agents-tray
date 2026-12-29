@@ -58,6 +58,7 @@ def against(draft: SettingsDraft, config: AppConfig, saved_default: str | None) 
         if draft.methods is not None and launch_methods.equals(draft.methods, config.launch_methods)
         else draft.methods,
         stop=None if draft.stop == config.stop_action else draft.stop,
+        agent_sessions=None if draft.agent_sessions == config.agent_sessions else draft.agent_sessions,
         hidden=None
         if draft.hidden is not None and hidden_folders.equals(draft.hidden, config.hidden_folders)
         else draft.hidden,
@@ -90,6 +91,7 @@ def apply_to(draft: SettingsDraft, config: AppConfig) -> AppConfig:
         terminal_app=draft.terminal_app.app if draft.terminal_app is not None else config.terminal_app,
         launch_methods=draft.methods if draft.methods is not None else config.launch_methods,
         stop_action=draft.stop if draft.stop is not None else config.stop_action,
+        agent_sessions=draft.agent_sessions if draft.agent_sessions is not None else config.agent_sessions,
         hidden_folders=draft.hidden if draft.hidden is not None else config.hidden_folders,
         telemetry=draft.telemetry if draft.telemetry is not None else config.telemetry,
         browsers=draft.browsers if draft.browsers is not None else config.browsers,

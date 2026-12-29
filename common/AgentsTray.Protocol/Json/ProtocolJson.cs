@@ -15,6 +15,7 @@ using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Memory;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Domain.Toolkit;
+using AgentsTray.Protocol.Models;
 
 namespace AgentsTray.Protocol.Json;
 
@@ -64,10 +65,10 @@ public static class ProtocolJson
             Camel<BrowserKind>(),
             Camel<ExistingInstallKind>(), Camel<FlagKind>(), Camel<FolderActivity>(), Camel<FolderConflictKind>(),
             Camel<FolderEntryKind>(), Camel<FolderKeep>(), Camel<FolderPreparation>(), Camel<FolderProblemKind>(),
-            Camel<FolderRefusal>(), Camel<FolderSource>(), Camel<LineEndingChoice>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(),
+            Camel<FolderRefusal>(), Camel<FolderSource>(), Camel<LineEndingChoice>(), Camel<HeadlessState>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(),
             Camel<HotkeyModifiers>(), Camel<HotkeyProblem>(), Camel<InstallMethod>(), Camel<Language>(),
             Camel<LaunchAppKind>(), Camel<LaunchHelperState>(), Camel<LaunchProblemKind>(), Camel<LaunchSettlement>(),
-            Camel<LimitWindow>(), Camel<MachineConnectionState>(), Camel<MemoryProblem>(), Camel<MemoryState>(), Camel<MemoryWriterKind>(), Camel<MemoryDiffLineKind>(), Camel<MemorySaveOutcome>(), Camel<RootAccess>(), Camel<ServerArchitecture>(), Camel<ServerProblem>(), Camel<SessionStatus>(),
+            Camel<LimitWindow>(), Camel<MachineConnectionState>(), Camel<MemoryProblem>(), Camel<MemoryState>(), Camel<MemoryWriterKind>(), Camel<MemoryDiffLineKind>(), Camel<MemorySaveOutcome>(), Camel<PromptOutcome>(), Camel<RootAccess>(), Camel<RunnerTyping>(), Camel<ServerArchitecture>(), Camel<ServerProblem>(), Camel<SessionStatus>(),
             Camel<SetupAuth>(), Camel<SetupFailureReason>(), Camel<SetupStep>(), Camel<StepState>(),
             Camel<StopAction>(), Camel<SwitchBlock>(), Camel<SyncChangeKind>(), Camel<SyncDirection>(),
             Camel<TerminalTarget>(),

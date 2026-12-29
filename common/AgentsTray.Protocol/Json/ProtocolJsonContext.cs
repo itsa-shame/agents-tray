@@ -57,6 +57,9 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(IdeCloseResult))]
 [JsonSerializable(typeof(RunnerFocusResult))]
 [JsonSerializable(typeof(RunnerStopResult))]
+[JsonSerializable(typeof(RunnerTypeResult))]
+[JsonSerializable(typeof(OpenedSession))]
+[JsonSerializable(typeof(HeadlessRun))]
 // Results.
 [JsonSerializable(typeof(IReadOnlyList<Machine>))]
 [JsonSerializable(typeof(HostKeyOffer))]

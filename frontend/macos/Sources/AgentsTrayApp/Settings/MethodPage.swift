@@ -28,6 +28,21 @@ struct MethodPage: View {
             }
             Divider().padding(.vertical, 4)
             stopAction
+            Divider().padding(.vertical, 4)
+            agentSessions
+        }
+    }
+
+    /// What agents may do with other agents through the tray's MCP server (docs/open-session).
+    private var agentSessions: some View {
+        let texts = model.texts
+        return VStack(alignment: .leading, spacing: 6) {
+            PageHeading(text: texts.agentSessionsField, isMatch: model.isHit(SettingsKey.methods))
+            CheckChoice(id: "agents-open-sessions", text: texts.agentsOpenSessions,
+                        isChecked: model.agentsOpenSessions) { model.toggleAgentsOpenSessions() }
+            CheckChoice(id: "agents-run-headless", text: texts.agentsRunHeadless,
+                        isChecked: model.agentsRunHeadless) { model.toggleAgentsRunHeadless() }
+            HelpText(id: "agent-sessions-help", text: texts.agentSessionsHelp)
         }
     }
 
