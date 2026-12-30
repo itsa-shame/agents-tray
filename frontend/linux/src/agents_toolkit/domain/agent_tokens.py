@@ -67,5 +67,5 @@ def equals(first: Sequence[AgentToken], second: Sequence[AgentToken]) -> bool:
     return [_value(token) for token in first] == [_value(token) for token in second]
 
 
-def _value(token: AgentToken) -> tuple[str, str, AgentSessions, frozenset[str]]:
-    return token.id, token.name, token.allowed, frozenset(token.subscriptions)
+def _value(token: AgentToken) -> tuple[str, str, AgentSessions, bool, frozenset[str]]:
+    return token.id, token.name, token.allowed, token.skill, frozenset(token.subscriptions)

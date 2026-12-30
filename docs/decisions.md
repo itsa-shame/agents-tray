@@ -203,6 +203,9 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
   call.** Two boxes for the whole computer gave every agent the same rights. The entry in an agent's settings only names
   the tools, so a deleted token stops at once. A token is no wall between agents of one user, who can read each other's
   files; it says who asks. [The plan](mcp-tokens/PLAN.md).
+- **The skill about the tray's server is offered with the token and kept by the tray.** It names tools and limits of the
+  running build, so a copy left to itself would go stale. A line in its frontmatter marks it as the tray's; a skill
+  without that line is never touched.
 - **Enter is typed only for an agent that may send, on a prompt that has stood on the screen for 3 s.** Codex 0.178 put its
   hooks' review over the input 0.4 s after it showed; Enter on its update menu would start an install.
 

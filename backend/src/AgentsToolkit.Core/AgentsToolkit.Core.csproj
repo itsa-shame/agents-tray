@@ -27,6 +27,8 @@
         <EmbeddedResource Include="Services\ServerSetup\Scripts\*.sh" LogicalName="AgentsToolkit.ServerSetup.%(Filename)%(Extension)"/>
         <!-- The tray's tmux configuration on a server (Services\ServerSessions\Tmux): written there by attach. -->
         <EmbeddedResource Include="Services\ServerSessions\Tmux\tmux.conf" LogicalName="AgentsToolkit.ServerSessions.tmux.conf"/>
+        <!-- The skill for the tray's MCP server (Services\AgentTools\Skill): written into the subscriptions' skills. -->
+        <EmbeddedResource Include="Services\AgentTools\Skill\SKILL.md" LogicalName="AgentsToolkit.AgentTools.SKILL.md"/>
     </ItemGroup>
 
     <ItemGroup>

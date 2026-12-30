@@ -26,7 +26,7 @@ public sealed class CodexSubscriptions(CodexPaths main) : FolderSubscriptions
 
     public override IReadOnlyList<SyncItem> Items { get; } =
     [
-        new PartsKeptSyncItem(Config, new ToolsEntryCodexParts()), new FileSyncItem(Instructions), new TreeSyncItem(Skills),
+        new PartsKeptSyncItem(Config, new ToolsEntryCodexParts()), new FileSyncItem(Instructions), new TreeSyncItem(Skills, ToolsSkill.IsOwnFolder),
         new TreeSyncItem(Prompts), new TreeSyncItem(Rules)
     ];
 

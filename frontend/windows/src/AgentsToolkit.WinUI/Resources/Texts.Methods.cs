@@ -36,6 +36,7 @@ public sealed partial class Texts
     public string AgentSessionsField => Get();
     public string AgentsOpenSessions => Get();
     public string AgentsRunHeadless => Get();
+    public string TokenSkill => Get();
     public string AgentSessionsHelp => Get();
     public string TokensField => Get();
     public string ColumnTokenRights => Get();

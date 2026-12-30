@@ -279,7 +279,8 @@
           "subscriptions": [
             "work",
             "codex-team"
-          ]
+          ],
+          "skill": true
         },
         {
           "id": "00000000000000000000000000000002",
@@ -289,7 +290,8 @@
             "headless": true,
             "send": false
           },
-          "subscriptions": []
+          "subscriptions": [],
+          "skill": false
         }
       ],
       "sharedMemory": false,
@@ -1421,7 +1423,8 @@
             "subscriptions": [
               "work",
               "codex-team"
-            ]
+            ],
+            "skill": true
           },
           {
             "id": "00000000000000000000000000000002",
@@ -1431,7 +1434,8 @@
               "headless": true,
               "send": false
             },
-            "subscriptions": []
+            "subscriptions": [],
+            "skill": false
           }
         ],
         "sharedMemory": false,

@@ -1,7 +1,7 @@
 """The page of a token's sheet (TokenSheet; the Windows client's Components/Mcp/TokenSheet.xaml): its name, what an
-agent with it may do (sending a prompt under opening a session, which it needs), and the subscriptions that have it, in
-two columns so that six of them stand in the sheet as it opens; only the help is under them. Enter in the name keeps the
-token."""
+agent with it may do (sending a prompt under opening a session, which it needs), the skill about it, and the
+subscriptions that have it, in two columns so that six of them stand in the sheet as it opens; only the help is under
+them, so the skill is above. Enter in the name keeps the token."""
 
 from __future__ import annotations
 
@@ -43,6 +43,10 @@ class TokenSheetView:
             Check(self._send.button, lambda: sheet.allowed.send, sheet.toggle_send),
             Check(headless.button, lambda: sheet.allowed.headless, sheet.toggle_headless),
         )
+        skill = OptionRow("token-skill")
+        skill.show(t.token_skill)
+        spaced(skill.button, EDITOR_MARGIN)
+        self._skill = Check(skill.button, lambda: sheet.skill, sheet.toggle_skill)
         rights_help = caption(TABLE_HELP_MARGIN)
         rights_help.set_label(t.agent_sessions_help)
         subscriptions = Gtk.Grid(column_homogeneous=True)
@@ -61,6 +65,7 @@ class TokenSheetView:
             opens.button,
             self._send.button,
             headless.button,
+            skill.button,
             spaced(label(t.token_subscriptions_field, "at-body"), FIELD_LABEL_MARGIN),
             subscriptions,
             rights_help,
@@ -70,6 +75,7 @@ class TokenSheetView:
         binder.watch(sheet, "name", self._name_field.refresh)
         binder.watch(sheet, ("problem", "has_problem"), self._show_problem)
         binder.watch(sheet, "allowed", self._show_rights)
+        binder.watch(sheet, "skill", self._skill.refresh)
         binder.watch(sheet, "subscription_rows", self._show_subscriptions)
 
     def _subscription(self, item: TokenSubscriptionRow) -> Check:

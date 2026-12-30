@@ -8,7 +8,7 @@ namespace AgentsToolkit.Core.Services.Subscriptions.Sync;
 ///     children <paramref name="skipsChild" /> names, on either side: what is skipped is never compared, copied or
 ///     removed. A file removed leaves no empty folder behind.
 /// </summary>
-/// <param name="skipsChild">Further children of the item's folder to leave alone (a skill synced from claude.ai).</param>
+/// <param name="skipsChild">Further children of the item's folder to leave alone (a skill synced from claude.ai, the tray's own).</param>
 public sealed class TreeSyncItem(SeedItem seed, Func<FileSystemInfo, bool>? skipsChild = null) : SyncItem(seed)
 {
     public override IReadOnlyList<string> Entries(string home)

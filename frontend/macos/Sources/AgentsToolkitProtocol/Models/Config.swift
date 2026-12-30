@@ -65,12 +65,15 @@ public struct AgentToken: WireModel {
     public let allowed: AgentSessions
     /// The ids of this computer's subscriptions whose settings the tray writes it into.
     public let subscriptions: [String]
+    /// Their agents also get the skill that tells when and how to use the server.
+    public let skill: Bool
 
-    public init(id: String, name: String, allowed: AgentSessions, subscriptions: [String]) {
+    public init(id: String, name: String, allowed: AgentSessions, subscriptions: [String], skill: Bool = false) {
         self.id = id
         self.name = name
         self.allowed = allowed
         self.subscriptions = subscriptions
+        self.skill = skill
     }
 }
 

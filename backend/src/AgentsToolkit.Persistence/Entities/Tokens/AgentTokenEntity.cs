@@ -23,6 +23,9 @@ internal sealed class AgentTokenEntity : IPositionedEntity
 
     public bool RunHeadless { get; set; }
 
+    /// <summary>The skill goes with the token (schema 15); false for the rows of before.</summary>
+    public bool Skill { get; set; }
+
     public List<AgentTokenSubscriptionEntity> Subscriptions { get; set; } = [];
 
     /// <summary>
@@ -35,7 +38,7 @@ internal sealed class AgentTokenEntity : IPositionedEntity
             ? null
             : new StoredAgentToken(
                 new AgentToken(TokenId, Name, new AgentSessions(OpenSessions, RunHeadless, SendPrompts),
-                    Subscriptions.Select(subscription => subscription.AccountId).Order(StringComparer.Ordinal).ToList()),
+                    Subscriptions.Select(subscription => subscription.AccountId).Order(StringComparer.Ordinal).ToList(), Skill),
                 Secret);
     }
 
@@ -49,6 +52,7 @@ internal sealed class AgentTokenEntity : IPositionedEntity
             OpenSessions = stored.Token.Allowed.Open,
             SendPrompts = stored.Token.Allowed.Send,
             RunHeadless = stored.Token.Allowed.Headless,
+            Skill = stored.Token.Skill,
             Subscriptions = stored.Token.Subscriptions
                 .Select(id => new AgentTokenSubscriptionEntity { AccountId = id }).ToList()
         };

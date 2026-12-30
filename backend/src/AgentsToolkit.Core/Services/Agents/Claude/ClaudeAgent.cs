@@ -39,8 +39,8 @@ public sealed class ClaudeAgent(ClaudePaths paths, AgentMachine machine) : Agent
 
     public override IAgentHeadless Headless { get; } = new ClaudeHeadless();
 
-    public override IToolsConnection Tools { get; } = new JsonToolsConnection(paths.GlobalConfigFileOf,
-        entry => entry["type"] = "stdio");
+    public override IToolsConnection Tools { get; } = new JsonToolsConnection(
+        ClaudeSubscriptions.Skills.RelativePath, paths.GlobalConfigFileOf, entry => entry["type"] = "stdio");
 
     /// <summary>The native installer ships an .exe; no npm shim is looked for.</summary>
     protected override IReadOnlyList<string> ExecutableNames => [OnWindows ? "claude.exe" : "claude"];

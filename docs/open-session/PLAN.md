@@ -71,7 +71,8 @@ Each step ends with its tests and a check on the target system.
    Codex with "Read-only" changed nothing, while Claude Code and Antigravity, whose own settings allow edits, wrote a
    file without any configuration. The settings' help and the tool say so.
 6. **When and how to use the tools** (done). In the tools' descriptions and the server's instructions, which every
-   agent reads with the server; no separate skill, so nothing more to install or keep in step.
+   agent reads with the server. Since 2026-12-30 a token can also bring a skill with the whole way in it
+   ([mcp-tokens](../mcp-tokens/PLAN.md#the-skill)).
 7. **Settings and the tray** (done). Tokens on Agents > MCP server in the three clients (until 2026-12-30 two boxes for
    every subscription); the backend refuses what a token does not allow and keeps the MCP server in the settings of the
    subscriptions that have one (`ToolsConnections`). A prompt that did not get in is offered to copy (`launch.promptNotTyped`). A headless run is a

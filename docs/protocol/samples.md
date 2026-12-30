@@ -320,7 +320,8 @@ a change to a sample changes them by hand, in the same change.
       "subscriptions": [
         "work",
         "codex-team"
-      ]
+      ],
+      "skill": true
     },
     {
       "id": "00000000000000000000000000000002",
@@ -330,7 +331,8 @@ a change to a sample changes them by hand, in the same change.
         "headless": true,
         "send": false
       },
-      "subscriptions": []
+      "subscriptions": [],
+      "skill": false
     }
   ],
   "sharedMemory": false,
@@ -1484,7 +1486,8 @@ a change to a sample changes them by hand, in the same change.
         "subscriptions": [
           "work",
           "codex-team"
-        ]
+        ],
+        "skill": true
       },
       {
         "id": "00000000000000000000000000000002",
@@ -1494,7 +1497,8 @@ a change to a sample changes them by hand, in the same change.
           "headless": true,
           "send": false
         },
-        "subscriptions": []
+        "subscriptions": [],
+        "skill": false
       }
     ],
     "sharedMemory": false,

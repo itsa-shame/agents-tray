@@ -9,8 +9,9 @@ namespace AgentsToolkit.Core.Services.AgentTools;
 
 /// <summary>
 ///     Keeps the tray's MCP server in the folders of this computer's subscriptions as the settings say: each has the
-///     entry with the token it was given (<see cref="AppConfig.AgentTokens" />), and none without one. A folder that
-///     fails is logged and the others go on.
+///     entry with the token it was given (<see cref="AppConfig.AgentTokens" />), and none without one; with it goes the
+///     skill about the server when the token brings it (<see cref="ToolsSkill" />). A folder that fails is logged and the
+///     others go on.
 /// </summary>
 /// <param name="onServer">
 ///     The machine is a server: its agents' tools reach that server only, and every subscription has the same entry while
@@ -49,7 +50,8 @@ public sealed class ToolsConnections(AppState state, IAgentsService agents, stri
             foreach (var folder in SubscriptionFolders.For(state.Accounts, agent.Kind, agent.Subscriptions.MainFolder,
                          state.Paths))
                 if (Directory.Exists(folder.Path))
-                    Apply(agent.Tools, folder.Path, EntryOf(folder.AccountId, _reconciled));
+                    Apply(agent.Tools, folder.Path, EntryOf(folder.AccountId, _reconciled),
+                        !onServer && _reconciled.Tokens.For(folder.AccountId) is { Skill: true });
         }
     }
 
@@ -62,11 +64,14 @@ public sealed class ToolsConnections(AppState state, IAgentsService agents, stri
             : null;
     }
 
-    private void Apply(IToolsConnection connection, string folder, ToolsServer? server)
+    /// <param name="skill">The skill is wanted; it goes only where the server's entry is the tray's.</param>
+    private void Apply(IToolsConnection connection, string folder, ToolsServer? server, bool skill)
     {
         try
         {
-            switch (connection.Apply(folder, server))
+            var changed = connection.Apply(folder, server);
+            ApplySkill(connection, folder, skill && server is not null && changed is not null);
+            switch (changed)
             {
                 case null:
                     logger.LogWarning("agent sessions: {Folder} has an MCP server '{Name}' of its own; it stays", folder,
@@ -81,6 +86,21 @@ public sealed class ToolsConnections(AppState state, IAgentsService agents, stri
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException)
         {
             logger.LogWarning("agent sessions: {Folder} was not changed: {Message}", folder, error.Message);
+        }
+    }
+
+    private void ApplySkill(IToolsConnection connection, string folder, bool wanted)
+    {
+        switch (ToolsSkill.Apply(Path.Combine(folder, connection.SkillsFolder), wanted))
+        {
+            case null:
+                logger.LogWarning("agent sessions: {Folder} has a skill '{Name}' of its own; it stays", folder,
+                    ToolsSkill.Name);
+                break;
+            case true:
+                logger.LogInformation("agent sessions: {Folder} {Outcome}", folder,
+                    wanted ? "has the skill of this build" : "without the skill");
+                break;
         }
     }
 

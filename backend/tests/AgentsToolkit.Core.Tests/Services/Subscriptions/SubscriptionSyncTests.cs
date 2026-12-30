@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using AgentsToolkit.Core.Platform;
 using AgentsToolkit.Core.Services.Agents.Antigravity;
+using AgentsToolkit.Core.Services.AgentTools;
 using AgentsToolkit.Core.Services.Agents.Claude;
 using AgentsToolkit.Core.Services.Agents.Codex;
 using AgentsToolkit.Core.Services.Launch.Models;
@@ -156,6 +157,27 @@ public class SubscriptionSyncTests
         Assert.Contains("docs-mcp", seeded, StringComparison.Ordinal);
         Assert.DoesNotContain("agents-toolkit-cli.exe mcp", seeded, StringComparison.Ordinal);
         Assert.DoesNotContain("atk_", seeded, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("claude")]
+    [InlineData("codex")]
+    public void The_tray_s_own_skill_is_never_copied_nor_removed(string agent)
+    {
+        using var dir = new TempDir();
+        var (subscriptions, main, _, _) = McpOf(agent, dir);
+        var item = agent == "codex" ? CodexSubscriptions.Skills : ClaudeSubscriptions.Skills;
+        var (work, other) = (dir.Combine("work"), dir.Combine("other"));
+        ToolsSkill.Apply(Path.Combine(main, "skills"), true);
+        dir.Write(Path.Combine(main, "skills", "review", "SKILL.md"), "review");
+
+        subscriptions.Seed(main, other, [item], Cli);
+        Assert.Equal(["review"], Directory.GetDirectories(Path.Combine(other, "skills")).Select(Path.GetFileName));
+
+        ToolsSkill.Apply(Path.Combine(work, "skills"), true);
+        subscriptions.Mirror(other, work, [item], dir.Combine("backup"), Cli);
+        Assert.True(File.Exists(Path.Combine(work, "skills", "agents-toolkit", "SKILL.md")));
+        Assert.Empty(subscriptions.Compare(main, work, [item]));
     }
 
     /// <summary>The agent's copies, its main folder, the item with its MCP servers and where that item's file is in a folder.</summary>

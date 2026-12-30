@@ -7,7 +7,7 @@ import SwiftUI
 /// action and Cancel / Close on the right. Esc closes it as Cancel does. Its controls belong to the settings window.
 struct SheetFrame: View {
     static let width: CGFloat = 640
-    static let height: CGFloat = 488
+    static let height: CGFloat = 560
     private static let padding: CGFloat = 20
 
     let sheet: any SettingsSheet

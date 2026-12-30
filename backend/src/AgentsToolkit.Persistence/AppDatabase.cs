@@ -28,7 +28,7 @@ public sealed class AppDatabase(string file, string? key = null)
     ///     The schema this build writes: the number of its migrations, kept in the file's <c>user_version</c> once they
     ///     are applied. A test keeps it in step with Migrations.
     /// </summary>
-    public const int SchemaVersion = 14;
+    public const int SchemaVersion = 15;
 
     private const int SqliteCorrupt = 11;
     private const int SqliteNotADatabase = 26;

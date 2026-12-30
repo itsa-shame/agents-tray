@@ -41,7 +41,7 @@ public class TokensPageTests
     }
 
     [Fact]
-    public void A_new_token_has_a_free_name_and_only_opens_sessions()
+    public void A_new_token_has_a_free_name_only_opens_sessions_and_brings_the_skill()
     {
         var tokens = new AgentTokens([new AgentToken("t1", "token 1", new AgentSessions(true, false), [])]);
 
@@ -49,6 +49,7 @@ public class TokensPageTests
 
         Assert.Equal(("Token 2", new AgentSessions(true, false)), (token.Name, token.Allowed));
         Assert.Empty(token.Subscriptions);
+        Assert.True(token.Skill);
     }
 
     [Fact]
@@ -77,11 +78,13 @@ public class TokensPageTests
 
         sheet.Name = " Second opinion ";
         sheet.ToggleHeadlessCommand.Execute(null);
+        Assert.False(sheet.Skill);
+        sheet.ToggleSkillCommand.Execute(null);
         sheet.SubscriptionRows[0].Toggle.Execute("main");
         Assert.True(sheet.SubscriptionRows[0].IsChecked);
         sheet.PrimaryCommand.Execute(null);
 
-        Assert.Equal([new AgentToken("t2", "Second opinion", new AgentSessions(true, true), ["main"])], kept);
+        Assert.Equal([new AgentToken("t2", "Second opinion", new AgentSessions(true, true), ["main"], true)], kept);
         Sheet(Tokens.Items[1], out var cancelled).CloseCommand.Execute(null);
         Assert.Empty(cancelled);
     }

@@ -55,6 +55,7 @@ class MethodTexts(TextsBase):
     agent_sessions_field = Text("AgentSessionsField")
     agents_open_sessions = Text("AgentsOpenSessions")
     agents_run_headless = Text("AgentsRunHeadless")
+    token_skill = Text("TokenSkill")
     agent_sessions_help = Text("AgentSessionsHelp")
     tokens_field = Text("TokensField")
     column_token_rights = Text("ColumnTokenRights")

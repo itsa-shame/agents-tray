@@ -8,7 +8,7 @@ public sealed class AgentTokensTests
     private static readonly AgentSessions Open = new(true, false);
     private static readonly AgentSessions Headless = new(false, true);
 
-    private static readonly AgentToken Work = new("t1", "Work", Open, ["main", "work"]);
+    private static readonly AgentToken Work = new("t1", "Work", Open, ["main", "work"], true);
     private static readonly AgentToken Review = new("t2", "Review", Headless, ["codex"]);
 
     [Fact]
@@ -28,6 +28,7 @@ public sealed class AgentTokensTests
         var tokens = new AgentTokens([Work, Review]).With(Review with { Subscriptions = ["codex", "work"] });
 
         Assert.Equal(["main"], tokens.Find("t1")!.Subscriptions);
+        Assert.True(tokens.Find("t1")!.Skill);
         Assert.Equal(["codex", "work"], tokens.Find("t2")!.Subscriptions);
         Assert.Equal(["t1", "t2"], tokens.Items.Select(token => token.Id));
     }
@@ -68,6 +69,7 @@ public sealed class AgentTokensTests
     {
         Assert.Equal(new AgentTokens([Work]), new AgentTokens([Work with { Subscriptions = ["work", "main"] }]));
         Assert.True(new AgentTokens([Work]) != new AgentTokens([Work with { Subscriptions = ["work"] }]));
+        Assert.True(new AgentTokens([Work]) != new AgentTokens([Work with { Skill = false }]));
         Assert.True(new AgentTokens([]) == AgentTokens.None);
     }
 }

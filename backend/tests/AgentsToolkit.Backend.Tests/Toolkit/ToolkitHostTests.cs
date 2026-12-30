@@ -6,6 +6,7 @@ using AgentsToolkit.Core.Services.Agents;
 using AgentsToolkit.Core.Services.Agents.Antigravity;
 using AgentsToolkit.Core.Services.Agents.Claude;
 using AgentsToolkit.Core.Services.Agents.Codex;
+using AgentsToolkit.Core.Services.AgentTools;
 using AgentsToolkit.Core.Services.Agents.Models;
 using AgentsToolkit.Core.Services.Launch.Models;
 using AgentsToolkit.Core.Services.Settings;
@@ -98,6 +99,21 @@ public sealed partial class ToolkitHostTests : IDisposable
 
         Write(".claude/rules/style.md", "Пиши очень коротко.\n");
         await Until(() => Read(".codex/AGENTS.md").Contains("Пиши очень коротко.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_skill_about_the_tray_s_server_stays_with_the_subscription_that_has_the_token()
+    {
+        Write(".claude/skills/review/SKILL.md", Review);
+        ToolsSkill.Apply(Path.Combine(_root, ".claude", "skills"), true);
+        Directory.CreateDirectory(Path.Combine(_root, ".codex"));
+        _host.Start();
+
+        await _host.EnableAsync(new Dictionary<string, string>());
+
+        Assert.True(File.Exists(Path.Combine(_root, ".codex", "skills", "review", "SKILL.md")));
+        Assert.False(Directory.Exists(Path.Combine(_root, ".codex", "skills", ToolsSkill.Name)));
+        Assert.True(File.Exists(Path.Combine(_root, ".claude", "skills", ToolsSkill.Name, "SKILL.md")));
     }
 
     [Fact]

@@ -190,7 +190,7 @@ public class AppConfigMapperTests
             Subscriptions = new Dictionary<string, string> { ["work"] = "plan", ["side"] = AgentLaunchConfigs.NoneChoice }
         };
         var tokens = new AgentTokens([
-            new AgentToken("t2", "Everything", new AgentSessions(true, true, true), ["codex", "work"]),
+            new AgentToken("t2", "Everything", new AgentSessions(true, true, true), ["codex", "work"], true),
             new AgentToken("t1", "Review", new AgentSessions(false, true), [])
         ]);
         return new AppConfig(Language.Ru, db.Dir.Path, TerminalTarget.NewTab, "kitty", AgentKind.Codex,

@@ -2,8 +2,8 @@ import AgentsToolkitPresentation
 import SwiftUI
 
 /// A token's sheet (TokenSheet): its name, what an agent with it may do (sending a prompt under opening a session, which
-/// it needs), and the subscriptions that have it, in two columns so that six of them stand in the sheet as it opens; only
-/// the help is under them. Return in the name keeps the token.
+/// it needs), the skill about it, and the subscriptions that have it, in two columns so that six of them stand in the
+/// sheet as it opens; only the help is under them, so the skill is above. Return in the name keeps the token.
 struct TokenSheetView: View {
     @Bindable var sheet: TokenSheet
     let texts: Texts
@@ -30,6 +30,7 @@ struct TokenSheetView: View {
                         sheet.toggleHeadless()
                     }
                 }
+                CheckChoice(id: "token-skill", text: texts.tokenSkill, isChecked: sheet.skill) { sheet.toggleSkill() }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(texts.tokenSubscriptionsField)
                     let rows = sheet.subscriptionRows

@@ -2,6 +2,7 @@ using System.IO.Pipelines;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AgentsToolkit.Cli.Mcp;
+using AgentsToolkit.Core.Services.AgentTools;
 using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Launch;
 using AgentsToolkit.Protocol;
@@ -76,6 +77,8 @@ public sealed class McpServerTests : IAsyncLifetime
         Assert.Equal(["agent", "folder", "prompt"],
             tools[0]!["inputSchema"]!["required"]!.AsArray().Select(name => (string?)name));
         Assert.Contains("NOT sent", (string?)tools[0]!["description"], StringComparison.Ordinal);
+        Assert.All(tools, tool => Assert.Contains($"`{tool!["name"]}`", ToolsSkill.Text, StringComparison.Ordinal));
+        Assert.Contains($"waits up to {HeadlessText.WaitSeconds} seconds", ToolsSkill.Text, StringComparison.Ordinal);
     }
 
     [Fact]

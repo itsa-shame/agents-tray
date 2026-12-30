@@ -190,7 +190,8 @@ The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applic
 **Before:** Claude Code and Codex signed in; a project folder both have been started in.
 
 1. On Agents › MCP server press "+": a token **Work** that may open sessions, with the Claude subscription ticked; **Add**,
-   **OK**. There was no token before.
+   **OK**. There was no token before. The box for the skill was ticked: the subscription's skills now have the folder
+   `agents-toolkit`.
 2. Start Claude Code from the tray and ask: "Hand over to a new Codex session in this folder: list the three largest
    files, change nothing." Allow the tool `open_session`.
    - A Codex session opens in the subscription's launch method; within seconds the prompt stands in its input and is
@@ -200,7 +201,7 @@ The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applic
 4. Allow the token to run agents without a terminal too, **OK**, start a new Claude Code session and ask for a second
    opinion by Codex. Allow `run_headless`: no window opens and the answer comes back into the conversation.
 5. Delete the token, **OK**. The running session's next call is refused with a word on the deleted token; a new session
-   has no tools of `agents-toolkit`, and the entry is gone from the agent's settings.
+   has no tools of `agents-toolkit`, and the entry and the skill are gone from the agent's folder.
 
 ### LCH-18 · A run without a terminal on the card
 `P2` · `agent` `config`
@@ -251,10 +252,12 @@ The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applic
 `P2` · `config`
 
 1. On Agents › MCP server make a token for a Claude subscription that may open sessions, and another one for a Codex
-   subscription that may only run agents without a terminal; **Apply**.
+   subscription that may only run agents without a terminal, without the skill; **Apply**.
 2. Select a token, press **Copy the token**, then **Copy JSON**, and paste each into an editor.
 3. Open the second token and tick the Claude subscription too; **Done**, **OK**.
-4. Look at `agents-toolkit` in the settings of both subscriptions and of a third one.
+4. Look at `agents-toolkit` in the settings and among the skills of both subscriptions and of a third one.
+5. Put a `SKILL.md` of your own into `skills/agents-toolkit` of the third one, then tick that subscription and the skill
+   in a token; **OK**. Delete the token; **OK**.
 
 **Expect:**
 - Step 1: before **Apply** the copy buttons are grey for a new token.
@@ -262,4 +265,6 @@ The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applic
   history does not hold them where the system's one follows the mark (Windows: Win+V).
 - Step 3: the sheet says next to the Claude subscription which token it has now; afterwards the first token's row says
   **none**.
-- Step 4: both entries have the second token and `--headless` only; the third subscription has no entry.
+- Step 4: both entries have the second token and `--headless` only; the third subscription has no entry. The Claude
+  subscription had the skill until step 3 and has it no more, the others never had it.
+- Step 5: your own skill is as you left it, before and after.

@@ -81,6 +81,54 @@ public sealed class ToolsConnectionsTests : IDisposable
     }
 
     [Fact]
+    public void The_skill_comes_with_a_token_that_brings_it_and_goes_with_it()
+    {
+        var token = new AgentToken("t1", "Work", new AgentSessions(true, false), ["main", "work", "antigravity"], true);
+        Give(token, new AgentToken("t2", "Plain", new AgentSessions(true, false), ["codex"]));
+
+        string[] with =
+        [
+            SkillIn(_temp.Combine("home", ".claude", "skills")), SkillIn(_temp.Combine("home", ".gemini", "config", "skills")),
+            SkillIn(Path.Combine(_state.Paths.FolderFor(AgentKind.Codex, "work"), "skills"))
+        ];
+        Assert.All(with, file => Assert.Equal(ToolsSkill.Text, File.ReadAllText(file)));
+        Assert.False(File.Exists(SkillIn(_temp.Combine("home", ".codex", "skills"))));
+
+        File.WriteAllText(with[0], ToolsSkill.Text.Replace("# Working", "# An older build's", StringComparison.Ordinal));
+        _connections.Reconcile();
+        Assert.Equal(ToolsSkill.Text, File.ReadAllText(with[0]));
+
+        Give(token with { Skill = false });
+        Assert.All(with, file => Assert.False(Directory.Exists(Path.GetDirectoryName(file))));
+        Assert.Contains("--open-session", File.ReadAllText(ClaudeJson), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_skill_s_text_is_plain_ASCII_since_some_shells_read_it_in_the_system_s_code_page()
+    {
+        Assert.True(ToolsSkill.IsOwn(ToolsSkill.Text));
+        Assert.All(ToolsSkill.Text, letter => Assert.True(char.IsAscii(letter), $"'{letter}'"));
+    }
+
+    [Fact]
+    public void A_skill_of_the_user_s_own_stays_and_so_do_files_beside_the_tray_s()
+    {
+        var claude = SkillIn(_temp.Combine("home", ".claude", "skills"));
+        var codex = SkillIn(_temp.Combine("home", ".codex", "skills"));
+        const string mine = "---\nname: agents-toolkit\ndescription: mine\n---\n\nmetadata:\n  managed-by: agents-toolkit\n";
+        Directory.CreateDirectory(Path.GetDirectoryName(claude)!);
+        File.WriteAllText(claude, mine);
+
+        Give(new AgentToken("t1", "Work", new AgentSessions(true, false), ["main", "codex"], true));
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(codex)!, "notes.md"), "kept");
+        Give();
+
+        Assert.Equal(mine, File.ReadAllText(claude));
+        Assert.False(File.Exists(codex));
+        Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(codex)!, "notes.md")));
+    }
+
+    [Fact]
     public void The_entry_to_copy_holds_the_token_and_its_words_for_the_log_do_not()
     {
         var server = ToolsServer.For(Cli, new AgentSessions(true, false), "atk_secret")!;
@@ -180,6 +228,11 @@ public sealed class ToolsConnectionsTests : IDisposable
             AgentTokens = given, AgentTokenSecrets = _state.Config.AgentTokenSecrets.For(given)
         });
         _connections.Reconcile();
+    }
+
+    private static string SkillIn(string skills)
+    {
+        return Path.Combine(skills, "agents-toolkit", "SKILL.md");
     }
 
     private string TextOf(string token)

@@ -48,6 +48,9 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - All of it is off until you make a token on Settings › Agents › MCP server: a name, what an agent with it may do, and the
   subscriptions that have it. The tray writes the token into their settings itself, so different subscriptions can have
   different rights. A deleted token stops working at once.
+- With the token its subscriptions can get a skill that tells the agents when to open or run another agent, how to write
+  the prompt and what to do when a call is refused. It is ticked in a new token; the app keeps it up to date and removes
+  it with the token. A skill of your own named `agents-toolkit` is left alone.
 - A token can be copied for another program, alone or as a ready `mcpServers` entry.
 - On a connected server too. An agent here can open and run agents there in a folder that has its copy on the server.
   An agent on a server can open and run others on that server only; its sessions wait on the card.

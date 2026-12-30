@@ -3,8 +3,8 @@ import Foundation
 import Observation
 
 /// A token's sheet (docs/mcp-tokens/PLAN.md; the Windows client's TokenSheetViewModel), opened by "+", ✎ or a double
-/// click on its row: its name, what an agent with it may do, and the subscriptions that have it. Add / Done drafts the
-/// token (OK / Apply save it, and a new one gets its text then); Cancel drops what was changed here.
+/// click on its row: its name, what an agent with it may do, whether it brings the skill, and the subscriptions that
+/// have it. Add / Done drafts the token (OK / Apply save it, and a new one gets its text then); Cancel drops what was changed here.
 @MainActor
 @Observable
 public final class TokenSheet: SettingsSheet {
@@ -13,6 +13,8 @@ public final class TokenSheet: SettingsSheet {
     public var name: String
     /// `send` only with `open`: there is no prompt to send without a session.
     public private(set) var allowed: AgentSessions
+    /// The subscriptions' agents also get the skill that tells when and how to use the server.
+    public private(set) var skill: Bool
     public var onClose: (() -> Void)?
     private var given: [String]
     @ObservationIgnored private let token: AgentToken
@@ -38,6 +40,7 @@ public final class TokenSheet: SettingsSheet {
         name = token.name
         allowed = token.allowed
         given = token.subscriptions
+        skill = token.skill
     }
 
     public var subscriptionRows: [TokenSubscriptionRow] {
@@ -79,6 +82,8 @@ public final class TokenSheet: SettingsSheet {
         allowed = AgentSessions(open: allowed.open, headless: !allowed.headless, send: allowed.send)
     }
 
+    public func toggleSkill() { skill.toggle() }
+
     public func toggle(subscription id: String) {
         given = given.contains(id) ? given.filter { $0 != id } : given + [id]
     }
@@ -87,7 +92,7 @@ public final class TokenSheet: SettingsSheet {
 
     public func primary() {
         guard canPrimary else { return }
-        keep(AgentToken(id: token.id, name: trimmedName, allowed: allowed, subscriptions: given))
+        keep(AgentToken(id: token.id, name: trimmedName, allowed: allowed, subscriptions: given, skill: skill))
         close()
     }
 

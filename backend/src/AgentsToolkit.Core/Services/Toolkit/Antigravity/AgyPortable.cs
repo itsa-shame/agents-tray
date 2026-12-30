@@ -11,7 +11,7 @@ namespace AgentsToolkit.Core.Services.Toolkit.Antigravity;
 /// </summary>
 public static class AgyPortable
 {
-    private static readonly string SkillsFolder = Path.Combine("config", "skills");
+    public static readonly string SkillsFolder = Path.Combine("config", "skills");
     private static readonly string RulesFolder = Path.Combine("config", "rules");
     private static readonly string AgentsFolder = Path.Combine("config", "agents");
 

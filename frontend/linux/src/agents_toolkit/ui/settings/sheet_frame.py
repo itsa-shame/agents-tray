@@ -21,7 +21,7 @@ from agents_toolkit.ui.settings.layout import caption, form_button
 from agents_toolkit.ui.widgets import clear, hbox, label, margins, vbox
 
 SHEET_WIDTH = 640
-SHEET_HEIGHT = 488
+SHEET_HEIGHT = 560
 _OPENING = SheetSize(SHEET_WIDTH, SHEET_HEIGHT)
 _ROOM_MARGIN = 24
 """The space the window keeps around a dragged-out sheet."""

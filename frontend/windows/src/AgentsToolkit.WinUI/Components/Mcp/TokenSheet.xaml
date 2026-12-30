@@ -2,8 +2,8 @@
 
 <!--
   A token's sheet (TokenSheetViewModel): its name, what an agent with it may do (sending a prompt under opening a
-  session, which it needs), and the subscriptions that have it, in two columns so that six of them stand in the sheet as
-  it opens; only the help is under them. Enter in the name keeps the token.
+  session, which it needs), the skill about it, and the subscriptions that have it, in two columns so that six of them
+  stand in the sheet as it opens; only the help is under them, so the skill is above. Enter in the name keeps the token.
 -->
 <UserControl x:Class="AgentsToolkit.WinUI.Components.Mcp.TokenSheet"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -51,6 +51,11 @@
                                IsChecked="{x:Bind ViewModel.Headless, Mode=OneWay}"
                                Run="{x:Bind ViewModel.ToggleHeadlessCommand}"
                                AutomationProperties.AutomationId="token-headless" />
+            <controls:RadioRow IsCheckBox="True" Text="{x:Bind ViewModel.T.TokenSkill, Mode=OneWay}"
+                               IsChecked="{x:Bind ViewModel.Skill, Mode=OneWay}"
+                               Run="{x:Bind ViewModel.ToggleSkillCommand}"
+                               Margin="{StaticResource SettingsEditorMargin}"
+                               AutomationProperties.AutomationId="token-skill" />
 
             <TextBlock Text="{x:Bind ViewModel.T.TokenSubscriptionsField, Mode=OneWay}" Style="{StaticResource TypeBody}"
                        Margin="{StaticResource SettingsFieldLabelMargin}" />

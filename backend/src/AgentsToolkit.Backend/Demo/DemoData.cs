@@ -157,7 +157,8 @@ public sealed class DemoData(HostOs os, DateTimeOffset now) : ISessionSource
                     .WithDefault("plan")
                     .WithSubscription("work", "review")),
                 AgentTokens = new AgentTokens([
-                    new AgentToken("00000000000000000000000000000001", "Lead", new AgentSessions(true, true, true), ["main"]),
+                    new AgentToken("00000000000000000000000000000001", "Lead", new AgentSessions(true, true, true), ["main"],
+                        true),
                     new AgentToken("00000000000000000000000000000002", "Second opinion", new AgentSessions(false, true),
                         ["work", "codex"])
                 ]),

@@ -78,10 +78,11 @@ def name_of(tile: AccountRow) -> str:
 
 
 def new(tokens: Sequence[AgentToken], t: Texts) -> AgentToken:
-    """A token to start from: the first free "Token n", which may open sessions and nothing else."""
+    """A token to start from: the first free "Token n", which may open sessions and brings the skill."""
     names = (t.format_with(t.new_token_name, number) for number in itertools.count(1))
     name = next(name for name in names if not agent_tokens.is_taken(tokens, "", name))
-    return AgentToken(id=agent_tokens.new_id(), name=name, allowed=AgentSessions(open=True), subscriptions=())
+    allowed = AgentSessions(open=True)
+    return AgentToken(id=agent_tokens.new_id(), name=name, allowed=allowed, subscriptions=(), skill=True)
 
 
 def _subscriptions_of(token: AgentToken, tiles: Sequence[AccountRow], t: Texts) -> str:

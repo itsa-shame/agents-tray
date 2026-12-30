@@ -44,7 +44,7 @@ public sealed class ClaudeSubscriptions(ClaudePaths main) : FolderSubscriptions
     public override IReadOnlyList<SyncItem> Items { get; } =
     [
         new FileSyncItem(Settings), new FileSyncItem(Instructions), new TreeSyncItem(Rules),
-        new TreeSyncItem(Skills, IsSyncedSkill), new TreeSyncItem(Agents), new TreeSyncItem(Commands),
+        new TreeSyncItem(Skills, child => IsSyncedSkill(child) || ToolsSkill.IsOwnFolder(child)), new TreeSyncItem(Agents), new TreeSyncItem(Commands),
         new TreeSyncItem(OutputStyles),
         new JsonKeySyncItem(McpServers, McpServersKey, main.GlobalConfigFileOf, new ToolsEntryJsonParts(null))
     ];

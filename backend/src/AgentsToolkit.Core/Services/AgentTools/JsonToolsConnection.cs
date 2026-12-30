@@ -4,10 +4,14 @@ using AgentsToolkit.Core.Services.Memory.Connection;
 namespace AgentsToolkit.Core.Services.AgentTools;
 
 /// <summary>The entry in a JSON file's <c>mcpServers</c> map (Claude Code's <c>.claude.json</c>, Antigravity's <c>mcp_config.json</c>).</summary>
+/// <param name="skillsFolder">The agent's skills in its folder.</param>
 /// <param name="fileOf">The file of an agent's folder.</param>
 /// <param name="entry">What the agent wants besides the command and its arguments.</param>
-internal sealed class JsonToolsConnection(Func<string, string> fileOf, Action<JsonObject> entry) : IToolsConnection
+internal sealed class JsonToolsConnection(string skillsFolder, Func<string, string> fileOf, Action<JsonObject> entry)
+    : IToolsConnection
 {
+    public string SkillsFolder => skillsFolder;
+
     private const string Key = "mcpServers";
 
     public bool? Apply(string folder, ToolsServer? server)

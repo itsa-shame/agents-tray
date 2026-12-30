@@ -12,7 +12,7 @@ namespace AgentsToolkit.WinUI.Components.Mcp.ViewModels;
 
 /// <summary>
 ///     A token's sheet (docs/mcp-tokens/PLAN.md), opened by "+", ✎ or a double click on its row: its name, what an agent
-///     with it may do, and the subscriptions that have it. Add / Done drafts the token (OK / Apply save it, and a new one
+///     with it may do, whether it brings the skill, and the subscriptions that have it. Add / Done drafts the token (OK / Apply save it, and a new one
 ///     gets its text then); Cancel drops what was changed here.
 /// </summary>
 public sealed class TokenSheetViewModel : SheetViewModel
@@ -35,6 +35,13 @@ public sealed class TokenSheetViewModel : SheetViewModel
     public bool Send => _allowed.Send;
 
     public bool Headless => _allowed.Headless;
+
+    /// <summary>The subscriptions' agents also get the skill that tells when and how to use the server.</summary>
+    public bool Skill
+    {
+        get => _skill;
+        private set => Set(ref _skill, value);
+    }
 
     public IReadOnlyList<TokenSubscriptionRow> SubscriptionRows
     {
@@ -65,6 +72,8 @@ public sealed class TokenSheetViewModel : SheetViewModel
 
     public ICommand ToggleHeadlessCommand { get; }
 
+    public ICommand ToggleSkillCommand { get; }
+
     public override string Id => "token";
 
     public override string Title => IsNew ? T.NewTokenTitle : Texts.Fill(T.EditTokenTitle, _token.Name);
@@ -84,6 +93,7 @@ public sealed class TokenSheetViewModel : SheetViewModel
     private IReadOnlyList<string> _given;
     private string _name;
     private IReadOnlyList<TokenSubscriptionRow> _rows = [];
+    private bool _skill;
 
     /// <param name="token">The token shown: one of <paramref name="tokens" />, or a new one.</param>
     /// <param name="tokens">The tokens the page shows.</param>
@@ -100,16 +110,18 @@ public sealed class TokenSheetViewModel : SheetViewModel
         _name = token.Name;
         _allowed = token.Allowed;
         _given = token.Subscriptions;
+        _skill = token.Skill;
         ToggleOpenCommand = new RelayCommand(() => Allow((_allowed with { Open = !_allowed.Open }).Normalized()));
         ToggleSendCommand = new RelayCommand(() => Allow((_allowed with { Send = !_allowed.Send }).Normalized()));
         ToggleHeadlessCommand = new RelayCommand(() => Allow(_allowed with { Headless = !_allowed.Headless }));
+        ToggleSkillCommand = new RelayCommand(() => Skill = !Skill);
         _toggle = new RelayCommand<string>(Toggle);
         ShowSubscriptions();
     }
 
     protected override void Primary()
     {
-        _keep(new AgentToken(_token.Id, Name.Trim(), _allowed, _given));
+        _keep(new AgentToken(_token.Id, Name.Trim(), _allowed, _given, Skill));
         Close();
     }
 

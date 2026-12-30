@@ -38,6 +38,8 @@ class AgentToken:
     allowed: AgentSessions
     subscriptions: tuple[str, ...]
     """The ids of this computer's subscriptions whose settings the tray writes it into."""
+    skill: bool = False
+    """Their agents also get the skill that tells when and how to use the server."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -228,6 +230,7 @@ register(
         Field("name", "name", STR),
         Field("allowed", "allowed", obj(AgentSessions)),
         Field("subscriptions", "subscriptions", list_of(STR)),
+        Field("skill", "skill", BOOL),
     ),
 )
 

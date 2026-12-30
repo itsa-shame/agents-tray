@@ -22,8 +22,11 @@ public sealed class AgentTokens : IEquatable<AgentTokens>
         Items = items
             .Where(token => Ids.IsAccountId(token.Id) && ids.Add(token.Id))
             .Select(token => ValueChecks.Cut(token.Name, AgentToken.MaxNameLength) is { } name
-                ? new AgentToken(token.Id, name, token.Allowed.Normalized(),
-                    token.Subscriptions.Where(id => Ids.IsAccountId(id) && taken.Add(id)).ToList())
+                ? token with
+                {
+                    Name = name, Allowed = token.Allowed.Normalized(),
+                    Subscriptions = token.Subscriptions.Where(id => Ids.IsAccountId(id) && taken.Add(id)).ToList()
+                }
                 : null)
             .OfType<AgentToken>()
             .Take(MaxItems)

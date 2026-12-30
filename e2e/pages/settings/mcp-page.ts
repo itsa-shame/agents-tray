@@ -8,16 +8,19 @@ export interface TokenForm {
   readonly open?: boolean;
   readonly send?: boolean;
   readonly headless?: boolean;
+  /** The skill that tells the agents when and how to use the server; a new token has it ticked. */
+  readonly skill?: boolean;
   /** The ids of the subscriptions that get it. */
   readonly subscriptions?: readonly string[];
 }
 
-/** A token's sheet (`token`): its name, what an agent with it may do, the subscriptions that have it. */
+/** A token's sheet (`token`): its name, what an agent with it may do, the skill, the subscriptions that have it. */
 export class TokenSheet {
   readonly name: Locator;
   readonly open: Locator;
   readonly send: Locator;
   readonly headless: Locator;
+  readonly skill: Locator;
   readonly problem: Locator;
   readonly done: Locator;
 
@@ -26,6 +29,7 @@ export class TokenSheet {
     this.open = window.byId('token-open');
     this.send = window.byId('token-send');
     this.headless = window.byId('token-headless');
+    this.skill = window.byId('token-skill');
     this.problem = window.byId('token-problem');
     this.done = window.byId('token-done');
   }
@@ -41,6 +45,7 @@ export class TokenSheet {
     await tick(this.open, form.open ?? true);
     if (form.open ?? true) await tick(this.send, form.send ?? false);
     await tick(this.headless, form.headless ?? false);
+    if (form.skill !== undefined) await tick(this.skill, form.skill);
     for (const id of form.subscriptions ?? []) await tick(this.subscription(id), true);
     await this.done.click();
     await this.name.waitFor({ state: 'hidden' });

@@ -1,4 +1,5 @@
 using System.Globalization;
+using AgentsToolkit.Core.Services.Agents.Codex;
 using AgentsToolkit.Core.Services.Memory.Connection;
 using AgentsToolkit.Core.Services.Memory.Connection.Codex;
 
@@ -7,6 +8,8 @@ namespace AgentsToolkit.Core.Services.AgentTools;
 /// <summary>The entry in a Codex <c>config.toml</c>: the table <c>[mcp_servers.agents-toolkit]</c>.</summary>
 internal sealed class CodexToolsConnection : IToolsConnection
 {
+    public string SkillsFolder => CodexSubscriptions.Skills.RelativePath;
+
     public bool? Apply(string folder, ToolsServer? server)
     {
         var foreign = false;

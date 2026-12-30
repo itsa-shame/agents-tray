@@ -32,7 +32,9 @@ struct TokensPageTests {
         let moved = AgentToken(id: "t2", name: "Review", allowed: Self.review.allowed, subscriptions: ["codex"])
 
         #expect([Self.work, Self.review].with(moved).map(\.subscriptions) == [["main"], ["codex"]])
-        #expect(TokensPage.new([Self.work], Self.en).name == "Token 1")
+        let new = TokensPage.new([Self.work], Self.en)
+        #expect(new.name == "Token 1" && new.skill)
+        #expect(![new].isSame(as: [AgentToken(id: new.id, name: new.name, allowed: new.allowed, subscriptions: [])]))
     }
 
     @Test func sendingGoesWithOpening() {
@@ -55,12 +57,14 @@ struct TokensPageTests {
 
         sheet.name = " Second opinion "
         sheet.toggleHeadless()
+        #expect(!sheet.skill)
+        sheet.toggleSkill()
         sheet.toggle(subscription: "main")
         #expect(sheet.subscriptionRows[0].isChecked)
         sheet.primary()
 
         #expect(kept == [AgentToken(id: "t2", name: "Second opinion", allowed: AgentSessions(open: true, headless: true),
-                                    subscriptions: ["main"])])
+                                    subscriptions: ["main"], skill: true)])
         Self.sheet(Self.review) { kept.append($0) }.close()
         #expect(kept.count == 1)
     }

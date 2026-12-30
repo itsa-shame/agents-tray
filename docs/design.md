@@ -57,7 +57,7 @@ The look every client follows: Windows 11 on WinUI tokens. The numbers live in t
   made-up data). **A setting never stands under a table that grows**: single choices, a row's colours and a table's
   buttons go over it, under it only its help. What does not fit gets a page of its own. A form
   that acts on a row (an edit, a sync, an install, an import) opens in a sheet over the window: the window dims, a
-  card (8 px corners, the surface colour, a hairline; at most 640 × 488 when it opens, 24 from the edges) holds the
+  card (8 px corners, the surface colour, a hairline; at most 640 × 560 when it opens, 24 from the edges) holds the
   title, the path of steps as the Add machine window draws it, the step's page and the buttons (Back on the left; the
   step's action in the accent and Cancel / Close on the right). Tab stays in the card, Esc closes it. A grip in its
   bottom-right corner (on macOS the sheet window's edges) makes it bigger, up to the window, never smaller than it
@@ -72,7 +72,8 @@ The look every client follows: Windows 11 on WinUI tokens. The numbers live in t
   left the window with a few of them.
 - Agents › MCP server: the tokens that say what agents may do with others through the tray's own MCP server, in one table
   with a toolbar ("+ − ✎" and the two copies as text buttons). A token's sheet has its name, its rights (sending is
-  indented under opening, which it needs, and greyed without it) and the subscriptions, each with the token it has now.
+  indented under opening, which it needs, and greyed without it), the box for the skill and the subscriptions, each with
+  the token it has now. The subscriptions grow, so they come last.
 - Configurations: the table with the default; a configuration's sheet holds its flags and variables as rows that
   survive refreshes, the command line it adds, its problems, and the tray's own variables read-only.
 

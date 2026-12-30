@@ -39,7 +39,7 @@ public sealed class AgyAgent(AntigravityPaths paths, AgentMachine machine) : Age
 
     public override IAgentHeadless Headless { get; } = new AgyHeadless();
 
-    public override IToolsConnection Tools { get; } = new JsonToolsConnection(
+    public override IToolsConnection Tools { get; } = new JsonToolsConnection(AgyPortable.SkillsFolder,
         folder => Path.Combine(folder, "config", "mcp_config.json"),
         entry => entry["timeout"] = (int)ToolsServer.ToolTime.TotalMilliseconds);
 

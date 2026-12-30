@@ -46,12 +46,12 @@ public enum TokensPage {
 
     public static func name(of tile: AccountRow) -> String { "\(tile.agent.displayName) · \(tile.name)" }
 
-    /// A token to start from: the first free "Token n", which may open sessions and nothing else.
+    /// A token to start from: the first free "Token n", which may open sessions and brings the skill.
     public static func new(_ tokens: [AgentToken], _ texts: Texts) -> AgentToken {
         let names = (1...).lazy.map { Texts.format(texts.newTokenName, String($0)) }
         let name = names.first { !tokens.isTaken($0, except: "") } ?? ""
         return AgentToken(id: UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased(), name: name,
-                          allowed: AgentSessions(open: true, headless: false), subscriptions: [])
+                          allowed: AgentSessions(open: true, headless: false), subscriptions: [], skill: true)
     }
 
     private static func subscriptions(of token: AgentToken, tiles: [AccountRow], _ texts: Texts) -> String {
@@ -73,7 +73,7 @@ extension [AgentToken] {
         let others = map { item in
             item.id == token.id ? token : AgentToken(
                 id: item.id, name: item.name, allowed: item.allowed,
-                subscriptions: item.subscriptions.filter { !token.subscriptions.contains($0) })
+                subscriptions: item.subscriptions.filter { !token.subscriptions.contains($0) }, skill: item.skill)
         }
         return find(token.id) == nil ? others + [token] : others
     }
@@ -90,7 +90,7 @@ extension [AgentToken] {
     public func isSame(as other: [AgentToken]) -> Bool {
         count == other.count && zip(self, other).allSatisfy { mine, theirs in
             mine.id == theirs.id && mine.name == theirs.name && mine.allowed == theirs.allowed
-                && Set(mine.subscriptions) == Set(theirs.subscriptions)
+                && mine.skill == theirs.skill && Set(mine.subscriptions) == Set(theirs.subscriptions)
         }
     }
 }

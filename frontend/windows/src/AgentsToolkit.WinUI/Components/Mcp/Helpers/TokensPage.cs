@@ -37,12 +37,12 @@ public static class TokensPage
         return $"{AgentKinds.DisplayName(tile.Agent)} · {tile.Name}";
     }
 
-    /// <summary>A token to start from: the first free "Token n", which may open sessions and nothing else.</summary>
+    /// <summary>A token to start from: the first free "Token n", which may open sessions and brings the skill.</summary>
     public static AgentToken New(AgentTokens tokens, Texts t)
     {
         var name = Enumerable.Range(1, int.MaxValue - 1).Select(n => Texts.Fill(t.NewTokenName, n))
             .First(candidate => !IsTaken(tokens, "", candidate));
-        return new AgentToken(AgentToken.NewId(), name, new AgentSessions(true, false), []);
+        return new AgentToken(AgentToken.NewId(), name, new AgentSessions(true, false), [], true);
     }
 
     /// <summary>Whether a token other than <paramref name="id" /> has the name.</summary>

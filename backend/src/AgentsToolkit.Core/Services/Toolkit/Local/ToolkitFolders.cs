@@ -13,7 +13,8 @@ namespace AgentsToolkit.Core.Services.Toolkit.Local;
 ///     A machine's subscriptions' folders as the toolkit takes them: each read and written through its agent's stores,
 ///     named <c>&lt;machine&gt;/&lt;subscription&gt;</c> in the ledger (<c>local/work</c> on the computer that keeps
 ///     the toolkit). A folder that is not there (an agent never used) is left out, as the shared memory leaves it; the
-///     shared memory's own MCP server is never one of its entries. Backups go to the machine's own sync backups.
+///     shared memory's own MCP server is never one of its entries, nor are the tray's own server and the skill about it,
+///     which go by the subscriptions' tokens. Backups go to the machine's own sync backups.
 /// </summary>
 /// <param name="machine">The machine's part of the folders' ids.</param>
 public sealed class ToolkitFolders(AppState state, IAgentsService agents, HostOs os, string machine = ToolkitFolders.Local)
@@ -65,6 +66,7 @@ public sealed class ToolkitFolders(AppState state, IAgentsService agents, HostOs
 
     private static bool IsReserved(PortableItem item)
     {
-        return item is PortableServer { Name: MemoryLink.ServerName or ToolsServer.Name };
+        return item is PortableServer { Name: MemoryLink.ServerName or ToolsServer.Name } ||
+               (item is PortableSkill { Name: ToolsSkill.Name } skill && ToolsSkill.IsOwn(skill.ManifestText));
     }
 }

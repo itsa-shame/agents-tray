@@ -32,6 +32,12 @@ function codexTable(sandbox: Sandbox): string {
   return text.split('\n[').find((table) => table.replace('[', '').startsWith('mcp_servers.agents-toolkit]')) ?? '';
 }
 
+/** The skill about the server among an agent's skills; null without it. */
+function skillOf(sandbox: Sandbox, agent: '.claude' | '.codex'): string | null {
+  const file = path.join(sandbox.home, agent, 'skills', 'agents-toolkit', 'SKILL.md');
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+}
+
 /** A token made on the page as a person does and saved; the entry the tray then wrote for Claude. */
 async function give(mcp: McpPage, sandbox: Sandbox, form: TokenForm): Promise<ToolsEntry> {
   await mcp.open();
@@ -66,7 +72,9 @@ test.describe('Launch methods: sessions agents open', () => {
     const entry = await give(mcp, sandbox, { name: 'Work', headless: true });
     expect(entry.args).toEqual(['mcp', '--open-session', '--headless']);
     tools = TrayTools.start(sandbox, entry);
-    expect(await tools.names()).toEqual(['open_session', 'run_headless', 'headless_result', 'stop_headless', 'list_targets']);
+    const names = await tools.names();
+    expect(names).toEqual(['open_session', 'run_headless', 'headless_result', 'stop_headless', 'list_targets']);
+    for (const name of names) expect(skillOf(sandbox, '.claude')).toContain(name);
 
     const answer = await tools.call('open_session', { agent: 'claude', folder, prompt: PROMPT });
 
@@ -91,6 +99,7 @@ test.describe('Launch methods: sessions agents open', () => {
       await mcp.empty.waitFor({ state: 'visible' });
       await mcp.ok.click();
       await expect.poll(() => claudeEntry(sandbox)).toBeNull();
+      await expect.poll(() => skillOf(sandbox, '.claude')).toBeNull();
       const refused = await tools!.call('open_session', { agent: 'claude', folder, prompt: PROMPT });
       expect(refused).toMatchObject({ isError: true });
       expect(refused.text).toContain("deleted this agent's token");
@@ -179,13 +188,15 @@ test.describe('Launch methods: sessions agents open', () => {
 
     await test.step('a second token for Codex; a new one cannot be copied before it is saved', async () => {
       await mcp.open();
-      await mcp.addToken({ name: 'Review', open: false, headless: true, subscriptions: ['codex'] });
+      await mcp.addToken({ name: 'Review', open: false, headless: true, skill: false, subscriptions: ['codex'] });
       await mcp.copy.waitFor({ state: 'disabled' });
       await mcp.settings.apply.click();
       await mcp.copy.waitFor({ state: 'enabled' });
       await expect.poll(() => codexTable(sandbox)).toContain("args = ['mcp', '--headless']");
       expect(codexTable(sandbox)).toContain(TOKEN);
       expect(codexTable(sandbox)).not.toContain(claudeEntry(sandbox)!.env![TOKEN]);
+      expect(skillOf(sandbox, '.claude')).not.toBeNull();
+      expect(skillOf(sandbox, '.codex')).toBeNull();
     });
 
     await test.step('Claude moved to the second token: its entry follows, and its first token is on nobody', async () => {
@@ -195,6 +206,7 @@ test.describe('Launch methods: sessions agents open', () => {
       expect((await mcp.row('Work').query())?.model?.Subscriptions).toBe('none');
       await mcp.ok.click();
       await expect.poll(() => claudeEntry(sandbox)?.args).toEqual(['mcp', '--headless']);
+      await expect.poll(() => skillOf(sandbox, '.claude')).toBeNull();
       tools = TrayTools.start(sandbox, claudeEntry(sandbox)!);
       expect(await tools.names()).toEqual(['run_headless', 'headless_result', 'stop_headless', 'list_targets']);
     });

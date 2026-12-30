@@ -525,6 +525,10 @@ namespace AgentsToolkit.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("send_prompts");
 
+                    b.Property<bool>("Skill")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("skill");
+
                     b.HasKey("TokenId")
                         .HasName("pk_agent_tokens");
 

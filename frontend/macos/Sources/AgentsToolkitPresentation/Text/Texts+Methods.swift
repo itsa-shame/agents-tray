@@ -28,6 +28,7 @@ extension Texts {
     public var agentSessionsField: String { text("AgentSessionsField") }
     public var agentsOpenSessions: String { text("AgentsOpenSessions") }
     public var agentsRunHeadless: String { text("AgentsRunHeadless") }
+    public var tokenSkill: String { text("TokenSkill") }
     public var agentSessionsHelp: String { text("AgentSessionsHelp") }
     public var tokensField: String { text("TokensField") }
     public var columnTokenRights: String { text("ColumnTokenRights") }

@@ -1,7 +1,7 @@
 """A token's sheet (docs/mcp-tokens/PLAN.md; the Windows client's Components/Mcp/ViewModels/TokenSheetViewModel.cs),
-opened by "+", ✎ or a double click on its row: its name, what an agent with it may do, and the subscriptions that have
-it. Add / Done drafts the token (OK / Apply save it, and a new one gets its text then); Cancel drops what was changed
-here."""
+opened by "+", ✎ or a double click on its row: its name, what an agent with it may do, whether it brings the skill, and
+the subscriptions that have it. Add / Done drafts the token (OK / Apply save it, and a new one gets its text then);
+Cancel drops what was changed here."""
 
 from __future__ import annotations
 
@@ -36,6 +36,7 @@ class TokenSheet(SheetViewModel):
         self._name = token.name
         self._allowed = token.allowed
         self._given = token.subscriptions
+        self._skill = token.skill
 
     @property
     def is_new(self) -> bool:
@@ -57,6 +58,11 @@ class TokenSheet(SheetViewModel):
     def allowed(self) -> AgentSessions:
         """`send` only with `open`: there is no prompt to send without a session."""
         return self._allowed
+
+    @property
+    def skill(self) -> bool:
+        """The subscriptions' agents also get the skill that tells when and how to use the server."""
+        return self._skill
 
     @property
     def subscription_rows(self) -> tuple[TokenSubscriptionRow, ...]:
@@ -112,6 +118,10 @@ class TokenSheet(SheetViewModel):
     def toggle_headless(self) -> None:
         self._allow(dataclasses.replace(self._allowed, headless=not self._allowed.headless))
 
+    def toggle_skill(self) -> None:
+        self._skill = not self._skill
+        self.changed("skill")
+
     def toggle_subscription(self, account_id: str) -> None:
         given = self._given
         self._given = tuple(own for own in given if own != account_id) if account_id in given else (*given, account_id)
@@ -119,7 +129,13 @@ class TokenSheet(SheetViewModel):
 
     def _primary(self) -> None:
         self._keep(
-            AgentToken(id=self._token.id, name=self._name.strip(), allowed=self._allowed, subscriptions=self._given)
+            AgentToken(
+                id=self._token.id,
+                name=self._name.strip(),
+                allowed=self._allowed,
+                subscriptions=self._given,
+                skill=self._skill,
+            )
         )
         self.close()
 

@@ -49,6 +49,7 @@ def test_a_token_takes_its_subscriptions_from_the_others() -> None:
     tokens = agent_tokens.with_token(TOKENS, dataclasses.replace(REVIEW, subscriptions=("codex",)))
 
     assert [token.subscriptions for token in tokens] == [("main",), ("codex",)]
+    assert not agent_tokens.equals(TOKENS, (WORK_TOKEN, dataclasses.replace(REVIEW, skill=True)))
 
 
 def test_sending_goes_with_opening() -> None:
@@ -72,6 +73,8 @@ def test_the_sheet_drafts_the_token_and_cancel_drafts_nothing() -> None:
 
     sheet.name = " Second opinion "
     sheet.toggle_headless()
+    assert not sheet.skill
+    sheet.toggle_skill()
     sheet.toggle_subscription("main")
     assert sheet.subscription_rows[0].is_checked
     sheet.primary()
@@ -82,6 +85,7 @@ def test_the_sheet_drafts_the_token_and_cancel_drafts_nothing() -> None:
             name="Second opinion",
             allowed=AgentSessions(open=True, headless=True),
             subscriptions=("main",),
+            skill=True,
         )
     ]
     cancelled: list[AgentToken] = []
@@ -122,6 +126,6 @@ def test_a_new_token_is_drafted_and_can_be_copied_once_it_is_saved() -> None:
 
         view_model.ok()
         saved = opened.actions.applied[-1].agent_tokens
-        assert saved is not None and saved[0].subscriptions == ("main",)
+        assert saved is not None and saved[0].subscriptions == ("main",) and saved[0].skill
 
     run(scenario)

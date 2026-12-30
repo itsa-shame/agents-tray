@@ -848,6 +848,7 @@ token gets its text when the draft that holds it is saved ([`settings.agentToken
 | `name` | string |  | At most 32 characters. |
 | `allowed` | object |  | `open` (boolean): open sessions with a prompt; `send` (boolean): also send that prompt, nothing without `open`; `headless` (boolean): run agents without a terminal. |
 | `subscriptions` | string[] |  | The ids of this computer's subscriptions whose settings the tray writes it into. |
+| `skill` | boolean |  | Their agents also get the skill that tells when and how to use the server (`agents-toolkit` among a subscription's skills); false when left out. |
 
 ### AgentTokenText
 
