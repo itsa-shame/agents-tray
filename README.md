@@ -36,12 +36,15 @@ Start agents, watch every subscription's limits, see every running session.
 | **Start agents** | A new agent on the subscription you pick, in the default, the last or a chosen folder, with that subscription's [flags and variables](../../wiki/Launch-configurations). It opens in your terminal, or in VS Code, a JetBrains IDE or LazyVim ([launch methods](../../wiki/Launch-methods)) |
 | **Several subscriptions** | A tile per account, its rings filled with the 5-hour and weekly limits. Accounts of one agent work side by side, each chosen per process ([subscriptions](../../wiki/Subscriptions)) |
 | **Sessions** | Every running session of every agent, also the ones started by hand: title, state, context fill. A click brings its terminal forward, Stop ends it. Finished ones are searchable and resume with a click |
+| **Tray icon** | The robot rolls its eyes while an agent works. A yellow lamp says that one waits for your answer, a green one that a turn has ended ([the icon](../../wiki/Using-the-card#tray-icon)) |
+| **Agents that work together** (off until you allow it) | An agent hands work to another one: it opens a session with the prompt ready in its input, or runs the agent without a terminal and gets the answer back, for a second opinion or a review. Tokens say what each subscription's agents may do ([agents and other agents](../../wiki/Agents-and-other-agents)) |
 | **Installations** | Every install of each agent, which one the tray starts, switching versions, freezing updates ([installations](../../wiki/Installations)) |
-| **Agents on a server** | An agent runs on your Debian or Ubuntu server over SSH; the card shows its session, and a local folder is kept in step with its copy there ([remote agents](../../wiki/Remote-agents)) |
+| **Agents on a server** | An agent runs on your Debian or Ubuntu server over SSH; the card shows its session, and a local folder is kept in step with its copy there. The server gets only the MCP servers, skills and memory you tick for that launch ([remote agents](../../wiki/Remote-agents)) |
 | **Shared memory** (optional) | What one agent wrote down another finds later; a window to browse, search and edit it ([shared memory](../../wiki/Shared-memory)) |
 | **Shared toolkit** (optional) | One set of skills, rules, subagents and MCP servers for every subscription, with its history ([shared toolkit](../../wiki/Shared-toolkit)) |
 
 Limits and state come from what the agents already write or report: the app sends no requests of its own to get them.
+Its settings are kept in an encrypted database, the key in the system's key store.
 It is a native app on each system (WinUI 3, Swift, GTK 4) over one .NET backend, in English and Russian.
 
 <details>
@@ -54,6 +57,7 @@ It is a native app on each system (WinUI 3, Swift, GTK 4) over one .NET backend,
 | <img src="docs/screenshots/settings-dark.png" alt="Settings: subscriptions"><br>Subscriptions | <img src="docs/screenshots/settings-versions-dark.png" alt="Settings: an agent's installations"><br>Installations |
 | <img src="docs/screenshots/settings-configuration-sheet-dark.png" alt="Settings: a launch configuration's flags"><br>A launch configuration | <img src="docs/screenshots/settings-method-dark.png" alt="Settings: launch methods, terminals and IDEs"><br>Launch methods |
 | <img src="docs/screenshots/remote-machines-dark.png" alt="Settings: machines, a server selected"><br>Machines | <img src="docs/screenshots/settings-toolkit-history-dark.png" alt="The shared toolkit's history, a change open with its diff"><br>Shared toolkit history |
+| <img src="docs/screenshots/settings-mcp-dark.png" alt="Settings: the tokens of the app's MCP server"><br>What agents may do with others | <img src="docs/screenshots/settings-token-sheet-dark.png" alt="Settings: a token's rights and subscriptions"><br>A token |
 
 <img src="docs/screenshots/card-dark.png" alt="The card on Windows in dark mode" width="240"> <img src="docs/screenshots/macos-card-dark.png" alt="The card on macOS in dark mode" width="240"> <img src="docs/screenshots/linux-card-light.png" alt="The card on Linux in light mode" width="240">
 
@@ -91,6 +95,9 @@ bash agents-toolkit-<version>-linux-x64/install.sh   # names the packages to ins
 The app installs for your user only and points Claude Code's and the Antigravity CLI's status line at its helper, with a
 backup of each `settings.json`. A newer archive updates an install. Options, updating, uninstalling and notes per
 desktop: [Install](../../wiki/Install) in the wiki.
+
+Up to 0.13.0 the app was called **Agents Tray**. The Windows and Linux installers replace it and keep your settings,
+subscriptions and sign-ins; on macOS see [Update](../../wiki/Install#update).
 
 ## Documentation
 

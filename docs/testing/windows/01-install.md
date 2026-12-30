@@ -319,8 +319,9 @@ as administrator).
 1. `& <app> --render-icons <work>\icons` (the app may be running).
 
 **Expect:**
-- `<work>\icons\tray-icons.png` exists: six columns (no sessions; 3 idle; 3 with 1 working; 12 with 2 working;
-  two monochrome macOS template states) at 16, 24 and 32 px, light panel above, dark below.
+- `<work>\icons\tray-icons.png` exists: ten columns (no sessions; 3 idle; 3 with 1 working at three moments of
+  the rolling eyes; 3 and 12 sessions with one that waits, a yellow lamp; a finished turn, a green lamp; two monochrome
+  macOS template states) at 16, 24 and 32 px, light panel above, dark below.
 - The process ends by itself; a running app is not disturbed (its icon stays).
 
 ### INS-27 · --screenshots renders the README images from made-up data

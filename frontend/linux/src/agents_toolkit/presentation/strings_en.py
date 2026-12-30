@@ -161,7 +161,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "ConfigurationMenu": "Configuration",
         "ConfigurationTip": "Configuration: {0}",
         "ConfigurationsField": "Configurations:",
-        "ConfigurationsHelp": "The radio marks the agent's default: a subscription without a configuration of its own starts with it. Values are kept in the settings as plain text: no tokens here.",
+        "ConfigurationsHelp": "The radio marks the agent's default: a subscription without a configuration of its own starts with it. Values are kept in the encrypted settings. Put a key into a variable: flags can be read on the agent's command line.",
         "ConflictBothChanged": "changed on both sides",
         "ConflictBothCreated": "made on both sides",
         "ConflictKindsDiffer": "a file on one side, a folder on the other",

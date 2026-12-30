@@ -3,7 +3,7 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
-## Unreleased
+## 0.14.0 — 2026-12-30
 
 ### Agents Tray is now Agents Toolkit
 
@@ -30,7 +30,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 
 ### Settings: nothing hides below the window
 
-- The MCP server and telemetry have pages of their own: Settings › Agents › **MCP server** and **Telemetry**.
+- Telemetry has a page of its own: Settings › Agents › **Telemetry**.
 - Launch › Method: what Stop closes is a list over the table.
 - Configurations: a list picks the subscription, and the table's radio sets its configuration.
 - Tiles: the view is a list, the colours stand over the table. Shared toolkit: conflicts come first, the history last.

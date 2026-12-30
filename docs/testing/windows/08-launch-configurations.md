@@ -23,7 +23,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 - **Configurations:** is a table with **Default** (a radio), **Name**, **Arguments**; its first row is **No configuration**.
 - Over it: "+" (**Add a configuration**), − (**Remove the configuration**), the copy button (**Copy the configuration**)
   and ✎ (**Edit the configuration**); the last three are greyed out while **No configuration** is selected.
-- Under it the help ("The radio marks the agent's default… no tokens here."). Nothing on the page needs scrolling at the
+- Under it the help ("The radio marks the agent's default… command line."). Nothing on the page needs scrolling at the
   window's first size.
 - **Subscription:** holds **All subscriptions** and the agent's subscriptions of this computer. With one picked, the table
   starts with `Agent default (…)`, its radio column reads **Chosen**, and the help says that the subscription can start

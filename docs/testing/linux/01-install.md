@@ -282,7 +282,8 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 1. `<app> --render-icons ~/agents-toolkit-test/icons`
 
 **Expect:**
-- `~/agents-toolkit-test/icons/tray-icons.png`: six columns (no sessions; 3 idle; 3 with 1 working; 12 with 2 working; two
+- `~/agents-toolkit-test/icons/tray-icons.png`: ten columns (no sessions; 3 idle; 3 with 1 working at three moments
+  of the rolling eyes; 3 and 12 sessions with one that waits, a yellow lamp; a finished turn, a green lamp; two
   monochrome macOS template states) at 16, 24 and 32 px, light panel above, dark below.
 - The process ends by itself; a running app keeps its icon.
 

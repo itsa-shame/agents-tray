@@ -526,9 +526,9 @@ running; this version's archive unpacked in `<folder>`.
 1. `"<app>" --render-icons ~/agents-toolkit-test/icons`
 
 **Expect:**
-- `~/agents-toolkit-test/icons/tray-icons.png`: six columns (no sessions; 3 idle; 3 with 1 working; 12 with 2 working; and
-  the two monochrome template states this Mac uses: a filled badge disc while one works, a ring while all wait) at
-  16, 24 and 32 px, light panel above, dark below.
+- `~/agents-toolkit-test/icons/tray-icons.png`: seven columns (no sessions; 3 idle; 3 with 1 working at three moments of
+  the rolling eyes; 12 with one that works and one that waits, a yellow lamp; a finished turn, a green lamp) at one, two
+  and three times the menu bar's size, light panel above, dark below.
 - The process ends by itself; a running app keeps its icon; no `helper:` line in `app-*.log` from it.
 
 ### INS-27 · --screenshots renders the README images from made-up data
