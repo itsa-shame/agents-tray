@@ -1,12 +1,12 @@
 {
   "version": "0.18.1",
   "installed": true,
-  "executable": "/home/user/.local/share/AgentsTray/mutagen/0.18.1/mutagen",
-  "dataFolder": "/home/user/.local/share/AgentsTray/mutagen/data",
+  "executable": "/home/user/.local/share/AgentsToolkit/mutagen/0.18.1/mutagen",
+  "dataFolder": "/home/user/.local/share/AgentsToolkit/mutagen/data",
   "daemonRunning": true,
   "sessions": [
     {
-      "name": "agents-tray-site",
+      "name": "agents-toolkit-site",
       "identifier": "sync_GrmJ9cPQ4Tn2xVb7Lk0aWz5uYe3dHf8sRi6oMq1C",
       "status": "watching",
       "machineId": "build-server",
@@ -21,7 +21,7 @@
       "serverBytes": 18402117
     },
     {
-      "name": "agents-tray-shop-api",
+      "name": "agents-toolkit-shop-api",
       "identifier": "sync_Xp2Lw8Qe5Rt1Yu4Io7Pa0Sd3Fg6Hj9Kz2Xc5Vb8N",
       "status": "staging-beta",
       "machineId": "build-server",
@@ -36,7 +36,7 @@
       "serverBytes": 925575213
     },
     {
-      "name": "agents-tray-old",
+      "name": "agents-toolkit-old",
       "identifier": "sync_Aa1Bb2Cc3Dd4Ee5Ff6Gg7Hh8Ii9Jj0Kk1Ll2Mm3N",
       "status": "halted-on-root-deletion",
       "paused": true,

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds the Windows release archive of Agents tray: agents-tray-<version>-win-x64.zip holding the
+  Builds the Windows release archive of Agents Toolkit: agents-toolkit-<version>-win-x64.zip holding the
   published app, CLI and backend in app\, with the server part of remote agents in app\server\
   (publish-windows.ps1; it needs Git for Windows' bash), and the installer install.ps1 (deploy.ps1, which
   installs from the app\ beside it). The version is <Version> from common/Directory.Build.props.
@@ -28,8 +28,8 @@ if ($Tag) {
     if ($Matches[1] -ne $version) { throw "Tag $Tag does not match <Version>$version</Version> in common/Directory.Build.props" }
 }
 
-$name = "agents-tray-$version-win-x64"
-$stage = Join-Path ([IO.Path]::GetTempPath()) ('agents-tray-package-' + [Guid]::NewGuid().ToString('N'))
+$name = "agents-toolkit-$version-win-x64"
+$stage = Join-Path ([IO.Path]::GetTempPath()) ('agents-toolkit-package-' + [Guid]::NewGuid().ToString('N'))
 try {
     & (Join-Path $PSScriptRoot 'publish-windows.ps1') -Output (Join-Path $stage 'app')
     Copy-Item (Join-Path $PSScriptRoot 'deploy.ps1') (Join-Path $stage 'install.ps1')

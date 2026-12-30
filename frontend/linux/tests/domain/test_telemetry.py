@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agents_tray.domain import telemetry
-from agents_tray.protocol.models import AgentKind
+from agents_toolkit.domain import telemetry
+from agents_toolkit.protocol.models import AgentKind
 
 
 def test_every_switch_is_off_until_it_is_turned_back_on() -> None:

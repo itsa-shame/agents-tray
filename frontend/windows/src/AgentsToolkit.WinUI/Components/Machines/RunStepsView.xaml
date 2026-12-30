@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  A setup's, an update's or a clean's run (RunViewModel): the steps in a hairline box, each with its mark (a ring while it
+  runs, a tick when done, a dash when skipped or not available here, a warning when it failed) and a note; under it the
+  output of the running (else the failed) step, shown on demand in a monospace box that keeps its end in sight, its
+  lines coloured by what they say (OutputColorizer), with a copy button in its corner; the box takes the window's free
+  height where the view fills it (FillsHeight), else a fixed one; then, after a failure, the reason worded with what to
+  do and its raw detail, which a button copies.
+-->
+<UserControl x:Class="AgentsToolkit.WinUI.Components.Machines.RunStepsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:AgentsToolkit.WinUI.Common.Controls"
+             xmlns:design="using:AgentsToolkit.WinUI.Design"
+             xmlns:machinesvm="using:AgentsToolkit.WinUI.Components.Machines.ViewModels">
+    <StackPanel>
+        <Border Style="{StaticResource Table}" AutomationProperties.AutomationId="run-steps">
+            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Rows), Mode=OneWay}"
+                          Margin="{StaticResource RunStepsPadding}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="machinesvm:RunStepRow">
+                        <Grid ColumnSpacing="{StaticResource RunStepSpacing}" Padding="{StaticResource RunStepPadding}"
+                              AutomationProperties.AutomationId="{x:Bind controls:Ui.Prefixed('run-step:', Key)}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="{StaticResource RunMarkColumn}" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ProgressRing IsActive="{x:Bind IsRunning}" Visibility="{x:Bind IsRunning}"
+                                          Width="{StaticResource RunMarkSize}" Height="{StaticResource RunMarkSize}" />
+                            <controls:Glyph Icon="{x:Bind design:Icons.Check}" Visibility="{x:Bind IsDone}"
+                                            Stroke="{StaticResource SuccessBrush}" />
+                            <controls:Glyph Icon="{x:Bind design:Icons.Minus}" Visibility="{x:Bind IsPassed}" />
+                            <controls:Glyph Icon="{x:Bind design:Icons.Warning}" Visibility="{x:Bind IsFailed}"
+                                            Stroke="{StaticResource CriticalBrush}" />
+                            <controls:Glyph Icon="{x:Bind design:Icons.Pending}" Visibility="{x:Bind IsWaiting}"
+                                            Opacity="0.5" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Name}" Style="{StaticResource TypeBody}"
+                                       FontWeight="{x:Bind controls:Ui.Strong(IsCurrent)}"
+                                       Foreground="{x:Bind controls:Ui.Faint(IsWaiting)}" />
+                            <TextBlock Grid.Column="2" Text="{x:Bind Note}" Visibility="{x:Bind HasNote}"
+                                       Style="{StaticResource TypeCaptionTertiary}" VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <controls:CardButton Kind="Text" HorizontalAlignment="Left" Margin="{StaticResource LinkMargin}"
+                             AutomationProperties.AutomationId="run-output-toggle"
+                             Visibility="{x:Bind ViewModel.HasOutput, Mode=OneWay}"
+                             Text="{x:Bind ViewModel.OutputToggleText, Mode=OneWay}"
+                             Command="{x:Bind ViewModel.ToggleOutputCommand, Mode=OneWay}" />
+        <Border x:Name="OutputBox" Style="{StaticResource OutputBox}"
+                Visibility="{x:Bind controls:Ui.Both(ViewModel.OutputShown, ViewModel.HasOutput), Mode=OneWay}">
+            <Grid>
+                <ScrollViewer x:Name="OutputScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                              HorizontalScrollMode="Enabled">
+                    <TextBlock x:Name="OutputText" Style="{StaticResource OutputText}"
+                               AutomationProperties.AutomationId="run-output" IsTextSelectionEnabled="True" />
+                </ScrollViewer>
+                <!-- Over the text's corner, clear of the vertical scroll bar. -->
+                <Border Style="{StaticResource CopyCorner}">
+                    <!-- The box's own fill over the solid back: the corner has the box's shade. -->
+                    <Border Background="{StaticResource ControlFillBrush}" CornerRadius="4">
+                        <controls:CardButton x:Name="CopyOutputButton" Kind="Icon" Icon="{x:Bind design:Icons.Copy}"
+                                             AutomationProperties.AutomationId="run-output-copy" Click="OnCopyOutput"
+                                             ToolTipService.ToolTip="{x:Bind ViewModel.CopyOutputTip, Mode=OneWay}" />
+                    </Border>
+                </Border>
+            </Grid>
+        </Border>
+
+        <StackPanel Visibility="{x:Bind ViewModel.HasFailure, Mode=OneWay}" Margin="{StaticResource SettingsEditorMargin}"
+                    AutomationProperties.AutomationId="run-failure">
+            <TextBlock Text="{x:Bind ViewModel.FailureTitle, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Foreground="{StaticResource CriticalBrush}" FontWeight="SemiBold" />
+            <TextBlock Text="{x:Bind ViewModel.FailureText, Mode=OneWay}" Style="{StaticResource TypeWrap}" />
+            <Grid Visibility="{x:Bind ViewModel.HasFailureDetail, Mode=OneWay}" Margin="{StaticResource SettingsEditorMargin}"
+                  ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{x:Bind ViewModel.FailureDetail, Mode=OneWay}" Style="{StaticResource OutputText}"
+                           IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                <controls:CardButton x:Name="CopyErrorButton" Grid.Column="1" Kind="Icon" Icon="{x:Bind design:Icons.Copy}"
+                                     VerticalAlignment="Top" AutomationProperties.AutomationId="run-failure-copy"
+                                     Click="OnCopyError" ToolTipService.ToolTip="{x:Bind ViewModel.CopyErrorTip, Mode=OneWay}" />
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

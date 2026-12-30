@@ -6,7 +6,7 @@ the user. A second, headless mode (step 5) runs the agent with the prompt at onc
 
 ## The way of a prompt
 
-1. The agent calls the tool `open_session` of the tray's MCP server (`agents-tray-cli mcp`).
+1. The agent calls the tool `open_session` of the tray's MCP server (`agents-toolkit-cli mcp`).
 2. The MCP server calls the running backend's [`launch.openSession`](../protocol/methods.md#launchopensession).
 3. The backend keeps the prompt in memory under the launch's ticket and opens the subscription's launch method as for any
    launch. The prompt is never on a command line.
@@ -54,7 +54,7 @@ Each step ends with its tests and a check on the target system.
    Antigravity, Codex short and through a file; Codex's update menu held the prompt back until Esc, then it landed once.
    In a real Windows Terminal window Claude Code had the prompt 0.7 s after the call. An IDE's terminal and the e2e
    emulators go with step 7.
-4. **MCP server** (done). `agents-tray-cli mcp` (stdio) with `open_session` and `list_targets` (subscriptions and launch
+4. **MCP server** (done). `agents-toolkit-cli mcp` (stdio) with `open_session` and `list_targets` (subscriptions and launch
    configurations by id or name; of a configuration's variables only the names, a value may be a key). It speaks through
    the repository's own `RpcConnection`, so no MCP library was added. It never starts a backend: without the tray the
    agent is told to ask for it. A refusal names what exists, so the model can correct itself. Checked with a real agent:

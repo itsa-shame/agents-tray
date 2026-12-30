@@ -8,11 +8,11 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from agents_tray.presentation.memory.browser_list import MemorySort
-from agents_tray.presentation.memory.browser_view_model import MemoryBrowserViewModel
-from agents_tray.presentation.memory.browser_words import writer_name
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.memory.browser_list import MemorySort
+from agents_toolkit.presentation.memory.browser_view_model import MemoryBrowserViewModel
+from agents_toolkit.presentation.memory.browser_words import writer_name
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     AgentKind,
     Language,
     MemoryDiffLine,
@@ -24,7 +24,7 @@ from agents_tray.protocol.models import (
     MemoryWriter,
     MemoryWriterKind,
 )
-from agents_tray.protocol.rpc import BackendError, BackendErrorCode
+from agents_toolkit.protocol.rpc import BackendError, BackendErrorCode
 from presentation.settings.settings_fakes import run, settle
 
 EN = texts_for(Language.EN)

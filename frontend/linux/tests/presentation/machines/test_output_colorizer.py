@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.presentation.machines.output_colorizer import OutputColorizer, OutputKind, OutputSpan, kind_of
+from agents_toolkit.presentation.machines.output_colorizer import OutputColorizer, OutputKind, OutputSpan, kind_of
 
 
 def kinds_of(*lines: str) -> list[OutputKind]:

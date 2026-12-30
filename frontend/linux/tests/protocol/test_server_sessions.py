@@ -1,6 +1,6 @@
 """A server's sessions in the tray's tmux (protocol 4, fields and a method added without a version change): a session's
-launch and detached mark, the local runner's process in a focus outcome, `sessions.attach` (Common/AgentsTray.Protocol
-.Tests/Json/Samples.cs: the sessions and focusOutcomes samples)."""
+launch and detached mark, the local runner's process in a focus outcome, `sessions.attach`
+(Common/AgentsToolkit.Protocol.Tests/Json/Samples.cs: the sessions and focusOutcomes samples)."""
 
 from __future__ import annotations
 
@@ -12,13 +12,13 @@ from typing import Any, cast
 
 import pytest
 
-from agents_tray.domain import sessions
-from agents_tray.protocol import api
-from agents_tray.protocol._wire import from_json, list_of, obj, to_json
-from agents_tray.protocol.backend import RemoteBackend
-from agents_tray.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_tray.protocol.models import ActiveSession, LaunchOutcomeStarted, SessionFocusOutcome, SessionsSnapshot
-from agents_tray.protocol.rpc import BackendError, BackendErrorCode
+from agents_toolkit.domain import sessions
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol._wire import from_json, list_of, obj, to_json
+from agents_toolkit.protocol.backend import RemoteBackend
+from agents_toolkit.protocol.connector import BackendClientOptions, BackendConnector, Channel
+from agents_toolkit.protocol.models import ActiveSession, LaunchOutcomeStarted, SessionFocusOutcome, SessionsSnapshot
+from agents_toolkit.protocol.rpc import BackendError, BackendErrorCode
 from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
 
 FIXTURES: dict[str, dict[str, Any]] = json.loads(
@@ -58,8 +58,8 @@ def test_a_focus_outcome_names_the_local_runner_s_process_only_when_the_client_b
 
 def _options() -> BackendClientOptions:
     return BackendClientOptions(
-        instance_dir=Path("/home/user/.local/share/AgentsTray/backend"),
-        client_name="agents-tray",
+        instance_dir=Path("/home/user/.local/share/AgentsToolkit/backend"),
+        client_name="agents-toolkit",
         executable=None,
         arguments=(),
         start_timeout=2.0,

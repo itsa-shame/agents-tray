@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Publishes Agents tray for Windows into one folder: the WinUI client (agents-tray.exe, NativeAOT, carrying the Windows
-  App SDK), its helper agents-tray-cli.exe, the backend agents-tray-backend.exe the client starts, and in server\ the
+  Publishes Agents Toolkit for Windows into one folder: the WinUI client (agents-toolkit.exe, NativeAOT, carrying the Windows
+  App SDK), its helper agents-toolkit-cli.exe, the backend agents-toolkit-backend.exe the client starts, and in server\ the
   server part of remote agents for Linux x64 and arm64 (scripts/package-linux-server.sh, run through Git for Windows'
   bash). Used by install.ps1 and package-windows.ps1.
 
@@ -44,11 +44,11 @@ if ((Test-Path (Join-Path $installer 'vswhere.exe')) -and ($env:PATH -notlike "*
 $bash = Find-GitBash
 
 # The client: NativeAOT (no .NET runtime to load), unpackaged, carrying the Windows App SDK.
-dotnet publish (Join-Path $repo 'frontend\windows\src\AgentsTray.WinUI\AgentsTray.WinUI.csproj') -c Release `
+dotnet publish (Join-Path $repo 'frontend\windows\src\AgentsToolkit.WinUI\AgentsToolkit.WinUI.csproj') -c Release `
     -r win-x64 -p:Platform=x64 -o $Output --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the client' }
 # The helpers run on the shared .NET runtime.
-dotnet publish (Join-Path $repo 'backend\src\AgentsTray.Cli\AgentsTray.Cli.csproj') -c Release -r win-x64 `
+dotnet publish (Join-Path $repo 'backend\src\AgentsToolkit.Cli\AgentsToolkit.Cli.csproj') -c Release -r win-x64 `
     --self-contained false -p:PublishReadyToRun=true -o $Output --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the CLI' }
 # Mutagen's ssh and scp: the CLI under those names in mutagen-ssh\ (a folder mapping needs both: scp installs its agent).
@@ -57,7 +57,7 @@ foreach ($shim in 'ssh.exe', 'scp.exe') {
 }
 # The IDE plugins go beside the backend (plugins\): built first, so the backend's publish carries them.
 & (Join-Path $PSScriptRoot 'build-ide-plugins.ps1')
-dotnet publish (Join-Path $repo 'backend\src\AgentsTray.BackendHost\AgentsTray.BackendHost.csproj') -c Release -r win-x64 `
+dotnet publish (Join-Path $repo 'backend\src\AgentsToolkit.BackendHost\AgentsToolkit.BackendHost.csproj') -c Release -r win-x64 `
     --self-contained false -p:PublishReadyToRun=true -o $Output --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the backend' }
 

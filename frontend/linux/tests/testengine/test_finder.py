@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.testengine import tree_dump
-from agents_tray.testengine.errors import EngineError, RpcErrorCode
-from agents_tray.testengine.finder import find, find_all, find_one, matches_id
-from agents_tray.testengine.rpc_params import UiTarget
-from agents_tray.testengine.tree import is_shown, path_of, window_name_of
+from agents_toolkit.testengine import tree_dump
+from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
+from agents_toolkit.testengine.finder import find, find_all, find_one, matches_id
+from agents_toolkit.testengine.rpc_params import UiTarget
+from agents_toolkit.testengine.tree import is_shown, path_of, window_name_of
 from testengine.fakes import FakeTree, node, window
 
 

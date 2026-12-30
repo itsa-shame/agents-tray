@@ -1,0 +1,36 @@
+<Solution>
+    <Folder Name="/maui/" />
+    <Folder Name="/maui/src/">
+        <Project Path="maui/src/AgentsToolkit.TestEngine/AgentsToolkit.TestEngine.csproj" />
+        <Project Path="maui/src/AgentsToolkit.UI/AgentsToolkit.UI.csproj" />
+    </Folder>
+    <Folder Name="/maui/tests/">
+        <Project Path="maui/tests/AgentsToolkit.TestEngine.Tests/AgentsToolkit.TestEngine.Tests.csproj" />
+        <Project Path="maui/tests/AgentsToolkit.UI.Tests/AgentsToolkit.UI.Tests.csproj" />
+    </Folder>
+    <Folder Name="/windows/" />
+    <Folder Name="/windows/src/">
+        <Project Path="windows/src/AgentsToolkit.WinUI/AgentsToolkit.WinUI.csproj" />
+    </Folder>
+    <Folder Name="/windows/tests/">
+        <Project Path="windows/tests/AgentsToolkit.WinUI.Tests/AgentsToolkit.WinUI.Tests.csproj" />
+    </Folder>
+    <Folder Name="/common/">
+        <Project Path="../common/AgentsToolkit.Client/AgentsToolkit.Client.csproj" />
+        <Project Path="../common/AgentsToolkit.Protocol/AgentsToolkit.Protocol.csproj" />
+        <Project Path="../common/AgentsToolkit.Transport/AgentsToolkit.Transport.csproj" />
+    </Folder>
+    <Folder Name="/backend/">
+        <Project Path="../backend/src/AgentsToolkit.Backend/AgentsToolkit.Backend.csproj" />
+        <Project Path="../backend/src/AgentsToolkit.BackendHost/AgentsToolkit.BackendHost.csproj" />
+        <Project Path="../backend/src/AgentsToolkit.MachineHost/AgentsToolkit.MachineHost.csproj" />
+        <Project Path="../backend/src/AgentsToolkit.Cli/AgentsToolkit.Cli.csproj" />
+        <Project Path="../backend/src/AgentsToolkit.Core/AgentsToolkit.Core.csproj" />
+        <Project Path="../backend/src/AgentsToolkit.Domain/AgentsToolkit.Domain.csproj" />
+        <Project Path="../backend/src/AgentsToolkit.Persistence/AgentsToolkit.Persistence.csproj" />
+    </Folder>
+    <Folder Name="/e2e/sandbox/">
+        <Project Path="../e2e/sandbox/AgentsToolkit.Sandbox/AgentsToolkit.Sandbox.csproj" />
+        <Project Path="../e2e/sandbox/AgentsToolkit.Sandbox.Tests/AgentsToolkit.Sandbox.Tests.csproj" />
+    </Folder>
+</Solution>

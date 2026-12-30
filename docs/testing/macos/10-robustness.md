@@ -4,7 +4,7 @@ Broken and hand-edited data files, missing agents and folders, secrets, crashes,
 interface, appearance, displays and long-term behaviour on macOS. Feature behaviour lives in the area files; this file
 checks how the app holds up around it. The status-line command's own robustness is in [09-cli.md](09-cli.md).
 
-`D="$HOME/Library/Application Support/AgentsTray"` in the commands below. Cases that start agents from the app need
+`D="$HOME/Library/Application Support/AgentsToolkit"` in the commands below. Cases that start agents from the app need
 the README's **Terminal control**.
 
 ## Data files
@@ -134,9 +134,9 @@ Claude subscription.
 
 **Needs:** the app running; Claude's configurations include `plan`.
 
-1. `kill -STOP "$(pgrep -x agents-tray)"`
+1. `kill -STOP "$(pgrep -x agents-toolkit)"`
 2. `"$cli" run --config plan`; `/exit`.
-3. `kill -CONT "$(pgrep -x agents-tray)"`
+3. `kill -CONT "$(pgrep -x agents-toolkit)"`
 
 **Expect:**
 - Step 2: the terminal shows `settings: the tray app did not answer within 1 s; reading the database`, then Claude
@@ -151,7 +151,7 @@ Claude subscription.
 **Needs:** second Claude subscription.
 
 1. Select the second subscription's tile; click **New agent**. Leave the session idle.
-2. `ps -axo pid,command | grep -E 'claude|agents-tray-cli|osascript' | grep -v grep`
+2. `ps -axo pid,command | grep -E 'claude|agents-toolkit-cli|osascript' | grep -v grep`
 
 **Expect:**
 - No command line contains `sk-ant-`. The CLI's line has `run … --account <id>`; the subscription's folder travels in
@@ -224,7 +224,7 @@ Claude subscription.
 
 **Needs:** live sessions.
 
-1. `pkill -9 -f 'Agents Tray.app/Contents/MacOS/agents-tray'`
+1. `pkill -9 -f 'Agents Toolkit.app/Contents/MacOS/agents-toolkit'`
 2. Check the agents' Terminal windows. `open "<bundle>"`. Open the card.
 
 **Expect:**
@@ -337,7 +337,7 @@ Claude subscription.
 ### ROB-26 · Idle cost
 `P3` · `safe`
 
-1. With live sessions and the card closed, watch `agents-tray` in Activity Monitor for 2 minutes; open the card for
+1. With live sessions and the card closed, watch `agents-toolkit` in Activity Monitor for 2 minutes; open the card for
    1 minute; leave it 30 minutes and compare memory.
 
 **Expect:**

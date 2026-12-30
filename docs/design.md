@@ -72,4 +72,4 @@ The look every client follows: Windows 11 on WinUI tokens. The numbers live in t
 - The mark is a robot head with big antennas (`RobotMark`): XAML path data for the header and an inside test for the
   tray icon's rasterizer.
 - In the tray icon the session count takes the place of the right antenna's ball, separated by a transparent ring;
-  digits are drawn as rounded strokes (no font). Preview every state with `agents-tray --render-icons <folder>`.
+  digits are drawn as rounded strokes (no font). Preview every state with `agents-toolkit --render-icons <folder>`.

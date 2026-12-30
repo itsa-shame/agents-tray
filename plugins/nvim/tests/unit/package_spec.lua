@@ -1,8 +1,8 @@
 -- The plugin as the tray installs it: VERSION, the help tags, only plugin/, lua/, doc/, loader/ and VERSION needed.
 local t = require('harness')
-local version = require('agents_tray.version')
+local version = require('agents_toolkit.version')
 
-local root = _G.AGENTS_TRAY_PLUGIN_ROOT
+local root = _G.AGENTS_TOOLKIT_PLUGIN_ROOT
 
 local function read(path)
   local file = assert(io.open(path, 'rb'))
@@ -17,21 +17,21 @@ t.describe('package', function()
     t.eq(version.plugin, '2.1.0')
   end)
 
-  t.it('ships help tags that match doc/agents-tray.txt', function()
+  t.it('ships help tags that match doc/agents-toolkit.txt', function()
     local copy = vim.fn.tempname()
     vim.fn.mkdir(copy, 'p')
-    vim.fn.writefile(vim.fn.readfile(root .. '/doc/agents-tray.txt'), copy .. '/agents-tray.txt')
+    vim.fn.writefile(vim.fn.readfile(root .. '/doc/agents-toolkit.txt'), copy .. '/agents-toolkit.txt')
     vim.cmd('helptags ' .. vim.fn.fnameescape(copy))
     t.eq(vim.fn.readfile(root .. '/doc/tags'), vim.fn.readfile(copy .. '/tags'), 'doc/tags (run :helptags doc)')
     vim.fn.delete(copy, 'rf')
   end)
 
   t.it('has a loader that needs nothing but the package', function()
-    local text = read(root .. '/loader/agents-tray-launcher.lua')
+    local text = read(root .. '/loader/agents-toolkit-launcher.lua')
     t.falsy(text:find('require', 1, true), 'the loader requires nothing')
-    t.contains(text, "'/site/pack/agents-tray/start/agents-tray-launcher'")
-    t.contains(text, "'/plugin/agents_tray.lua'")
-    t.contains(text, 'vim.g.loaded_agents_tray ~= nil')
+    t.contains(text, "'/site/pack/agents-toolkit/start/agents-toolkit-launcher'")
+    t.contains(text, "'/plugin/agents_toolkit.lua'")
+    t.contains(text, 'vim.g.loaded_agents_toolkit ~= nil')
   end)
 
   t.it('needs nothing outside plugin/, lua/, doc/, loader/ and VERSION at run time', function()
@@ -41,7 +41,7 @@ t.describe('package', function()
     for _, file in ipairs(sources) do
       local text = read(file)
       for module in text:gmatch("require%('([^']+)'%)") do
-        t.truthy(module:match('^agents_tray') ~= nil, file .. ' requires ' .. module)
+        t.truthy(module:match('^agents_toolkit') ~= nil, file .. ' requires ' .. module)
         local path = root .. '/lua/' .. module:gsub('%.', '/')
         t.truthy(vim.uv.fs_stat(path .. '.lua') or vim.uv.fs_stat(path .. '/init.lua'), file .. ': ' .. module)
       end

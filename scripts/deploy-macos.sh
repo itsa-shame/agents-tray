@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Installs an already published Agents tray for macOS (a folder with "Agents Tray.app", its helper inside, as
+# Installs an already published Agents Toolkit for macOS (a folder with "Agents Toolkit.app", its helper inside, as
 # install-macos.sh builds it from source): the app into /Applications (sudo only for the steps that write there, when
-# the folder or an older copy is not yours), signed with a local code-signing identity ("Agents Tray Local Signing",
+# the folder or an older copy is not yours), signed with a local code-signing identity ("Agents Toolkit Local Signing",
 # made once in your login keychain) so that macOS keeps the app's permission to control Terminal across updates, else
 # ad hoc; has macOS ask now whether the app may control Terminal; starts the app as you. The app itself, when it
-# starts, copies its helper agents-tray-cli to ~/Library/Application Support/AgentsTray/bin and points Claude Code's
+# starts, copies its helper agents-toolkit-cli to ~/Library/Application Support/AgentsToolkit/bin and points Claude Code's
 # status line (and the Antigravity CLI's, when installed) at it. A copy that 0.7.0 put into ~/Applications is quit
 # and removed. The release archive holds only the app, without this script. See README.md.
 #
@@ -40,14 +40,20 @@ if [[ $(id -u) -eq 0 ]]; then
   exit 1
 fi
 
-data="$HOME/Library/Application Support/AgentsTray"
-app="$apps/Agents Tray.app"
+data="$HOME/Library/Application Support/AgentsToolkit"
+# The app was Agents Tray until 0.13.0: its data folder is used further, and an install takes over from its bundle.
+old_data="$HOME/Library/Application Support/AgentsTray"
+if [[ ! -d "$data" && -d "$old_data" ]]; then data="$old_data"; fi
+app="$apps/Agents Toolkit.app"
 legacy_app="$HOME/Applications/Agents Tray.app" # where 0.7.0 installed
-cli="$data/bin/agents-tray-cli" # the app copies its helper there when it starts
-bundle_id="app.agentstray.tray" # CFBundleIdentifier: only a bundle carrying it is replaced or removed
+cli="$data/bin/agents-toolkit-cli" # the app copies its helper there when it starts
+bundle_id="app.agentstoolkit.tray" # CFBundleIdentifier: only a bundle carrying it is replaced or removed
 launch_agent="$HOME/Library/LaunchAgents/$bundle_id.plist"
+old_bundle_id="app.agentstray.tray"
+old_app="$apps/Agents Tray.app"
+old_launch_agent="$HOME/Library/LaunchAgents/$old_bundle_id.plist"
 admin="" # "sudo" once a step in $apps needs it
-identity="Agents Tray Local Signing"
+identity="Agents Toolkit Local Signing"
 keychain="$HOME/Library/Keychains/login.keychain-db"
 signing_hash="" # SHA-1 of the local identity once it is valid
 
@@ -123,7 +129,7 @@ at_the_mac() { [[ -t 0 && -z "${SSH_CONNECTION:-}${SSH_CLIENT:-}${SSH_TTY:-}" ]]
 # --- Local code-signing identity --------------------------------------------------------------------------------
 # macOS keeps "may control Terminal" (TCC) per app and checks it against the app's designated requirement. Signed ad
 # hoc, that requirement is the build's hash, so every update asks again; signed with this certificate it is
-# `identifier "app.agentstray.tray" and certificate leaf = H"<certificate hash>"`, the same for every build.
+# `identifier "app.agentstoolkit.tray" and certificate leaf = H"<certificate hash>"`, the same for every build.
 
 # SHA-1 of the valid (trusted, unexpired) code-signing identity named $identity in the login keychain, if any.
 valid_identity() {
@@ -252,7 +258,7 @@ remove_signing_identity() {
 
 # --- Terminal permission -----------------------------------------------------------------------------------------
 # macOS asks now whether the app may control Terminal (and iTerm2), not at the first "New agent" or "Go to window".
-# The app starts through LaunchServices (`open`) so that macOS names Agents Tray in the question (started from this
+# The app starts through LaunchServices (`open`) so that macOS names Agents Toolkit in the question (started from this
 # shell it would count as Terminal); a new instance (-n) asks about each target not decided yet, writes a line per
 # target into the answers file and quits; -W waits for it. Whether macOS asks is known only to the app, so the text
 # before it says "if".
@@ -265,7 +271,7 @@ request_automation() {
     echo "opens Terminal. To ask later, in Terminal on the Mac: open -n -W \"$app\" --args --request-automation"
     return 0
   fi
-  echo "Checking whether Agents Tray may control $targets (it opens agents there and brings a session's tab to the"
+  echo "Checking whether Agents Toolkit may control $targets (it opens agents there and brings a session's tab to the"
   echo "front). If macOS asks, answer Allow (OK)."
   : > "$answers"
   if open -n -W -g "$app" --args --request-automation --answers "$answers"; then
@@ -284,7 +290,7 @@ executable_name() {
     name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Contents/Info.plist" 2>/dev/null)" || continue
     [[ -n "$name" ]] && { echo "$name"; return 0; }
   done
-  echo "agents-tray"
+  echo "agents-toolkit"
 }
 
 # Whether a process runs the app from the bundle $1 (also one already deleted). pgrep finds candidates by the
@@ -314,8 +320,8 @@ wait_until_backend_stopped() {
   local tries=$(($2 * 5)) pid running
   while true; do
     running=''
-    for pid in $(pgrep -x agents-tray-backend 2>/dev/null || true); do
-      [[ "$(ps -o command= -p "$pid" 2>/dev/null)" == "$1/Contents/Helpers/agents-tray-backend"* ]] && running=1
+    for pid in $(pgrep -x agents-toolkit-backend 2>/dev/null || true); do
+      [[ "$(ps -o command= -p "$pid" 2>/dev/null)" == "$1/Contents/Helpers/agents-toolkit-backend"* ]] && running=1
     done
     [[ -z "$running" ]] && return 0
     ((tries-- > 0)) || return 1
@@ -328,7 +334,7 @@ wait_until_backend_stopped() {
 stop_mutagen() {
   local pid
   for pid in $(pgrep -x mutagen 2>/dev/null || true); do
-    [[ "$(ps -o command= -p "$pid" 2>/dev/null)" == "$HOME/Library/Application Support/AgentsTray/mutagen/"* ]] &&
+    [[ "$(ps -o command= -p "$pid" 2>/dev/null)" == "$data/mutagen/"* ]] &&
       kill "$pid" 2>/dev/null || true
   done
 }
@@ -359,13 +365,39 @@ quit_running() {
   done
 }
 
+is_old_app() { [[ "$(bundle_value "$1" CFBundleIdentifier)" == "$old_bundle_id" ]]; }
+
+# Asks Agents Tray, this app until 0.13.0, to quit, and waits until it and its backend have.
+quit_old() {
+  local bundle tries
+  for bundle in "$legacy_app" "$old_app"; do
+    [[ -d "$bundle" ]] && is_old_app "$bundle" || continue
+    "$(executable "$bundle")" --exit || true
+    tries=50
+    while pgrep -f "^$bundle/Contents/(MacOS/agents-tray|Helpers/agents-tray-backend)" > /dev/null 2>&1; do
+      ((tries-- > 0)) || { echo "Warning: Agents Tray has not quit within 10 seconds." >&2; break; }
+      sleep 0.2
+    done
+  done
+}
+
+# Agents Tray's bundle and login item, once the new app is in place. Its data folder stays: the new app goes on in it.
+remove_old() {
+  if [[ -d "$old_app" ]] && is_old_app "$old_app"; then
+    need_admin_for "$old_app" "Removing the older app from"
+    in_apps rm -rf "$old_app"
+    echo "Removed Agents Tray: $old_app"
+  fi
+  rm -f "$old_launch_agent"
+}
+
 # Starts the installed app as you. Right after a copy has exited (the --request-automation one, or the copy asked to
 # quit), LaunchServices may still count it as running and hand the open to it: `open` then fails with -600
 # (procNotFound) and nothing starts. So the open waits until no copy runs, and is repeated while none comes up.
 start_app() {
   local attempt
   if ! wait_until_stopped "$legacy_app" 10 || ! wait_until_stopped "$app" 10; then
-    echo "Warning: an earlier copy still runs, so the new one may not start: quit Agents Tray from its menu, then open" >&2
+    echo "Warning: an earlier copy still runs, so the new one may not start: quit Agents Toolkit from its menu, then open" >&2
     echo "  \"$app\"." >&2
   fi
   for attempt in 1 2 3 4 5; do
@@ -380,7 +412,7 @@ start_app() {
 
 # The copy 0.7.0 put into ~/Applications: one copy only, the one in $apps.
 remove_legacy() {
-  if [[ -d "$legacy_app" && "$legacy_app" != "$app" ]] && ours_or_free "$legacy_app"; then
+  if [[ -d "$legacy_app" && "$legacy_app" != "$old_app" ]] && is_old_app "$legacy_app"; then
     if rm -rf "$legacy_app"; then
       echo "Removed the older copy $legacy_app"
     else
@@ -418,13 +450,13 @@ PLIST
 # moved aside and brought back when the second rename fails or the script is interrupted (cleanup). So a failed copy
 # never leaves the folder without an app, as removing the old copy before copying the new one could.
 swap_in() {
-  swap="$(in_apps mktemp -d "$apps/.agents-tray-install.XXXXXX")"
-  in_apps ditto "$staged" "$swap/Agents Tray.app"
+  swap="$(in_apps mktemp -d "$apps/.agents-toolkit-install.XXXXXX")"
+  in_apps ditto "$staged" "$swap/Agents Toolkit.app"
   if [[ -e "$app" ]]; then
     in_apps mv "$app" "$swap/previous.app"
     previous_aside=1
   fi
-  in_apps mv "$swap/Agents Tray.app" "$app"
+  in_apps mv "$swap/Agents Toolkit.app" "$app"
   previous_aside=0
   in_apps rm -rf "$swap"
   swap=""
@@ -449,7 +481,7 @@ if [[ $uninstall -eq 1 ]]; then
   fi
   remove_legacy
   rm -f "$launch_agent" "$cli"
-  echo "Agents tray is uninstalled. Its settings and logs stay in $data; delete that folder to remove them too."
+  echo "Agents Toolkit is uninstalled. Its settings and logs stay in $data; delete that folder to remove them too."
   if [[ $remove_identity -eq 1 ]]; then
     remove_signing_identity || true
   elif [[ -n "$(certificate_hashes)" ]]; then
@@ -460,12 +492,12 @@ if [[ $uninstall -eq 1 ]]; then
 fi
 
 if [[ -z "$source_dir" ]]; then
-  echo "Which build to install: --source <folder with \"Agents Tray.app\"> (scripts/install-macos.sh builds one)." >&2
+  echo "Which build to install: --source <folder with \"Agents Toolkit.app\"> (scripts/install-macos.sh builds one)." >&2
   exit 2
 fi
-if [[ ! -x "$source_dir/Agents Tray.app/Contents/Helpers/agents-tray-cli" ||
-      ! -x "$source_dir/Agents Tray.app/Contents/Helpers/agents-tray-backend" ]]; then
-  echo "No \"Agents Tray.app\" with its helpers (Contents/Helpers/agents-tray-cli, agents-tray-backend) in $source_dir" >&2
+if [[ ! -x "$source_dir/Agents Toolkit.app/Contents/Helpers/agents-toolkit-cli" ||
+      ! -x "$source_dir/Agents Toolkit.app/Contents/Helpers/agents-toolkit-backend" ]]; then
+  echo "No \"Agents Toolkit.app\" with its helpers (Contents/Helpers/agents-toolkit-cli, agents-toolkit-backend) in $source_dir" >&2
   exit 1
 fi
 
@@ -475,11 +507,12 @@ fi
 # signature).
 refuse_foreign "$app"
 
-staged="$work/Agents Tray.app"
-ditto "$source_dir/Agents Tray.app" "$staged"
+staged="$work/Agents Toolkit.app"
+ditto "$source_dir/Agents Toolkit.app" "$staged"
 xattr -dr com.apple.quarantine "$staged" 2>/dev/null || true
 sign_bundle "$staged"
 
+quit_old
 quit_running
 mkdir -p "$apps" 2>/dev/null || true
 need_admin_for "$app" "Installing into"
@@ -491,12 +524,13 @@ fi
 remove_legacy
 
 # A login item from an earlier install still points at the old place: write it again for the new one.
-if [[ $autostart -eq 1 || -f "$launch_agent" ]]; then
+if [[ $autostart -eq 1 || -f "$launch_agent" || -f "$old_launch_agent" ]]; then
   write_launch_agent
 fi
+remove_old
 
 echo
-echo "Installed Agents Tray: $app"
+echo "Installed Agents Toolkit: $app"
 echo "When it starts, the app copies its helper (status line, agents) to $cli and sets the status lines up."
 if [[ $start -eq 1 ]]; then
   request_automation
@@ -504,4 +538,4 @@ if [[ $start -eq 1 ]]; then
 else
   echo "Not started (--no-start)."
 fi
-echo "To open it later: Spotlight or Launchpad, \"Agents Tray\"; or open \"$app\"."
+echo "To open it later: Spotlight or Launchpad, \"Agents Toolkit\"; or open \"$app\"."

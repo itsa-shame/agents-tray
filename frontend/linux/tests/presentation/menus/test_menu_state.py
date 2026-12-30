@@ -6,12 +6,12 @@ from __future__ import annotations
 import asyncio
 import math
 
-from agents_tray.design import icons
-from agents_tray.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
-from agents_tray.presentation.menus import folder_menu, menu_rows
-from agents_tray.presentation.menus.menu_rows import MenuRowKind
-from agents_tray.presentation.menus.menu_state import CHROME, EDGE, MenuState
-from agents_tray.presentation.menus.models import MenuFrame
+from agents_toolkit.design import icons
+from agents_toolkit.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
+from agents_toolkit.presentation.menus import folder_menu, menu_rows
+from agents_toolkit.presentation.menus.menu_rows import MenuRowKind
+from agents_toolkit.presentation.menus.menu_state import CHROME, EDGE, MenuState
+from agents_toolkit.presentation.menus.models import MenuFrame
 
 
 def nothing() -> None:

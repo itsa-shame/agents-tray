@@ -8,7 +8,7 @@ import { CLIENT } from '../clients';
 import { processEnv } from '../sandbox/environment';
 import type { Sandbox } from '../sandbox/sandbox';
 
-/** The protocol the harness speaks (common/AgentsTray.Protocol/BackendProtocol.cs). */
+/** The protocol the harness speaks (common/AgentsToolkit.Protocol/BackendProtocol.cs). */
 export const BACKEND_PROTOCOL = 4;
 
 /** A notification the backend sent: its method and parameters, in order of arrival. */
@@ -49,7 +49,7 @@ export class BackendClient {
   /** Starts the sandbox's backend (the test build's, beside its CLI) and connects; `hello` is said. */
   static async start(sandbox: Sandbox, timeoutMs = 30_000): Promise<BackendClient> {
     const cli = CLIENT.cli(sandbox.dataDir);
-    const backend = path.join(path.dirname(cli), isWindows ? 'agents-tray-backend.exe' : 'agents-tray-backend');
+    const backend = path.join(path.dirname(cli), isWindows ? 'agents-toolkit-backend.exe' : 'agents-toolkit-backend');
     const child = spawn(backend, ['--cli', cli], { env: processEnv(sandbox), stdio: 'ignore', windowsHide: true });
     const socket = await connect(sandbox.dataDir, timeoutMs, child);
     const client = new BackendClient(socket, child);
@@ -166,7 +166,7 @@ export function backendAddress(dataDir: string): string {
 
   const full = path.resolve(folder).replace(/[\\/]+$/, '').toUpperCase();
   const hash = crypto.createHash('sha256').update(full, 'utf8').digest('hex').slice(0, 16);
-  return `\\\\.\\pipe\\AgentsTray-${hash}`;
+  return `\\\\.\\pipe\\AgentsToolkit-${hash}`;
 }
 
 /** The backend's channel once it listens; `child`: the backend this harness started (null: one the app started). */

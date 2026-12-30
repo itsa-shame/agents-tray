@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The pages of an Installations sheet (VersionsSheetViewModel) over the settings' own picks and plans: first what runs
+  (Install: the method and the command it runs; Switch version: the install, the version, the feed's state and the
+  command; Uninstall: what removing the install does and the command), then the wait for the scan and the result. The
+  controls keep the page's ids.
+-->
+<UserControl x:Class="AgentsToolkit.WinUI.Components.Settings.Sheets.VersionsSheet"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:AgentsToolkit.WinUI.Common.Controls"
+             xmlns:settings="using:AgentsToolkit.WinUI.Components.Settings">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="8">
+            <StackPanel Visibility="{x:Bind ViewModel.IsChoiceStep, Mode=OneWay}" Spacing="8">
+                <TextBlock Text="{x:Bind ViewModel.Subject}" Visibility="{x:Bind ViewModel.HasSubject}"
+                           Style="{StaticResource TypeWrap}" IsTextSelectionEnabled="True"
+                           AutomationProperties.AutomationId="versions-sheet-subject" />
+
+                <!-- Install: the method, then the command it runs or why it cannot. -->
+                <StackPanel Visibility="{x:Bind ViewModel.IsInstall}" Spacing="8">
+                    <Grid ColumnSpacing="{StaticResource FormLabelSpacing}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind Settings.T.InstallField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                   VerticalAlignment="Center" />
+                        <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                            AutomationProperties.AutomationId="versions-install-method"
+                                            Options="{x:Bind Settings.InstallMethodOptions, Mode=OneWay}"
+                                            SelectedValue="{x:Bind Settings.SelectedInstallMethod, Mode=OneWay}"
+                                            ChooseCommand="{x:Bind Settings.ChooseInstallMethodCommand}" />
+                    </Grid>
+                    <TextBlock Text="{x:Bind Settings.VersionsView.InstallHelp, Mode=OneWay}"
+                               AutomationProperties.AutomationId="versions-install-help"
+                               Visibility="{x:Bind Settings.VersionsView.HasInstallHelp, Mode=OneWay}"
+                               Style="{StaticResource TypeWrap}" IsTextSelectionEnabled="True" />
+                </StackPanel>
+
+                <!-- Switch version: the version, the feed's state, the command. -->
+                <StackPanel Visibility="{x:Bind ViewModel.IsSwitch}" Spacing="8">
+                    <TextBlock Text="{x:Bind Settings.T.SwitchField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                    <controls:SelectBox Width="{StaticResource SelectWidth}" HorizontalAlignment="Left"
+                                        AutomationProperties.AutomationId="versions-target"
+                                        Options="{x:Bind Settings.TargetVersionOptions, Mode=OneWay}"
+                                        SelectedValue="{x:Bind Settings.SelectedTargetVersion, Mode=OneWay}"
+                                        ChooseCommand="{x:Bind Settings.ChooseTargetVersionCommand}" />
+                    <TextBlock Text="{x:Bind Settings.VersionsView.FeedStatus, Mode=OneWay}"
+                               AutomationProperties.AutomationId="versions-feed-status"
+                               Visibility="{x:Bind Settings.VersionsView.HasFeedStatus, Mode=OneWay}"
+                               Style="{StaticResource TypeWrap}"
+                               Foreground="{x:Bind settings:SettingsUi.FeedText(Settings.VersionsView.IsFeedError), Mode=OneWay}" />
+                    <TextBlock Text="{x:Bind Settings.VersionsView.SwitchHelp, Mode=OneWay}"
+                               AutomationProperties.AutomationId="versions-switch-help"
+                               Visibility="{x:Bind Settings.VersionsView.HasSwitchHelp, Mode=OneWay}"
+                               Style="{StaticResource TypeWrap}" IsTextSelectionEnabled="True" />
+                    <TextBlock Text="{x:Bind Settings.T.SwitchStillUpdating, Mode=OneWay}"
+                               AutomationProperties.AutomationId="versions-still-updating"
+                               Visibility="{x:Bind Settings.VersionsView.ShowStillUpdating, Mode=OneWay}"
+                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}" />
+                </StackPanel>
+
+                <!-- Uninstall: what it runs or removes, or why it cannot. -->
+                <TextBlock Text="{x:Bind Settings.VersionsView.UninstallHelp, Mode=OneWay}"
+                           Visibility="{x:Bind ViewModel.IsUninstall}"
+                           AutomationProperties.AutomationId="versions-uninstall-help"
+                           Style="{StaticResource TypeWrap}" IsTextSelectionEnabled="True" />
+            </StackPanel>
+
+            <!-- The wait: the frame's busy line says what the terminal does; the result once the scan shows it. -->
+            <TextBlock Text="{x:Bind ViewModel.DoneText, Mode=OneWay}"
+                       Visibility="{x:Bind ViewModel.HasDone, Mode=OneWay}"
+                       AutomationProperties.AutomationId="versions-sheet-done"
+                       Style="{StaticResource TypeWrap}" Foreground="{StaticResource SuccessBrush}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

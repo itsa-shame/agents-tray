@@ -3,7 +3,7 @@ Processes/ShellQuote.cs; no C# tests of their own)."""
 
 from __future__ import annotations
 
-from agents_tray.domain import ids, shell_quote, text, value_checks
+from agents_toolkit.domain import ids, shell_quote, text, value_checks
 
 
 def test_trim_takes_dotnet_white_space_only() -> None:

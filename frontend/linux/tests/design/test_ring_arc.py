@@ -4,8 +4,8 @@ import math
 
 import pytest
 
-from agents_tray.design import ring_arc
-from agents_tray.design.outline import CurveTo, MoveTo
+from agents_toolkit.design import ring_arc
+from agents_toolkit.design.outline import CurveTo, MoveTo
 
 FIRST_HALF = "M 10 5 C 12.7614 5 15 7.2386 15 10 C 15 12.7614 12.7614 15 10 15"
 

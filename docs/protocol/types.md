@@ -419,7 +419,7 @@ Why a host-key read, a probe or a run failed. The failure's `detail` is the raw 
 | `cancelled` |
 | `failed` |
 
-The ssh ones (`hostKeyUnknown`… `unreachable`) as for a relay ([relay.md](relay.md)); `passwordExpired`: change it in a terminal first; `sudoMissing`: not root and no sudo (use root); `sudoPasswordNeeded`: a key login gave no sudo password; `wrongPassword`, `notAllowed`, `requireTty`: sudo's refusals; `unsupportedOs` (Debian 12+, Ubuntu 22.04+), `unsupportedArchitecture`, `oldGlibc` (2.34+), `lowSpace` (2 GiB under /home); `serviceUserTaken`: an account `agents-tray` no record explains; `foreignInstall`, `newerInstall`, `brokenInstall`: only a clean helps; `notInstalled`: no server part of this tray (update, clean); `archiveMissing`: this tray carries no server archive for the architecture; `archiveDamaged`: its SHA-256 differed on arrival; `stepFailed`: a step's script failed (the detail is its output's end); `buildMismatch`, `verifyFailed`: the check after the install; `helperRefused`: the root helper did not run without a password (clean with a setup login); `sessionExpired`: probe again; `busy`: another run works on that session, server or address; `cancelled`: `machines.cancel` (a job already started on the server runs to its end).
+The ssh ones (`hostKeyUnknown`… `unreachable`) as for a relay ([relay.md](relay.md)); `passwordExpired`: change it in a terminal first; `sudoMissing`: not root and no sudo (use root); `sudoPasswordNeeded`: a key login gave no sudo password; `wrongPassword`, `notAllowed`, `requireTty`: sudo's refusals; `unsupportedOs` (Debian 12+, Ubuntu 22.04+), `unsupportedArchitecture`, `oldGlibc` (2.34+), `lowSpace` (2 GiB under /home); `serviceUserTaken`: an account `agents-toolkit` no record explains; `foreignInstall`, `newerInstall`, `brokenInstall`: only a clean helps; `notInstalled`: no server part of this tray (update, clean); `archiveMissing`: this tray carries no server archive for the architecture; `archiveDamaged`: its SHA-256 differed on arrival; `stepFailed`: a step's script failed (the detail is its output's end); `buildMismatch`, `verifyFailed`: the check after the install; `helperRefused`: the root helper did not run without a password (clean with a setup login); `sessionExpired`: probe again; `busy`: another run works on that session, server or address; `cancelled`: `machines.cancel` (a job already started on the server runs to its end).
 
 ### `SetupStep`
 
@@ -810,7 +810,7 @@ One agent's choices on the versions page: the install the tray runs (its executa
 
 ### AppConfig
 
-The app's settings, stored in the settings database (AgentsTray.Persistence): the plain values in general_settings, each collection in a table of its own. The stored servers and folder mappings are not on the wire ([README](README.md#json)): `machines.list` gives the machines.
+The app's settings, stored in the settings database (AgentsToolkit.Persistence): the plain values in general_settings, each collection in a table of its own. The stored servers and folder mappings are not on the wire ([README](README.md#json)): `machines.list` gives the machines.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
@@ -1046,7 +1046,7 @@ How far a download or a pass has come ([FolderState](#folderstate)).
 
 How one conflict is resolved (`folders.resolve`): a file conflict by its `path`, or a diverged ref by its `ref` (exactly
 one of the two). The losing side's version is moved aside, never deleted: a file into a backup folder on its own
-machine (here `<data>/folders/aside/<mapping>/<time>/`, on the server `~/.local/share/AgentsTray/folders/aside/<copy>/<time>/`),
+machine (here `<data>/folders/aside/<mapping>/<time>/`, on the server `~/.local/share/AgentsToolkit/folders/aside/<copy>/<time>/`),
 a ref's value under `refs/agents-tray/kept/<ref>` in that side's repository.
 
 | Field | Type | Left out when null | Meaning |
@@ -2155,7 +2155,7 @@ How the tray reaches a server over SSH once it is set up: never a key's content 
 |---|---|---|---|
 | `address` | string |  | A host name or an IP address. |
 | `port` | integer |  | 22 unless set. |
-| `user` | string |  | The user it logs in as (the service user, `agents-tray`). |
+| `user` | string |  | The user it logs in as (the service user, `agents-toolkit`). |
 | `identityFile` | string | yes | The private key's full path on this computer; left out = the SSH agent or the user's SSH configuration. |
 
 ### SubscriptionBrowser

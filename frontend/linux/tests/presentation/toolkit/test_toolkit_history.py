@@ -8,13 +8,13 @@ from datetime import UTC, datetime
 
 import pytest
 
-from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
-from agents_tray.presentation.text_toolkit_history import toolkit_agent
-from agents_tray.presentation.texts import texts_for
-from agents_tray.presentation.toolkit.clear_sheet import ToolkitClearSheet
-from agents_tray.presentation.toolkit.history_sheet import PAGE_SIZE, ToolkitHistorySheet
-from agents_tray.presentation.toolkit.view_model import HISTORY_SHOWN, ToolkitViewModel
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.sheets.sheet_view_model import SheetViewModel
+from agents_toolkit.presentation.text_toolkit_history import toolkit_agent
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.presentation.toolkit.clear_sheet import ToolkitClearSheet
+from agents_toolkit.presentation.toolkit.history_sheet import PAGE_SIZE, ToolkitHistorySheet
+from agents_toolkit.presentation.toolkit.view_model import HISTORY_SHOWN, ToolkitViewModel
+from agents_toolkit.protocol.models import (
     Language,
     ToolkitChangeInfo,
     ToolkitDiffHunk,

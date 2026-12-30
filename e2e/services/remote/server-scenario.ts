@@ -1,6 +1,6 @@
 /**
  * A fake server's scenario (`<sandbox>/s/<n>/server.json`), as the sandbox's stand-ins read it on every call
- * (e2e/sandbox/AgentsTray.Sandbox/Storage/Servers/ServerScenario.cs): change it while the app runs and the next ssh, relay
+ * (e2e/sandbox/AgentsToolkit.Sandbox/Storage/Servers/ServerScenario.cs): change it while the app runs and the next ssh, relay
  * or Mutagen cycle follows. docs/testing/harness/remote.md describes each key.
  */
 export interface ServerScenario {

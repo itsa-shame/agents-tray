@@ -11,13 +11,13 @@ const POWERSHELL = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32'
   'powershell.exe');
 
 /**
- * The Windows client (frontend/windows/src/AgentsTray.WinUI, WinUI 3 without MAUI): its icon in the notification area and a
+ * The Windows client (frontend/windows/src/AgentsToolkit.WinUI, WinUI 3 without MAUI): its icon in the notification area and a
  * Win32 tray menu, the card as a flyout, Windows Terminal (`wt`) for agents, global shortcuts, DPAPI for tokens, WinGet
  * after npm. Its stand-ins: `wt.exe`, first on PATH.
  */
 export const windowsClient: ClientTarget = {
   os: 'windows',
-  head: 'AgentsTray.WinUI',
+  head: 'AgentsToolkit.WinUI',
   tray: 'notification-area',
   globalHotkeys: true,
   settingsPages: [
@@ -30,10 +30,10 @@ export const windowsClient: ClientTarget = {
   knownIssues: {},
   shellTools: { names: ['wt.exe', 'chrome.exe'], absolute: {} },
 
-  executable: () => testBuildExecutable('frontend', 'windows', 'src', 'AgentsTray.WinUI', 'bin', 'test-engine',
-    process.arch === 'arm64' ? 'ARM64' : 'x64', 'Debug', 'net10.0-windows10.0.19041.0', 'agents-tray.exe'),
-  cli: () => cliBesideApp(windowsClient.executable(), 'agents-tray-cli.exe'),
-  dataFolder: (folders: DataFolders) => path.join(folders.localAppData, 'AgentsTray'),
+  executable: () => testBuildExecutable('frontend', 'windows', 'src', 'AgentsToolkit.WinUI', 'bin', 'test-engine',
+    process.arch === 'arm64' ? 'ARM64' : 'x64', 'Debug', 'net10.0-windows10.0.19041.0', 'agents-toolkit.exe'),
+  cli: () => cliBesideApp(windowsClient.executable(), 'agents-toolkit-cli.exe'),
+  dataFolder: (folders: DataFolders) => path.join(folders.localAppData, 'AgentsToolkit'),
   prepare: () => undefined,
   launch: (sandbox: Sandbox, options: LaunchOptions) => TrayClient.launch(windowsClient, sandbox, options),
   runArguments: (_folder: string, ...rest: string[]) => ['run', ...rest],

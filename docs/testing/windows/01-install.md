@@ -13,21 +13,21 @@ person's OK, after the backup in the [Preparation](README.md#preparation).
 
 **Needs:** `<archive>` and `<archive>.sha256` downloaded from the release into an empty folder.
 
-1. `Get-FileHash .\agents-tray-<version>-win-x64.zip -Algorithm SHA256`
-2. `Get-Content .\agents-tray-<version>-win-x64.zip.sha256`
-3. `Expand-Archive .\agents-tray-<version>-win-x64.zip .\agents-tray` and list `.\agents-tray`.
+1. `Get-FileHash .\agents-toolkit-<version>-win-x64.zip -Algorithm SHA256`
+2. `Get-Content .\agents-toolkit-<version>-win-x64.zip.sha256`
+3. `Expand-Archive .\agents-toolkit-<version>-win-x64.zip .\agents-toolkit` and list `.\agents-toolkit`.
 
 **Expect:**
-- The `.sha256` file is one line, `<64 hex digits>  agents-tray-<version>-win-x64.zip`; its hash equals the one from
+- The `.sha256` file is one line, `<64 hex digits>  agents-toolkit-<version>-win-x64.zip`; its hash equals the one from
   step 1 (compare without case: `Get-FileHash` prints upper case).
-- `.\agents-tray` holds `install.ps1` and `app\`; `app\` holds `agents-tray.exe` and `agents-tray-cli.exe`.
+- `.\agents-toolkit` holds `install.ps1` and `app\`; `app\` holds `agents-toolkit.exe` and `agents-toolkit-cli.exe`.
 
 ### INS-02 · A fresh install with the defaults
 `P1` · `system`
 
 **Needs:** the app not installed (`<install>` absent); Claude Code installed; INS-01 done.
 
-1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-tray\install.ps1`
+1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-toolkit\install.ps1`
 
 **Expect:**
 - The script prints `Installed into <install>` and `Status line added to <home>\.claude\settings.json: …`, and ends
@@ -35,8 +35,8 @@ person's OK, after the backup in the [Preparation](README.md#preparation).
 - The app starts by itself: its icon appears in the notification area (or under `^`; TRAY-01 in
   [02-tray.md](02-tray.md)).
 - `<data>\logs\app-*.log` gets a line `started on Windows`.
-- No `agents-tray.exe` is left running from the archive folder: `Get-Process agents-tray | Select Path` shows only
-  `<install>\agents-tray.exe`.
+- No `agents-toolkit.exe` is left running from the archive folder: `Get-Process agents-toolkit | Select Path` shows only
+  `<install>\agents-toolkit.exe`.
 
 ### INS-03 · What the install leaves on disk
 `P2` · `safe`
@@ -47,7 +47,7 @@ person's OK, after the backup in the [Preparation](README.md#preparation).
 2. Look for `Zone.Identifier` streams: `Get-ChildItem <install> -Recurse -File | Get-Item -Stream Zone.Identifier -ErrorAction SilentlyContinue`
 
 **Expect:**
-- `<install>` holds `agents-tray.exe`, `agents-tray-cli.exe` and their libraries; about 170 MB (the app carries the
+- `<install>` holds `agents-toolkit.exe`, `agents-toolkit-cli.exe` and their libraries; about 170 MB (the app carries the
   Windows App SDK).
 - No file carries a `Zone.Identifier` stream (the installer unblocks what came from the download).
 - Nothing was written to `Program Files` and no administrator prompt appeared.
@@ -65,10 +65,10 @@ one with the README's recipe; INS-02 covers the missing file); the app not insta
 3. Open `<home>\.claude\settings.json`.
 
 **Expect:**
-- It has `"statusLine": { "type": "command", "command": "C:/Users/<user>/AppData/Local/Programs/AgentsTray/agents-tray-cli.exe statusline" }`:
+- It has `"statusLine": { "type": "command", "command": "C:/Users/<user>/AppData/Local/Programs/AgentsToolkit/agents-toolkit-cli.exe statusline" }`:
   forward slashes (Claude Code runs it through Git Bash), the path in double quotes only when it holds a space.
 - Every other key of the file is unchanged.
-- A new file `settings.json.bak-agents-tray-<yyyyMMdd-HHmmss>` holds the file as it was before.
+- A new file `settings.json.bak-agents-toolkit-<yyyyMMdd-HHmmss>` holds the file as it was before.
 
 ### INS-05 · The Antigravity status line is set only when agy is installed
 `P2` · `system`
@@ -82,8 +82,8 @@ put them back afterwards.
 2. Without agy: run the installer; look for `<home>\.gemini`.
 
 **Expect:**
-- Step 1: `statusLine` is `{ "type": "command", "command": "<install>\agents-tray-cli.exe statusline --agent antigravity", "stack_with_default": true }`
-  (backslashes; double quotes around the path only when it holds a space); a `settings.json.bak-agents-tray-*`
+- Step 1: `statusLine` is `{ "type": "command", "command": "<install>\agents-toolkit-cli.exe statusline --agent antigravity", "stack_with_default": true }`
+  (backslashes; double quotes around the path only when it holds a space); a `settings.json.bak-agents-toolkit-*`
   backup exists when the file existed before.
 - Step 2: the installer prints nothing about Antigravity and creates no `<home>\.gemini` folder.
 
@@ -109,14 +109,14 @@ put them back afterwards.
 
 **Expect:**
 - It prints `Status line already set in <home>\.claude\settings.json` (and the same for Antigravity where installed).
-- No new `settings.json.bak-agents-tray-*` file appears in either folder.
+- No new `settings.json.bak-agents-toolkit-*` file appears in either folder.
 
 ### INS-08 · -NoStatusLine leaves the agents' settings alone
 `P2` · `system`
 
 **Needs:** the app not installed; note the hash of both `settings.json` files (`Get-FileHash`).
 
-1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-tray\install.ps1 -NoStatusLine`
+1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-toolkit\install.ps1 -NoStatusLine`
 
 **Expect:**
 - Both `settings.json` files have the same hash as before; no backup file appears.
@@ -127,25 +127,25 @@ put them back afterwards.
 
 **Needs:** the app not running.
 
-1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-tray\install.ps1 -NoStart`
+1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-toolkit\install.ps1 -NoStart`
 
 **Expect:**
-- The script prints `Installed into <install>`; no `agents-tray` process runs afterwards and no icon appears.
+- The script prints `Installed into <install>`; no `agents-toolkit` process runs afterwards and no icon appears.
 - Starting `<app>` by hand afterwards works (icon appears).
 
 ### INS-10 · -Autostart starts the app with the session
 `P2` · `system`
 
-**Needs:** no `Agents tray.lnk` in `shell:startup`.
+**Needs:** no `Agents Toolkit.lnk` in `shell:startup`.
 
 1. Install with `-Autostart`.
 2. Open `shell:startup`; check the shortcut's target.
 3. Sign out and sign in again (on a VM driven by an agent: reboot with autologon instead, see the README's recipes).
 
 **Expect:**
-- The script prints `Autostart shortcut: …\Startup\Agents tray.lnk`.
-- The shortcut points at `<install>\agents-tray.exe`, working folder `<install>`.
-- After signing in, the icon appears without starting the app by hand; the `agents-tray` process's parent is
+- The script prints `Autostart shortcut: …\Startup\Agents Toolkit.lnk`.
+- The shortcut points at `<install>\agents-toolkit.exe`, working folder `<install>`.
+- After signing in, the icon appears without starting the app by hand; the `agents-toolkit` process's parent is
   `explorer.exe`.
 
 ### INS-11 · A missing .NET 10 Runtime stops the install
@@ -157,7 +157,7 @@ put them back afterwards.
 1. Run the archive's installer.
 
 **Expect:**
-- It stops with `Agents tray needs the .NET 10 Runtime: winget install Microsoft.DotNet.Runtime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).`
+- It stops with `Agents Toolkit needs the .NET 10 Runtime: winget install Microsoft.DotNet.Runtime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).`
 - `<install>` was not created or changed; no status line was written.
 
 ### INS-12 · The downloaded app starts without a security prompt
@@ -181,7 +181,7 @@ Agents → Subscriptions, or add one). Without them, check `general_settings` al
 (`winget install SQLite.SQLite` once, then a new terminal).
 
 1. Save the query output aside (reading while the app runs is fine):
-   `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" ".dump general_settings" ".dump accounts" > <work>\db-before.sql`
+   `sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" ".dump general_settings" ".dump accounts" > <work>\db-before.sql`
 2. Run the newer archive's `install.ps1`.
 
 **Expect:**
@@ -200,8 +200,8 @@ Agents → Subscriptions, or add one). Without them, check `general_settings` al
 3. Start another agent from the tray (**New agent**).
 
 **Expect:**
-- The installer prints `In use, parked: <file>` for the files the running `agents-tray-cli` holds, and finishes.
-- `<install>\.replaced\` holds those files with a time stamp suffix (`agents-tray-cli.exe.<yyyyMMddHHmmss>`…).
+- The installer prints `In use, parked: <file>` for the files the running `agents-toolkit-cli` holds, and finishes.
+- `<install>\.replaced\` holds those files with a time stamp suffix (`agents-toolkit-cli.exe.<yyyyMMddHHmmss>`…).
 - The running session keeps working; its reply updates the limits (a new record in `<data>\status\`).
 - The new agent starts normally.
 
@@ -220,13 +220,13 @@ Agents → Subscriptions, or add one). Without them, check `general_settings` al
 
 **Needs:** the app installed with `-Autostart`; status lines set for Claude Code and Antigravity; no agent running.
 
-1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-tray\install.ps1 -Uninstall`
+1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-toolkit\install.ps1 -Uninstall`
 2. Check `<home>\.claude\settings.json`, `<home>\.gemini\antigravity-cli\settings.json`, `shell:startup`, `<install>`, `<data>`.
 
 **Expect:**
 - The app quits (icon gone). The script prints `Status line removed from …` for both files,
-  `Removed …\Startup\Agents tray.lnk` and `Removed <install>`.
-- Neither `settings.json` has a `statusLine` any more; each got a `settings.json.bak-agents-tray-*` backup.
+  `Removed …\Startup\Agents Toolkit.lnk` and `Removed <install>`.
+- Neither `settings.json` has a `statusLine` any more; each got a `settings.json.bak-agents-toolkit-*` backup.
 - `<install>` and the Startup shortcut are gone; `<data>` is still there with `settings.db`
   (settings and subscriptions as before; `sqlite3 <db> ".dump general_settings"` is unchanged).
 
@@ -246,7 +246,7 @@ Agents → Subscriptions, or add one). Without them, check `general_settings` al
 ### INS-20 · Uninstalling a test install leaves the real autostart alone
 `P3` · `system`
 
-**Needs:** the real install with `-Autostart` (shortcut points at `<install>\agents-tray.exe`).
+**Needs:** the real install with `-Autostart` (shortcut points at `<install>\agents-toolkit.exe`).
 
 1. `install.ps1 -Target <work>\scratch-install -NoStatusLine -NoStart`
 2. `install.ps1 -Uninstall -Target <work>\scratch-install`
@@ -254,7 +254,7 @@ Agents → Subscriptions, or add one). Without them, check `general_settings` al
 
 **Expect:**
 - `<work>\scratch-install` is created in step 1 and removed in step 2.
-- `Agents tray.lnk` is still there and still points at `<install>\agents-tray.exe`.
+- `Agents Toolkit.lnk` is still there and still points at `<install>\agents-toolkit.exe`.
 - Note: step 2 sends `--exit` through the single instance, so the running real app quits too; start it again
   afterwards (see the report on this case).
 
@@ -268,13 +268,13 @@ as administrator).
 
 **Expect:**
 - It publishes into a temporary folder, then installs into `<install>` exactly as the archive does and starts the app.
-- The temporary `agents-tray-publish-*` folder under `%TEMP%` is gone afterwards.
-- `<install>\agents-tray-cli.exe` exists next to the app.
+- The temporary `agents-toolkit-publish-*` folder under `%TEMP%` is gone afterwards.
+- `<install>\agents-toolkit-cli.exe` exists next to the app.
 
 ### INS-22 · An unknown installer option is refused
 `P3` · `safe`
 
-1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-tray\install.ps1 -Autostrat`
+1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-toolkit\install.ps1 -Autostrat`
 
 **Expect:**
 - PowerShell refuses the parameter (`A parameter cannot be found that matches parameter name 'Autostrat'`); nothing is
@@ -288,7 +288,7 @@ as administrator).
 1. Start `<app>` again (double click in Explorer).
 
 **Expect:**
-- The card of the running app opens; no second icon appears; `Get-Process agents-tray` lists one process
+- The card of the running app opens; no second icon appears; `Get-Process agents-toolkit` lists one process
   (the second one ends at once).
 
 ### INS-24 · --show opens the card
@@ -309,7 +309,7 @@ as administrator).
 2. Run `& <app> --exit` again with nothing running.
 
 **Expect:**
-- Step 1: the icon goes away and no `agents-tray` process is left; `app-*.log` ends with `exit`. Agents started from
+- Step 1: the icon goes away and no `agents-toolkit` process is left; `app-*.log` ends with `exit`. Agents started from
   the tray keep running.
 - Step 2: returns at once; no app starts.
 
@@ -366,7 +366,7 @@ as administrator).
 
 1. Quit the app. Run the new archive's `install.ps1`; let it start the app.
 2. Read the files in `<data>` and `<data>\logs\app-*.log`; run
-   `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select language, terminal, pinned_folder from general_settings" "select account_id, name, is_main from accounts"`.
+   `sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" "select language, terminal, pinned_folder from general_settings" "select account_id, name, is_main from accounts"`.
 3. Quit the app. Write `{ "language": "en" }` to a new `<data>\config.json`. Start the app again.
 
 **Expect:**

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_tray.domain import launch_methods
-from agents_tray.presentation.card.view_model_tiles import account_rows
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import launch_methods
+from agents_toolkit.presentation.card.view_model_tiles import account_rows
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     AgentKind,
     Language,
     LaunchApp,

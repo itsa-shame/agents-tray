@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agents_tray.presentation.menus.models import MenuFrame
-from agents_tray.presentation.menus.placement import place
+from agents_toolkit.presentation.menus.models import MenuFrame
+from agents_toolkit.presentation.menus.placement import place
 
 CHROME = 10.0
 EDGE = 8.0

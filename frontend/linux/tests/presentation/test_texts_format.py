@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.presentation.text_format import (
+from agents_toolkit.presentation.text_format import (
     dotnet_double,
     dotnet_text,
     format_invariant,

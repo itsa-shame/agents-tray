@@ -35,7 +35,7 @@ test.describe('Remote agents: Clean', () => {
         await form.allNote.waitFor({ state: 'visible' });
         await form.box('projects').toggle(false);
         await form.keepNote.waitFor({ state: 'visible',
-          text: 'What is unticked stays in the agents-tray account on the server; setting the server up again finds it there.' });
+          text: 'What is unticked stays in the agents-toolkit account on the server; setting the server up again finds it there.' });
         expect((await form.allNote.query())?.visible ?? false).toBe(false);
         await form.confirm.waitFor({ text: `Clean ${NAME}` });
       });
@@ -55,7 +55,7 @@ test.describe('Remote agents: Clean', () => {
       await test.step('on the server: the helper was sent the two kinds; the copies and the account stay', async () => {
         const cleans = server.calls('ssh', 'helper').filter((call) => call.words === 'clean');
         expect(cleans).toHaveLength(1);
-        expect(cleans[0]).toMatchObject({ user: 'agents-tray', kinds: ['sign-ins', 'transcripts'] });
+        expect(cleans[0]).toMatchObject({ user: 'agents-toolkit', kinds: ['sign-ins', 'transcripts'] });
         expect(fs.existsSync(copyFile)).toBe(true);
         const state = server.state();
         expect(state.serviceUser).toBe(true);

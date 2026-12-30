@@ -14,16 +14,16 @@ from datetime import UTC, datetime
 from types import CoroutineType
 from typing import Any
 
-from agents_tray.domain import config as config_rules
-from agents_tray.domain import installations
-from agents_tray.domain.hotkeys import KeyChord
-from agents_tray.events import Event
-from agents_tray.presentation.card.models import AccountRow
-from agents_tray.presentation.settings.page_ids import TerminalSetting
-from agents_tray.presentation.settings.view_model import SettingsViewModel
-from agents_tray.presentation.shell.agent_actions_master import SyncAnswer
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import config as config_rules
+from agents_toolkit.domain import installations
+from agents_toolkit.domain.hotkeys import KeyChord
+from agents_toolkit.events import Event
+from agents_toolkit.presentation.card.models import AccountRow
+from agents_toolkit.presentation.settings.page_ids import TerminalSetting
+from agents_toolkit.presentation.settings.view_model import SettingsViewModel
+from agents_toolkit.presentation.shell.agent_actions_master import SyncAnswer
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     Account,
     AccountsState,
     AgentFeed,
@@ -76,10 +76,10 @@ from agents_tray.protocol.models import (
     VersionChoices,
     VersionsSnapshot,
 )
-from agents_tray.protocol.rpc import BackendError, BackendErrorCode
+from agents_toolkit.protocol.rpc import BackendError, BackendErrorCode
 
 HOME = "/home/user"
-DATA_DIR = "/home/user/.local/share/AgentsTray"
+DATA_DIR = "/home/user/.local/share/AgentsToolkit"
 NOW = datetime(2026, 11, 17, 12, 0, tzinfo=UTC)
 
 
@@ -206,7 +206,7 @@ class FakeSettingsActions:
     )
     browsers: BrowserInventory = FOUND_BROWSERS
     new_profile: BrowserProfile | None = field(
-        default_factory=lambda: BrowserProfile(browser=CHROME, folder="AgentsTray-work")
+        default_factory=lambda: BrowserProfile(browser=CHROME, folder="AgentsToolkit-work")
     )
     master: str = "Main"
     master_error: str | None = None

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from agents_tray.domain import history, pinned, sessions
-from agents_tray.protocol.models import AgentKind, HistoryFolders, PinnedSession, RecentSession
+from agents_toolkit.domain import history, pinned, sessions
+from agents_toolkit.protocol.models import AgentKind, HistoryFolders, PinnedSession, RecentSession
 
 SITE = "/home/user/projects/site"
 API = "/home/user/projects/shop-api"

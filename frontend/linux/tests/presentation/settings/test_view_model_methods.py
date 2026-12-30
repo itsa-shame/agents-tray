@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from agents_tray.domain import launch_methods
-from agents_tray.presentation.settings import methods_page
-from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.protocol.models import AgentKind, AgentSessions, HelperInstallOutcome, LaunchHelperState, StopAction
+from agents_toolkit.domain import launch_methods
+from agents_toolkit.presentation.settings import methods_page
+from agents_toolkit.presentation.settings.page_ids import SettingsPageId
+from agents_toolkit.protocol.models import AgentKind, AgentSessions, HelperInstallOutcome, LaunchHelperState, StopAction
 from presentation.settings.method_apps import APPS
 from presentation.settings.settings_fakes import (
     CODEX,

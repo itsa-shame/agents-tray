@@ -250,7 +250,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 ### SET-25 · Cancel drops every drafted page
 `P1` · `config`
 
-1. Save the output of `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" ".dump general_settings" ".dump history_folders"` aside
+1. Save the output of `sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" ".dump general_settings" ".dump history_folders"` aside
    (`winget install SQLite.SQLite` once). On **Tiles** check another view; on **Session history** tick a folder's **Pinned**.
 2. Click **Cancel**. Open the settings again.
 
@@ -603,7 +603,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
    - Language, subscriptions, launch configurations and pinned folders are as before.
    - `<data>` holds `settings.db`, and `agents-tray.db` with its `-wal` and `-shm` is gone.
 2. Open `<data>/settings.db` with `sqlite3`: "file is not a database".
-3. `agents-tray-cli settings-export <new file>`: the copy opens with `sqlite3` and holds the settings. Delete it.
-4. Quit the app, rename the key away (`settings.key`; the item `AgentsTray` in Keychain or the key ring), start it.
+3. `agents-toolkit-cli settings-export <new file>`: the copy opens with `sqlite3` and holds the settings. Delete it.
+4. Quit the app, rename the key away (`settings.key`; the item `AgentsToolkit` in Keychain or the key ring), start it.
    - The app starts on defaults, the backend's log says that the key is not available, `settings.db` is unchanged.
 5. Quit, put the key back, start: the settings are there again.

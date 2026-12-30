@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.domain import history
-from agents_tray.presentation.history import session_search
-from agents_tray.presentation.history.models import SearchResults
-from agents_tray.protocol.models import AgentKind, RecentSession
+from agents_toolkit.domain import history
+from agents_toolkit.presentation.history import session_search
+from agents_toolkit.presentation.history.models import SearchResults
+from agents_toolkit.protocol.models import AgentKind, RecentSession
 from presentation.card.fakes import recent_session
 
 ALL = "All"

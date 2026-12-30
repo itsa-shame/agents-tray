@@ -42,4 +42,4 @@ USER tester
 # dotnet-stack, for the managed stacks of a test build that stopped answering (dotnet-stack report -p <pid>).
 RUN dotnet tool install --global dotnet-stack
 ENV PATH="/home/tester/.dotnet/tools:${PATH}"
-WORKDIR /home/tester/agents-tray
+WORKDIR /home/tester/agents-toolkit

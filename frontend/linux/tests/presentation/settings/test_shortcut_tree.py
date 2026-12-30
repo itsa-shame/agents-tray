@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from agents_tray.domain import hotkeys
-from agents_tray.domain.hotkeys import KeyChord
-from agents_tray.presentation.settings import shortcut_tree
-from agents_tray.presentation.settings.models import ShortcutGroup
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import Hotkey, HotkeyAction, HotkeyModifiers, Language
+from agents_toolkit.domain import hotkeys
+from agents_toolkit.domain.hotkeys import KeyChord
+from agents_toolkit.presentation.settings import shortcut_tree
+from agents_toolkit.presentation.settings.models import ShortcutGroup
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import Hotkey, HotkeyAction, HotkeyModifiers, Language
 
 KEYS = hotkeys.with_hotkey(
     hotkeys.with_hotkey(hotkeys.NONE, HotkeyAction.TOGGLE_CARD, hotkeys.parse("Win+Alt+A")),

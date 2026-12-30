@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agents_tray.presentation.settings import settings_tree
-from agents_tray.presentation.settings.page_ids import SettingsPageId, TerminalSetting
+from agents_toolkit.presentation.settings import settings_tree
+from agents_toolkit.presentation.settings.page_ids import SettingsPageId, TerminalSetting
 
 FULL = settings_tree.nodes_for(TerminalSetting.WINDOWS_TERMINAL, True)
 PLAIN = settings_tree.nodes_for(TerminalSetting.NONE, False)

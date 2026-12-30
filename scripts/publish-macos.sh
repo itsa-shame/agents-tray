@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Publishes Agents tray for macOS into a folder: "Agents Tray.app" (the Swift client from frontend/macos, ad-hoc signed)
-# with the backend and the helper agents-tray-cli (self-contained single files) inside, in Contents/Helpers; the app
+# Publishes Agents Toolkit for macOS into a folder: "Agents Toolkit.app" (the Swift client from frontend/macos, ad-hoc signed)
+# with the backend and the helper agents-toolkit-cli (self-contained single files) inside, in Contents/Helpers; the app
 # starts the backend from there and installs the helper into its data folder when it starts. The server part of remote
 # agents (both archives, scripts/package-linux-server.sh) is in Contents/Resources/server, sealed by the bundle's
 # signature. Used by install-macos.sh and package-macos.sh. Needs Xcode's Swift toolchain (Xcode or its Command Line

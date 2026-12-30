@@ -2,22 +2,22 @@
 .SYNOPSIS
   Builds the IDE plugins before the backend is published, so the backend's publish carries them (plugins\ beside it).
 .DESCRIPTION
-  plugins\vscode: npm ci + npm run package -> build\agents-tray-launcher.vsix (Node 22+).
-  plugins\jetbrains: gradlew buildPlugin -> build\distributions\agents-tray-launcher.zip (a JDK 17+ runs Gradle: JAVA_HOME,
+  plugins\vscode: npm ci + npm run package -> build\agents-toolkit-launcher.vsix (Node 22+).
+  plugins\jetbrains: gradlew buildPlugin -> build\distributions\agents-toolkit-launcher.zip (a JDK 17+ runs Gradle: JAVA_HOME,
   the java on PATH, else a JetBrains IDE's own runtime; it compiles with JDK 21, an installed one or one it downloads).
   A plugin whose toolchain is missing is left out with a warning: those IDEs then cannot get it from this build. Used by
   publish-windows.ps1 (scripts/build-ide-plugins.sh on Linux and macOS).
-  AGENTS_TRAY_PREBUILT_PLUGINS=1: nothing is built; both files must be there already (CI builds them once a run, on
+  AGENTS_TOOLKIT_PREBUILT_PLUGINS=1: nothing is built; both files must be there already (CI builds them once a run, on
   Linux, and each OS's package job downloads them), and a missing one is an error, not a warning.
 #>
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 
-if ($env:AGENTS_TRAY_PREBUILT_PLUGINS -eq '1') {
-    foreach ($plugin in 'plugins\vscode\build\agents-tray-launcher.vsix',
-            'plugins\jetbrains\build\distributions\agents-tray-launcher.zip') {
+if ($env:AGENTS_TOOLKIT_PREBUILT_PLUGINS -eq '1') {
+    foreach ($plugin in 'plugins\vscode\build\agents-toolkit-launcher.vsix',
+            'plugins\jetbrains\build\distributions\agents-toolkit-launcher.zip') {
         if (-not (Test-Path (Join-Path $repo $plugin))) {
-            throw "No prebuilt $plugin (AGENTS_TRAY_PREBUILT_PLUGINS=1)."
+            throw "No prebuilt $plugin (AGENTS_TOOLKIT_PREBUILT_PLUGINS=1)."
         }
     }
     return

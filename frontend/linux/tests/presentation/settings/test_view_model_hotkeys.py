@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from agents_tray.domain import hotkeys
-from agents_tray.domain.hotkeys import KeyChord
-from agents_tray.presentation.settings.models import ShortcutGroup
-from agents_tray.presentation.settings.page_ids import TerminalSetting
-from agents_tray.protocol.models import HotkeyAction, HotkeyModifiers, Hotkeys
+from agents_toolkit.domain import hotkeys
+from agents_toolkit.domain.hotkeys import KeyChord
+from agents_toolkit.presentation.settings.models import ShortcutGroup
+from agents_toolkit.presentation.settings.page_ids import TerminalSetting
+from agents_toolkit.protocol.models import HotkeyAction, HotkeyModifiers, Hotkeys
 from presentation.settings.settings_fakes import Opened, open_settings, run, saved_config, settle, show
 
 CTRL_ALT = HotkeyModifiers.CTRL | HotkeyModifiers.ALT

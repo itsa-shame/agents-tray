@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from agents_tray.presentation.card import pending_launches
-from agents_tray.presentation.card.pending_launches import MAX_AGE
+from agents_toolkit.presentation.card import pending_launches
+from agents_toolkit.presentation.card.pending_launches import MAX_AGE
 
 START = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 FIRST = "0123456789abcdef0123456789abcdef"

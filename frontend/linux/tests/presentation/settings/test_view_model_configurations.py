@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from agents_tray.domain import launch
-from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.presentation.settings.vm_configurations import CHOICE_SEPARATOR, EMPTY_OPTION, OTHER_OPTION
-from agents_tray.protocol.models import AgentKind, AgentLaunchConfigs, LaunchArgument
+from agents_toolkit.domain import launch
+from agents_toolkit.presentation.settings.page_ids import SettingsPageId
+from agents_toolkit.presentation.settings.vm_configurations import CHOICE_SEPARATOR, EMPTY_OPTION, OTHER_OPTION
+from agents_toolkit.protocol.models import AgentKind, AgentLaunchConfigs, LaunchArgument
 from presentation.settings.settings_fakes import MAIN, WORK, Opened, open_settings, run, saved_config, show
 
 
@@ -182,7 +182,7 @@ def test_the_tray_s_own_variables_are_shown_read_only() -> None:
         assert [row.name for row in view_model.tray_variable_rows] == [
             "CLAUDE_CONFIG_DIR",
             "CLAUDE_CODE_ENABLE_CFC",
-            "AGENTS_TRAY_ACCOUNT",
+            "AGENTS_TOOLKIT_ACCOUNT",
         ]
         assert all(row.tag for row in view_model.tray_variable_rows)
 

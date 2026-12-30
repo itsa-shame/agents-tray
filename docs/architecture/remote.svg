@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 450" role="img" aria-labelledby="title desc">
-  <title id="title">Agents tray with an agent on a server</title>
+  <title id="title">Agents Toolkit with an agent on a server</title>
   <desc id="desc">This computer and the server are joined by SSH only, over three channels: the session's screen, state and commands, and files. Only the agent on the server talks to the model providers.</desc>
   <style>
     .bg { fill: #f3f5f7; }

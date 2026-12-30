@@ -1,7 +1,7 @@
 # Platform shells
 
 What each client does its own way per desktop. Windows: `IPlatformShell` (`WindowsShell`) with `CardWindow` and
-`PanelWindow`; macOS: the Swift client's `AgentsTrayApp`; Linux: `LinuxShell` (`ui/shell.py`) under its own
+`PanelWindow`; macOS: the Swift client's `AgentsToolkitApp`; Linux: `LinuxShell` (`ui/shell.py`) under its own
 `TrayController`, with the same members in Python's spelling. The look they share: [design.md](../design.md).
 
 | | Windows | macOS | Linux |
@@ -15,7 +15,7 @@ What each client does its own way per desktop. Windows: `IPlatformShell` (`Windo
 | Dialogs | `ContentDialog` over the card or the active settings window | the system's alerts and open panel | `Adw.AlertDialog` inside the card or the active settings window; `Gtk.FileDialog` for folders |
 | Place | the work-area corner next to the tray | centred under the status item, inside the visible frame, refitted after every scan | X11 (GNOME runs on XWayland): under the clicked icon, set before the map and once more when managed (`platform/x11.py`); Wayland: the compositor |
 | Direction | downward when the taskbar is at the top, else upward | always downward | X11: from the clicked icon's half of the screen; otherwise downward |
-| Shortcuts | `RegisterHotKey`, recorded with a low-level keyboard hook | none | none: bind `agents-tray --show` in the compositor |
+| Shortcuts | `RegisterHotKey`, recorded with a low-level keyboard hook | none | none: bind `agents-toolkit --show` in the compositor |
 | Theme | registry (light/dark, transparency, accent) | the system's appearance, live | `Adw.StyleManager`, live; GNOME's top bar is always dark |
 | Focus a session | the runner selects its tab and names the window; without a runner, AttachConsole and UI Automation find the Windows Terminal tab | AppleScript over Terminal and iTerm2 tabs by tty (`SessionFocus`) | Hyprland: `hyprctl` by the pid's ancestors (`platform/focus.py`) |
 | Permissions | none | TCC Automation for Terminal and iTerm2, asked at first use or by the source installer | none |

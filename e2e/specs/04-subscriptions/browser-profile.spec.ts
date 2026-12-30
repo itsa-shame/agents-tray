@@ -57,13 +57,13 @@ test.describe('Subscriptions: a browser profile per subscription', () => {
           .toEqual([['--profile-directory=Profile 2']]);
       });
 
-      await test.step('New profile opens AgentsTray-work on the extension\'s page and drafts it', async () => {
+      await test.step('New profile opens AgentsToolkit-work on the extension\'s page and drafts it', async () => {
         await browser.create.click();
         await expect.poll(() => browserArgs(hub).length, { timeout: SINK_TIMEOUT_MS }).toBe(2);
         expect(browserArgs(hub)[1]).toEqual([
-          '--profile-directory=AgentsTray-work', `https://chromewebstore.google.com/detail/${CLAUDE_EXTENSION}`,
+          '--profile-directory=AgentsToolkit-work', `https://chromewebstore.google.com/detail/${CLAUDE_EXTENSION}`,
         ]);
-        await browser.profile.waitFor({ match: { selectedValue: 'chrome/AgentsTray-work' } });
+        await browser.profile.waitFor({ match: { selectedValue: 'chrome/AgentsToolkit-work' } });
         await subscriptions.sheet.dismiss('subscription');
         await subscriptions.settings.cancel.click();
         expect(browserProfile(sandbox, 'work')).toEqual({ browser: 'chrome', folder: 'Profile 2' });

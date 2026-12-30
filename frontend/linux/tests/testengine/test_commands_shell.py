@@ -5,15 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from agents_tray.design import tray_icon_raster
-from agents_tray.design.rgba import Rgba
-from agents_tray.design.tray_icon_state import TrayIconState
-from agents_tray.domain.hotkeys import KeyChord
-from agents_tray.presentation.menu import MenuCommand, MenuEntry, SubMenu
-from agents_tray.protocol.models import HotkeyAction, HotkeyModifiers
-from agents_tray.testengine import commands_shell
-from agents_tray.testengine.errors import EngineError, RpcErrorCode
-from agents_tray.testengine.shell import EngineShell
+from agents_toolkit.design import tray_icon_raster
+from agents_toolkit.design.rgba import Rgba
+from agents_toolkit.design.tray_icon_state import TrayIconState
+from agents_toolkit.domain.hotkeys import KeyChord
+from agents_toolkit.presentation.menu import MenuCommand, MenuEntry, SubMenu
+from agents_toolkit.protocol.models import HotkeyAction, HotkeyModifiers
+from agents_toolkit.testengine import commands_shell
+from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
+from agents_toolkit.testengine.shell import EngineShell
 from testengine.fakes import FakeTree, Rig, rig, window
 
 

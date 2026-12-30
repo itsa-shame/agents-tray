@@ -3,13 +3,13 @@ switch, the store's facts and what keeps it from running in words, and the impor
 
 from __future__ import annotations
 
-from agents_tray.presentation.memory.import_sheet import ImportStep, MemoryImportSheet
-from agents_tray.presentation.memory.import_view_model import MemoryImportViewModel
-from agents_tray.presentation.memory.memory_view_model import MemoryViewModel
-from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
-from agents_tray.presentation.state_level import StateLevel
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.memory.import_sheet import ImportStep, MemoryImportSheet
+from agents_toolkit.presentation.memory.import_view_model import MemoryImportViewModel
+from agents_toolkit.presentation.memory.memory_view_model import MemoryViewModel
+from agents_toolkit.presentation.sheets.sheet_view_model import SheetViewModel
+from agents_toolkit.presentation.state_level import StateLevel
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     AgentKind,
     Language,
     MemoryImportChoice,
@@ -19,7 +19,7 @@ from agents_tray.protocol.models import (
     MemoryProblem,
     MemoryState,
 )
-from agents_tray.protocol.rpc import BackendError, BackendErrorCode
+from agents_toolkit.protocol.rpc import BackendError, BackendErrorCode
 from presentation.settings.settings_fakes import FakeSettingsActions, run, settle
 
 EN = texts_for(Language.EN)
@@ -29,8 +29,8 @@ RUNNING = MemoryInfo(
     enabled=True,
     state=MemoryState.RUNNING,
     installed=True,
-    executable="/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
-    data_folder="/home/user/.local/share/AgentsTray/memory/data",
+    executable="/home/user/.local/share/AgentsToolkit/memory/3.7.5/ai-memory",
+    data_folder="/home/user/.local/share/AgentsToolkit/memory/data",
     url="http://127.0.0.1:49374",
     data_bytes=1_200_000,
 )

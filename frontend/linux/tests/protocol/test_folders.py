@@ -11,11 +11,11 @@ from typing import Any, cast
 
 import pytest
 
-from agents_tray.protocol import _wire, api
-from agents_tray.protocol._wire import enum_of, from_json, list_of, obj, to_json
-from agents_tray.protocol.backend import RemoteBackend
-from agents_tray.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_tray.protocol.models import (
+from agents_toolkit.protocol import _wire, api
+from agents_toolkit.protocol._wire import enum_of, from_json, list_of, obj, to_json
+from agents_toolkit.protocol.backend import RemoteBackend
+from agents_toolkit.protocol.connector import BackendClientOptions, BackendConnector, Channel
+from agents_toolkit.protocol.models import (
     FOLDER_MAP_OUTCOME_CODEC,
     LAUNCH_OUTCOME_CODEC,
     CrlfFacts,
@@ -168,8 +168,8 @@ def test_a_launch_nobody_was_asked_about_carries_what_the_server_could_have() ->
 
 def _options() -> BackendClientOptions:
     return BackendClientOptions(
-        instance_dir=Path("/home/user/.local/share/AgentsTray/backend"),
-        client_name="agents-tray",
+        instance_dir=Path("/home/user/.local/share/AgentsToolkit/backend"),
+        client_name="agents-toolkit",
         executable=None,
         arguments=(),
         start_timeout=2.0,

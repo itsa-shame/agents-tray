@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Agents tray for macOS (the Swift client) from this clone and installs it with deploy-macos.sh
+# Builds Agents Toolkit for macOS (the Swift client) from this clone and installs it with deploy-macos.sh
 # (/Applications, asking for sudo only when that folder or an older copy is not yours; the local signing
 # identity; the Terminal permission question, start; the app installs its helper and the status lines when it
 # starts). Needs Xcode's Swift toolchain (Xcode or its Command Line Tools) and the .NET 10 SDK. See README.md.

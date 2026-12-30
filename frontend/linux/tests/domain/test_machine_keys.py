@@ -9,10 +9,10 @@ from types import MappingProxyType
 
 import pytest
 
-from agents_tray.domain import accounts, config, launch, machine_views, pinned, subscription_keys
-from agents_tray.domain import launch_methods as methods
-from agents_tray.domain.sessions import recent_from, to_pinned_session
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import accounts, config, launch, machine_views, pinned, subscription_keys
+from agents_toolkit.domain import launch_methods as methods
+from agents_toolkit.domain.sessions import recent_from, to_pinned_session
+from agents_toolkit.protocol.models import (
     Account,
     AccountError,
     AccountsState,
@@ -117,7 +117,7 @@ def test_a_change_touches_this_computer_s_subscriptions_only() -> None:
 
 def test_a_local_pin_and_a_server_pin_of_the_same_session_are_two_pins() -> None:
     local = PinnedSession(id="s-1", agent=AgentKind.CODEX, title="Fix", cwd="/home/user/site", last_activity=NOW)
-    remote = dataclasses.replace(local, machine_id=SERVER, cwd="/home/agents-tray/projects/site")
+    remote = dataclasses.replace(local, machine_id=SERVER, cwd="/home/agents-toolkit/projects/site")
 
     pins = pinned.pin(pinned.pin(pinned.NONE, local), remote)
     assert pins == (remote, local)

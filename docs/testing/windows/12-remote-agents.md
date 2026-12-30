@@ -9,7 +9,7 @@ mappings (the review, the first copy, conflicts), connection states, update, cle
 - **server**: a Debian 12+ or Ubuntu 22.04+ machine with systemd reachable from this computer over SSH as `<server>`
   (an address), port 22, with a login `<login>` that may use `sudo` and its password `<password>` (a throwaway login
   made for the run: `sudo useradd -m -s /bin/bash -G sudo <login>` and a random password; removed after the run).
-  The server must not carry another tray's server part (no account `agents-tray`). Note its state first (accounts,
+  The server must not carry another tray's server part (no account `agents-toolkit`). Note its state first (accounts,
   `dpkg -l | wc -l`, `/etc/sudoers.d`, `/usr/local/lib`): REM-23 compares.
 
   A quick server without a virtual machine: `scripts\test-server.ps1` starts a new Ubuntu 24.04 container in Docker
@@ -24,7 +24,7 @@ mappings (the review, the first copy, conflicts), connection states, update, cle
 - Launches on a server open terminals of the subscription's launch method; with a sandboxed test build choose
   **Console window** (Settings › Launch › Method): Windows Terminal starts its tabs with the user's own environment.
 
-Effects: `system` here also means the server (packages, the `agents-tray` account); `net`: the server downloads the
+Effects: `system` here also means the server (packages, the `agents-toolkit` account); `net`: the server downloads the
 agents' installers and packages, and this computer downloads Mutagen (about 100 MB) on the first mapping.
 
 **Automated** in the end-to-end harness (`e2e/specs/12-remote-agents/`, tags `@REM-NN`; docs/testing/harness/remote.md):
@@ -122,7 +122,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 - **Name in the tray:** holds `<server>`.
 - The select lists `~\.ssh\*.pub` as `<file> · <type> · SHA256:…`, an ed25519 key chosen when there is one; without any
   key the text **No key in ~/.ssh yet: make a new pair.** shows.
-- New key pair adds `id_ed25519_agents_tray.pub` (no file overwritten) and chooses it.
+- New key pair adds `id_ed25519_agents_toolkit.pub` (no file overwritten) and chooses it.
 - **Agents to install:** lists Claude, Codex, Antigravity; the ones installed on this computer are ticked.
 - The note in a box says the server is for your own agents and the providers' terms apply there.
 
@@ -167,7 +167,7 @@ is played). What stays for a person is what only a real server, a real terminal 
   one with a ring and strong, the done ones ticked, skipped ones "nothing to do".
 - The output box shows apt's and the installers' lines, scrolled to the end.
 - At the end: **build box is set up.** in green; Close closes the window; the settings show **Machines** with build box
-  selected, its state **connected**, its address `agents-tray@<server>`, its key the chosen file, **Server part:** this
+  selected, its state **connected**, its address `agents-toolkit@<server>`, its key the chosen file, **Server part:** this
   tray's build.
 - On the card the server's tiles appear (see REM-14).
 
@@ -188,7 +188,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 `P2` · `config` `system`
 
 **Needs:** set-up server whose part was made to look older (on the server: `sudo sed -i 's/^build=.*/build=0.9.0+old/'
-/var/lib/agents-tray-remote/install.json`).
+/var/lib/agents-toolkit-remote/install.json`).
 
 1. Add machine with the same `<server>` through **Check the server**.
 
@@ -202,7 +202,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 `P3` · `config` `system`
 
 **Needs:** set-up server; then on the server change the record's owner (`sudo sed -i 's/^owner=.*/owner=other/'
-/var/lib/agents-tray-remote/install.json`).
+/var/lib/agents-toolkit-remote/install.json`).
 
 1. Add machine with `<server>` through Check.
 2. Click **Clean first…**, then **Clean build box**. When it is clean, click **Set up**.
@@ -221,7 +221,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 1. Search `<data>\logs\*.log`, `<data>\settings.db` (`sqlite3 … .dump`) and `<data>\ssh\*` for `<password>`.
 
 **Expect:**
-- No match anywhere; the machine's row in `machines` holds address, port, `agents-tray`, the identity file path, no
+- No match anywhere; the machine's row in `machines` holds address, port, `agents-toolkit`, the identity file path, no
   password and no key content.
 
 ## A server's subscriptions and CLIs
@@ -250,7 +250,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 
 **Expect:**
 - Installations shows **Machine:** build box, "Found on build box:" and the server's installs
-  (`/home/agents-tray/.local/bin/claude`, its version).
+  (`/home/agents-toolkit/.local/bin/claude`, its version).
 - Switch opens a Console window running the switch on the server; after it, the table shows the new version.
 - Ticking **Freeze updates** and **OK** writes the freeze there (the server's `~/.config/environment.d`) and the page
   shows it frozen.
@@ -286,7 +286,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 - The session appears in Active sessions with the server mark and `build box` first in its details once the agent
   has written its transcript (after its first prompt); an agent still on its sign-in or first-run screen has no
   row yet, on a server as here.
-- On the server `~agents-tray/projects/remote-repo-*` has the files but `bin/` and `.env`, and `git status` there is
+- On the server `~agents-toolkit/projects/remote-repo-*` has the files but `bin/` and `.env`, and `git status` there is
   clean.
 
 ### REM-16 · Detached, Attach, Stop
@@ -339,7 +339,7 @@ is played). What stays for a person is what only a real server, a real terminal 
   `build box` and the **Resolve** button opens this page on the folder; the conflict lists `conflict.txt` "changed on
   both sides". A diverged branch counts with the conflicts (`2 conflicts`).
 - After Keep this computer's the server has this computer's text and its own version under
-  `~/.local/share/AgentsTray/folders/aside/`.
+  `~/.local/share/AgentsToolkit/folders/aside/`.
 - The branch shows "main moved on both sides…"; after Keep the server's both sides' `main` point at the server's commit
   and the local value is kept under `refs/agents-tray/kept/`.
 
@@ -428,7 +428,7 @@ REM-09).
 
 **Expect:**
 - The question says nothing on the server changes and points to Clean….
-- The machine, its tiles, its sessions and its folders leave the tray; on the server the `agents-tray` account and the
+- The machine, its tiles, its sessions and its folders leave the tray; on the server the `agents-toolkit` account and the
   copies stay (clean them with REM-23's Add machine route).
 
 ## Add subscription with servers
@@ -481,14 +481,14 @@ REM-09).
 
 1. Add machine (REM-02…REM-07) with **Agents may use sudo without a password** left unticked; start Codex on the
    server in a folder of a PDF file and ask it to read the file's text.
-2. When Codex asks to run `sudo /usr/local/lib/agents-tray-remote/agents-tray-remote packages poppler-utils` outside
+2. When Codex asks to run `sudo /usr/local/lib/agents-toolkit-remote/agents-toolkit-remote packages poppler-utils` outside
    its sandbox, allow it.
 3. Ask Codex to run `sudo true`.
 4. Add machine again on the same server (a setup in place), this time with **Agents may use sudo without a password**
    ticked; start Codex again and ask it to run `sudo true` (allow it outside the sandbox).
 
 **Expect:**
-- On the server, `~/.codex/AGENTS.md` of the account `agents-tray` holds the block between `<!-- managed block: begin -->`
+- On the server, `~/.codex/AGENTS.md` of the account `agents-toolkit` holds the block between `<!-- managed block: begin -->`
   and `<!-- managed block: end -->` (two rules: packages and `sudo`), its other lines kept; Codex runs with `--sandbox workspace-write --ask-for-approval
   on-request` (its `/status`).
 - Step 2 installs poppler-utils without asking for a password; Codex reads the PDF afterwards.
@@ -546,7 +546,7 @@ REM-09).
 - Step 2: no window opens here; the card shows a new detached session of the server; a click opens its terminal with
   the prompt in the input.
 - Step 3: the row on the card carries the server's mark and **no terminal**; the answer comes back into the session.
-- Step 4: the entry `agents-tray` is gone there within seconds.
+- Step 4: the entry `agents-toolkit` is gone there within seconds.
 
 ### REM-32 · What a server may have
 `P1` · `config` `agent`

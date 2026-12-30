@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from agents_tray.testengine.errors import EngineError, RpcErrorCode
-from agents_tray.testengine.rpc_params import RpcParams, UiTarget
+from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
+from agents_toolkit.testengine.rpc_params import RpcParams, UiTarget
 
 
 def params(text: str) -> RpcParams:

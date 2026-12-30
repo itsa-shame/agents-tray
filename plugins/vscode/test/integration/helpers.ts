@@ -2,7 +2,7 @@ import * as crypto from 'crypto';
 import * as vscode from 'vscode';
 import { CLOSE_COMMAND_ENV } from '../../src/core/constants';
 
-export const EXTENSION_ID = 'agentstray.agents-tray-launcher';
+export const EXTENSION_ID = 'agentstoolkit.agents-toolkit-launcher';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -12,9 +12,9 @@ function required(name: string): string {
 
 /** The scratch folders .vscode-test.mjs made and passed to VS Code's environment. */
 export const fixture = {
-  data: required('AGENTS_TRAY_DATA'),
-  cli: required('AGENTS_TRAY_TEST_CLI'),
-  workspace: required('AGENTS_TRAY_TEST_WORKSPACE'),
+  data: required('AGENTS_TOOLKIT_DATA'),
+  cli: required('AGENTS_TOOLKIT_TEST_CLI'),
+  workspace: required('AGENTS_TOOLKIT_TEST_WORKSPACE'),
   /** The command the extension runs for ide.close in this run, in place of closing the window. */
   closeCommand: required(CLOSE_COMMAND_ENV),
 };

@@ -4,9 +4,9 @@ import enum
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
 
-from agents_tray.presentation.card.models import LimitLevel
-from agents_tray.protocol.models import HotkeyAction, HotkeyModifiers, LimitWindow, TileColor
-from agents_tray.testengine.rpc_json import camel, compact, dumps, enum_name, pascal
+from agents_toolkit.presentation.card.models import LimitLevel
+from agents_toolkit.protocol.models import HotkeyAction, HotkeyModifiers, LimitWindow, TileColor
+from agents_toolkit.testengine.rpc_json import camel, compact, dumps, enum_name, pascal
 
 
 class Plain(enum.Enum):

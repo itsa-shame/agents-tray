@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from agents_tray.design import icon_preview, robot_mark, tray_icon_raster
-from agents_tray.design.icon_bitmap import IconBitmap
-from agents_tray.design.rgba import Rgba
-from agents_tray.design.tray_icon_state import TrayIconState
+from agents_toolkit.design import icon_preview, robot_mark, tray_icon_raster
+from agents_toolkit.design.icon_bitmap import IconBitmap
+from agents_toolkit.design.rgba import Rgba
+from agents_toolkit.design.tray_icon_state import TrayIconState
 
 ACCENT = Rgba(0x00, 0x5F, 0xB8)
 
@@ -23,10 +23,12 @@ def _ink_in_disc(icon: IconBitmap, center: float, radius: float) -> int:
     )
 
 
-def test_the_mark_has_eye_holes_inside_a_solid_head_and_antenna_balls() -> None:
-    assert robot_mark.contains(8, 13)  # head, below the eyes
-    assert not robot_mark.contains(5.5, 10.75)  # left eye
-    assert not robot_mark.contains(10.5, 10.75)  # right eye
+def test_the_mark_has_a_face_cut_out_of_a_solid_head_and_antenna_balls() -> None:
+    assert robot_mark.contains(8, 14.2)  # head, below the mouth
+    assert not robot_mark.contains(5.5, 9.8)  # left eye
+    assert not robot_mark.contains(10.5, 9.8)  # right eye
+    assert not robot_mark.contains(8, 12.9)  # mouth
+    assert robot_mark.contains(8, 9.8)  # between the eyes
     assert robot_mark.contains(2.8, 2.4)  # left ball
     assert robot_mark.contains(4.2, 5.5)  # left stem
     assert not robot_mark.contains(8, 4)  # between the antennas
@@ -38,9 +40,9 @@ def test_without_sessions_the_icon_is_the_mark_in_the_panel_contrast_colour() ->
     dark = tray_icon_raster.render(TrayIconState(32, 0, 0, False, ACCENT))
     light = tray_icon_raster.render(TrayIconState(32, 0, 0, True, ACCENT))
 
-    assert dark.pixel(16, 26) == Rgba(255, 255, 255)
-    assert light.pixel(16, 26) == Rgba(0x1B, 0x1B, 0x1B)
-    assert dark.pixel(11, 21).a == 0  # the left eye stays a hole
+    assert dark.pixel(16, 28) == Rgba(255, 255, 255)
+    assert light.pixel(16, 28) == Rgba(0x1B, 0x1B, 0x1B)
+    assert dark.pixel(11, 19).a == 0  # the left eye stays a hole
     assert dark.pixel(16, 8).a == 0
     assert dark.pixel(26, 4).a == 255  # the right ball
 
@@ -50,8 +52,8 @@ def test_a_window_icon_draws_the_mark_in_its_own_colour() -> None:
 
     icon = tray_icon_raster.render(TrayIconState(32, 0, 0, True, ACCENT, mark=mark))
 
-    assert icon.pixel(16, 26) == mark
-    assert icon.pixel(11, 21).a == 0
+    assert icon.pixel(16, 28) == mark
+    assert icon.pixel(11, 19).a == 0
 
 
 def test_a_working_session_gives_an_accent_badge_with_a_transparent_ring_around_it() -> None:
@@ -89,39 +91,39 @@ def test_a_template_icon_is_black_with_a_hollow_badge_while_sessions_wait() -> N
     [
         (
             TrayIconState(16, 0, 0, False, ACCENT),
-            "69c8ffd8b28b8cda2632557cfaf232ee2b4439f5a20880fab9a0343b603f819a",
+            "145f7d07021a189e1173835f51d66a582f5207e21907982bc93d90272f26ac92",
         ),
         (
             TrayIconState(16, 3, 1, True, ACCENT),
-            "e7e44767c18334cee8410a4e9db0f6c6912edb95202df9d1a56b984f524260e7",
+            "a1c0503825b7fd816d05496dee69183790c74f88efc301e0b19d5da33f6cbe38",
         ),
         (
             TrayIconState(22, 1, 1, False, ACCENT),
-            "a3f58989ff9c3deb56222103b89c63c13b83c8e66f849cfbbcad1cdf3e48f48d",
+            "09c42aadcb1abe26bc52f72c29865d604a2c84d9372a0a46beb40fd42a683704",
         ),
         (
             TrayIconState(24, 12, 0, True, ACCENT),
-            "9c656e6a64188ce00edfff76466dade72a2ecc149737d9c4dc78aa5d651d2a8e",
+            "bf098173f7253f046c59a152f3291508ad7d45347a7fe7808842135dcf49c3d5",
         ),
         (
             TrayIconState(32, 3, 1, False, ACCENT),
-            "27eca371cb7f5df76548a71409168ce0d76e34d7064cd230a6e87d4b2fed662c",
+            "33317143078d38238de26900d06d85b213cee8b930eb3d8050ebf864c7270143",
         ),
         (
             TrayIconState(32, 7, 2, True, ACCENT, True),
-            "2efec61c9e08f175c17a1d4320e7787bbc602d8878840ad31c650c14019c2128",
+            "fcc95fae17f09969c3985c0f5e2aeb8298fbb85ca114c88b2ab13b6460d43e38",
         ),
         (
             TrayIconState(36, 3, 0, False, ACCENT, True),
-            "13dbae8048400a12384d58b735d5c5be7abda3175a029f53889016aa23099d58",
+            "7629d010d7aa01526a12110ae17a29aadfc24e1f721c83d4e4cce651be0e92b3",
         ),
         (
             TrayIconState(48, 12, 5, True, ACCENT),
-            "864f088108ba90c97c3184c44a68722f4a5f27004bf0e3ee15b6ffbd9c747a4c",
+            "6a1d96de7d1eafa5f1ed9974b436b4f7f1275d6ec0538cae1893613f1bc99cc7",
         ),
         (
             TrayIconState(16, 2, 1, True, ACCENT, mark=Rgba(0x4C, 0xC2, 0xFF)),
-            "459ae2311fe02b3a5077ae4675b83c40f2e4fe60b21baf9300df9b831b67c6eb",
+            "7a10744939aa6b09d35284d4fe78330a2da6aa4ceee7e4a707f5ab51d9cecd0c",
         ),
     ],
 )
@@ -147,7 +149,7 @@ def test_the_preview_shows_every_state_on_light_and_dark_panels(preview: IconBit
 def test_the_preview_is_byte_identical_to_the_csharp_one(preview: IconBitmap) -> None:
     """SHA-256 of IconPreview.Render().Rgba from the C# code."""
     assert (
-        hashlib.sha256(preview.rgba).hexdigest() == "db1bd94b8da0a83fbd12646715de759582dc5db11d7823e5565b29705a2cbab8"
+        hashlib.sha256(preview.rgba).hexdigest() == "7bc347438b05a84be5ec60bb4e4facae82d7b8b400dfc708b411af75519f9791"
     )
 
 

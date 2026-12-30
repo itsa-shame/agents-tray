@@ -160,7 +160,7 @@ test.describe('Remote agents: Settings › Machines', () => {
       await test.step('a double click on the name, builder, Enter', async () => {
         await machines.renameTo(machine.id, 'builder');
         await machines.row(machine.id).waitFor({ match: { 'model.Name': 'builder', 'model.IsEditing': false } });
-        expect((await machines.rows()).find((row) => row.Id === machine.id)?.Address).toBe(`agents-tray@${server.address}`);
+        expect((await machines.rows()).find((row) => row.Id === machine.id)?.Address).toBe(`agents-toolkit@${server.address}`);
         await expect.poll(() => querySettings<{ name: string }>(sandbox, 'select name from machines').map((row) => row.name))
           .toEqual(['builder']);
         expect(fs.readFileSync(path.join(sandbox.dataDir, 'ssh', 'config'), 'utf8')).toContain(`agents-tray-${machine.id}`);

@@ -54,4 +54,4 @@ backend: a request still there after 3 minutes -> deleted, and the clients told 
 focus: <data>/ide/focus/<id>.json -> the helper shows the tab of that launch; the client brings the IDE's window forward
 ```
 
-The helper only runs a command whose program is the tray's CLI (`agents-tray-cli`, `agents-tray-cli.exe`) with `run`.
+The helper only runs a command whose program is the tray's CLI (`agents-toolkit-cli`, `agents-toolkit-cli.exe`) with `run`.

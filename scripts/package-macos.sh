@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the macOS release archive of Agents tray: agents-tray-<version>-macos-<arch>.tar.gz holding only
-# "Agents Tray.app" (publish-macos.sh), with its helper and the server part's archives inside; no install script: the
+# Builds the macOS release archive of Agents Toolkit: agents-toolkit-<version>-macos-<arch>.tar.gz holding only
+# "Agents Toolkit.app" (publish-macos.sh), with its helper and the server part's archives inside; no install script: the
 # app installs the helper and the status lines itself when it starts. The version is <Version> from common/Directory.Build.props; in a GitHub Actions
 # tag run the tag must be mac/<Version>. Needs what publish-macos.sh needs.
 #
@@ -18,11 +18,11 @@ if [[ "${GITHUB_REF_TYPE:-}" == tag && "${GITHUB_REF_NAME:-}" != "mac/$version" 
   exit 1
 fi
 
-name="agents-tray-$version-macos-$arch"
+name="agents-toolkit-$version-macos-$arch"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 bash "$repo/scripts/publish-macos.sh" "$stage" "$arch"
 
 mkdir -p "$out"
-tar -czf "$out/$name.tar.gz" -C "$stage" "Agents Tray.app"
+tar -czf "$out/$name.tar.gz" -C "$stage" "Agents Toolkit.app"
 echo "Archive: $out/$name.tar.gz"

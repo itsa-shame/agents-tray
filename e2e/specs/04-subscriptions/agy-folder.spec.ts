@@ -43,7 +43,7 @@ test.describe('Subscriptions: an Antigravity subscription', () => {
         const cliSettings = path.join(folder, 'antigravity-cli', 'settings.json');
         await expect.poll(() => fs.existsSync(cliSettings), { timeout: 15_000 }).toBe(true);
         const statusLine = readJson<{ statusLine: { command?: string } }>(cliSettings).statusLine;
-        expect(statusLine?.command).toMatch(/agents-tray-cli(\.exe)?["']? statusline --agent antigravity/);
+        expect(statusLine?.command).toMatch(/agents-toolkit-cli(\.exe)?["']? statusline --agent antigravity/);
         expect(fs.readFileSync(path.join(folder, 'config', 'mcp_config.json'), 'utf8')).toBe(EMPTY_MCP);
       });
 

@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_tray.domain import config, draft, hidden_folders, history, hotkeys, launch, launch_presets, tile_looks
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import config, draft, hidden_folders, history, hotkeys, launch, launch_presets, tile_looks
+from agents_toolkit.protocol.models import (
     AgentKind,
     DefaultChoice,
     FolderPin,

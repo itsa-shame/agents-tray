@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- The Clean window (Settings › Machines › Clean…): the clean's choices and run (CleanMachineView), Close at the bottom. -->
+<UserControl x:Class="AgentsToolkit.WinUI.Components.Machines.CleanWindowView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:AgentsToolkit.WinUI.Common.Controls"
+             xmlns:machines="using:AgentsToolkit.WinUI.Components.Machines">
+    <Grid Background="{StaticResource SurfaceFillBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <machines:CleanMachineView x:Name="Clean" Margin="{StaticResource WizardPadding}" />
+        </ScrollViewer>
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Rectangle Style="{StaticResource TableLine}" />
+            <controls:CardButton Grid.Row="1" Kind="Standard" HorizontalAlignment="Right"
+                                 Margin="{StaticResource SettingsFooterPadding}" AutomationProperties.AutomationId="clean-close"
+                                 Text="{x:Bind machines:MachinesUi.CleanCloseText(ViewModel.T, ViewModel.IsChoosing), Mode=OneWay}" Command="{x:Bind CloseCommand}"
+                                 IsEnabled="{x:Bind controls:Ui.Not(ViewModel.Run.IsRunning), Mode=OneWay}"
+                                 MinWidth="{StaticResource FooterButtonWidth}" />
+        </Grid>
+    </Grid>
+</UserControl>

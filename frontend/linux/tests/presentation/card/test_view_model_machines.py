@@ -7,11 +7,11 @@ from __future__ import annotations
 import dataclasses
 from types import MappingProxyType
 
-from agents_tray.domain import accounts, sessions
-from agents_tray.presentation.card import card_rows
-from agents_tray.presentation.card.view_model import CardViewModel
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import accounts, sessions
+from agents_toolkit.presentation.card import card_rows
+from agents_toolkit.presentation.card.view_model import CardViewModel
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     Account,
     AccountsState,
     AccountUsage,
@@ -155,7 +155,7 @@ def test_a_server_s_session_names_the_server_s_subscription() -> None:
 
 def test_the_folder_mappings_the_controller_sets_show_on_the_next_apply() -> None:
     view_model, _, _ = card()
-    copy = "/home/agents-tray/projects/site-0a1b2c3d"
+    copy = "/home/agents-toolkit/projects/site-0a1b2c3d"
     remote = dataclasses.replace(active_session(cwd=copy), machine_id=SERVER)
     preparing = FolderState(
         machine_id=SERVER,

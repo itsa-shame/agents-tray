@@ -3,7 +3,7 @@
   "folder": {
     "machineId": "build-server",
     "localFolder": "/home/user/Projects/shop-api",
-    "serverFolder": "/home/agents-tray/projects/shop-api-9f8e7d6c",
+    "serverFolder": "/home/agents-toolkit/projects/shop-api-9f8e7d6c",
     "activity": "firstPass",
     "progress": {
       "files": 6000,

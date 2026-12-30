@@ -7,10 +7,18 @@ import dataclasses
 
 import pytest
 
-from agents_tray.domain import agents, known_flags, launch, launch_names, launch_presets, launch_rules, tray_variables
-from agents_tray.domain.known_flags import FlagKind
-from agents_tray.domain.launch_rules import LaunchProblem, LaunchProblemKind
-from agents_tray.protocol.models import AgentKind, AgentLaunchConfigs, EnvVariable, LaunchArgument, LaunchConfig
+from agents_toolkit.domain import (
+    agents,
+    known_flags,
+    launch,
+    launch_names,
+    launch_presets,
+    launch_rules,
+    tray_variables,
+)
+from agents_toolkit.domain.known_flags import FlagKind
+from agents_toolkit.domain.launch_rules import LaunchProblem, LaunchProblemKind
+from agents_toolkit.protocol.models import AgentKind, AgentLaunchConfigs, EnvVariable, LaunchArgument, LaunchConfig
 
 PLAN = LaunchConfig(
     id="plan",

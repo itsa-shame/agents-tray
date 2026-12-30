@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.presentation import ellipsis
+from agents_toolkit.presentation import ellipsis
 
 PATH = "D:\\Projects\\clients\\site\\a-very-long-folder-name"
 

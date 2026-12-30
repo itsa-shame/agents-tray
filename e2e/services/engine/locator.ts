@@ -1,6 +1,6 @@
 import type { EngineClient } from './engine-client';
 
-/** A control's properties as the engine reports them (ElementProps in AgentsTray.TestEngine). */
+/** A control's properties as the engine reports them (ElementProps in AgentsToolkit.TestEngine). */
 export interface ElementProps {
   readonly type: string;
   readonly id?: string;

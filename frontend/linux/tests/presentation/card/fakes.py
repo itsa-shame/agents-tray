@@ -6,11 +6,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from agents_tray.domain import accounts, config
-from agents_tray.presentation.card.items import RowCommands
-from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
-from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import accounts, config
+from agents_toolkit.presentation.card.items import RowCommands
+from agents_toolkit.presentation.card.models import AccountRow, RecentRow, SessionRow
+from agents_toolkit.presentation.settings.page_ids import SettingsPageId
+from agents_toolkit.protocol.models import (
     AccountsState,
     AccountUsage,
     ActiveSession,

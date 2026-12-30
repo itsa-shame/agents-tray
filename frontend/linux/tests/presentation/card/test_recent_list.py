@@ -6,9 +6,9 @@ from __future__ import annotations
 import dataclasses
 from functools import reduce
 
-from agents_tray.domain import pinned, sessions
-from agents_tray.presentation.card import recent_list
-from agents_tray.protocol.models import PinnedSession, RecentSession
+from agents_toolkit.domain import pinned, sessions
+from agents_toolkit.presentation.card import recent_list
+from agents_toolkit.protocol.models import PinnedSession, RecentSession
 from presentation.card.fakes import recent_session
 
 

@@ -17,7 +17,7 @@ export interface ServerSession {
 }
 
 /** The service user's home as a fake server on Windows names it (ServerPaths.WindowsHome). */
-const WINDOWS_HOME = '/home/agents-tray';
+const WINDOWS_HOME = '/home/agents-toolkit';
 
 /**
  * Whether the fake servers' backend is played (Windows) rather than this build's real server-mode backend (macOS,
@@ -29,7 +29,7 @@ export const PLAYED_BACKEND = isWindows;
 const DEFAULT_HOST_KEY = { type: 'ssh-ed25519', base64: 'AAAAC3NzaC1lZDI1NTE5AAAAIBERERERERERERERERERERERERERERERERERERERERER' };
 
 /**
- * A fake server of a sandbox (`<sandbox>/s/<n>/`, e2e/sandbox/AgentsTray.Sandbox/Storage/Servers): the scenario the
+ * A fake server of a sandbox (`<sandbox>/s/<n>/`, e2e/sandbox/AgentsToolkit.Sandbox/Storage/Servers): the scenario the
  * stand-ins follow (change it at any time), the state setup left, the calls they played, the service user's home and the
  * tmux stand-in's sessions — their screens, typed input, detaching. docs/testing/harness/remote.md.
  */
@@ -69,7 +69,16 @@ export class FakeServer {
   write(scenario: ServerScenario): void {
     const staged = `${this.scenarioFile}.${process.pid}.tmp`;
     fs.writeFileSync(staged, JSON.stringify(scenario, null, 2));
-    fs.renameSync(staged, this.scenarioFile);
+    // Windows refuses the move while a stand-in has the old file open, which it does for a moment only.
+    for (let left = 50; ; left--) {
+      try {
+        fs.renameSync(staged, this.scenarioFile);
+        return;
+      } catch (error) {
+        if (!isWindows || left === 0 || (error as NodeJS.ErrnoException).code !== 'EPERM') throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+      }
+    }
   }
 
   /** The scenario with these keys changed. */
@@ -167,13 +176,13 @@ export class FakeServer {
   }
 
   /**
-   * The server backend's data folder on this disk (its `folders/aside`…): a Linux server's `~/.local/share/AgentsTray`,
+   * The server backend's data folder on this disk (its `folders/aside`…): a Linux server's `~/.local/share/AgentsToolkit`,
    * as the played backend (Windows) and Linux's real one keep it; on macOS the real server-mode backend runs on the Mac
-   * and keeps macOS's `~/Library/Application Support/AgentsTray` (AppPaths).
+   * and keeps macOS's `~/Library/Application Support/AgentsToolkit` (AppPaths).
    */
   dataFolder(): string {
     const base = process.platform === 'darwin' ? ['Library', 'Application Support'] : ['.local', 'share'];
-    return path.join(this.home, ...base, 'AgentsTray');
+    return path.join(this.home, ...base, 'AgentsToolkit');
   }
 
   /** The file on this disk that a server path names. */

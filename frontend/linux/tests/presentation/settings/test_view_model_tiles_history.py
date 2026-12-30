@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agents_tray.domain import history
-from agents_tray.protocol.models import HistoryFolders, SettingsDraft, TileColor, TileLook, TileMode, ViewChoice
+from agents_toolkit.domain import history
+from agents_toolkit.protocol.models import HistoryFolders, SettingsDraft, TileColor, TileLook, TileMode, ViewChoice
 from presentation.settings.settings_fakes import FakeSettingsActions, open_settings, run, saved_config, settle, show
 
 SITE = "/home/user/projects/site"

@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Builds the IDE plugins before the backend is published, so the backend's publish carries them (plugins/ beside it):
-#   plugins/vscode    npm ci + npm run package -> build/agents-tray-launcher.vsix (Node 22+)
-#   plugins/jetbrains gradlew buildPlugin     -> build/distributions/agents-tray-launcher.zip (a JDK 17+ runs Gradle;
+#   plugins/vscode    npm ci + npm run package -> build/agents-toolkit-launcher.vsix (Node 22+)
+#   plugins/jetbrains gradlew buildPlugin     -> build/distributions/agents-toolkit-launcher.zip (a JDK 17+ runs Gradle;
 #                     it compiles with JDK 21, an installed one or one it downloads)
 # A plugin whose toolchain is missing is left out with a warning: those IDEs then cannot get it from this build. Used by
 # package-linux.sh, install-linux.sh and the macOS bundle's build-app.sh (scripts/build-ide-plugins.ps1 on Windows).
-# AGENTS_TRAY_PREBUILT_PLUGINS=1: nothing is built; both files must be there already (CI builds them once a run, on
+# AGENTS_TOOLKIT_PREBUILT_PLUGINS=1: nothing is built; both files must be there already (CI builds them once a run, on
 # Linux, and each OS's package job downloads them), and a missing one is an error, not a warning.
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 
-if [[ "${AGENTS_TRAY_PREBUILT_PLUGINS:-}" == 1 ]]; then
-  for plugin in "$repo/plugins/vscode/build/agents-tray-launcher.vsix" \
-                "$repo/plugins/jetbrains/build/distributions/agents-tray-launcher.zip"; do
-    [[ -f "$plugin" ]] || { echo "error: no prebuilt $plugin (AGENTS_TRAY_PREBUILT_PLUGINS=1)" >&2; exit 1; }
+if [[ "${AGENTS_TOOLKIT_PREBUILT_PLUGINS:-}" == 1 ]]; then
+  for plugin in "$repo/plugins/vscode/build/agents-toolkit-launcher.vsix" \
+                "$repo/plugins/jetbrains/build/distributions/agents-toolkit-launcher.zip"; do
+    [[ -f "$plugin" ]] || { echo "error: no prebuilt $plugin (AGENTS_TOOLKIT_PREBUILT_PLUGINS=1)" >&2; exit 1; }
   done
   exit 0
 fi

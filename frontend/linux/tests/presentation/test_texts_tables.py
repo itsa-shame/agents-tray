@@ -7,13 +7,13 @@ from collections.abc import Mapping
 
 import pytest
 
-from agents_tray.domain import agents
-from agents_tray.presentation.strings_en import STRINGS as ENGLISH
-from agents_tray.presentation.strings_ru import STRINGS as RUSSIAN
-from agents_tray.presentation.text_base import Text
-from agents_tray.presentation.text_format import format_invariant
-from agents_tray.presentation.texts import Texts, texts_for
-from agents_tray.protocol.models import Language
+from agents_toolkit.domain import agents
+from agents_toolkit.presentation.strings_en import STRINGS as ENGLISH
+from agents_toolkit.presentation.strings_ru import STRINGS as RUSSIAN
+from agents_toolkit.presentation.text_base import Text
+from agents_toolkit.presentation.text_format import format_invariant
+from agents_toolkit.presentation.texts import Texts, texts_for
+from agents_toolkit.protocol.models import Language
 
 TABLES: Mapping[Language, Mapping[str, str]] = {Language.EN: ENGLISH, Language.RU: RUSSIAN}
 _PLACEHOLDER = re.compile(r"\{\d+[^{}]*\}")

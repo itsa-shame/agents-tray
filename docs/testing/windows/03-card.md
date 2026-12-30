@@ -7,7 +7,7 @@ are [04-subscriptions.md](04-subscriptions.md); the session rows, Recent and the
 
 How the default folder is chosen: the pinned folder (`general_settings.pinned_folder`), else the folder the last new
 agent started in (`general_settings.last_folder`), else `<home>`. Read them with
-`sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select pinned_folder, last_folder from general_settings"`
+`sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" "select pinned_folder, last_folder from general_settings"`
 (`winget install SQLite.SQLite` once). The card's menus (the arrow next to **New agent**, "+", the view
 button, a tile's right click, the configuration button in a tile's details) are drawn by the app inside the card, the
 same on every OS (CARD-34); a submenu is written **Default folder ▸**. The tray icon's own menu stays a native Win32
@@ -57,7 +57,7 @@ menu ([02-tray.md](02-tray.md)).
 
 **Expect:**
 - Step 2: a new Windows Terminal window (the default **New window** target) opens in the default folder and runs
-  `agents-tray-cli run --agent codex …`, which starts `codex`; `general_settings.last_folder` is that folder.
+  `agents-toolkit-cli run --agent codex …`, which starts `codex`; `general_settings.last_folder` is that folder.
 - Step 3: another window runs Claude Code on the selected Claude subscription.
 - The card hides when the terminal takes the focus.
 
@@ -330,7 +330,7 @@ configuration of its own.
 ### CARD-24 · A missing helper is reported
 `P3` · `system`
 
-1. Rename `<cli>` to `agents-tray-cli.exe.off`; click **New agent**.
+1. Rename `<cli>` to `agents-toolkit-cli.exe.off`; click **New agent**.
 2. Rename it back.
 
 **Expect:**

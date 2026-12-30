@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      What the end-to-end harness (docs/testing/harness) puts into a test's sandbox in place of the real programs: one
+      executable, copied under the name of the program it plays — the agents (claude, codex, agy) and the tools the app
+      drives around them (wt, winget) — so the app finds, starts and inspects real processes with the real names. Every
+      agent download the hub serves is this build, carrying its version at its end (EmulatorVersion). A GUI-subsystem
+      executable on Windows, so neither it nor what it starts opens a console window during a test. Never part of a
+      release: CI and the packaging scripts build only the projects they name.
+
+      Layers as in the rest of the solution: Emulators (the played programs: arguments in, output through the logger),
+      Services (their logic, per feature), Storage (the files they keep), Clients (the hub and the network), Helpers.
+      From the solution it takes the infrastructure only — Domain's values, Core's logging, files, platform and the
+      sandbox's own files — never the app's knowledge of the agents: the emulators write the agents' formats the way the
+      agents do, which is what the app's readers are tested against (Sandbox.Tests' ArchitectureTests keeps it so).
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <OutputType>WinExe</OutputType>
+        <AssemblyName>sandbox-emulator</AssemblyName>
+        <RootNamespace>AgentsToolkit.Sandbox</RootNamespace>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <IsPackable>false</IsPackable>
+        <!-- The console's native calls (Services/Terminal/WindowsAgentConsole). -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <!--
+          No version of its own in the file: an installed copy plays the agent's version (the trailer the hub appends,
+          codex-package.json, a kept version of the same size), and the app must not read the harness's build number
+          from the file's version resource instead.
+        -->
+        <FileVersion>emulator</FileVersion>
+        <InformationalVersion>emulator</InformationalVersion>
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+        <!--
+          SYSLIB1045 (use [GeneratedRegex]): Rider does not see the regex generator's output for this project and marks
+          every generated regex as an error, so the emulator keeps plain Regex fields; it parses a few lines per run.
+        -->
+        <NoWarn>$(NoWarn);CS7035;SYSLIB1045</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\backend\src\AgentsToolkit.Domain\AgentsToolkit.Domain.csproj"/>
+        <ProjectReference Include="..\..\..\backend\src\AgentsToolkit.Core\AgentsToolkit.Core.csproj"/>
+        <!-- The wire of a played server backend (docs/testing/harness/remote.md): the protocol's own models and JSON. -->
+        <ProjectReference Include="..\..\..\common\AgentsToolkit.Protocol\AgentsToolkit.Protocol.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsToolkit.Sandbox.Tests"/>
+    </ItemGroup>
+
+</Project>

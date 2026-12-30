@@ -1,4 +1,4 @@
-# agents-tray-cli
+# agents-toolkit-cli
 
 The helper next to the app in `<install>`: `statusline` (what Claude Code and the Antigravity CLI run), `run` (what
 every terminal the tray opens runs, directly, without a shell), `switch`, `install`, `uninstall`, `versions`, `install-statusline`
@@ -9,7 +9,7 @@ without spending quota. The tray's use of `run` is checked in [03-card.md](03-ca
 
 Run the steps in bash. Every message of the CLI goes to the terminal as plain text (warnings and errors on stderr, the
 rest on stdout) and the same line to `<data>/logs/cli-*.log` with its time, level and class
-(`AgentsTray.Cli.Commands.<Name>Command`, `Program` for the usage); `statusline` writes to the file only. `switch`,
+(`AgentsToolkit.Cli.Commands.<Name>Command`, `Program` for the usage); `statusline` writes to the file only. `switch`,
 `install` and `uninstall` always
 end with `Press Enter to close this window.` (on stdout), `run` only when it fails
 itself (bad arguments, an agent or a subscription it cannot find, a start that fails), not when the agent exits: press
@@ -20,16 +20,16 @@ Enter, then read `$?`. A wrong command line exits with 2.
 Define once per shell (the values are made up):
 
 ```bash
-data="${XDG_DATA_HOME:-$HOME/.local/share}/AgentsTray"
-cli="$HOME/.local/lib/agents-tray/current/agents-tray-cli"
-unset AGENTS_TRAY_ACCOUNT   # a shell inside a Claude session started from the tray inherits the session's subscription
+data="${XDG_DATA_HOME:-$HOME/.local/share}/AgentsToolkit"
+cli="$HOME/.local/lib/agents-toolkit/current/agents-toolkit-cli"
+unset AGENTS_TOOLKIT_ACCOUNT   # a shell inside a Claude session started from the tray inherits the session's subscription
 
 # send_claude_status [5-hour %] [weekly %] [weekly reset in seconds] [session id]
 send_claude_status() {
   local five="${1:-35}" week="${2:-62}" week_in="${3:-259200}" sid="${4:-11111111-2222-4333-8444-555555555555}"
   local now; now=$(date +%s)
   "$cli" statusline <<EOF
-{"session_id":"$sid","cwd":"$HOME/agents-tray-test/site-a",
+{"session_id":"$sid","cwd":"$HOME/agents-toolkit-test/site-a",
  "model":{"id":"claude-test-model","display_name":"Test model"},
  "context_window":{"used_percentage":42,"context_window_size":200000,
    "current_usage":{"input_tokens":60000,"cache_creation_input_tokens":4000,"cache_read_input_tokens":20000,"output_tokens":1500}},
@@ -43,7 +43,7 @@ EOF
 send_agy_status() {
   local state="${1:-idle}" pending="${2:-false}" cid="${3:-22222222-3333-4444-8555-666666666666}"
   "$cli" statusline --agent antigravity <<EOF
-{"conversation_id":"$cid","conversation_title":"Test conversation","cwd":"$HOME/agents-tray-test/site-b",
+{"conversation_id":"$cid","conversation_title":"Test conversation","cwd":"$HOME/agents-toolkit-test/site-b",
  "agent_state":"$state","tool_confirmation_pending":$pending,
  "model":{"id":"gemini-test-model","display_name":"Gemini test"},
  "context_window":{"used_percentage":18,"context_window_size":1000000,"current_usage":{"input_tokens":180000}},
@@ -59,7 +59,7 @@ EOF
 
 | Payload | What it writes | What the card shows |
 |---|---|---|
-| `send_claude_status` | `<data>/status/11111111-2222-4333-8444-555555555555.json`: `accountId` `main` (or `$AGENTS_TRAY_ACCOUNT` when it is a valid subscription id), `model` `claude-test-model`, `contextPercent` 42, `contextWindowSize` 200000, `usedTokens` 84000 (input + cache creation + cache read), `fiveHour` / `sevenDay` with `usedPercentage` and `resetsAt`, `observedAt`, `cwd` | Claude's main tile: 5-hour 35 %, resets in about 2 h; Weekly 62 %, resets in about 3 d |
+| `send_claude_status` | `<data>/status/11111111-2222-4333-8444-555555555555.json`: `accountId` `main` (or `$AGENTS_TOOLKIT_ACCOUNT` when it is a valid subscription id), `model` `claude-test-model`, `contextPercent` 42, `contextWindowSize` 200000, `usedTokens` 84000 (input + cache creation + cache read), `fiveHour` / `sevenDay` with `usedPercentage` and `resetsAt`, `observedAt`, `cwd` | Claude's main tile: 5-hour 35 %, resets in about 2 h; Weekly 62 %, resets in about 3 d |
 | `send_claude_status 85` / `send_claude_status 97` | the same with 85 / 97 | the outer ring yellow (from 80 %) / red (from 95 %) |
 | `send_agy_status` | `<data>/antigravity/22222222-3333-4444-8555-666666666666.json`: `key` and `conversationId` that id, `title` `Test conversation`, `cwd`, `status` `idle`, `model` `Gemini test`, `contextPercent` 18, `usedTokens` 180000, `windowTokens` 1000000, four `quota` buckets (`remainingFraction`, `resetsAt`), `planTier`, `pid` null (no agy above the helper), `geminiDir` null (the main subscription) | Antigravity's main tile, plan `Pro`: Gemini 5-hour 40 %, weekly 10 %; Claude & GPT 5-hour 85 % (yellow), weekly 50 % |
 
@@ -90,12 +90,12 @@ and a second freeze place.
 
 **Expect:**
 - Step 1: each prints the usage to stderr and exits with 2. Step 2: each prints the usage to stdout and exits with 0.
-- The usage: `agents-tray-cli: helper of the Agents tray app.`, a blank line, then per command its syntax line
+- The usage: `agents-toolkit-cli: helper of the Agents Toolkit app.`, a blank line, then per command its syntax line
   (indented 2) and what it does (indented 6): `statusline`, `run`, `switch`, `install` (`install --agent
   claude|codex|antigravity --method native|standalone|script|npm|homebrew|winget`), `uninstall`, `versions`,
   `install-statusline`, `uninstall-statusline`.
 - Step 3 prints nothing but the 2; the log's last line is
-  `… ERR AgentsTray.Cli.Commands.StatusLineCommand: --agent: 'codex' is not one of claude|antigravity.`
+  `… ERR AgentsToolkit.Cli.Commands.StatusLineCommand: --agent: 'codex' is not one of claude|antigravity.`
 - Step 4: `Unexpected argument: --all` on stderr (no usage); exit 2.
 - Only `statusline`, `statusline --agent claude` and `statusline --agent antigravity` are status-line commands.
 
@@ -136,13 +136,13 @@ and a second freeze place.
   `resets in 1h 59m` (or so) and `Weekly` `62%` `resets in 2d 23h` (or so).
 - Step 2: the outer ring and its row turn yellow; step 3: red.
 
-### CLI-04 · AGENTS_TRAY_ACCOUNT picks the subscription
+### CLI-04 · AGENTS_TOOLKIT_ACCOUNT picks the subscription
 `P2` · `config`
 
 **Needs:** the **second Claude subscription** fixture; its id from `sqlite3 <data>/settings.db "select account_id, name from accounts"` (`<id>`).
 
-1. `AGENTS_TRAY_ACCOUNT=<id> send_claude_status 10 62 259200 33333333-4444-4555-8666-777777777777`
-2. `AGENTS_TRAY_ACCOUNT='Not An Id!' send_claude_status 20 62 259200 44444444-5555-4666-8777-888888888888`
+1. `AGENTS_TOOLKIT_ACCOUNT=<id> send_claude_status 10 62 259200 33333333-4444-4555-8666-777777777777`
+2. `AGENTS_TOOLKIT_ACCOUNT='Not An Id!' send_claude_status 20 62 259200 44444444-5555-4666-8777-888888888888`
 
 **Expect:**
 - Step 1: the record's `accountId` is `<id>`; that subscription's tile shows 5-hour 10 %; the main tile is unchanged.
@@ -159,7 +159,7 @@ and a second freeze place.
 
 **Expect:**
 - Every step prints nothing but the exit code 0; no new file appears in `<data>/status/` or `<data>/antigravity/`.
-- `<data>/logs/cli-*.log` gets `ERR AgentsTray.Cli.Commands.StatusLineCommand` lines: `The Claude Code status-line
+- `<data>/logs/cli-*.log` gets `ERR AgentsToolkit.Cli.Commands.StatusLineCommand` lines: `The Claude Code status-line
   input (<n> chars) is not JSON or has no usable session_id` (steps 1, 2), `The Antigravity status-line input (<n>
   chars) is not JSON or has no conversation, process or folder` (step 3) and `Could not save the Claude Code
   status-line record` followed by `System.ArgumentException: The status-line input is larger than 1 MB.` (step 4).
@@ -216,7 +216,7 @@ and a second freeze place.
 ### CLI-11 · run starts the main Claude in the current folder and waits
 `P2` · `agent`
 
-1. `cd ~/agents-tray-test/site-a && "$cli" run`
+1. `cd ~/agents-toolkit-test/site-a && "$cli" run`
 2. In another terminal: `ls "$data/launches"`.
 3. Leave Claude with `/exit`; `echo $?`.
 
@@ -228,13 +228,13 @@ and a second freeze place.
 ### CLI-12 · run --cwd needs an existing full path
 `P2` · `agent`
 
-1. `"$cli" run --cwd ~/agents-tray-test/site-b`; `/exit`.
-2. `"$cli" run --cwd site-b`; 3. `"$cli" run --cwd ~/agents-tray-test/missing`
+1. `"$cli" run --cwd ~/agents-toolkit-test/site-b`; `/exit`.
+2. `"$cli" run --cwd site-b`; 3. `"$cli" run --cwd ~/agents-toolkit-test/missing`
 
 **Expect:**
 - Step 1 starts Claude in `site-b` (this is how the tray's terminals start every agent on Linux).
 - Steps 2 and 3 print `--cwd: '<the value>' is not the full path of an existing folder.` on stderr (`'site-b'`,
-  `'/home/<user>/agents-tray-test/missing'`) and `Press Enter to close this window.`; exit code 2.
+  `'/home/<user>/agents-toolkit-test/missing'`) and `Press Enter to close this window.`; exit code 2.
 
 ### CLI-13 · run --agent
 `P2` · `agent`
@@ -373,7 +373,7 @@ and a second freeze place.
 3. `"$cli" install --agent codex --method native; echo $?`
 
 **Expect:**
-- Each prints `Agents tray: installing <Agent> (<method name>)` (`npm`, `Homebrew`, `native installer`), then
+- Each prints `Agents Toolkit: installing <Agent> (<method name>)` (`npm`, `Homebrew`, `native installer`), then
   `This method is not offered for this agent on this system.` and `Press Enter to close this window.` (no scan
   follows: nothing ran); exit 1 after Enter.
 - No installer or package manager runs (npm is for Claude Code and Codex only, Homebrew for macOS only, and Codex's
@@ -388,7 +388,7 @@ the case as `blocked` where every tool is present; do not uninstall a tool for i
 1. `"$cli" install --agent codex --method npm; echo $?`
 
 **Expect:**
-- `Agents tray: installing Codex (npm)`, then `npm was not found on PATH.` and `Press Enter to close this window.` (no scan, as in
+- `Agents Toolkit: installing Codex (npm)`, then `npm was not found on PATH.` and `Press Enter to close this window.` (no scan, as in
   CLI-30); exit 1 after Enter.
 - A real install through **Install…** on the Installations page is VER-38 in [07-installations.md](07-installations.md).
 
@@ -433,18 +433,18 @@ the case as `blocked` where every tool is present; do not uninstall a tool for i
 
 These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`, so nothing real changes.
 
-1. `export CLAUDE_CONFIG_DIR=~/agents-tray-test/claude-config; mkdir -p "$CLAUDE_CONFIG_DIR"`
+1. `export CLAUDE_CONFIG_DIR=~/agents-toolkit-test/claude-config; mkdir -p "$CLAUDE_CONFIG_DIR"`
 2. `"$cli" install-statusline; echo $?` (no file yet), then again.
 3. `"$cli" uninstall-statusline; echo $?`, then again.
 4. `echo '{"statusLine":{"type":"command","command":"other"}}' > "$CLAUDE_CONFIG_DIR/settings.json"; "$cli" install-statusline; echo $?`
 5. `rm "$CLAUDE_CONFIG_DIR/settings.json"; "$cli" uninstall-statusline; unset CLAUDE_CONFIG_DIR`
 
 **Expect:**
-- Step 2: `Status line added to …/claude-config/settings.json: /home/<user>/.local/lib/agents-tray/<yyyyMMddHHmmss>/agents-tray-cli statusline`
+- Step 2: `Status line added to …/claude-config/settings.json: /home/<user>/.local/lib/agents-toolkit/<yyyyMMddHHmmss>/agents-toolkit-cli statusline`
   — the resolved, timestamped folder, not `current`: without `--command-path` the CLI only knows where it really
   lives, which is why the installer passes `--command-path` (CLI-26). No backup (there was no file). Then
   `Status line already set in …`. Both exit 0.
-- Step 3: `Status line removed from …` with a `settings.json.bak-agents-tray-*` backup; then
+- Step 3: `Status line removed from …` with a `settings.json.bak-agents-toolkit-*` backup; then
   `The status line is not this helper's; nothing removed.` Both exit 0.
 - Step 4: `… already has another statusLine; left it unchanged.` on stderr, exit 3; the file is unchanged.
 - Step 5: `No settings file; nothing to remove.`, exit 0.
@@ -454,42 +454,42 @@ These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`
 
 These steps use a test home through `HOME`, so the real `~/.gemini` stays untouched.
 
-1. `mkdir -p ~/agents-tray-test/home; HOME=~/agents-tray-test/home "$cli" install-statusline --agent antigravity --command-path "$cli"`
-2. `cat ~/agents-tray-test/home/.gemini/antigravity-cli/settings.json`
+1. `mkdir -p ~/agents-toolkit-test/home; HOME=~/agents-toolkit-test/home "$cli" install-statusline --agent antigravity --command-path "$cli"`
+2. `cat ~/agents-toolkit-test/home/.gemini/antigravity-cli/settings.json`
 
 **Expect:**
-- Step 1: `Status line added to …/home/.gemini/antigravity-cli/settings.json: '/home/<user>/.local/lib/agents-tray/current/agents-tray-cli' statusline --agent antigravity`.
+- Step 1: `Status line added to …/home/.gemini/antigravity-cli/settings.json: '/home/<user>/.local/lib/agents-toolkit/current/agents-toolkit-cli' statusline --agent antigravity`.
 - The file has `statusLine` with that command in single quotes (agy runs it through `sh -c`) and
   `"stack_with_default": true`.
 
 ### CLI-26 · --command-path and the argument checks
 `P2` · `safe`
 
-1. `export CLAUDE_CONFIG_DIR=~/agents-tray-test/claude-config`
+1. `export CLAUDE_CONFIG_DIR=~/agents-toolkit-test/claude-config`
 2. `"$cli" install-statusline --command-path "$cli"`; read `settings.json`.
 3. `"$cli" uninstall-statusline`; 4. `"$cli" uninstall-statusline --command-path "$cli"`
-5. `"$cli" install-statusline --command-path "/opt/Test Dir/agents-tray-cli"`; read `settings.json`; remove it the
+5. `"$cli" install-statusline --command-path "/opt/Test Dir/agents-toolkit-cli"`; read `settings.json`; remove it the
    same way.
 6. `"$cli" install-statusline --command-path relative/cli; echo $?`; `"$cli" install-statusline --agent codex; echo $?`
 7. `unset CLAUDE_CONFIG_DIR`
 
 **Expect:**
-- Step 2: the command is `/home/<user>/.local/lib/agents-tray/current/agents-tray-cli statusline`.
+- Step 2: the command is `/home/<user>/.local/lib/agents-toolkit/current/agents-toolkit-cli statusline`.
 - Step 3: `The status line is not this helper's; nothing removed.` (its own path is the timestamped one); step 4 removes it.
-- Step 5: `"/opt/Test Dir/agents-tray-cli" statusline` (quoted for the space).
+- Step 5: `"/opt/Test Dir/agents-toolkit-cli" statusline` (quoted for the space).
 - Step 6: `--command-path: 'relative/cli' is not a full path.` and `--agent: 'codex' is not one of
   claude|antigravity.` on stderr; both exit 2.
 
 ### CLI-27 · A settings file that is not JSON is left alone
 `P3` · `safe`
 
-1. `export CLAUDE_CONFIG_DIR=~/agents-tray-test/claude-config; echo '{ not json' > "$CLAUDE_CONFIG_DIR/settings.json"`
+1. `export CLAUDE_CONFIG_DIR=~/agents-toolkit-test/claude-config; echo '{ not json' > "$CLAUDE_CONFIG_DIR/settings.json"`
 2. `"$cli" install-statusline; echo $?; unset CLAUDE_CONFIG_DIR`
 
 **Expect:**
 - `Could not update …/settings.json: Claude Code's settings file is not valid JSON.` on stderr; exit 1; the file still
   holds `{ not json`; no backup; `cli-*.log` has the same line
-  (`ERR AgentsTray.Cli.Commands.StatusLineSettingsCommand: Could not update …`) with the error's stack below it.
+  (`ERR AgentsToolkit.Cli.Commands.StatusLineSettingsCommand: Could not update …`) with the error's stack below it.
 
 ### CLI-28 · cli-*.log holds no secrets
 `P2` · `safe`

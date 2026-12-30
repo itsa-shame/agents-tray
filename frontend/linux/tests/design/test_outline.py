@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.design.outline import ClosePath, CurveTo, FillRule, LineTo, MoveTo, outline_of
+from agents_toolkit.design.outline import ClosePath, CurveTo, FillRule, LineTo, MoveTo, outline_of
 
 
 def test_simplified_data_reads_as_drawing_commands() -> None:

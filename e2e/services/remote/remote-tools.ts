@@ -24,7 +24,7 @@ export function remotePrograms(bin: string): Record<string, string> {
     [isWindows ? `${folder}\\${name}${EXE}` : `${folder}/${name}`, path.join(bin, `${name}${EXE}`)]));
 }
 
-/** The folder of the server part's archives the backend sends (AGENTS_TRAY_SERVER_PACKAGES). */
+/** The folder of the server part's archives the backend sends (AGENTS_TOOLKIT_SERVER_PACKAGES). */
 export function serverPackagesFolder(root: string): string {
   return path.join(root, 'server-packages');
 }
@@ -49,10 +49,10 @@ export function installRemoteTools(folders: RemoteFolders): void {
   const packages = serverPackagesFolder(folders.root);
   fs.mkdirSync(packages, { recursive: true });
   for (const arch of ['x64', 'arm64']) {
-    const name = `agents-tray-server-${productVersion()}-linux-${arch}`;
+    const name = `agents-toolkit-server-${productVersion()}-linux-${arch}`;
     fs.writeFileSync(path.join(packages, `${name}.tar.gz`), zlib.gzipSync(tar([
-      { name: `${name}/agents-tray-cli`, text: '#!/bin/sh\n# made-up server part: the fake server runs this computer\'s build\n' },
-      { name: `${name}/agents-tray-server`, text: '#!/bin/sh\n# made-up server part\n' },
+      { name: `${name}/agents-toolkit-cli`, text: '#!/bin/sh\n# made-up server part: the fake server runs this computer\'s build\n' },
+      { name: `${name}/agents-toolkit-server`, text: '#!/bin/sh\n# made-up server part\n' },
     ])));
   }
 }
@@ -62,7 +62,7 @@ export function installRemoteTools(folders: RemoteFolders): void {
  * bundle beside it, the marker holding the pinned archive's SHA-256 for this system), read from MutagenRelease.cs.
  */
 function installMutagen(dataDir: string): void {
-  const release = fs.readFileSync(path.join(repoRoot, 'backend', 'src', 'AgentsTray.Core', 'Services', 'FolderSync', 'Mutagen',
+  const release = fs.readFileSync(path.join(repoRoot, 'backend', 'src', 'AgentsToolkit.Core', 'Services', 'FolderSync', 'Mutagen',
     'MutagenRelease.cs'), 'utf8');
   const version = /Version = "([^"]+)"/.exec(release)?.[1];
   const os = isWindows ? 'windows' : isMac ? 'darwin' : 'linux';

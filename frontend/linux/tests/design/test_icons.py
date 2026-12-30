@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.design import icons
-from agents_tray.design.outline import ClosePath, CurveTo, FillRule, LineTo, MoveTo, Outline
-from agents_tray.protocol.models import TileMode
+from agents_toolkit.design import icons
+from agents_toolkit.design.outline import ClosePath, CurveTo, FillRule, LineTo, MoveTo, Outline
+from agents_toolkit.protocol.models import TileMode
 
 
 def _points(outline: Outline) -> list[tuple[float, float]]:
@@ -54,9 +54,9 @@ def test_the_view_button_shows_the_current_view(view: TileMode, icon: str) -> No
     assert icons.for_view(view) == icon
 
 
-def test_the_robot_mark_fills_non_zero_so_its_eyes_are_holes() -> None:
+def test_the_robot_mark_fills_non_zero_so_its_face_is_cut_out() -> None:
     mark = icons.mark(16)
 
     assert mark.fill_rule is FillRule.NON_ZERO
-    assert mark.commands[:2] == (MoveTo(3.493, 7.4366), LineTo(12.507, 7.4366))
-    assert sum(isinstance(c, ClosePath) for c in mark.commands) == 7
+    assert mark.commands[:2] == (MoveTo(3.7483, 6.1538), LineTo(12.2517, 6.1538))
+    assert sum(isinstance(c, ClosePath) for c in mark.commands) == 8

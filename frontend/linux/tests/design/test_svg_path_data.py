@@ -4,9 +4,9 @@ from collections.abc import Iterable
 
 import pytest
 
-from agents_tray.design import svg_path_data
-from agents_tray.design.path_segment import PathSegment
-from agents_tray.design.svg_path_data import PathDataError
+from agents_toolkit.design import svg_path_data
+from agents_toolkit.design.path_segment import PathSegment
+from agents_toolkit.design.svg_path_data import PathDataError
 
 
 def _number(value: float) -> str:

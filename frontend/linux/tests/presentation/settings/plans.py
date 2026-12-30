@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from agents_tray.domain import installations
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import installations
+from agents_toolkit.protocol.models import (
     AgentInstall,
     InstallMethod,
     SwitchBlock,

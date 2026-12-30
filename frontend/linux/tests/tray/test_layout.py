@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agents_tray.presentation.menu import MenuCommand, MenuSeparator, SubMenu
-from agents_tray.tray.layout import MenuLayout, StableMenuIds, escape_label, key_of
+from agents_toolkit.presentation.menu import MenuCommand, MenuSeparator, SubMenu
+from agents_toolkit.tray.layout import MenuLayout, StableMenuIds, escape_label, key_of
 
 
 @dataclass(frozen=True, eq=False)

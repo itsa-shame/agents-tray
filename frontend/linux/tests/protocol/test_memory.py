@@ -9,11 +9,11 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
 
-from agents_tray.protocol import _wire, api
-from agents_tray.protocol._wire import from_json, list_of, obj, to_json
-from agents_tray.protocol.backend import RemoteBackend
-from agents_tray.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_tray.protocol.models import (
+from agents_toolkit.protocol import _wire, api
+from agents_toolkit.protocol._wire import from_json, list_of, obj, to_json
+from agents_toolkit.protocol.backend import RemoteBackend
+from agents_toolkit.protocol.connector import BackendClientOptions, BackendConnector, Channel
+from agents_toolkit.protocol.models import (
     Account,
     AgentKind,
     AppConfig,
@@ -46,8 +46,8 @@ def _sample[T](codec: _wire.Codec[T], name: str) -> T:
 
 def _options() -> BackendClientOptions:
     return BackendClientOptions(
-        instance_dir=Path("/home/user/.local/share/AgentsTray/backend"),
-        client_name="agents-tray",
+        instance_dir=Path("/home/user/.local/share/AgentsToolkit/backend"),
+        client_name="agents-toolkit",
         executable=None,
         arguments=(),
         start_timeout=2.0,

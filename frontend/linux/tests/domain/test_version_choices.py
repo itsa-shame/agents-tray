@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_tray.domain import config, draft, version_choices, version_prefs
-from agents_tray.protocol.models import AgentKind, AgentVersionPref, VersionChoices
+from agents_toolkit.domain import config, draft, version_choices, version_prefs
+from agents_toolkit.protocol.models import AgentKind, AgentVersionPref, VersionChoices
 
 NATIVE = "/home/user/.local/bin/claude"
 NPM = "/home/user/.npm-global/bin/claude"

@@ -1,12 +1,12 @@
 local t = require('harness')
 local fakes = require('fakes')
-local helper_module = require('agents_tray.core.ide.helper')
-local peer_module = require('agents_tray.core.rpc.peer')
+local helper_module = require('agents_toolkit.core.ide.helper')
+local peer_module = require('agents_toolkit.core.rpc.peer')
 
 local LAUNCH = '0123456789abcdef0123456789abcdef'
 local OTHER = 'fedcba9876543210fedcba9876543210'
 local FOLDER = '/home/user/Projects/site'
-local CLI = '/opt/agents-tray/agents-tray-cli'
+local CLI = '/opt/agents-toolkit/agents-toolkit-cli'
 
 local timeline, transport, host, workspace, logger, helper, peer, quits, told, clock
 
@@ -127,7 +127,7 @@ t.describe('helper', function()
   t.it('matches folders case aside on Windows', function()
     workspace.set({ 'C:\\Users\\user\\Projects\\site' })
     new_helper('windows')
-    local command = { 'C:\\Tray\\AGENTS-TRAY-CLI.EXE', 'run' }
+    local command = { 'C:\\Tray\\AGENTS-TOOLKIT-CLI.EXE', 'run' }
     t.eq(ask('ide.open', open_params({ folder = 'c:/users/user/projects/SITE/', command = command })), { opened = true })
   end)
 
@@ -135,12 +135,12 @@ t.describe('helper', function()
     local cases = {
       { launch = 'ABC' },
       { launch = LAUNCH:upper() },
-      { command = { 'agents-tray-cli', 'run' } },
+      { command = { 'agents-toolkit-cli', 'run' } },
       { command = { '/usr/bin/bash', 'run' } },
       { command = { CLI, 'login' } },
       { command = { CLI } },
       { command = {} },
-      { command = 'agents-tray-cli run' },
+      { command = 'agents-toolkit-cli run' },
       { folder = '' },
       { title = 7 },
     }
@@ -151,7 +151,7 @@ t.describe('helper', function()
     t.eq(ask('ide.open', 'not an object').reason, 'refused')
     t.eq(#host.opened, 0)
     t.eq(#told, #cases + 1)
-    t.contains(told[1].text, 'Agents Tray: the agent did not start.')
+    t.contains(told[1].text, 'Agents Toolkit: the agent did not start.')
     t.eq(told[1].level, vim.log.levels.ERROR)
   end)
 

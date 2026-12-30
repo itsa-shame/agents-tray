@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agents_tray.domain import hidden_folders
+from agents_toolkit.domain import hidden_folders
 
 
 def test_a_folder_is_kept_once_by_its_key_case_aside() -> None:

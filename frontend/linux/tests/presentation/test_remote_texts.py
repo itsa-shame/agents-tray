@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.presentation import formatting
-from agents_tray.presentation.text_folders import ref_name
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation import formatting
+from agents_toolkit.presentation.text_folders import ref_name
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     AgentKind,
     ExistingInstall,
     ExistingInstallKind,

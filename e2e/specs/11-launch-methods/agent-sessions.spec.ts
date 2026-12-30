@@ -17,7 +17,7 @@ function entry(sandbox: Sandbox): string[] | null {
   for (const file of files.filter((candidate) => fs.existsSync(candidate))) {
     const settings = JSON.parse(fs.readFileSync(file, 'utf8')) as
       { mcpServers?: Record<string, { args: string[] }> };
-    const args = settings.mcpServers?.['agents-tray']?.args;
+    const args = settings.mcpServers?.['agents-toolkit']?.args;
     if (args) return args;
   }
   return null;

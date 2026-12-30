@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.presentation.settings.sheets.versions_sheet import VersionsSheet
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.settings.page_ids import SettingsPageId
+from agents_toolkit.presentation.settings.sheets.versions_sheet import VersionsSheet
+from agents_toolkit.protocol.models import (
     AgentFeed,
     AgentInstall,
     AgentInstalls,

@@ -77,7 +77,7 @@ Result: [PublicKeyFile](types.md#publickeyfile)[].
 
 ### `machines.createKey`
 
-A new ed25519 key pair without a passphrase in `~/.ssh` (made 0700 when missing), named `id_ed25519_agents_tray`, then
+A new ed25519 key pair without a passphrase in `~/.ssh` (made 0700 when missing), named `id_ed25519_agents_toolkit`, then
 `_2`, `_3`…: no file is ever overwritten.
 
 Parameters: none.
@@ -872,11 +872,11 @@ A sign-in and a CLI's install, switch or uninstall on a server run in a terminal
 protocol's `machine.commands.*`, [relay.md](relay.md#what-a-machines-terminals-would-run), which clients do not
 speak), then opens a terminal (a sign-in: the subscription's launch method, by its
 key; the others: the default method; an IDE or a method that is not here: the system's terminal) running
-`ssh -F <the tray's SSH configuration> -t agents-tray-<id> -- <the command>`, the command POSIX-quoted: `cd` into the
+`ssh -F <the tray's SSH configuration> -t agents-toolkit-<id> -- <the command>`, the command POSIX-quoted: `cd` into the
 service user's home, `env` with the command's variables, then the program by its absolute path (never the login shell's
 PATH). The command's PATH puts the tray's `~/.local/bin` first, the Antigravity CLI's commands carry its freeze, and
 Codex signs in through its remote flow (`run --sign-in --device-auth`). On Windows the terminal runs that ssh through
-the CLI, `agents-tray-cli ssh -- <ssh's arguments>`, which ends with the server's exit code read from ssh's log
+the CLI, `agents-toolkit-cli ssh -- <ssh's arguments>`, which ends with the server's exit code read from ssh's log
 (Windows' own ssh crashes as it exits): the tab closes after a command that worked and stays until Enter after one that
 failed. The server's next scan shows the result. A refusal of the server (no CLI, the agent not found, a bad request) is
 the launch's outcome; a server that is
@@ -907,7 +907,7 @@ when the browser is not installed or did not start.
 
 ### `browsers.create`
 
-A new profile for a subscription: the browser started on a new folder `AgentsTray-<accountId>` (numbered when taken),
+A new profile for a subscription: the browser started on a new folder `AgentsToolkit-<accountId>` (numbered when taken),
 for Claude with the extension's store page open. The client then drafts it as the subscription's profile. Parameters:
 `browser` ([BrowserKind](types.md#browserkind)), `agent` ([AgentKind](types.md#agentkind)), `accountId` (string).
 Result: [NewBrowserProfile](types.md#newbrowserprofile).

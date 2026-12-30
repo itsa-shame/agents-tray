@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agents_tray.presentation.menu import MenuCommand, MenuSeparator, SubMenu
-from agents_tray.tray.menu_properties import MENU_PROPERTIES, ROOT_PROPERTIES, item_properties
+from agents_toolkit.presentation.menu import MenuCommand, MenuSeparator, SubMenu
+from agents_toolkit.tray.menu_properties import MENU_PROPERTIES, ROOT_PROPERTIES, item_properties
 
 
 def _noop() -> None:

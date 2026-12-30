@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
-from agents_tray.protocol.models import AgentKind, DefaultChoice, SettingsDraft
+from agents_toolkit.presentation.settings.page_ids import SettingsPageId
+from agents_toolkit.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
+from agents_toolkit.protocol.models import AgentKind, DefaultChoice, SettingsDraft
 from presentation.settings.settings_fakes import (
     CODEX,
     MAIN,

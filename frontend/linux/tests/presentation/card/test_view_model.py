@@ -7,11 +7,11 @@ import asyncio
 import dataclasses
 from collections.abc import Mapping
 
-from agents_tray.domain import accounts, pinned, sessions
-from agents_tray.presentation.card.view_model import CardViewModel
-from agents_tray.presentation.platform import CardDirection
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import accounts, pinned, sessions
+from agents_toolkit.presentation.card.view_model import CardViewModel
+from agents_toolkit.presentation.platform import CardDirection
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     Account,
     AccountsState,
     AgentKind,

@@ -5,13 +5,13 @@ from __future__ import annotations
 
 import asyncio
 
-from agents_tray.presentation.machines.machines_view_model import MachinesViewModel
-from agents_tray.presentation.machines.update_sheet import UpdateSheet
-from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
-from agents_tray.presentation.state_level import StateLevel
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.machines.machines_view_model import MachinesViewModel
+from agents_toolkit.presentation.machines.update_sheet import UpdateSheet
+from agents_toolkit.presentation.settings.page_ids import SettingsPageId
+from agents_toolkit.presentation.sheets.sheet_view_model import SheetViewModel
+from agents_toolkit.presentation.state_level import StateLevel
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     LOCAL_MACHINE_ID,
     FolderActivity,
     FolderState,
@@ -30,14 +30,14 @@ KEY = "/home/user/.ssh/id_ed25519"
 BUILD = Machine(
     id="build-box",
     name="build box",
-    endpoint=SshEndpoint(address="203.0.113.10", port=22, user="agents-tray", identity_file=KEY),
+    endpoint=SshEndpoint(address="203.0.113.10", port=22, user="agents-toolkit", identity_file=KEY),
     known_build="0.10.0+abc1234",
     connection=MachineConnection(state=MachineConnectionState.CONNECTED, since=NOW),
 )
 LAB = Machine(
     id="lab",
     name="lab",
-    endpoint=SshEndpoint(address="198.51.100.7", port=2222, user="agents-tray"),
+    endpoint=SshEndpoint(address="198.51.100.7", port=2222, user="agents-toolkit"),
     connection=MachineConnection(
         state=MachineConnectionState.UNREACHABLE, since=NOW, problem=ServerProblem.UNREACHABLE
     ),
@@ -67,7 +67,11 @@ def test_the_table_lists_this_computer_first_then_each_server_with_address_and_s
     model = page(FakeMachineActions())
 
     assert [row.name for row in model.rows] == ["This computer (workstation)", "build box", "lab"]
-    assert [row.address for row in model.rows] == ["", "agents-tray@203.0.113.10", "agents-tray@198.51.100.7:2222"]
+    assert [row.address for row in model.rows] == [
+        "",
+        "agents-toolkit@203.0.113.10",
+        "agents-toolkit@198.51.100.7:2222",
+    ]
     assert [row.state for row in model.rows] == ["—", "connected", "unreachable"]
     assert [row.level for row in model.rows] == [StateLevel.NORMAL, StateLevel.NORMAL, StateLevel.CRITICAL]
     assert [row.row_id for row in model.rows] == ["machine:local", "machine:build-box", "machine:lab"]
@@ -161,10 +165,12 @@ def test_the_folders_of_the_selected_server_list_with_their_state_and_a_card_ope
     model.show_folders(
         (
             mapping(
-                "build-box", "/home/user/Projects/site", "/home/agents-tray/projects/site-1", FolderActivity.IN_STEP
+                "build-box", "/home/user/Projects/site", "/home/agents-toolkit/projects/site-1", FolderActivity.IN_STEP
             ),
-            mapping("build-box", "/home/user/Projects/api", "/home/agents-tray/projects/api-2", FolderActivity.PAUSED),
-            mapping("lab", "/home/user/Projects/docs", "/home/agents-tray/projects/docs-3", FolderActivity.IN_STEP),
+            mapping(
+                "build-box", "/home/user/Projects/api", "/home/agents-toolkit/projects/api-2", FolderActivity.PAUSED
+            ),
+            mapping("lab", "/home/user/Projects/docs", "/home/agents-toolkit/projects/docs-3", FolderActivity.IN_STEP),
         )
     )
 

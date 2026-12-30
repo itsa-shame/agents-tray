@@ -49,7 +49,7 @@
         "agent": "codex",
         "accountId": "codex",
         "title": "Port the importer",
-        "cwd": "/home/agents-tray/projects/importer",
+        "cwd": "/home/agents-toolkit/projects/importer",
         "lastActivity": "2026-11-17T11:03:20+00:00",
         "machineId": "build-server"
       }

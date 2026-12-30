@@ -5,11 +5,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from agents_tray.presentation.card.items import AccountItem, RowCommands, SessionItem
-from agents_tray.presentation.card.models import AccountRow, LimitLevel, LimitRow, SessionRow
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import AgentKind, Language, LimitWindow
-from agents_tray.testengine.model_props import MAX_VALUES, model_props
+from agents_toolkit.presentation.card.items import AccountItem, RowCommands, SessionItem
+from agents_toolkit.presentation.card.models import AccountRow, LimitLevel, LimitRow, SessionRow
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import AgentKind, Language, LimitWindow
+from agents_toolkit.testengine.model_props import MAX_VALUES, model_props
 
 
 class Kind(enum.Enum):

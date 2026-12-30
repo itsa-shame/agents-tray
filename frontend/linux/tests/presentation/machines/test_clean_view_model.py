@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import asyncio
 
-from agents_tray.presentation.machines import run_steps
-from agents_tray.presentation.machines.clean_view_model import CleanMachineViewModel
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.machines import run_steps
+from agents_toolkit.presentation.machines.clean_view_model import CleanMachineViewModel
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     CleanData,
     Language,
     MachineProgress,

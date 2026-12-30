@@ -87,7 +87,7 @@ export function writeAgyKnowledge(geminiDir: string): string {
  * downloads nothing and starts the stand-in.
  */
 export function installMemoryStore(dataDir: string): void {
-  const release = fs.readFileSync(path.join(repoRoot, 'backend', 'src', 'AgentsTray.Core', 'Services', 'Memory', 'Store',
+  const release = fs.readFileSync(path.join(repoRoot, 'backend', 'src', 'AgentsToolkit.Core', 'Services', 'Memory', 'Store',
     'MemoryRelease.cs'), 'utf8');
   const version = /Version = "([^"]+)"/.exec(release)?.[1];
   const sha = isWindows

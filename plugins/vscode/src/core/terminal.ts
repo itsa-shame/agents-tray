@@ -5,7 +5,7 @@ import { Disposable } from './types';
 /**
  * The terminal `ide.open` opens: titled `title`, in `folder`, running `command` directly (no shell). Transient, so VS
  * Code never persists it and never revives its process when the window reloads or the app restarts: a revived
- * `agents-tray-cli run --launch <id>` would start the agent again.
+ * `agents-toolkit-cli run --launch <id>` would start the agent again.
  */
 export interface TerminalSpec {
   readonly name: string;

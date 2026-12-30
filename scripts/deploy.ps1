@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-  Installs an already published Agents tray (see publish-windows.ps1) into
-  %LOCALAPPDATA%\Programs\AgentsTray, registers its status-line helper in Claude Code's settings.json
+  Installs an already published Agents Toolkit (see publish-windows.ps1) into
+  %LOCALAPPDATA%\Programs\AgentsToolkit, registers its status-line helper in Claude Code's settings.json
   (and in the Antigravity CLI's, when that is installed) and starts it; or uninstalls it.
   Used by install.ps1; in the release archive this script is install.ps1 itself. See README.md.
 
 .PARAMETER Source
-  Folder with the published app and agents-tray-cli.exe (default: app\ beside this script, as in the
+  Folder with the published app and agents-toolkit-cli.exe (default: app\ beside this script, as in the
   release archive). Everything in it is copied, server\ (the server part of remote agents) included;
   an update removes the old files first, so server\ holds this version's archives only.
 
@@ -20,7 +20,7 @@
   Do not start the app after installing.
 
 .PARAMETER Target
-  Install somewhere else (default: %LOCALAPPDATA%\Programs\AgentsTray).
+  Install somewhere else (default: %LOCALAPPDATA%\Programs\AgentsToolkit).
 
 .PARAMETER Uninstall
   Remove the status lines, the Startup shortcut and the installed files (server\ with them). The data
@@ -33,26 +33,30 @@ param(
     [Parameter(ParameterSetName = 'Install')][switch]$NoStatusLine,
     [Parameter(ParameterSetName = 'Install')][switch]$NoStart,
     [Parameter(Mandatory, ParameterSetName = 'Uninstall')][switch]$Uninstall,
-    [string]$Target = (Join-Path $env:LOCALAPPDATA 'Programs\AgentsTray')
+    [string]$Target = (Join-Path $env:LOCALAPPDATA 'Programs\AgentsToolkit')
 )
 
 $ErrorActionPreference = 'Stop'
 # Windows PowerShell leaves $PSScriptRoot empty in parameter defaults, so the default is set here.
 if (-not $Source) { $Source = Join-Path $PSScriptRoot 'app' }
-$appExe = Join-Path $Target 'agents-tray.exe'
-$cliExe = Join-Path $Target 'agents-tray-cli.exe'
-$parking = Join-Path $Target '.replaced'
-$shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Agents tray.lnk'
+$appExe = Join-Path $Target 'agents-toolkit.exe'
+$cliExe = Join-Path $Target 'agents-toolkit-cli.exe'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Agents Toolkit.lnk'
+# The app was Agents Tray until 0.13.0: an install into the usual place takes over from the one there.
+$usualTarget = Join-Path $env:LOCALAPPDATA 'Programs\AgentsToolkit'
+$oldTarget = Join-Path $env:LOCALAPPDATA 'Programs\AgentsTray'
+$oldShortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Agents Tray.lnk'
 
 # Ask a running copy to quit (it removes its tray icon), then wait for it.
-function Stop-App {
-    if (Test-Path $appExe) {
-        $exit = Start-Process -FilePath $appExe -ArgumentList '--exit' -PassThru
+function Stop-App([string]$Folder = $Target, [string]$Name = 'agents-toolkit') {
+    $exe = Join-Path $Folder "$Name.exe"
+    if (Test-Path $exe) {
+        $exit = Start-Process -FilePath $exe -ArgumentList '--exit' -PassThru
         [void]$exit.WaitForExit(15000)
     }
     # The backend goes with the app (asked to on its exit, else a few seconds after its last client).
-    foreach ($process in Get-Process -Name 'agents-tray', 'agents-tray-backend' -ErrorAction SilentlyContinue) {
-        if ($process.Path -and -not $process.Path.StartsWith($Target, [StringComparison]::OrdinalIgnoreCase)) { continue }
+    foreach ($process in Get-Process -Name $Name, "$Name-backend" -ErrorAction SilentlyContinue) {
+        if ($process.Path -and -not $process.Path.StartsWith($Folder, [StringComparison]::OrdinalIgnoreCase)) { continue }
         if (-not $process.WaitForExit(5000)) {
             Write-Warning "$($process.ProcessName) (pid $($process.Id)) did not exit; stopping it."
             $process.Kill()
@@ -60,26 +64,29 @@ function Stop-App {
     }
     # Mutagen's daemon (folder mappings) goes with the backend, a killed one too (a job ends it); one left over by an
     # older build is ended here. Only the tray's own: its executable lives in the tray's data folder.
-    $mutagen = Join-Path $env:LOCALAPPDATA 'AgentsTray\mutagen\'
     foreach ($process in Get-Process -Name 'mutagen' -ErrorAction SilentlyContinue) {
-        if ($process.Path -and $process.Path.StartsWith($mutagen, [StringComparison]::OrdinalIgnoreCase)) {
-            Write-Warning "Mutagen's daemon of the tray (pid $($process.Id)) is still running; stopping it."
-            $process.Kill()
+        foreach ($data in 'AgentsToolkit', 'AgentsTray') {
+            $mutagen = Join-Path $env:LOCALAPPDATA "$data\mutagen\"
+            if ($process.Path -and $process.Path.StartsWith($mutagen, [StringComparison]::OrdinalIgnoreCase)) {
+                Write-Warning "Mutagen's daemon of the tray (pid $($process.Id)) is still running; stopping it."
+                $process.Kill()
+            }
         }
     }
 }
 
-# Every agent started from the tray keeps an agents-tray-cli process (and its DLLs) loaded. Loaded
+# Every agent started from the tray keeps an agents-toolkit-cli process (and its DLLs) loaded. Loaded
 # files cannot be overwritten or deleted, but they can be moved: park them in .replaced\ so new
 # copies can be written; the running processes keep using the parked ones. Everything else goes, so
 # files of an older version do not linger.
-function Clear-Target {
+function Clear-Target([string]$Folder = $Target) {
+    $parking = Join-Path $Folder '.replaced'
     if (Test-Path $parking) {
         Get-ChildItem $parking -File | ForEach-Object { Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue }
     }
-    if (-not (Test-Path $Target)) { return }
+    if (-not (Test-Path $Folder)) { return }
     $stamp = Get-Date -Format 'yyyyMMddHHmmss'
-    foreach ($file in Get-ChildItem $Target -File -Recurse | Where-Object { -not $_.FullName.StartsWith($parking) }) {
+    foreach ($file in Get-ChildItem $Folder -File -Recurse | Where-Object { -not $_.FullName.StartsWith($parking) }) {
         try {
             Remove-Item $file.FullName -Force
         }
@@ -88,6 +95,26 @@ function Clear-Target {
             Move-Item $file.FullName (Join-Path $parking "$($file.Name).$stamp") -Force
             Write-Host "In use, parked: $($file.Name)"
         }
+    }
+}
+
+# Whether this install takes over from an Agents Tray in its usual place.
+function Test-OldInstall {
+    return [string]::Equals($Target.TrimEnd('\'), $usualTarget, [StringComparison]::OrdinalIgnoreCase) -and
+        (Test-Path (Join-Path $oldTarget 'agents-tray.exe'))
+}
+
+# The old app's files and Startup shortcut. Its data folder stays: the new app goes on in it. What running agents still
+# hold stays parked until the folder is deleted.
+function Remove-OldInstall {
+    Clear-Target $oldTarget
+    if (Test-Path $oldShortcut) { Remove-Item $oldShortcut -Force }
+    if (@(Get-ChildItem $oldTarget -File -Recurse -Force -ErrorAction SilentlyContinue).Count -eq 0) {
+        Remove-Item $oldTarget -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "Removed Agents Tray from $oldTarget"
+    }
+    else {
+        Write-Host "Some files in $oldTarget are still used by running agents; delete the folder after they exit."
     }
 }
 
@@ -110,7 +137,7 @@ function Remove-OwnShortcut {
 # The client is NativeAOT and needs no runtime; the CLI and the backend are framework-dependent: they need the .NET 10
 # runtime (the .NET 10 SDK and the Desktop Runtime carry it too).
 function Assert-DotnetRuntime {
-    $help = 'Agents tray needs the .NET 10 Runtime: winget install Microsoft.DotNet.Runtime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).'
+    $help = 'Agents Toolkit needs the .NET 10 Runtime: winget install Microsoft.DotNet.Runtime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).'
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw $help }
     $runtimes = & dotnet --list-runtimes 2>$null
     if (-not ($runtimes -match '^Microsoft\.NETCore\.App 10\.')) { throw $help }
@@ -140,8 +167,14 @@ if ($Uninstall) {
     return
 }
 
-if (-not (Test-Path (Join-Path $Source 'agents-tray.exe'))) { throw "No agents-tray.exe in $Source" }
+if (-not (Test-Path (Join-Path $Source 'agents-toolkit.exe'))) { throw "No agents-toolkit.exe in $Source" }
 Assert-DotnetRuntime
+$takesOver = Test-OldInstall
+if ($takesOver) {
+    # Autostart goes over with the app.
+    if (Test-Path $oldShortcut) { $Autostart = $true }
+    Stop-App $oldTarget 'agents-tray'
+}
 Stop-App
 Clear-Target
 New-Item -ItemType Directory -Force $Target | Out-Null
@@ -167,6 +200,8 @@ if ($Autostart) {
     $link.Save()
     Write-Host "Autostart shortcut: $shortcut"
 }
+
+if ($takesOver) { Remove-OldInstall }
 
 if (-not $NoStart) {
     # Through Explorer, so the app gets the user's normal environment (and a normal, not elevated,

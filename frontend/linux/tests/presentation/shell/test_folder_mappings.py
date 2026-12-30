@@ -5,23 +5,23 @@ from __future__ import annotations
 
 import asyncio
 
-from agents_tray.presentation.shell.folder_mappings import FolderMappings
-from agents_tray.protocol import api
-from agents_tray.protocol.models import FolderActivity, FoldersChange, FolderState
-from agents_tray.protocol.rpc import BackendErrorCode
+from agents_toolkit.presentation.shell.folder_mappings import FolderMappings
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol.models import FolderActivity, FoldersChange, FolderState
+from agents_toolkit.protocol.rpc import BackendErrorCode
 from presentation.shell.fakes import ScriptedBackend, raises, returns, settle
 
 SERVER = "build-server"
 SITE = FolderState(
     machine_id=SERVER,
     local_folder="/home/user/Projects/site",
-    server_folder="/home/agents-tray/projects/site-0a1b2c3d",
+    server_folder="/home/agents-toolkit/projects/site-0a1b2c3d",
     activity=FolderActivity.FIRST_PASS,
 )
 NOTES = FolderState(
     machine_id=SERVER,
     local_folder="/home/user/notes",
-    server_folder="/home/agents-tray/projects/notes-12345678",
+    server_folder="/home/agents-toolkit/projects/notes-12345678",
     activity=FolderActivity.IN_STEP,
 )
 

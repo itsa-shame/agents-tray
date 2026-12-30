@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.presentation.card import tile_layout
-from agents_tray.presentation.card.models import AccountRow
-from agents_tray.presentation.card.tile_layout import TWO_ROWS_MAX, TileLayout, layout_for
-from agents_tray.protocol.models import AgentKind, TileMode
+from agents_toolkit.presentation.card import tile_layout
+from agents_toolkit.presentation.card.models import AccountRow
+from agents_toolkit.presentation.card.tile_layout import TWO_ROWS_MAX, TileLayout, layout_for
+from agents_toolkit.protocol.models import AgentKind, TileMode
 
 
 @pytest.mark.parametrize(

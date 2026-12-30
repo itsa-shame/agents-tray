@@ -7,7 +7,7 @@ export const NOW = Date.parse('2026-11-17T09:23:20.000Z');
 export const ID = '0123456789abcdef0123456789abcdef';
 export const OTHER_ID = 'fedcba9876543210fedcba9876543210';
 export const FOLDER = '/home/user/Projects/site';
-export const CLI = '/opt/agents-tray/agents-tray-cli';
+export const CLI = '/opt/agents-toolkit/agents-toolkit-cli';
 
 /** `ide.open`'s parameters, valid unless overridden; `undefined` drops a field. */
 export function openFields(overrides: Record<string, unknown> = {}): Record<string, unknown> {

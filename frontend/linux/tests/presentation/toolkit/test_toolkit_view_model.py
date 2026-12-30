@@ -6,12 +6,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from agents_tray.presentation.card.models import AccountRow
-from agents_tray.presentation.sheets.sheet_view_model import SheetViewModel
-from agents_tray.presentation.texts import texts_for
-from agents_tray.presentation.toolkit.merge_sheet import ToolkitMergeSheet
-from agents_tray.presentation.toolkit.view_model import ToolkitViewModel
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.card.models import AccountRow
+from agents_toolkit.presentation.sheets.sheet_view_model import SheetViewModel
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.presentation.toolkit.merge_sheet import ToolkitMergeSheet
+from agents_toolkit.presentation.toolkit.view_model import ToolkitViewModel
+from agents_toolkit.protocol.models import (
     Language,
     NotHereReason,
     ToolkitChange,

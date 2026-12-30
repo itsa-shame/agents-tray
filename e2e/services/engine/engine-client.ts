@@ -1,6 +1,6 @@
 import * as net from 'node:net';
 
-/** One line of the engine's journal (ui-actions.jsonl), as JournalEntry in AgentsTray.TestEngine writes it. */
+/** One line of the engine's journal (ui-actions.jsonl), as JournalEntry in AgentsToolkit.TestEngine writes it. */
 export interface JournalEntry {
   readonly seq: number;
   readonly time: string;
@@ -15,7 +15,7 @@ export interface JournalEntry {
   readonly after?: Readonly<Record<string, unknown>>;
 }
 
-/** A JSON-RPC error the engine answered (RpcErrorCodes in AgentsTray.TestEngine). */
+/** A JSON-RPC error the engine answered (RpcErrorCodes in AgentsToolkit.TestEngine). */
 export class EngineError extends Error {
   constructor(readonly method: string, readonly code: number, message: string, readonly data?: unknown) {
     super(`${method}: ${message}`);

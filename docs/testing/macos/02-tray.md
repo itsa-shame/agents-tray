@@ -7,7 +7,7 @@ and every entry of its menu. The card that a click opens is [03-card.md](03-card
 The icon is a template image: macOS colours it for the menu bar, so states differ by shape, not colour. The badge
 counts real sessions, so its cases need running agents (the **live sessions** fixture). Every case that starts an
 agent opens Terminal through AppleScript and needs the README's **Terminal control** (the first start raises macOS's
-consent "“Agents Tray” wants access to control “Terminal”").
+consent "“Agents Toolkit” wants access to control “Terminal”").
 
 ### TRAY-01 · The icon appears after start
 `P1` · `safe`
@@ -37,7 +37,7 @@ consent "“Agents Tray” wants access to control “Terminal”").
 `P1` · `agent`
 
 **Needs:** no session running; Claude signed in (a Claude still at its first-run screens writes no session file and
-is no session); Agents Tray allowed to control Terminal (the README's **Terminal control**).
+is no session); Agents Toolkit allowed to control Terminal (the README's **Terminal control**).
 
 1. Start one Claude session from the tray menu (or the card); wait up to 15 s.
 2. Start a Codex and an `agy` session; wait up to 15 s after each shows its own screen.
@@ -116,7 +116,7 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 ### TRAY-10 · New agent with one agent installed
 `P2` · `agent` `config`
 
-**Needs:** the **claude only** fixture; Agents Tray allowed to control Terminal (the README's **Terminal control**).
+**Needs:** the **claude only** fixture; Agents Toolkit allowed to control Terminal (the README's **Terminal control**).
 
 1. Right-click the icon; click **New agent**.
 
@@ -190,7 +190,7 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 1. Right-click the icon; click **Open data folder**.
 
 **Expect:**
-- Finder opens `~/Library/Application Support/AgentsTray`, which holds at least `logs`, `instance` and `bin`.
+- Finder opens `~/Library/Application Support/AgentsToolkit`, which holds at least `logs`, `instance` and `bin`.
 
 ### TRAY-17 · Exit
 `P2` · `safe`
@@ -200,5 +200,5 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 1. Right-click the icon; click **Exit**.
 
 **Expect:**
-- The icon leaves the menu bar; no `agents-tray` process remains; `app-*.log` ends with `exit`.
+- The icon leaves the menu bar; no `agents-toolkit` process remains; `app-*.log` ends with `exit`.
 - The agent session keeps running in Terminal.

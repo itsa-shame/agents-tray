@@ -11,15 +11,15 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import cast
 
-from agents_tray.domain import accounts, config
-from agents_tray.domain.hotkeys import KeyChord
-from agents_tray.events import Event, Signal
-from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
-from agents_tray.presentation.shell.agent_actions import AgentActions
-from agents_tray.protocol import api
-from agents_tray.protocol._wire import Codec, from_json, obj
-from agents_tray.protocol.backend import BackendState, RemoteBackend
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import accounts, config
+from agents_toolkit.domain.hotkeys import KeyChord
+from agents_toolkit.events import Event, Signal
+from agents_toolkit.presentation.card.models import AccountRow, RecentRow, SessionRow
+from agents_toolkit.presentation.shell.agent_actions import AgentActions
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol._wire import Codec, from_json, obj
+from agents_toolkit.protocol.backend import BackendState, RemoteBackend
+from agents_toolkit.protocol.models import (
     Account,
     AccountsChange,
     AccountsState,
@@ -44,7 +44,7 @@ from agents_tray.protocol.models import (
     SessionStopOutcomeStopped,
     UntypedPrompt,
 )
-from agents_tray.protocol.rpc import BackendError, BackendErrorCode
+from agents_toolkit.protocol.rpc import BackendError, BackendErrorCode
 
 NOW = datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
 HOME = "/home/user"
@@ -112,7 +112,7 @@ class ScriptedBackend(RemoteBackend):
             config=app_config if app_config is not None else make_config(),
             accounts=accounts_state if accounts_state is not None else make_accounts(),
         )
-        info = BackendInfo(data_dir=HOME + "/.local/share/AgentsTray", saves_changes=True)
+        info = BackendInfo(data_dir=HOME + "/.local/share/AgentsToolkit", saves_changes=True)
         self.state = BackendState(BackendWelcome(protocol=api.VERSION, info=info, state=published))
         self.script_failed = Event[ScriptFailure]()
         self.helper_silent = Event[HelperSilence]()

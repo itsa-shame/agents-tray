@@ -4,13 +4,13 @@
 <plist version="1.0">
     <dict>
         <key>CFBundleIdentifier</key>
-        <string>app.agentstray.tray</string>
+        <string>app.agentstoolkit.tray</string>
         <key>CFBundleName</key>
-        <string>Agents Tray</string>
+        <string>Agents Toolkit</string>
         <key>CFBundleDisplayName</key>
-        <string>Agents Tray</string>
+        <string>Agents Toolkit</string>
         <key>CFBundleExecutable</key>
-        <string>agents-tray</string>
+        <string>agents-toolkit</string>
         <key>CFBundleIconFile</key>
         <string>AppIcon</string>
         <key>CFBundlePackageType</key>
@@ -20,7 +20,7 @@
         <key>CFBundleVersion</key>
         <string>__VERSION__</string>
         <!-- The build the bundled backend reports (version + commit): a backend of another build is started again. -->
-        <key>AgentsTrayBuild</key>
+        <key>AgentsToolkitBuild</key>
         <string>__BUILD__</string>
         <key>LSMinimumSystemVersion</key>
         <string>14.0</string>
@@ -30,7 +30,7 @@
         <!-- macOS shows this in its "wants to control Terminal / iTerm2" question: new agents open in Terminal and
              "Go to window" raises a session's tab, both through AppleScript. -->
         <key>NSAppleEventsUsageDescription</key>
-        <string>Agents Tray opens Terminal to start your coding agents and brings a session's tab in Terminal or iTerm2 to the front.</string>
+        <string>Agents Toolkit opens Terminal to start your coding agents and brings a session's tab in Terminal or iTerm2 to the front.</string>
         <key>LSApplicationCategoryType</key>
         <string>public.app-category.developer-tools</string>
         <key>NSHighResolutionCapable</key>

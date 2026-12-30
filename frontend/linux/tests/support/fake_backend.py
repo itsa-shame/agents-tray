@@ -7,9 +7,9 @@ import json
 from collections.abc import Callable
 from typing import Any, cast
 
-from agents_tray.protocol import api
-from agents_tray.protocol._wire import obj, to_json
-from agents_tray.protocol.models import (
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol._wire import obj, to_json
+from agents_toolkit.protocol.models import (
     AccountsState,
     AgentKind,
     AppConfig,
@@ -74,7 +74,7 @@ def welcome(protocol: int = api.VERSION, build: str | None = "b1", language: Lan
     )
     return BackendWelcome(
         protocol=protocol,
-        info=BackendInfo(data_dir="/home/user/.local/share/AgentsTray", saves_changes=True),
+        info=BackendInfo(data_dir="/home/user/.local/share/AgentsToolkit", saves_changes=True),
         state=PublishedState(config=config(language), accounts=accounts),
         build=build,
     )

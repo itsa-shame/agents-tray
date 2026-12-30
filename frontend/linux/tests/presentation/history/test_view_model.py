@@ -3,10 +3,10 @@ as the card and the history window use it)."""
 
 from __future__ import annotations
 
-from agents_tray.domain import accounts, history, pinned, sessions
-from agents_tray.presentation.history.view_model import PAGE_SIZE, SessionSearchViewModel
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import Language, RecentSession
+from agents_toolkit.domain import accounts, history, pinned, sessions
+from agents_toolkit.presentation.history.view_model import PAGE_SIZE, SessionSearchViewModel
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import Language, RecentSession
 from presentation.card.fakes import NOW, SITE, RecordingRows, recent_session
 
 EN = texts_for(Language.EN)

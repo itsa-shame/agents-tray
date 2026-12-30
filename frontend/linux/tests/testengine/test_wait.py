@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from agents_tray.testengine.errors import EngineError, RpcErrorCode
-from agents_tray.testengine.rpc_params import RpcParams, UiTarget
-from agents_tray.testengine.wait import WaitCondition, reached, wait_check
+from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
+from agents_toolkit.testengine.rpc_params import RpcParams, UiTarget
+from agents_toolkit.testengine.wait import WaitCondition, reached, wait_check
 from testengine.fakes import FakeTree, node, window
 
 ROW: dict[str, object] = {

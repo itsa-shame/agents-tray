@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      Remote agents against a real sshd (docs/remote-agents/PLAN.md, stage R2): needs a Docker engine that runs Linux
+      containers (Testcontainers builds a Debian or Ubuntu image with openssh-server and the server part) and the system's
+      OpenSSH client. Not part of the ordinary test run; every test carries the trait Needs=Docker.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.collector" Version="6.0.4" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+        <PackageReference Include="Testcontainers" Version="4.17.0" />
+        <PackageReference Include="xunit" Version="2.9.3" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    </ItemGroup>
+
+    <!-- How many test classes run at once (each case builds an image and runs a container). -->
+    <ItemGroup>
+        <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The CLI tests' scratch folder, shared instead of copied. -->
+        <Compile Include="..\AgentsToolkit.Cli.Tests\TempDir.cs" Link="TempDir.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The local side (ServerConnector, the SSH layer) and the CLI, which ssh runs as its askpass helper. -->
+        <ProjectReference Include="..\..\src\AgentsToolkit.Backend\AgentsToolkit.Backend.csproj" />
+        <ProjectReference Include="..\..\src\AgentsToolkit.Cli\AgentsToolkit.Cli.csproj" />
+    </ItemGroup>
+
+</Project>

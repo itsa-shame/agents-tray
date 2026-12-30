@@ -16,7 +16,7 @@ toolbar "+ − ✎" above them, as Subscriptions has (SUB-33).
 - **server**: a Debian 12+ or Ubuntu 22.04+ machine with systemd reachable from this Mac over SSH as `<server>`
   (an address), port 22, with a login `<login>` that may use `sudo` and its password `<password>` (a throwaway login
   made for the run: `sudo useradd -m -s /bin/bash -G sudo <login>` and a random password; removed after the run).
-  The server must not carry another tray's server part (no account `agents-tray`). Note its state first (accounts,
+  The server must not carry another tray's server part (no account `agents-toolkit`). Note its state first (accounts,
   `dpkg -l | wc -l`, `/etc/sudoers.d`, `/usr/local/lib`): REM-23 compares.
 - **set-up server**: the server set up by REM-07 and connected (Settings › Machines says **connected**).
 - **repo**: `<work>/remote-repo`, a small git repository with a `.gitignore` (`bin/`, `.env`), a `bin/app.dll`, a `.env`
@@ -26,7 +26,7 @@ toolbar "+ − ✎" above them, as Subscriptions has (SUB-33).
   again:
 
   ```bash
-  r=~/agents-tray-test/remote-repo; mkdir -p "$r/bin" && cd "$r" && git init -q -b main
+  r=~/agents-toolkit-test/remote-repo; mkdir -p "$r/bin" && cd "$r" && git init -q -b main
   git config user.name Tester; git config user.email tester@example.com
   printf 'bin/\n.env\n' > .gitignore; printf 'TOKEN=test\n' > .env; head -c 4096 /dev/urandom > bin/app.dll
   printf '# remote-repo\n' > README.md; printf 'one\ntwo\n' > notes.txt; printf 'base\n' > conflict.txt
@@ -41,7 +41,7 @@ toolbar "+ − ✎" above them, as Subscriptions has (SUB-33).
   **Terminal control**. With a sandboxed test build (the e2e harness's macOS sandbox: its own home, data folder and
   keys) keep **Terminal** as the method.
 
-Effects: `system` here also means the server (packages, the `agents-tray` account); `net`: the server downloads the
+Effects: `system` here also means the server (packages, the `agents-toolkit` account); `net`: the server downloads the
 agents' installers and packages, and this Mac downloads Mutagen (about 100 MB) on the first mapping.
 
 **Automated** in the end-to-end harness (`e2e/specs/12-remote-agents/`, tags `@REM-NN`; docs/testing/harness/remote.md):
@@ -142,7 +142,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 - **Name in the tray:** holds `<server>`.
 - The select lists `~/.ssh/*.pub` as `<file> · <type> · SHA256:…`, an ed25519 key chosen when there is one; without any
   key the text **No key in ~/.ssh yet: make a new pair.** shows.
-- New key pair runs `ssh-keygen` in `~/.ssh`: it adds `id_ed25519_agents_tray` and `id_ed25519_agents_tray.pub` (no
+- New key pair runs `ssh-keygen` in `~/.ssh`: it adds `id_ed25519_agents_toolkit` and `id_ed25519_agents_toolkit.pub` (no
   file overwritten) and chooses it.
 - **Agents to install:** lists Claude, Codex, Antigravity; the ones installed on this Mac are ticked.
 - The note in a box says the server is for your own agents and the providers' terms apply there.
@@ -189,7 +189,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
   one with a ring and strong, the done ones ticked, skipped ones "nothing to do".
 - The output box shows apt's and the installers' lines, scrolled to the end.
 - At the end: **build box is set up.** in green; Close closes the window; the settings show **Machines** with build box
-  selected, its state **connected**, its address `agents-tray@<server>`, its key the chosen file, **Server part:** this
+  selected, its state **connected**, its address `agents-toolkit@<server>`, its key the chosen file, **Server part:** this
   tray's build.
 - On the card the server's tiles appear (see REM-14).
 
@@ -210,7 +210,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 `P2` · `config` `system`
 
 **Needs:** set-up server whose part was made to look older (on the server: `sudo sed -i 's/^build=.*/build=0.9.0+old/'
-/var/lib/agents-tray-remote/install.json`).
+/var/lib/agents-toolkit-remote/install.json`).
 
 1. Add machine with the same `<server>` through **Check the server**.
 
@@ -224,7 +224,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 `P3` · `config` `system`
 
 **Needs:** set-up server; then on the server change the record's owner (`sudo sed -i 's/^owner=.*/owner=other/'
-/var/lib/agents-tray-remote/install.json`).
+/var/lib/agents-toolkit-remote/install.json`).
 
 1. Add machine with `<server>` through Check.
 2. Click **Clean first…**, then **Clean build box**. When it is clean, click **Set up**.
@@ -248,7 +248,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 
 **Expect:**
 - No match anywhere (grep lists no file, the count is 0); the machine's row in `machines` holds address, port,
-  `agents-tray`, the identity file path, no password and no key content.
+  `agents-toolkit`, the identity file path, no password and no key content.
 - The login Keychain has no new item for `<server>`.
 
 ## A server's subscriptions and CLIs
@@ -277,7 +277,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 
 **Expect:**
 - Installations shows **Machine:** build box, "Found on build box:" and the server's installs
-  (`/home/agents-tray/.local/bin/claude`, its version).
+  (`/home/agents-toolkit/.local/bin/claude`, its version).
 - Switch opens a Terminal.app window running the switch on the server through `ssh -t`; after it, the table shows the
   new version.
 - Ticking **Freeze updates** and **OK** writes the freeze there (the server's `~/.config/environment.d`; this Mac's
@@ -316,7 +316,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 - The session appears in Active sessions with the server mark and `build box` first in its details once the agent
   has written its transcript (after its first prompt); an agent still on its sign-in or first-run screen has no
   row yet, on a server as here.
-- On the server `~agents-tray/projects/remote-repo-*` has the files but `bin/` and `.env`, and `git status` there is
+- On the server `~agents-toolkit/projects/remote-repo-*` has the files but `bin/` and `.env`, and `git status` there is
   clean. Here `git ls-files --eol` lists the text files as `w/lf`.
 
 ### REM-16 · Detached, Attach, Stop
@@ -373,7 +373,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
   this page with the folder selected; the conflict lists `conflict.txt` "changed on both sides". A diverged branch
   counts with the conflicts (`2 conflicts`).
 - After Keep this computer's the server has this computer's text and its own version under
-  `~/.local/share/AgentsTray/folders/aside/`.
+  `~/.local/share/AgentsToolkit/folders/aside/`.
 - The branch shows "main moved on both sides…"; after Keep the server's both sides' `main` point at the server's commit
   and the local value is kept under `refs/agents-tray/kept/`.
 
@@ -468,7 +468,7 @@ REM-09).
 
 **Expect:**
 - The alert **Remove build box?** says nothing on the server changes and points to Clean….
-- The machine, its tiles, its sessions and its folders leave the tray; on the server the `agents-tray` account and the
+- The machine, its tiles, its sessions and its folders leave the tray; on the server the `agents-toolkit` account and the
   copies stay (clean them with REM-23's Add machine route).
 
 ## Add subscription with servers
@@ -564,7 +564,7 @@ REM-09).
 - Step 2: no window opens here; the card shows a new detached session of the server; a click opens its terminal with
   the prompt in the input.
 - Step 3: the row on the card carries the server's mark and **no terminal**; the answer comes back into the session.
-- Step 4: the entry `agents-tray` is gone there within seconds.
+- Step 4: the entry `agents-toolkit` is gone there within seconds.
 
 ### REM-32 · What a server may have
 `P1` · `config` `agent`

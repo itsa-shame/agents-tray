@@ -1,7 +1,7 @@
 {
   "machineId": "build-server",
   "localFolder": "/home/user/Projects/tools",
-  "serverFolder": "/home/agents-tray/projects/tools-a1b2c3d4",
+  "serverFolder": "/home/agents-toolkit/projects/tools-a1b2c3d4",
   "activity": "preparing",
   "preparing": "download",
   "progress": {

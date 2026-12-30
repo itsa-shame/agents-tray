@@ -1,31 +1,31 @@
 # The backend protocol
 
-How a client talks to `agents-tray-backend`: the channel, the messages, the JSON, every method and type. Each client
+How a client talks to `agents-toolkit-backend`: the channel, the messages, the JSON, every method and type. Each client
 implements it by hand from this description; nothing is generated.
 
 - [methods.md](methods.md): the methods, by area, with their parameters and results.
 - [runner.md](runner.md): the CLI's `run` on the backend's channel while its agent runs (attach, focus, stop); clients
   do not speak it.
 - [relay.md](relay.md): how the local backend reaches a server over ssh (the tray's SSH configuration, host keys, the
-  CLI's `relay`), the server part (`agents-tray-server`) with the machine protocol it answers, and the CLI's askpass
+  CLI's `relay`), the server part (`agents-toolkit-server`) with the machine protocol it answers, and the CLI's askpass
   question; clients do not speak it.
 - [ide-helpers.md](ide-helpers.md): the files the backend and the IDE helpers (VS Code extension, JetBrains plugin)
   exchange to start an agent in an IDE's terminal; clients do not speak it.
 - [types.md](types.md): every type they carry: enums, closed hierarchies, objects with their fields.
 - [samples.md](samples.md): the protocol's samples as JSON.
 
-The reference implementation is C#: the types in `backend/src/AgentsTray.Domain` and `common/AgentsTray.Protocol/Models`,
-the JSON rules in `common/AgentsTray.Protocol/Json/ProtocolJson.cs`, the method names in `BackendProtocol.cs`, the
-methods in the API interfaces (`common/AgentsTray.Protocol/Api`), the connection in `common/AgentsTray.Client`. Its tests
-(`common/AgentsTray.Protocol.Tests`) pin the JSON.
+The reference implementation is C#: the types in `backend/src/AgentsToolkit.Domain` and `common/AgentsToolkit.Protocol/Models`,
+the JSON rules in `common/AgentsToolkit.Protocol/Json/ProtocolJson.cs`, the method names in `BackendProtocol.cs`, the
+methods in the API interfaces (`common/AgentsToolkit.Protocol/Api`), the connection in `common/AgentsToolkit.Client`. Its tests
+(`common/AgentsToolkit.Protocol.Tests`) pin the JSON.
 
 | Client | Where it implements the protocol |
 |---|---|
-| Windows (WinUI, C#) | uses the C# implementation itself (`common/AgentsTray.Client`, `common/AgentsTray.Protocol`) |
-| macOS (Swift) | `frontend/macos/Sources/AgentsTrayProtocol`: `Models/` (types; `WireTypes.swift` lists them by name), `Api/` (`BackendProtocol.swift`: version and method names; `BackendAPI.swift`: the calls), `Wire/`, `Rpc/`, `Transport/`, `Client/` |
-| Linux (Python) | `frontend/linux/src/agents_tray/protocol`: `models.py` (types), `api.py` (methods), `_wire.py` (JSON), `rpc.py`, `connector.py`, `backend.py` |
-| The CLI (C#) | `backend/src/AgentsTray.Cli/Commands/BackendLaunchSettings.cs` (`launch.settings` only), `backend/src/AgentsTray.Cli/Runner/RunnerSession.cs` (the [runner protocol](runner.md)), `AskpassCommand.cs` (`askpass.password`) and `RelayCommand.cs` (bytes only, [relay.md](relay.md)) |
-| A server's part (C#) | not this protocol: the local backend reaches a server in the machine protocol over `ssh … relay` (`backend/src/AgentsTray.MachineHost`, `backend/src/AgentsTray.Backend/Machines/SshRelayConnector.cs`, [relay.md](relay.md#the-machine-protocol)) |
+| Windows (WinUI, C#) | uses the C# implementation itself (`common/AgentsToolkit.Client`, `common/AgentsToolkit.Protocol`) |
+| macOS (Swift) | `frontend/macos/Sources/AgentsToolkitProtocol`: `Models/` (types; `WireTypes.swift` lists them by name), `Api/` (`BackendProtocol.swift`: version and method names; `BackendAPI.swift`: the calls), `Wire/`, `Rpc/`, `Transport/`, `Client/` |
+| Linux (Python) | `frontend/linux/src/agents_toolkit/protocol`: `models.py` (types), `api.py` (methods), `_wire.py` (JSON), `rpc.py`, `connector.py`, `backend.py` |
+| The CLI (C#) | `backend/src/AgentsToolkit.Cli/Commands/BackendLaunchSettings.cs` (`launch.settings` only), `backend/src/AgentsToolkit.Cli/Runner/RunnerSession.cs` (the [runner protocol](runner.md)), `AskpassCommand.cs` (`askpass.password`) and `RelayCommand.cs` (bytes only, [relay.md](relay.md)) |
+| A server's part (C#) | not this protocol: the local backend reaches a server in the machine protocol over `ssh … relay` (`backend/src/AgentsToolkit.MachineHost`, `backend/src/AgentsToolkit.Backend/Machines/SshRelayConnector.cs`, [relay.md](relay.md#the-machine-protocol)) |
 
 ## Changing the protocol
 
@@ -35,11 +35,11 @@ samples (`Samples.cs`) and the clients' copies of them (`frontend/linux/tests/fi
 `frontend/macos/Tests/Fixtures/`). A field added with a null default is read by older clients as left out; they keep
 working without a version change.
 
-In the backend a method is a class of its own: an endpoint (`IRpcEndpoint` in `AgentsTray.Protocol`, with the bases
+In the backend a method is a class of its own: an endpoint (`IRpcEndpoint` in `AgentsToolkit.Protocol`, with the bases
 `RpcEndpoint<TResult>` and `RpcEndpoint`) that names the method, reads its parameters by name and makes one call of
-the API. It sits in its feature's `Endpoints` folder of `AgentsTray.Backend`, named after the method's constant
+the API. It sits in its feature's `Endpoints` folder of `AgentsToolkit.Backend`, named after the method's constant
 (`SubscriptionsRenameEndpoint` for `subscriptions.rename`); the machine protocol's are in
-`AgentsTray.MachineHost/Rpc/Endpoints` with the `Machine` prefix. No list names them: the backend finds the classes
+`AgentsToolkit.MachineHost/Rpc/Endpoints` with the `Machine` prefix. No list names them: the backend finds the classes
 of its assembly by reflection at its start, and two classes of one method stop it there. A test holds the constants
 of `BackendProtocol` against the methods served, so a constant without its class fails it.
 
@@ -134,7 +134,7 @@ Agents run on a machine: this computer, or a server added in the settings and re
 ### A server's data
 
 The local backend connects to every stored server once its first client has said hello (and to a server as soon as a
-setup stores it), through `ssh … agents-tray-cli relay` ([relay.md](relay.md)); a lost connection is made again at
+setup stores it), through `ssh … agents-toolkit-cli relay` ([relay.md](relay.md)); a lost connection is made again at
 once, then with growing pauses (1 s up to 60 s) while the server cannot be reached; a server part of another build is
 `needsUpdate` until `machines.update` (tried again every 5 minutes meanwhile). The connection's state is on
 `machines.list` and `machines.changed`.
@@ -177,7 +177,7 @@ once, then with growing pauses (1 s up to 60 s) while the server cannot be reach
 One backend per user and data folder: it holds `<data>/backend/backend.lock` while it runs.
 
 ```
-agents-tray-backend [--cli <path>] [--instance <folder>] [--demo] [--server]
+agents-toolkit-backend [--cli <path>] [--instance <folder>] [--demo] [--server]
 ```
 
 - Started by a tray client when its channel is not there: from beside the CLI the client runs agents through (macOS:
@@ -193,7 +193,7 @@ agents-tray-backend [--cli <path>] [--instance <folder>] [--demo] [--server]
 | OS | Channel |
 |---|---|
 | macOS, Linux | Unix domain socket `<data>/backend/backend.sock`; the folder 0700, the socket 0600 |
-| Windows | Named pipe `\\.\pipe\AgentsTray-<16 hex>`, open to the current user only. The hex is the first 8 bytes of the SHA-256 of the instance folder's full path (UTF-8, no trailing separator, upper-cased), in lower case |
+| Windows | Named pipe `\\.\pipe\AgentsToolkit-<16 hex>`, open to the current user only. The hex is the first 8 bytes of the SHA-256 of the instance folder's full path (UTF-8, no trailing separator, upper-cased), in lower case |
 
 A client connects; when nothing listens and it may start a backend, it starts one (no window, working folder the
 backend's own) and tries the channel every 100 ms for up to 20 s.
@@ -203,7 +203,7 @@ backend's own) and tries the channel every 100 ms for up to 20 s.
 The first message on a connection is `hello`, with the [BackendHello](types.md#backendhello) itself as `params`:
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":4,"client":"agents-tray (macOS)","build":"0.8.0+<commit>"}}
+{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":4,"client":"agents-toolkit (macOS)","build":"0.8.0+<commit>"}}
 ```
 
 The answer is a [BackendWelcome](types.md#backendwelcome): the backend's protocol and build, its data folder and

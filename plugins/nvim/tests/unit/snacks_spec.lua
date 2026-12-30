@@ -2,15 +2,15 @@
 local t = require('harness')
 local fake_snacks = require('fake_snacks')
 local fakes = require('fakes')
-local paths = require('agents_tray.core.paths')
-local placement = require('agents_tray.core.placement')
-local terminal = require('agents_tray.host.terminal')
+local paths = require('agents_toolkit.core.paths')
+local placement = require('agents_toolkit.core.placement')
+local terminal = require('agents_toolkit.host.terminal')
 
 local os = paths.current_os()
 local base, snacks, host, closed, group, roots, stopped
 
 local LAUNCHES = { '0123456789abcdef0123456789abcdef', 'fedcba9876543210fedcba9876543210' }
-local CLI = { '/opt/tray/agents-tray-cli', 'run', '--launch', LAUNCHES[1] }
+local CLI = { '/opt/tray/agents-toolkit-cli', 'run', '--launch', LAUNCHES[1] }
 
 local function folder(name)
   local path = paths.full(base .. '/' .. name, os)
@@ -41,7 +41,7 @@ t.describe('snacks terminals', function()
     base = vim.uv.fs_realpath(base) or base -- macOS's temporary folder is behind a link (/var -> /private/var)
     reset()
     snacks, closed, roots, stopped = fake_snacks.new(), {}, {}, {}
-    group = vim.api.nvim_create_augroup('agents_tray_snacks_test', { clear = true })
+    group = vim.api.nvim_create_augroup('agents_toolkit_snacks_test', { clear = true })
     host = terminal.new({
       os = os,
       logger = fakes.logger(),
@@ -73,9 +73,9 @@ t.describe('snacks terminals', function()
     t.eq(opened.opts.auto_close, false)
     t.eq(opened.opts.start_insert, true, 'from Normal mode')
     t.eq(opened.opts.win, { position = 'bottom', height = 0.4, stack = true })
-    t.eq(vim.api.nvim_buf_get_name(agent.buf), 'agents-tray://Claude')
+    t.eq(vim.api.nvim_buf_get_name(agent.buf), 'agents-toolkit://Claude')
     t.eq(vim.b[agent.buf].term_title, 'Claude', 'Snacks\' winbar shows the title')
-    t.eq(vim.b[agent.buf].agents_tray_launch, LAUNCHES[1])
+    t.eq(vim.b[agent.buf].agents_toolkit_launch, LAUNCHES[1])
     t.eq(vim.api.nvim_get_current_win(), window_of(agent))
     t.eq(#vim.api.nvim_list_tabpages(), 1, 'no tab page of its own')
     t.eq(host.terminals(), { agent })

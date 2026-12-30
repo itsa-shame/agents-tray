@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
-Records one agent's traffic through headless Burp Suite Community and the Agents Tray recorder extension, then turns
+Records one agent's traffic through headless Burp Suite Community and the Agents Toolkit recorder extension, then turns
 the raw recording into a scrubbed fixture (record/import.ts) and deletes the raw file, which holds credentials.
 Windows (PowerShell 5.1 or later); Linux and macOS: record.sh. Setup and notes: docs/testing/harness/README.md,
 "Recording through Burp".
 
 .DESCRIPTION
 Environment: BURP_HOME (the install folder; default: the per-user, then the per-machine install), BURP_PORT (default
-8080), RECORD_DIR (where fixtures go, default %USERPROFILE%\agents-tray-recordings), RECORDER_JAR (default
-build\agents-tray-recorder.jar here), RECORD_TIMEOUT (seconds the agent may take, default 180), RECORD_KEEP_RAW
+8080), RECORD_DIR (where fixtures go, default %USERPROFILE%\agents-toolkit-recordings), RECORDER_JAR (default
+build\agents-toolkit-recorder.jar here), RECORD_TIMEOUT (seconds the agent may take, default 180), RECORD_KEEP_RAW
 (1: keep the raw recording next to the fixture, for checking the scrubbing; it holds credentials).
 
 An agent that keeps its sign-in in Windows Credential Manager (Codex, Antigravity) needs an interactive session: run
@@ -79,7 +79,7 @@ function Save-CaFiles([string]$Work, [string]$Proxy) {
 function Start-Burp([string]$BurpHome, [string]$Work, [string]$Jar, [string]$ProjectOptions, [string]$Raw) {
     $userOptions = @{ user_options = @{ extender = @{ extensions = @(@{
         errors = 'console'; extension_file = $Jar; extension_type = 'java'; loaded = $true
-        name = 'Agents Tray recorder'; output = 'console' }) } } }
+        name = 'Agents Toolkit recorder'; output = 'console' }) } } }
     Save-Text (Join-Path $Work 'user-options.json') ($userOptions | ConvertTo-Json -Depth 6)
     # A first start asks to accept the licence on stdin: "y".
     Save-Text (Join-Path $Work 'licence-answer.txt') "y`n"
@@ -87,13 +87,13 @@ function Start-Burp([string]$BurpHome, [string]$Work, [string]$Jar, [string]$Pro
     $arguments = @('-Djava.awt.headless=true', '-jar', $burpJar.FullName,
         "--user-config-file=$(Join-Path $Work 'user-options.json')", "--config-file=$ProjectOptions",
         '--disable-auto-update') | ForEach-Object { ConvertTo-Argument $_ }
-    $env:AGENTS_TRAY_RECORD_RAW = $Raw
+    $env:AGENTS_TOOLKIT_RECORD_RAW = $Raw
     try {
         return Start-Process -FilePath (Join-Path $BurpHome 'jre\bin\java.exe') -ArgumentList ($arguments -join ' ') `
             -RedirectStandardInput (Join-Path $Work 'licence-answer.txt') -RedirectStandardOutput (Join-Path $Work 'burp.log') `
             -RedirectStandardError (Join-Path $Work 'burp-error.log') -WindowStyle Hidden -PassThru
     } finally {
-        Remove-Item Env:\AGENTS_TRAY_RECORD_RAW -ErrorAction SilentlyContinue
+        Remove-Item Env:\AGENTS_TOOLKIT_RECORD_RAW -ErrorAction SilentlyContinue
     }
 }
 
@@ -135,7 +135,7 @@ function Save-BurpLog([string]$Work, [string]$OutDir, [string]$Name) {
 }
 
 $e2e = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$jar = Get-Setting 'RECORDER_JAR' (Join-Path $PSScriptRoot 'build\agents-tray-recorder.jar')
+$jar = Get-Setting 'RECORDER_JAR' (Join-Path $PSScriptRoot 'build\agents-toolkit-recorder.jar')
 $importer = Join-Path $e2e '.build\record\import.js'
 $projectOptions = Join-Path $PSScriptRoot 'project-options.json'
 foreach ($file in @($jar, $importer, $projectOptions)) {
@@ -145,8 +145,8 @@ foreach ($file in @($jar, $importer, $projectOptions)) {
 }
 $burpHome = Find-BurpHome
 $proxy = "http://127.0.0.1:$(Get-Setting 'BURP_PORT' '8080')"
-$outDir = New-Item -ItemType Directory -Force -Path (Get-Setting 'RECORD_DIR' "$env:USERPROFILE\agents-tray-recordings")
-$work = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "agents-tray-record-$([guid]::NewGuid().ToString('N'))")
+$outDir = New-Item -ItemType Directory -Force -Path (Get-Setting 'RECORD_DIR' "$env:USERPROFILE\agents-toolkit-recordings")
+$work = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "agents-toolkit-record-$([guid]::NewGuid().ToString('N'))")
 $raw = Join-Path $work.FullName 'raw.jsonl'
 $burp = $null
 try {

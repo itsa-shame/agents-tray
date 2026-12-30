@@ -36,7 +36,7 @@ export function waitForLog(sandbox: Sandbox, log: LogKind, text: string, timeout
   });
 }
 
-/** `2026-12-04 21:06:39.801 +01:00 INF AgentsTray.Cli.Commands.SwitchCommand: Done: Codex 0.172.0.` → the message. */
+/** `2026-12-04 21:06:39.801 +01:00 INF AgentsToolkit.Cli.Commands.SwitchCommand: Done: Codex 0.172.0.` → the message. */
 function message(line: string): string {
   const match = /^\S+ \S+(?: [+-]\d{2}:\d{2})? \[?[A-Z]{3}\]? (?:[\w.`]+: )?(.*)$/.exec(line);
   return match ? match[1] : line;

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agents_tray.testengine.journal import FILE_NAME, ActionJournal, JournalEntry, JournalOrigin
+from agents_toolkit.testengine.journal import FILE_NAME, ActionJournal, JournalEntry, JournalOrigin
 
 
 def test_entries_are_numbered_written_as_lines_and_handed_to_subscribers(tmp_path: Path) -> None:

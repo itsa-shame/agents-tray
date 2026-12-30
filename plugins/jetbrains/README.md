@@ -1,12 +1,12 @@
-# Agents Tray Launcher (JetBrains plugin)
+# Agents Toolkit Launcher (JetBrains plugin)
 
-Opens Agents Tray's agents in a JetBrains IDE's own terminal. The plugin keeps a connection to the tray's backend on
+Opens Agents Toolkit's agents in a JetBrains IDE's own terminal. The plugin keeps a connection to the tray's backend on
 its local channel (a named pipe on Windows, a Unix domain socket on macOS and Linux) and speaks JSON-RPC there: it
 attaches with the IDE's open projects, reports projects that open or close and agent tabs that close, and serves the
 backend's requests to open an agent's tab, show it, or close its project's window. The contract is
 [docs/protocol/ide-helpers.md](../../docs/protocol/ide-helpers.md).
 
-- Plugin id `app.agentstray.launcher`, folder `agents-tray-launcher`; version and since-build in `gradle.properties`.
+- Plugin id `app.agentstoolkit.launcher`, folder `agents-toolkit-launcher`; version and since-build in `gradle.properties`.
 - Kotlin on the IntelliJ Platform Gradle Plugin. The Kotlin stdlib, kotlinx.coroutines and kotlinx.serialization (its
   JSON tree, no compiler plugin) come from the IDE; the plugin's jar carries only its own classes.
 - Works in every JetBrains IDE from 2024.3 (build 243) on that has the bundled Terminal plugin: IntelliJ IDEA (Community
@@ -38,17 +38,17 @@ Kotlin 2.3 is the newest compiler that still takes 2.0.
 ./gradlew buildPlugin        # Windows: .\gradlew.bat buildPlugin
 ```
 
-The result is `build/distributions/agents-tray-launcher.zip`:
+The result is `build/distributions/agents-toolkit-launcher.zip`:
 
 ```
-agents-tray-launcher/
+agents-toolkit-launcher/
   lib/
-    agents-tray-launcher.jar   (classes, META-INF/plugin.xml with the version, META-INF/pluginIcon.svg)
+    agents-toolkit-launcher.jar   (classes, META-INF/plugin.xml with the version, META-INF/pluginIcon.svg)
 ```
 
 To install it by hand, use Settings > Plugins > Install Plugin from Disk with the ZIP, or unpack it into the IDE's
 plugins folder (for example `C:\Users\user\AppData\Roaming\JetBrains\WebStorm2026.3\plugins`), then restart the IDE.
-Agents Tray installs it the same way from its settings.
+Agents Toolkit installs it the same way from its settings.
 
 ## Test
 
@@ -83,13 +83,13 @@ against), IntelliJ IDEA `verifyIdeaVersion` from `gradle.properties` (the newest
 ## Run in a sandbox IDE
 
 ```sh
-AGENTS_TRAY_DATA=/tmp/agents-tray ./gradlew runIde
+AGENTS_TOOLKIT_DATA=/tmp/agents-toolkit ./gradlew runIde
 ```
 
 This starts IntelliJ IDEA Community with the plugin, in a sandbox under `.intellijPlatform/`. The plugin connects to the
-backend of the data folder it finds: without `AGENTS_TRAY_DATA`, the tray's real one, as an `idea` helper beside any
+backend of the data folder it finds: without `AGENTS_TOOLKIT_DATA`, the tray's real one, as an `idea` helper beside any
 installed IntelliJ IDEA. With a folder of its own and no backend there, it waits quietly. The IDE's log
-(Help > Show Log) has the plugin's lines, prefixed `Agents Tray:`.
+(Help > Show Log) has the plugin's lines, prefixed `Agents Toolkit:`.
 
 ## Layout
 

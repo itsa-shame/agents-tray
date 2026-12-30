@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_tray.presentation.card.items import AccountItem, PageDot, TileRowItem
-from agents_tray.presentation.card.models import AccountRow, LimitLevel, LimitRow, RecentRow
-from agents_tray.presentation.history.items import PagerItem, RecentItem
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import Language, LimitWindow
+from agents_toolkit.presentation.card.items import AccountItem, PageDot, TileRowItem
+from agents_toolkit.presentation.card.models import AccountRow, LimitLevel, LimitRow, RecentRow
+from agents_toolkit.presentation.history.items import PagerItem, RecentItem
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import Language, LimitWindow
 from presentation.card.fakes import RecordingRows
 
 EN = texts_for(Language.EN)

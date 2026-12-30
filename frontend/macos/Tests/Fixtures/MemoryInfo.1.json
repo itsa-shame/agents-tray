@@ -3,8 +3,8 @@
   "enabled": true,
   "state": "downloading",
   "installed": false,
-  "executable": "C:\\Users\\user\\AppData\\Local\\AgentsTray\\memory\\3.7.5\\ai-memory.exe",
-  "dataFolder": "C:\\Users\\user\\AppData\\Local\\AgentsTray\\memory\\data",
+  "executable": "C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\memory\\3.7.5\\ai-memory.exe",
+  "dataFolder": "C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\memory\\data",
   "downloadedBytes": 12582912,
   "downloadBytes": 30041099
 }

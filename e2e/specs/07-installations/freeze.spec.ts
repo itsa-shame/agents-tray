@@ -67,7 +67,7 @@ test.describe('Installations: freezing updates', () => {
           await expect.poll(() => settings().env?.DISABLE_AUTOUPDATER).toBe('1');
           // The rest of the file as before (the status line), and one backup a day.
           expect(settings().statusLine).toBeDefined();
-          expect(fs.readdirSync(path.dirname(settingsFile)).filter((name) => name.startsWith('settings.json.bak-agents-tray-')))
+          expect(fs.readdirSync(path.dirname(settingsFile)).filter((name) => name.startsWith('settings.json.bak-agents-toolkit-')))
             .toHaveLength(1);
           await expect.poll(() => agentVersion(sandbox, 'claude')?.pinned).toBe('2.0.8');
           await waitForLog(sandbox, 'app', 'versions: claude updates frozen at 2.0.8');

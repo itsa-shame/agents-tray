@@ -79,8 +79,8 @@ tasks {
         }
     }
 
-    // Stable names without the version: build/distributions/agents-tray-launcher.zip holding
-    // agents-tray-launcher/lib/agents-tray-launcher.jar (the version is in the jar's META-INF/plugin.xml).
+    // Stable names without the version: build/distributions/agents-toolkit-launcher.zip holding
+    // agents-toolkit-launcher/lib/agents-toolkit-launcher.jar (the version is in the jar's META-INF/plugin.xml).
     composedJar {
         archiveVersion = ""
     }

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from agents_tray.domain import sessions
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import sessions
+from agents_toolkit.protocol.models import (
     Account,
     AccountUsage,
     ActiveSession,

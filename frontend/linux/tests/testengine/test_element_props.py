@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agents_tray.testengine.element_props import MAX_TEXTS, element_props
-from agents_tray.testengine.tree import Bounds, OptionData
+from agents_toolkit.testengine.element_props import MAX_TEXTS, element_props
+from agents_toolkit.testengine.tree import Bounds, OptionData
 from testengine.fakes import FakeTree, node, window
 
 

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.domain import semver
-from agents_tray.domain.semver import SemanticVersion
+from agents_toolkit.domain import semver
+from agents_toolkit.domain.semver import SemanticVersion
 
 
 @pytest.mark.parametrize(

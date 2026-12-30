@@ -31,7 +31,7 @@ macOS start it from a terminal of the logged-in session (an app started over SSH
 any of the three OSes or all; hosted runners' minutes are billed, macOS's at about ten times Linux's. GitHub offers the
 manual run once the workflow is on the default branch.
 
-`AGENTS_TRAY_E2E_APP=<path to agents-tray[.exe]>` runs a test build from elsewhere (a published one). Tests run one at a
+`AGENTS_TOOLKIT_E2E_APP=<path to agents-toolkit[.exe]>` runs a test build from elsewhere (a published one). Tests run one at a
 time: each starts its own app, but the tray, the windows and the focus belong to one desktop. The app shows its tray
 icon and windows while a test runs; the first start after a rebuild takes longer on Windows (new files are scanned).
 
@@ -58,21 +58,21 @@ helpers are plain functions; fixtures put them together for each test.
 
 ## Test build
 
-`dotnet build <head> -p:TestEngine=true` (see `common/Directory.Build.props`) defines `AGENTS_TRAY_TEST_ENGINE`, adds
-`frontend\maui\src\AgentsTray.TestEngine` to the head and builds into `bin\test-engine` / `obj\test-engine`, apart from the ordinary
+`dotnet build <head> -p:TestEngine=true` (see `common/Directory.Build.props`) defines `AGENTS_TOOLKIT_TEST_ENGINE`, adds
+`frontend\maui\src\AgentsToolkit.TestEngine` to the head and builds into `bin\test-engine` / `obj\test-engine`, apart from the ordinary
 build. The CLI must be restored with the same property first; `e2e/scripts/build-app.mjs` does both and publishes
-the sandbox's stand-ins (`e2e\sandbox\AgentsTray.Sandbox`) as one single-file executable into `e2e/.build/sandbox`. A Debug
-build of the Windows and Linux heads copies the CLI beside the app (`CopyCliNextToApp` in `frontend/maui/src/AgentsTray.App.props`);
+the sandbox's stand-ins (`e2e\sandbox\AgentsToolkit.Sandbox`) as one single-file executable into `e2e/.build/sandbox`. A Debug
+build of the Windows and Linux heads copies the CLI beside the app (`CopyCliNextToApp` in `frontend/maui/src/AgentsToolkit.App.props`);
 the Mac bundle carries no helper in Debug, so on macOS the script also publishes the test CLI (`e2e/.build/cli`)
 and the harness installs it into each sandbox's `<data>/bin`, where the app's helper setup puts it. Without
 `--ui-test-control` a test build runs like a release one; a release build has neither the engine nor the sandbox.
 
-The Linux client is Python (`frontend/linux`) and its engine is the package `agents_tray/testengine`, a port of the C#
+The Linux client is Python (`frontend/linux`) and its engine is the package `agents_toolkit/testengine`, a port of the C#
 one (same protocol, methods and journal). `scripts/stage-linux-client.sh --test-engine e2e/.build/linux-app` copies the
 client with that package; a release (`package-linux.sh`, `install-linux.sh`) stages it without, and a client without the
 package started with `--ui-test-control` logs a warning and runs undriven. `build-app.mjs` then publishes the CLI and the
 backend with `-p:TestEngine=true` (Debug, framework-dependent) into the same folder, so the test build is
-`e2e/.build/linux-app/agents-tray`, the CLI beside it.
+`e2e/.build/linux-app/agents-toolkit`, the CLI beside it.
 
 ## Sandbox
 
@@ -81,8 +81,8 @@ names: a Unix socket's path is limited to 104 bytes there, and the app's instanc
 `AppData\Roaming`), `programs`, `tmp`, `bin` (first on `PATH`; the harness's stand-ins go there), `c` (the engine's
 control folder), `sandbox.json` and `user-environment.json`. The app starts with an environment built from scratch: the
 few system variables a GUI process needs, the sandbox's folders, `PATH` of `bin`, the tools' folders and the system
-folders, and `AGENTS_TRAY_SANDBOX=<sandbox.json>`. What variables cannot redirect, Core reads from that file through
-`Machine` (`backend\src\AgentsTray.Core\Platform\Machine.cs`, `SandboxFile.cs`):
+folders, and `AGENTS_TOOLKIT_SANDBOX=<sandbox.json>`. What variables cannot redirect, Core reads from that file through
+`Machine` (`backend\src\AgentsToolkit.Core\Platform\Machine.cs`, `SandboxFile.cs`):
 
 | Key | Stands in for |
 |---|---|
@@ -92,7 +92,7 @@ folders, and `AGENTS_TRAY_SANDBOX=<sandbox.json>`. What variables cannot redirec
 | `programs` | absolute program paths: macOS `/usr/bin/osascript`, mapped to the stand-ins in `bin` |
 | `systemRoot` | `/` for the system-wide folders the app looks into on macOS and Linux (`/usr/local/bin`, `/opt/homebrew`, `/var/lib/dpkg`): the sandbox's empty `system` folder, so a real agent or package manager there stays out |
 | `urls` from the harness | `https://` → `<hub>net/`: every HTTPS call of the app reaches the hub under its own host |
-| — | registry reads are off; only processes with the same `AGENTS_TRAY_SANDBOX` count as agents |
+| — | registry reads are off; only processes with the same `AGENTS_TOOLKIT_SANDBOX` count as agents |
 
 On macOS and Linux the sandbox's `PATH` keeps the system folders (`/usr/bin`, `/bin`, `/usr/sbin`, `/sbin`): what a
 machine has there — a distribution's `npm` in `/usr/bin` — the app finds too. A step that needs such a program missing
@@ -115,7 +115,7 @@ Package managers a test asks for (`test.use({ tools: ['npm', 'winget'] })`, or i
 ## Hub
 
 `e2e/services/hub/hub.ts`: one local HTTP server per test (the `hub` fixture), reached by every program in the sandbox
-through `AGENTS_TRAY_HUB`. It keeps every request in `records` (secret headers left out) and writes them to
+through `AGENTS_TOOLKIT_HUB`. It keeps every request in `records` (secret headers left out) and writes them to
 `sink.jsonl` after the test.
 
 | Route | Who calls it | What for |
@@ -153,9 +153,9 @@ credentials.
 ### Recording through Burp
 
 Burp Suite Community Edition (free; the extension API, Montoya, is available in it) runs headless as an HTTPS proxy
-with its own CA. `record/burp/AgentsTrayRecorder.java` is a Burp extension: every 2 s and when Burp unloads it, it
+with its own CA. `record/burp/AgentsToolkitRecorder.java` is a Burp extension: every 2 s and when Burp unloads it, it
 appends each HTTP exchange of the proxy's history that has its response, and each WebSocket session when it closes, to
-a raw JSON-lines file (`AGENTS_TRAY_RECORD_RAW`). It reads the history rather than intercepting responses: a streamed
+a raw JSON-lines file (`AGENTS_TOOLKIT_RECORD_RAW`). It reads the history rather than intercepting responses: a streamed
 answer (a model turn) passes straight through to the client, and only its stored copy in the history holds it. An
 exchange that never gets its response (a dropped connection) is skipped without holding back the ones after it.
 
@@ -164,11 +164,11 @@ Setup, once per machine:
 1. Install Burp Suite Community (Windows: per user under `%LOCALAPPDATA%\Programs\BurpSuiteCommunity` or per machine
    under `%ProgramFiles%\BurpSuiteCommunity`; Linux `~/BurpSuiteCommunity`; macOS the app bundle). Its own JRE is used.
 2. Build the extension: `node scripts/build-burp-extension.mjs` (compiles against the Montoya API from Maven Central in
-   an `eclipse-temurin:21-jdk` container) → `record/burp/build/agents-tray-recorder.jar`.
+   an `eclipse-temurin:21-jdk` container) → `record/burp/build/agents-toolkit-recorder.jar`.
 3. Build the importer: `pnpm exec tsc -p tsconfig.record.json` → `.build/record/import.js` (needs only Node).
 
 On a machine without the checkout, copy these files in the same layout: `record/burp/record.{sh,ps1}`,
-`record/burp/project-options.json`, `record/burp/build/agents-tray-recorder.jar`, `.build/record/*.js`.
+`record/burp/project-options.json`, `record/burp/build/agents-toolkit-recorder.jar`, `.build/record/*.js`.
 
 Then, one agent per run, from a folder of its own (nothing of the checkout gets into its prompt) and with a neutral
 prompt:
@@ -197,7 +197,7 @@ reads it:
 | Antigravity CLI (Go) | Linux and macOS: `SSL_CERT_FILE`, the same bundle. Windows: only the Windows certificate store, so the CA would have to be trusted there; the scripts do not change it |
 
 After the agent exits, the script waits for the extension's last write, stops Burp and imports the raw file into
-`$RECORD_DIR/<name>.jsonl` (default `~/agents-tray-recordings`), deleting the raw file. Settings: `BURP_HOME`,
+`$RECORD_DIR/<name>.jsonl` (default `~/agents-toolkit-recordings`), deleting the raw file. Settings: `BURP_HOME`,
 `BURP_PORT`, `RECORD_DIR`, `RECORDER_JAR`, `RECORD_TIMEOUT` (default 180 s); `RECORD_KEEP_RAW=1` keeps the raw file next
 to the fixture for checking the scrubbing (it holds credentials: delete it). When the agent fails or nothing is
 recorded, Burp's own log is kept as `<name>.burp.log`.
@@ -278,14 +278,14 @@ about the agents' channels, sign-in and device identification is in [agents.md](
 
 ## Stand-ins
 
-`e2e\sandbox\AgentsTray.Sandbox` (`sandbox-emulator`): one executable that plays the program its file is named after — the
+`e2e\sandbox\AgentsToolkit.Sandbox` (`sandbox-emulator`): one executable that plays the program its file is named after — the
 agents (`claude…`, `codex…`, `agy…` / `antigravity…` / `cli_…`; `Emulators/Agents`) and the tools the app drives around
 them (`wt`, `xdg-terminal-exec`, `osascript`, `winget`; `Emulators/Tools`), with their logic
 in `Services`, the files they keep in `Storage` and the hub and the network in `Clients`. The remote agents' stand-ins (`ssh`,
 `ssh-keygen`, `tmux`, `mutagen`) and the fake servers they reach: [remote.md](remote.md). It takes the solution's
 infrastructure (Domain, Core's logging, files, platform) but none of the app's knowledge of the agents: it writes the
 agents' formats as the agents do (a unit test checks that it uses no Core service). It refuses to run without
-`AGENTS_TRAY_SANDBOX`, writes only under the sandbox's home (`USERPROFILE` / `HOME`), and is never part of a release.
+`AGENTS_TOOLKIT_SANDBOX`, writes only under the sandbox's home (`USERPROFILE` / `HOME`), and is never part of a release.
 
 What a stand-in prints is the real program's output, as the app reads it back: on stdout and stderr through Serilog,
 the text alone. Every line also goes to `<sandbox>/logs/emulator-<role>-yyyyMMdd.log` (the app's log format), with the
@@ -311,7 +311,7 @@ agent's side of the tray's MCP server.
 
 | Name | Installed by | Plays |
 |---|---|---|
-| `claude` | `claude.ai/install.ps1` → bootstrap → `claude install`: `~/.local/bin/claude(.exe)`, `~/.local/share/claude/versions/<v>`; or npm (`%APPDATA%\npm\claude.cmd`), or WinGet; the status line through `agents-tray-cli install-statusline` | `--version`; `install [stable\|latest\|<version>]` (fetches the version, checks its sha256, keeps it, replaces even a running launcher); `auth login` / `auth status` (login takes a code on its input from the hub's `platform.claude.com`); the background updater of a native install at the start of a session (off with `DISABLE_AUTOUPDATER` in the environment or the settings' `env`); a session in the current folder (`--resume <id>` keeps an id): `sessions/<pid>.json` (pid, `procStart` on Windows, `idle` / `busy`), the transcript `projects/<folder>/<session>.jsonl`, `history.jsonl`; the Messages API, whose limit headers go to the status line; the telemetry; the status-line command from `settings.json` |
+| `claude` | `claude.ai/install.ps1` → bootstrap → `claude install`: `~/.local/bin/claude(.exe)`, `~/.local/share/claude/versions/<v>`; or npm (`%APPDATA%\npm\claude.cmd`), or WinGet; the status line through `agents-toolkit-cli install-statusline` | `--version`; `install [stable\|latest\|<version>]` (fetches the version, checks its sha256, keeps it, replaces even a running launcher); `auth login` / `auth status` (login takes a code on its input from the hub's `platform.claude.com`); the background updater of a native install at the start of a session (off with `DISABLE_AUTOUPDATER` in the environment or the settings' `env`); a session in the current folder (`--resume <id>` keeps an id): `sessions/<pid>.json` (pid, `procStart` on Windows, `idle` / `busy`), the transcript `projects/<folder>/<session>.jsonl`, `history.jsonl`; the Messages API, whose limit headers go to the status line; the telemetry; the status-line command from `settings.json` |
 | `codex` | `chatgpt.com/codex/install.ps1` → releases → package: `CODEX_HOME/packages/standalone/releases/<v>`, `current`, `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin`; `auth.json` as `codex login` leaves it (unless `signedOut`) | `--version`; `login` (the hub's `auth.openai.com` token exchange, `auth.json` in CODEX_HOME); the TUI (`resume <id>`): the update check, the rollout `sessions/YYYY/MM/DD/rollout-…-<thread>.jsonl` (meta, turn, `task_started` / `task_complete`, `token_count` with the backend's limits), `session_index.jsonl` names; the Responses API; analytics and OTLP metrics |
 | `agy` | `antigravity.google/cli/install.ps1` → manifest → build → `agy install`: `%LOCALAPPDATA%\agy\bin\agy.exe`; the sign-in token file (unless `signedOut`); the status line | `--version`; `install`; a session (`--conversation`, `--gemini_dir`), signed in first when its folder has no token file (the hub's `oauth2.googleapis.com`): the update check, `loadCodeAssist`, every state change to the status-line command through `cmd /c` / `sh -c`, `history.jsonl`, the conversation, `last_conversations.json`; `streamGenerateContent` and `retrieveUserQuota`; usage statistics to Clearcut |
 | `wt` | copied to `<sandbox>/bin/wt.exe` (Windows; first on `PATH`) | Windows Terminal: parses `-w … new-tab -d <folder> <program> <args…>`, records it in `/sink/terminal`, starts the program in that folder with no window and its input closed (a command that waits for Enter at its end sees it pressed), returns at once |
@@ -379,7 +379,7 @@ shown, that one is meant; otherwise none or several is an error whose `data` hol
 | `picker.answer` / `dialog.answer` | `folder` (null cancels) / `button` (its text) | `{delivered}` (kept for the next request when none waits) |
 | `pending` | — | the dialog (`{dialog, title, message, buttons}`), folder pick or shortcut recording waiting for an answer |
 | `note` | `text` | the journal entry (a mark between a test's phases) |
-| `exit` | — | asks the app to quit, as `agents-tray --exit` does |
+| `exit` | — | asks the app to quit, as `agents-toolkit --exit` does |
 
 A control's **properties**: `type`, `id`, `path`, `window`, `visible`, `enabled`, `bounds`, `text`, `texts` (the labels
 shown inside it), the state properties it has (`isChecked`, `selectedValue`, `placeholder`…), a select's `options`
@@ -425,7 +425,7 @@ test.use({ agents: ['claude'] });
 
 test('SES-01 · a session goes working, then idle', cases('SES-01'), async ({ card, hub }) => {
   await card.open();
-  await card.newAgent.click();                         // wt → agents-tray-cli run → claude
+  await card.newAgent.click();                         // wt → agents-toolkit-cli run → claude
   const claude = await hub.waitForAgent('claude');
   const row = card.session(claude.info.sessionId!);
   claude.post({ type: 'prompt', text: 'Explain the build', workMs: 6_000, contextTokens: 80_000 });

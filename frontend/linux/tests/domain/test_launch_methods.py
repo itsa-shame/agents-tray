@@ -6,10 +6,10 @@ import dataclasses
 
 import pytest
 
-from agents_tray.domain import config as config_rules
-from agents_tray.domain import draft as drafts
-from agents_tray.domain import launch_methods
-from agents_tray.protocol.models import AgentKind, LaunchAppsSnapshot, LaunchMethodChoice, SettingsDraft
+from agents_toolkit.domain import config as config_rules
+from agents_toolkit.domain import draft as drafts
+from agents_toolkit.domain import launch_methods
+from agents_toolkit.protocol.models import AgentKind, LaunchAppsSnapshot, LaunchMethodChoice, SettingsDraft
 
 
 def test_a_subscription_follows_the_default_until_it_has_its_own() -> None:

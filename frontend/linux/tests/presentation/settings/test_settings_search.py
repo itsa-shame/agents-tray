@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from agents_tray.domain import hotkeys
-from agents_tray.presentation.settings import settings_keys as keys
-from agents_tray.presentation.settings import settings_search, settings_tree
-from agents_tray.presentation.settings.models import SettingsMatch
-from agents_tray.presentation.settings.page_ids import SettingsPageId, TerminalSetting
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import HotkeyAction, Language
+from agents_toolkit.domain import hotkeys
+from agents_toolkit.presentation.settings import settings_keys as keys
+from agents_toolkit.presentation.settings import settings_search, settings_tree
+from agents_toolkit.presentation.settings.models import SettingsMatch
+from agents_toolkit.presentation.settings.page_ids import SettingsPageId, TerminalSetting
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import HotkeyAction, Language
 
 EN = texts_for(Language.EN)
 RU = texts_for(Language.RU)

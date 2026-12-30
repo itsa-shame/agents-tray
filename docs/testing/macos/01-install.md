@@ -1,6 +1,6 @@
 # Install, update, uninstall, start switches
 
-The release archive (only `Agents Tray.app`, its helper inside), what the app sets up itself at start (the helper in
+The release archive (only `Agents Toolkit.app`, its helper inside), what the app sets up itself at start (the helper in
 `<data>/bin`, the status lines), updating by replacing the app, uninstalling by hand; the source installer
 `scripts/install-macos.sh` with `scripts/deploy-macos.sh` (`/Applications`, sudo, the local signing identity, the
 Terminal question at install time, `--uninstall`); the single instance and the app's own switches (`--show`,
@@ -10,10 +10,10 @@ Terminal question at install time, `--uninstall`); the single instance and the a
 Most cases change the installed app or the agents' settings (`system`): run them on a test Mac, or with the person's
 OK, after the backup in the [Preparation](README.md#preparation).
 
-`deploy-macos.sh` installs any folder holding `Agents Tray.app`: `scripts/install-macos.sh` builds one from the clone,
+`deploy-macos.sh` installs any folder holding `Agents Toolkit.app`: `scripts/install-macos.sh` builds one from the clone,
 and the cases below pass the unpacked archive's folder with `--source` instead, which tests the same script without a
-build. Run from Terminal on the Mac (not over SSH), it signs the app with a local code-signing identity, "Agents Tray
-Local Signing", created once in the login keychain (INS-36), and has macOS ask right away whether Agents Tray may
+build. Run from Terminal on the Mac (not over SSH), it signs the app with a local code-signing identity, "Agents Toolkit
+Local Signing", created once in the login keychain (INS-36), and has macOS ask right away whether Agents Toolkit may
 control Terminal (INS-35). Over SSH it asks nothing and signs ad hoc unless the identity already exists.
 
 ## The archive and the app's own setup
@@ -23,15 +23,15 @@ control Terminal (INS-35). Over SSH it asks nothing and signs ad hoc unless the 
 
 **Needs:** `<archive>` and `<archive>.sha256` downloaded from the release into an empty folder.
 
-1. `shasum -a 256 -c agents-tray-<version>-macos-arm64.tar.gz.sha256`
-2. `tar -xzf agents-tray-<version>-macos-arm64.tar.gz`; `ls -A`
-3. `ls -l "Agents Tray.app/Contents/Helpers"`; `codesign --verify --deep --strict "Agents Tray.app" && echo verified`
+1. `shasum -a 256 -c agents-toolkit-<version>-macos-arm64.tar.gz.sha256`
+2. `tar -xzf agents-toolkit-<version>-macos-arm64.tar.gz`; `ls -A`
+3. `ls -l "Agents Toolkit.app/Contents/Helpers"`; `codesign --verify --deep --strict "Agents Toolkit.app" && echo verified`
 
 **Expect:**
-- Step 1 prints `agents-tray-<version>-macos-arm64.tar.gz: OK`.
-- Step 2 lists the archive, its `.sha256` and `Agents Tray.app`, nothing else: no `install.sh`, no `agents-tray-cli`
+- Step 1 prints `agents-toolkit-<version>-macos-arm64.tar.gz: OK`.
+- Step 2 lists the archive, its `.sha256` and `Agents Toolkit.app`, nothing else: no `install.sh`, no `agents-toolkit-cli`
   beside the app.
-- Step 3: `agents-tray-cli`, executable (`-rwxr-xr-x`); `verified`.
+- Step 3: `agents-toolkit-cli`, executable (`-rwxr-xr-x`); `verified`.
 
 ### INS-02 · A fresh install from the archive
 `P1` · `system`
@@ -39,13 +39,13 @@ control Terminal (INS-35). Over SSH it asks nothing and signs ad hoc unless the 
 **Needs:** the app not installed (`<bundle>` absent, no 0.7.0 copy in `~/Applications`), no `<cli>`; Claude Code
 installed; INS-01 done in a folder of the user's.
 
-1. `mv "Agents Tray.app" /Applications/` (or drag it there in Finder).
-2. Open it: Spotlight "Agents Tray", or `open "<bundle>"`. Wait 5 s.
+1. `mv "Agents Toolkit.app" /Applications/` (or drag it there in Finder).
+2. Open it: Spotlight "Agents Toolkit", or `open "<bundle>"`. Wait 5 s.
 3. `grep -E 'started on|helper:' "<data>/logs"/app-*.log`
 
 **Expect:**
 - No password prompt, no Terminal window, no question from the app.
-- The robot head appears in the menu bar; no Dock icon appears (`lsappinfo info -only ApplicationType "Agents Tray"`
+- The robot head appears in the menu bar; no Dock icon appears (`lsappinfo info -only ApplicationType "Agents Toolkit"`
   says `UIElement`).
 - `app-*.log`: `started on MacOS`, `helper: installed <cli>` and `helper: status line set in
   <home>/.claude/settings.json` (Claude Code's settings file is created when there is none).
@@ -55,8 +55,8 @@ installed; INS-01 done in a folder of the user's.
 
 **Needs:** INS-02 done.
 
-1. `ls -ld "<bundle>"`; `ls -l "<cli>"`; `cmp "<bundle>/Contents/Helpers/agents-tray-cli" "<cli>" && echo same`
-2. `xattr -l "<cli>"`; `stat -f '%Sm' "<bundle>/Contents/Helpers/agents-tray-cli" "<cli>"`
+1. `ls -ld "<bundle>"`; `ls -l "<cli>"`; `cmp "<bundle>/Contents/Helpers/agents-toolkit-cli" "<cli>" && echo same`
+2. `xattr -l "<cli>"`; `stat -f '%Sm' "<bundle>/Contents/Helpers/agents-toolkit-cli" "<cli>"`
 3. `/usr/libexec/PlistBuddy -c 'Print :LSUIElement' "<bundle>/Contents/Info.plist"`;
    `codesign --verify --deep --strict "<bundle>" && echo verified`
 4. `"<cli>" versions | head -3`
@@ -65,7 +65,7 @@ installed; INS-01 done in a folder of the user's.
 **Expect:**
 - `<bundle>` is in `/Applications` and belongs to the user. `<cli>` is `-rwxr-xr-x`, belongs to the user and is the
   bundled file byte for byte (`same`). Nothing is left in `~/Applications`.
-- Step 5: `<data>/bin` holds `agents-tray-cli` only (one file; it carries the native SQLite library inside, no library
+- Step 5: `<data>/bin` holds `agents-toolkit-cli` only (one file; it carries the native SQLite library inside, no library
   beside it); `<data>/settings.db` exists from the first start (empty tables, no `general_settings` row until a
   setting changes: `sqlite3 "<data>/settings.db" "select count(*) from general_settings"` prints `0`).
 - Step 2: no `com.apple.quarantine` on `<cli>`; both files show the same modification time.
@@ -82,24 +82,24 @@ none: make one with the README's recipe; INS-02 covers the missing file); the ap
 2. Open `<home>/.claude/settings.json`.
 
 **Expect:**
-- `"statusLine": { "type": "command", "command": "\"/Users/<user>/Library/Application Support/AgentsTray/bin/agents-tray-cli\" statusline" }`:
+- `"statusLine": { "type": "command", "command": "\"/Users/<user>/Library/Application Support/AgentsToolkit/bin/agents-toolkit-cli\" statusline" }`:
   the path in double quotes, since it holds a space.
-- Every other key is unchanged; a `settings.json.bak-agents-tray-<yyyyMMdd-HHmmss>` file holds the old content.
+- Every other key is unchanged; a `settings.json.bak-agents-toolkit-<yyyyMMdd-HHmmss>` file holds the old content.
 
 ### INS-05 · The Antigravity status line is set only when agy is installed
 `P2` · `system`
 
 **Needs:** two runs: one with the Antigravity CLI installed (`<home>/.gemini/antigravity-cli` exists, or `agy` in one
 of the places the app looks: `<home>/.local/bin`, Homebrew, PATH), one on a home without any of them. For the second, a
-scratch home keeps the real install alone: `s=~/agents-tray-test/scratch-home; mkdir -p "$s"`; the real app quit.
+scratch home keeps the real install alone: `s=~/agents-toolkit-test/scratch-home; mkdir -p "$s"`; the real app quit.
 
 1. With agy installed: quit the app, `rm -f "<cli>"`, open the app; open `<home>/.gemini/antigravity-cli/settings.json`.
 2. Without agy: `HOME="$s" PATH=/usr/bin:/bin:/usr/sbin:/sbin "<app>" &`; wait 5 s; `ls -A "$s"`;
-   `grep helper: "$s/Library/Application Support/AgentsTray/logs"/app-*.log`; then `HOME="$s" "<app>" --exit`. Remove
+   `grep helper: "$s/Library/Application Support/AgentsToolkit/logs"/app-*.log`; then `HOME="$s" "<app>" --exit`. Remove
    `$s` afterwards.
 
 **Expect:**
-- Step 1: `statusLine` is `{ "type": "command", "command": "'/Users/<user>/Library/Application Support/AgentsTray/bin/agents-tray-cli' statusline --agent antigravity", "stack_with_default": true }`
+- Step 1: `statusLine` is `{ "type": "command", "command": "'/Users/<user>/Library/Application Support/AgentsToolkit/bin/agents-toolkit-cli' statusline --agent antigravity", "stack_with_default": true }`
   (single quotes: agy runs it through `sh -c`); a backup exists when the file existed before.
 - Step 2: `$s` gets `.claude` and `Library`, no `.gemini`; `app-*.log` names only Claude Code's settings file.
 
@@ -119,7 +119,7 @@ the app quit; `rm -f "<cli>"`.
 ### INS-07 · A start with a current helper changes nothing
 `P2` · `system`
 
-**Needs:** INS-02 done; note `ls -i "<cli>"` and the list of `settings.json.bak-agents-tray-*` files.
+**Needs:** INS-02 done; note `ls -i "<cli>"` and the list of `settings.json.bak-agents-toolkit-*` files.
 
 1. Quit the app (its menu › Exit); open it again; wait 5 s.
 
@@ -163,18 +163,18 @@ marked so with the README's recipe; the app not installed; no `<cli>`.
 1. Unpack it (Finder or `tar`: both pass the mark on to the bundle's files); move the app into `/Applications`
    (Finder, or `mv`: see the last point); `xattr -l "<bundle>" | grep quarantine`.
 2. Open it from Finder by double click.
-3. System Settings → Privacy & Security → **Open Anyway** for Agents Tray; confirm.
+3. System Settings → Privacy & Security → **Open Anyway** for Agents Toolkit; confirm.
 4. `xattr -l "<cli>"`; start an agent from the card (**New agent**).
 
 **Expect:**
-- Step 1 shows the mark; step 2 is refused ("Apple could not verify “Agents Tray”…" or "cannot be opened"), and nothing
+- Step 1 shows the mark; step 2 is refused ("Apple could not verify “Agents Toolkit”…" or "cannot be opened"), and nothing
   is installed yet.
 - After step 3 the app starts and installs its helper (`helper: installed` in `app-*.log`).
 - Step 4: no `com.apple.quarantine` on `<cli>` (macOS adds `com.apple.provenance` to what an app from a quarantined
   download writes; Gatekeeper asks nothing about it); the agent's terminal starts it without any Gatekeeper prompt.
 - The same with `xattr -dr com.apple.quarantine "<bundle>"` before the first open instead of step 3: it opens at once.
-- Moved with `mv` in Terminal, the approved app runs from a temporary copy (`ps -o command= -p "$(pgrep -x agents-tray)"`
-  shows `…/AppTranslocation/…/Agents Tray.app`) and still installs the helper; moved in Finder, it runs from `<bundle>`.
+- Moved with `mv` in Terminal, the approved app runs from a temporary copy (`ps -o command= -p "$(pgrep -x agents-toolkit)"`
+  shows `…/AppTranslocation/…/Agents Toolkit.app`) and still installs the helper; moved in Finder, it runs from `<bundle>`.
   The process stays stopped (no `app-*.log` line) while the refusal of step 2 is on screen.
 
 ### INS-14 · Updating by replacing the app
@@ -188,10 +188,10 @@ have rows. The newer archive unpacked.
 1. `sqlite3 "<data>/settings.db" "select * from general_settings; select account_id, name from accounts"` and keep
    the output; note `ls -i "<cli>"`.
 2. Quit the app (its menu › Exit) and copy `<data>/settings.db` aside (the quit folds `-wal` into it); move the
-   new `Agents Tray.app` into `/Applications` (Finder: **Replace**; or `rm -rf "<bundle>"` and `mv`); open it.
+   new `Agents Toolkit.app` into `/Applications` (Finder: **Replace**; or `rm -rf "<bundle>"` and `mv`); open it.
 
 **Expect:**
-- One menu-bar icon, one `agents-tray` process.
+- One menu-bar icon, one `agents-toolkit` process.
 - `/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "<bundle>/Contents/Info.plist"` is the new version.
 - `app-*.log`: `helper: installed <cli>` and the status-line lines; `ls -i "<cli>"` shows a new inode; `cmp` with the
   new bundle's helper says the same.
@@ -258,14 +258,14 @@ Note the pinned folder, the tile id and the subscription names.
    "<cli>" uninstall-statusline
    "<cli>" uninstall-statusline --agent antigravity
    "<app>" --exit
-   rm -rf "/Applications/Agents Tray.app"          # sudo rm -rf when the bundle is not yours
-   rm -rf "$HOME/Applications/Agents Tray.app"     # where 0.7.0 put it
+   rm -rf "/Applications/Agents Toolkit.app"          # sudo rm -rf when the bundle is not yours
+   rm -rf "$HOME/Applications/Agents Toolkit.app"     # where 0.7.0 put it
    rm -f "<cli>"
    ```
 
 **Expect:**
 - The first two print `Status line removed from …`; each file gets a backup and has no `statusLine` any more.
-- `--exit` removes the menu-bar icon; no `agents-tray` process is left.
+- `--exit` removes the menu-bar icon; no `agents-toolkit` process is left.
 - `<data>` stays with `settings.db` (settings and subscriptions) and the logs (its `bin/` is now empty); delete it
   by hand only when wanted.
 
@@ -283,7 +283,7 @@ Note the pinned folder, the tile id and the subscription names.
 - It builds the app, installs `<bundle>` (the backend and the helper inside, the bundle verifies with `codesign --verify --deep
   --strict`), asks about Terminal (INS-35) and starts the app; the temporary build folder is gone afterwards.
 - Its last lines say that the app copies its helper to `<cli>` and sets the status lines up when it starts.
-- Step 2: `agents-tray-cli`; the started app installed it: `helper: installed <cli>`.
+- Step 2: `agents-toolkit-cli`; the started app installed it: `helper: installed <cli>`.
 
 ### INS-40 · A fresh install with deploy-macos.sh
 `P1` · `system`
@@ -293,8 +293,8 @@ Note the pinned folder, the tile id and the subscription names.
 1. `bash <clone>/scripts/deploy-macos.sh --source <folder>`
 
 **Expect:**
-- It prints `Signed with "Agents Tray Local Signing".` (or the ad hoc warning), `Installed Agents Tray:
-  /Applications/Agents Tray.app`, `When it starts, the app copies its helper … to <cli> and sets the status lines up.`,
+- It prints `Signed with "Agents Toolkit Local Signing".` (or the ad hoc warning), `Installed Agents Toolkit:
+  /Applications/Agents Toolkit.app`, `When it starts, the app copies its helper … to <cli> and sets the status lines up.`,
   `Started. It lives in the menu bar …` and `To open it later: …`, and ends without an error (exit code 0).
 - No line starts with terminal escape sequences: run it as `script -q <log> bash …/deploy-macos.sh …` and `cat -v
   <log>` shows no `^[[?1h^[=`.
@@ -307,23 +307,23 @@ Note the pinned folder, the tile id and the subscription names.
 1. Quit the app; `rm -f "<cli>"`; `bash <clone>/scripts/deploy-macos.sh --source <folder> --no-start`
 
 **Expect:**
-- The script prints `Not started (--no-start).`; no `agents-tray` process runs afterwards (`pgrep -l agents-tray`
+- The script prints `Not started (--no-start).`; no `agents-toolkit` process runs afterwards (`pgrep -l agents-toolkit`
   prints nothing); no menu-bar icon; no `<cli>` yet.
 - `open "<bundle>"` afterwards starts it, and it installs `<cli>`.
 
 ### INS-10 · --autostart starts the app at login
 `P2` · `system`
 
-**Needs:** no `~/Library/LaunchAgents/app.agentstray.tray.plist`; a test Mac for step 3 (logging out ends everything
+**Needs:** no `~/Library/LaunchAgents/app.agentstoolkit.tray.plist`; a test Mac for step 3 (logging out ends everything
 the person has open).
 
 1. `bash <clone>/scripts/deploy-macos.sh --source <folder> --autostart`
-2. `cat ~/Library/LaunchAgents/app.agentstray.tray.plist`
+2. `cat ~/Library/LaunchAgents/app.agentstoolkit.tray.plist`
 3. Log out and log in again.
 
 **Expect:**
-- The script prints `Autostart: <home>/Library/LaunchAgents/app.agentstray.tray.plist`.
-- The plist has `Label` `app.agentstray.tray`, `ProgramArguments` `/usr/bin/open -a /Applications/Agents Tray.app` and
+- The script prints `Autostart: <home>/Library/LaunchAgents/app.agentstoolkit.tray.plist`.
+- The plist has `Label` `app.agentstoolkit.tray`, `ProgramArguments` `/usr/bin/open -a /Applications/Agents Toolkit.app` and
   `RunAtLoad` true.
 - After logging in, the menu-bar icon appears without starting the app by hand.
 
@@ -334,12 +334,12 @@ the person has open).
 
 1. `bash <clone>/scripts/deploy-macos.sh --uninstall`
 2. Check `<home>/.claude/settings.json`, `<home>/.gemini/antigravity-cli/settings.json`, `<bundle>`, `<cli>`,
-   `~/Library/LaunchAgents/app.agentstray.tray.plist` and `<data>`.
+   `~/Library/LaunchAgents/app.agentstoolkit.tray.plist` and `<data>`.
 
 **Expect:**
-- The app quits (icon gone, no `agents-tray` process). The script prints `Status line removed from …` for both files,
-  `Removed /Applications/Agents Tray.app` and `Agents tray is uninstalled. Its settings and logs stay in <data>; …`.
-- Neither `settings.json` has a `statusLine` any more; each got a `settings.json.bak-agents-tray-*` backup.
+- The app quits (icon gone, no `agents-toolkit` process). The script prints `Status line removed from …` for both files,
+  `Removed /Applications/Agents Toolkit.app` and `Agents Toolkit is uninstalled. Its settings and logs stay in <data>; …`.
+- Neither `settings.json` has a `statusLine` any more; each got a `settings.json.bak-agents-toolkit-*` backup.
 - `<bundle>`, `<cli>` and the LaunchAgent are gone; `<data>` is still there with `settings.db`
   unchanged (`shasum -a 256` before and after, the app quit).
 - No password prompt (the bundle was the user's; a root-owned one: INS-32).
@@ -353,7 +353,7 @@ the person has open).
 3. `bash <clone>/scripts/deploy-macos.sh --source <folder> --no-statusline; echo $?`
 
 **Expect:**
-- Step 1: `Which build to install: --source <folder with "Agents Tray.app"> …` on stderr, exit code 2.
+- Step 1: `Which build to install: --source <folder with "Agents Toolkit.app"> …` on stderr, exit code 2.
 - Steps 2 and 3: `Unknown option: …` on stderr, exit code 2 (the app sets the status lines up itself, so the option is
   gone).
 - Nothing was installed or stopped.
@@ -362,16 +362,16 @@ the person has open).
 `P1` · `system`
 
 **Needs:** Terminal open (the installer runs in it); the Automation grant forgotten: `tccutil reset AppleEvents
-app.agentstray.tray`; the person at the Mac to answer the dialog.
+app.agentstoolkit.tray`; the person at the Mac to answer the dialog.
 
 1. In Terminal: `bash <clone>/scripts/deploy-macos.sh --source <folder>`.
-2. It prints `Checking whether Agents Tray may control Terminal … If macOS asks, answer Allow (OK).`; when the dialog
+2. It prints `Checking whether Agents Toolkit may control Terminal … If macOS asks, answer Allow (OK).`; when the dialog
    appears, the person answers **Allow** (OK).
 3. Read the installer's output and `<data>/logs/app-*.log`.
 4. Start an agent from the card (**New agent**).
 
 **Expect:**
-- The dialog names **Agents Tray** (not Terminal) and its text says the app opens Terminal to start agents and brings a
+- The dialog names **Agents Toolkit** (not Terminal) and its text says the app opens Terminal to start agents and brings a
   session's tab to the front.
 - The installer prints `Terminal: allowed` (and an iTerm2 line only if iTerm2 is installed), then starts the app; no
   Terminal window was opened by the question.
@@ -382,25 +382,25 @@ app.agentstray.tray`; the person at the Mac to answer the dialog.
   refusal (`Terminal: not allowed; to allow it later: System Settings > …`); the first New agent then shows "Agents
   Tray may not control Terminal" with where to allow it, not a hang (`app-*.log`: `osascript ended with 1: … (-1743)`).
 - Leaving a question unanswered at the first New agent (after `tccutil reset`, an app installed from the archive)
-  ends, after about 2 minutes, in "Agents Tray may not control Terminal" or "No answer to macOS's question".
+  ends, after about 2 minutes, in "Agents Toolkit may not control Terminal" or "No answer to macOS's question".
 
 ### INS-36 · The local signing identity keeps the Terminal grant across updates
 `P1` · `system`
 
-**Needs:** Terminal open; no identity yet (`security find-identity -v -p codesigning` does not list "Agents Tray Local
+**Needs:** Terminal open; no identity yet (`security find-identity -v -p codesigning` does not list "Agents Toolkit Local
 Signing"); the person at the Mac (screen unlocked) for the trust dialog.
 
 1. Run `deploy-macos.sh --source <folder>`; confirm the trust dialog with your password.
 2. `security find-identity -v -p codesigning`; `codesign -d -r- "<bundle>"`;
-   `codesign -dvv "<bundle>/Contents/Helpers/agents-tray-cli" 2>&1 | grep Authority`.
+   `codesign -dvv "<bundle>/Contents/Helpers/agents-toolkit-cli" 2>&1 | grep Authority`.
 3. Answer the Terminal question with **Allow** (INS-35). Run the same command again (an update).
 4. `codesign -d -r- "<bundle>"` again; start an agent from the card.
 
 **Expect:**
-- Step 1 prints `Creating the code-signing identity…` and `Signed with "Agents Tray Local Signing".`; it asks for no
+- Step 1 prints `Creating the code-signing identity…` and `Signed with "Agents Toolkit Local Signing".`; it asks for no
   keychain password in the terminal, prints no `SecItemCopyMatching` error, and codesign asks nothing.
-- Step 2: the identity is listed as valid; the designated requirement reads `identifier "app.agentstray.tray" and
-  certificate leaf = H"…"` (no cdhash); the helper inside is signed by `Authority=Agents Tray Local Signing` too.
+- Step 2: the identity is listed as valid; the designated requirement reads `identifier "app.agentstoolkit.tray" and
+  certificate leaf = H"…"` (no cdhash); the helper inside is signed by `Authority=Agents Toolkit Local Signing` too.
 - Step 3's second install creates no new identity, asks for no password, prints `Terminal: already allowed`; the
   started app copies the re-signed helper (`helper: installed`).
 - Step 4: the same requirement as in step 2; the agent starts without a new Terminal question.
@@ -416,7 +416,7 @@ Signing"); the person at the Mac (screen unlocked) for the trust dialog.
 
 **Expect:**
 - Step 1: `Signature=adhoc`, no `Authority=` line; the install otherwise completes.
-- Step 2: the app is removed and "Agents Tray Local Signing" is no longer listed.
+- Step 2: the app is removed and "Agents Toolkit Local Signing" is no longer listed.
 - Step 3 keeps the identity and prints how to remove it (`security delete-identity …` or `--remove-signing-identity`).
 
 ### INS-31 · --apps puts the app into another folder
@@ -424,7 +424,7 @@ Signing"); the person at the Mac (screen unlocked) for the trust dialog.
 
 Run it with a scratch `HOME` too: the login item belongs to the home, and `--uninstall` removes it.
 
-**Needs:** `s=~/agents-tray-test/scratch-home; mkdir -p "$s"`; the real install as it is (note `ls -l "<cli>"` and
+**Needs:** `s=~/agents-toolkit-test/scratch-home; mkdir -p "$s"`; the real install as it is (note `ls -l "<cli>"` and
 the `shasum` of both real `settings.json` files).
 
 1. `HOME="$s" bash <clone>/scripts/deploy-macos.sh --source <folder> --apps "$s/Applications" --no-start`
@@ -432,10 +432,10 @@ the `shasum` of both real `settings.json` files).
 3. `HOME="$s" bash <clone>/scripts/deploy-macos.sh --uninstall --apps "$s/Applications"`
 
 **Expect:**
-- Step 1 prints `Installed Agents Tray: <s>/Applications/Agents Tray.app` and `Not started (--no-start).`; no password
+- Step 1 prints `Installed Agents Toolkit: <s>/Applications/Agents Toolkit.app` and `Not started (--no-start).`; no password
   prompt; the running app (if any) keeps running.
 - Step 2: the bundle is inside `$s`; the real `<bundle>`, `<cli>` and both real `settings.json` files are unchanged.
-- Step 3 prints `Removed <s>/Applications/Agents Tray.app`; `$s/Applications` no longer holds the app; the real install
+- Step 3 prints `Removed <s>/Applications/Agents Toolkit.app`; `$s/Applications` no longer holds the app; the real install
   is untouched. Remove `$s` afterwards.
 
 ### INS-32 · /Applications not writable: sudo for the bundle only
@@ -445,7 +445,7 @@ the `shasum` of both real `settings.json` files).
 enters the password). The person enters every password in this case.
 
 1. Run `deploy-macos.sh --source <folder>`; when it asks, let the person enter the password.
-2. `ls -ld "<bundle>"`; `ls -l "<cli>"`; `ps -o user= -p "$(pgrep -x agents-tray)"`; `xattr -lr "<bundle>" | grep quarantine`
+2. `ls -ld "<bundle>"`; `ls -l "<cli>"`; `ps -o user= -p "$(pgrep -x agents-toolkit)"`; `xattr -lr "<bundle>" | grep quarantine`
 3. `sudo -k` (sudo remembers a password for a few minutes); run the installer again and give a wrong password three
    times.
 4. `sudo -k`; `bash <clone>/scripts/deploy-macos.sh --uninstall` (the person enters the password).
@@ -467,13 +467,13 @@ enters the password). The person enters every password in this case.
 running; this version's archive unpacked in `<folder>`.
 
 1. Run `deploy-macos.sh --source <folder>` (without `--autostart`).
-2. `ls ~/Applications`; `cat ~/Library/LaunchAgents/app.agentstray.tray.plist`; `pgrep -l agents-tray`
+2. `ls ~/Applications`; `cat ~/Library/LaunchAgents/app.agentstoolkit.tray.plist`; `pgrep -l agents-toolkit`
 
 **Expect:**
-- The running 0.7.0 app quits; the script prints `Removed the older copy <home>/Applications/Agents Tray.app` and
+- The running 0.7.0 app quits; the script prints `Removed the older copy <home>/Applications/Agents Toolkit.app` and
   `Autostart: …` (the login item is written again although `--autostart` was not given).
-- `~/Applications` no longer holds `Agents Tray.app`; the LaunchAgent's `ProgramArguments` now name
-  `/Applications/Agents Tray.app`.
+- `~/Applications` no longer holds `Agents Toolkit.app`; the LaunchAgent's `ProgramArguments` now name
+  `/Applications/Agents Toolkit.app`.
 - One app runs, from `/Applications`; one menu-bar icon; `settings.db` is unchanged (the settings and subscriptions are as before).
 
 ### INS-34 · The installer refuses to run as root
@@ -495,7 +495,7 @@ running; this version's archive unpacked in `<folder>`.
 1. `"<app>" &` (start the executable itself; `open` would only activate the running app).
 
 **Expect:**
-- The running app's card opens under its menu-bar icon; no second icon; `pgrep -l agents-tray` lists one process after
+- The running app's card opens under its menu-bar icon; no second icon; `pgrep -l agents-toolkit` lists one process after
   a moment.
 
 ### INS-24 · --show opens the card
@@ -516,17 +516,17 @@ running; this version's archive unpacked in `<folder>`.
 2. Run it again with nothing running.
 
 **Expect:**
-- Step 1: the menu-bar icon goes away; no `agents-tray` process remains; `app-*.log` ends with `exit`. Agents started
+- Step 1: the menu-bar icon goes away; no `agents-toolkit` process remains; `app-*.log` ends with `exit`. Agents started
   from the tray keep running.
 - Step 2: returns at once; no app starts.
 
 ### INS-26 · --render-icons writes every icon state
 `P3` · `safe`
 
-1. `"<app>" --render-icons ~/agents-tray-test/icons`
+1. `"<app>" --render-icons ~/agents-toolkit-test/icons`
 
 **Expect:**
-- `~/agents-tray-test/icons/tray-icons.png`: six columns (no sessions; 3 idle; 3 with 1 working; 12 with 2 working; and
+- `~/agents-toolkit-test/icons/tray-icons.png`: six columns (no sessions; 3 idle; 3 with 1 working; 12 with 2 working; and
   the two monochrome template states this Mac uses: a filled badge disc while one works, a ring while all wait) at
   16, 24 and 32 px, light panel above, dark below.
 - The process ends by itself; a running app keeps its icon; no `helper:` line in `app-*.log` from it.
@@ -534,7 +534,7 @@ running; this version's archive unpacked in `<folder>`.
 ### INS-27 · --screenshots renders the README images from made-up data
 `P3` · `safe`
 
-1. `"<app>" --screenshots ~/agents-tray-test/shots` (the card shows on screen while it captures).
+1. `"<app>" --screenshots ~/agents-toolkit-test/shots` (the card shows on screen while it captures).
 
 **Expect:**
 - The folder gets `tray-icons.png`, `card-dark.png`, `card-light.png`, `card-tip-*.png`, `card-antigravity-*.png`,

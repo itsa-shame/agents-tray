@@ -1,6 +1,6 @@
 # Samples
 
-The protocol's samples as the backend writes them: `Samples` in `common/AgentsTray.Protocol.Tests/Json/Samples.cs`.
+The protocol's samples as the backend writes them: `Samples` in `common/AgentsToolkit.Protocol.Tests/Json/Samples.cs`.
 The clients' tests read the same JSON (`frontend/linux/tests/fixtures/protocol.json`, `frontend/macos/Tests/Fixtures/`);
 a change to a sample changes them by hand, in the same change.
 
@@ -18,7 +18,7 @@ a change to a sample changes them by hand, in the same change.
     "endpoint": {
       "address": "203.0.113.10",
       "port": 22,
-      "user": "agents-tray",
+      "user": "agents-toolkit",
       "identityFile": "/home/user/.ssh/id_ed25519"
     },
     "knownBuild": "0.10.0+0123456789abcdef",
@@ -92,7 +92,7 @@ a change to a sample changes them by hand, in the same change.
       "agent": "codex",
       "accountId": "codex",
       "title": "Port the importer",
-      "cwd": "/home/agents-tray/projects/importer",
+      "cwd": "/home/agents-toolkit/projects/importer",
       "lastActivity": "2026-11-17T11:03:20+00:00",
       "machineId": "build-server"
     }
@@ -355,7 +355,7 @@ a change to a sample changes them by hand, in the same change.
 {
   "profile": {
     "browser": "edge",
-    "folder": "AgentsTray-work"
+    "folder": "AgentsToolkit-work"
   },
   "outcome": {
     "kind": "started"
@@ -452,7 +452,7 @@ a change to a sample changes them by hand, in the same change.
       "kind": "removed"
     }
   ],
-  "backupFolder": "/home/user/.local/share/AgentsTray/sync-backups/20261215-120000-claude-work",
+  "backupFolder": "/home/user/.local/share/AgentsToolkit/sync-backups/20261215-120000-claude-work",
   "items": []
 }
 ```
@@ -1087,7 +1087,7 @@ a change to a sample changes them by hand, in the same change.
       "endpoint": {
         "address": "203.0.113.10",
         "port": 22,
-        "user": "agents-tray",
+        "user": "agents-toolkit",
         "identityFile": "/home/user/.ssh/id_ed25519"
       },
       "knownBuild": "0.10.0+0123456789abcdef"
@@ -1159,7 +1159,7 @@ a change to a sample changes them by hand, in the same change.
       "endpoint": {
         "address": "203.0.113.10",
         "port": 22,
-        "user": "agents-tray",
+        "user": "agents-toolkit",
         "identityFile": "/home/user/.ssh/id_ed25519"
       },
       "knownBuild": "0.10.0+0123456789abcdef",
@@ -1235,7 +1235,7 @@ a change to a sample changes them by hand, in the same change.
         "agent": "codex",
         "accountId": "codex",
         "title": "Port the importer",
-        "cwd": "/home/agents-tray/projects/importer",
+        "cwd": "/home/agents-toolkit/projects/importer",
         "lastActivity": "2026-11-17T11:03:20+00:00",
         "machineId": "build-server"
       }
@@ -1569,7 +1569,7 @@ a change to a sample changes them by hand, in the same change.
 [
   {
     "spec": {
-      "fileName": "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli",
+      "fileName": "/home/agents-toolkit/.local/lib/agents-toolkit/current/agents-toolkit-cli",
       "arguments": [
         "run",
         "--agent",
@@ -1578,15 +1578,15 @@ a change to a sample changes them by hand, in the same change.
         "--device-auth"
       ],
       "environment": {
-        "PATH": "/home/agents-tray/.local/bin:/usr/local/bin:/usr/bin:/bin"
+        "PATH": "/home/agents-toolkit/.local/bin:/usr/local/bin:/usr/bin:/bin"
       },
-      "workingDirectory": "/home/agents-tray"
+      "workingDirectory": "/home/agents-toolkit"
     }
   },
   {
     "refusal": {
       "kind": "cliMissing",
-      "path": "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli"
+      "path": "/home/agents-toolkit/.local/lib/agents-toolkit/current/agents-toolkit-cli"
     }
   }
 ]
@@ -1599,7 +1599,7 @@ a change to a sample changes them by hand, in the same change.
   {
     "machineId": "build-server",
     "localFolder": "/home/user/Projects/site",
-    "serverFolder": "/home/agents-tray/projects/site-0a1b2c3d",
+    "serverFolder": "/home/agents-toolkit/projects/site-0a1b2c3d",
     "activity": "inStep",
     "conflicts": [
       {
@@ -1665,7 +1665,7 @@ a change to a sample changes them by hand, in the same change.
   {
     "machineId": "build-server",
     "localFolder": "/home/user/Projects/shop-api",
-    "serverFolder": "/home/agents-tray/projects/shop-api-9f8e7d6c",
+    "serverFolder": "/home/agents-toolkit/projects/shop-api-9f8e7d6c",
     "activity": "firstPass",
     "progress": {
       "files": 6000,
@@ -1689,7 +1689,7 @@ a change to a sample changes them by hand, in the same change.
   {
     "machineId": "build-server",
     "localFolder": "/home/user/notes",
-    "serverFolder": "/home/agents-tray/projects/notes-12345678",
+    "serverFolder": "/home/agents-toolkit/projects/notes-12345678",
     "activity": "paused",
     "conflicts": [],
     "problems": [
@@ -1729,7 +1729,7 @@ a change to a sample changes them by hand, in the same change.
   {
     "machineId": "build-server",
     "localFolder": "/home/user/Projects/tools",
-    "serverFolder": "/home/agents-tray/projects/tools-a1b2c3d4",
+    "serverFolder": "/home/agents-toolkit/projects/tools-a1b2c3d4",
     "activity": "preparing",
     "preparing": "download",
     "progress": {
@@ -1756,8 +1756,8 @@ a change to a sample changes them by hand, in the same change.
     "enabled": true,
     "state": "downloading",
     "installed": false,
-    "executable": "C:\\Users\\user\\AppData\\Local\\AgentsTray\\memory\\3.7.5\\ai-memory.exe",
-    "dataFolder": "C:\\Users\\user\\AppData\\Local\\AgentsTray\\memory\\data",
+    "executable": "C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\memory\\3.7.5\\ai-memory.exe",
+    "dataFolder": "C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\memory\\data",
     "downloadedBytes": 12582912,
     "downloadBytes": 30041099
   },
@@ -1766,8 +1766,8 @@ a change to a sample changes them by hand, in the same change.
     "enabled": true,
     "state": "running",
     "installed": true,
-    "executable": "/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
-    "dataFolder": "/home/user/.local/share/AgentsTray/memory/data",
+    "executable": "/home/user/.local/share/AgentsToolkit/memory/3.7.5/ai-memory",
+    "dataFolder": "/home/user/.local/share/AgentsToolkit/memory/data",
     "url": "http://127.0.0.1:49374",
     "dataBytes": 1048576
   },
@@ -1776,8 +1776,8 @@ a change to a sample changes them by hand, in the same change.
     "enabled": true,
     "state": "failed",
     "installed": false,
-    "executable": "/home/user/.local/share/AgentsTray/memory/3.7.5/ai-memory",
-    "dataFolder": "/home/user/.local/share/AgentsTray/memory/data",
+    "executable": "/home/user/.local/share/AgentsToolkit/memory/3.7.5/ai-memory",
+    "dataFolder": "/home/user/.local/share/AgentsToolkit/memory/data",
     "problem": "hashMismatch",
     "error": "ai-memory-linux-x86_64.tar.gz.part has SHA-256 00ff, not the pinned e957"
   }
@@ -1819,12 +1819,12 @@ a change to a sample changes them by hand, in the same change.
 {
   "version": "0.18.1",
   "installed": true,
-  "executable": "/home/user/.local/share/AgentsTray/mutagen/0.18.1/mutagen",
-  "dataFolder": "/home/user/.local/share/AgentsTray/mutagen/data",
+  "executable": "/home/user/.local/share/AgentsToolkit/mutagen/0.18.1/mutagen",
+  "dataFolder": "/home/user/.local/share/AgentsToolkit/mutagen/data",
   "daemonRunning": true,
   "sessions": [
     {
-      "name": "agents-tray-site",
+      "name": "agents-toolkit-site",
       "identifier": "sync_GrmJ9cPQ4Tn2xVb7Lk0aWz5uYe3dHf8sRi6oMq1C",
       "status": "watching",
       "machineId": "build-server",
@@ -1839,7 +1839,7 @@ a change to a sample changes them by hand, in the same change.
       "serverBytes": 18402117
     },
     {
-      "name": "agents-tray-shop-api",
+      "name": "agents-toolkit-shop-api",
       "identifier": "sync_Xp2Lw8Qe5Rt1Yu4Io7Pa0Sd3Fg6Hj9Kz2Xc5Vb8N",
       "status": "staging-beta",
       "machineId": "build-server",
@@ -1854,7 +1854,7 @@ a change to a sample changes them by hand, in the same change.
       "serverBytes": 925575213
     },
     {
-      "name": "agents-tray-old",
+      "name": "agents-toolkit-old",
       "identifier": "sync_Aa1Bb2Cc3Dd4Ee5Ff6Gg7Hh8Ii9Jj0Kk1Ll2Mm3N",
       "status": "halted-on-root-deletion",
       "paused": true,
@@ -1879,7 +1879,7 @@ a change to a sample changes them by hand, in the same change.
     {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/site",
-      "serverFolder": "/home/agents-tray/projects/site-0a1b2c3d",
+      "serverFolder": "/home/agents-toolkit/projects/site-0a1b2c3d",
       "activity": "inStep",
       "conflicts": [
         {
@@ -1945,7 +1945,7 @@ a change to a sample changes them by hand, in the same change.
     {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/shop-api",
-      "serverFolder": "/home/agents-tray/projects/shop-api-9f8e7d6c",
+      "serverFolder": "/home/agents-toolkit/projects/shop-api-9f8e7d6c",
       "activity": "firstPass",
       "progress": {
         "files": 6000,
@@ -1969,7 +1969,7 @@ a change to a sample changes them by hand, in the same change.
     {
       "machineId": "build-server",
       "localFolder": "/home/user/notes",
-      "serverFolder": "/home/agents-tray/projects/notes-12345678",
+      "serverFolder": "/home/agents-toolkit/projects/notes-12345678",
       "activity": "paused",
       "conflicts": [],
       "problems": [
@@ -2009,7 +2009,7 @@ a change to a sample changes them by hand, in the same change.
     {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/tools",
-      "serverFolder": "/home/agents-tray/projects/tools-a1b2c3d4",
+      "serverFolder": "/home/agents-toolkit/projects/tools-a1b2c3d4",
       "activity": "preparing",
       "preparing": "download",
       "progress": {
@@ -2093,7 +2093,7 @@ a change to a sample changes them by hand, in the same change.
     "folder": {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/shop-api",
-      "serverFolder": "/home/agents-tray/projects/shop-api-9f8e7d6c",
+      "serverFolder": "/home/agents-toolkit/projects/shop-api-9f8e7d6c",
       "activity": "firstPass",
       "progress": {
         "files": 6000,

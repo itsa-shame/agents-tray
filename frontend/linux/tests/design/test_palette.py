@@ -4,8 +4,8 @@ import dataclasses
 
 import pytest
 
-from agents_tray.design import palette, theme_colors
-from agents_tray.design.rgba import Rgba
+from agents_toolkit.design import palette, theme_colors
+from agents_toolkit.design.rgba import Rgba
 
 BLUE = Rgba(0, 120, 212)
 

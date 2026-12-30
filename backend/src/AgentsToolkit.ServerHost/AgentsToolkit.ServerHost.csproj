@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          agents-toolkit-server: the server part's process (docs/protocol/relay.md). On a server, the CLI's relay starts
+          it when its channel is not there; it answers the machine protocol (common/AgentsToolkit.Protocol,
+          MachineProtocol) over this machine's side of the contract (AgentsToolkit.MachineHost) and keeps the runners of
+          the sessions in the tray's tmux. It ends when no backend and no runner is left, and cleanly on SIGTERM.
+        -->
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsToolkit.ServerHost</RootNamespace>
+        <AssemblyName>agents-toolkit-server</AssemblyName>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsToolkit.MachineHost\AgentsToolkit.MachineHost.csproj"/>
+    </ItemGroup>
+
+</Project>

@@ -1,4 +1,4 @@
-# AGENTS.md — Agents tray
+# AGENTS.md — Agents Toolkit
 
 What every change in this repository needs. Details live in `docs/` ([Further reading](#further-reading)); user
 documentation and installation in `README.md`. Docs and code comments are English; the app speaks English and Russian.
@@ -12,9 +12,9 @@ running session. Agents can also run on a Debian or Ubuntu server reached over S
 | Process | What it does |
 |---|---|
 | Client, one per OS | Tray icon, card, history and settings windows; no logic of its own. Windows: WinUI 3 with NativeAOT; macOS: Swift (AppKit, SwiftUI); Linux: Python on GTK 4 + libadwaita |
-| `agents-tray-backend` | One per user and data folder, started by a client, gone seconds after its last client. Sessions, subscriptions, installs, launches, settings (SQLite). Clients talk to it in JSON-RPC over a named pipe or a Unix socket |
-| `agents-tray-cli` | The agents' status line; `run`, the session's runner in its terminal tab; install, switch and uninstall of an agent; `relay` and `attach` on a server; `mcp`, the MCP server through which an agent opens sessions of others ([docs/open-session](docs/open-session/PLAN.md)) |
-| `agents-tray-server` | A server's part, started there by `relay` over ssh |
+| `agents-toolkit-backend` | One per user and data folder, started by a client, gone seconds after its last client. Sessions, subscriptions, installs, launches, settings (SQLite). Clients talk to it in JSON-RPC over a named pipe or a Unix socket |
+| `agents-toolkit-cli` | The agents' status line; `run`, the session's runner in its terminal tab; install, switch and uninstall of an agent; `relay` and `attach` on a server; `mcp`, the MCP server through which an agent opens sessions of others ([docs/open-session](docs/open-session/PLAN.md)) |
+| `agents-toolkit-server` | A server's part, started there by `relay` over ssh |
 | IDE plugins | VS Code, JetBrains and LazyVim helpers that open an agent in the IDE's terminal |
 | `ai-memory` | Not ours: the shared memory's store, downloaded when shared memory is turned on and run by the backend on a loopback port; a server runs its Linux build as a client ([docs/shared-memory](docs/shared-memory/PLAN.md)) |
 
@@ -25,11 +25,11 @@ Pictures: [docs/architecture](docs/architecture/README.md); the wire: [docs/prot
 ```
 backend\      src\: Domain (models, no references) <- Core (logic, a service per feature) <- Persistence (SQLite,
               EF Core); MachineHost (one machine's work, here or on a server); Backend + BackendHost (the backend);
-              ServerHost (agents-tray-server); Cli. tests\. AgentsTray.Backend.slnx
+              ServerHost (agents-toolkit-server); Cli. tests\. AgentsToolkit.Backend.slnx
 common\       Transport (local channels), Protocol (the API and its JSON-RPC), Client (the C# client of the backend);
               Directory.Build.props: build properties and the product's <Version>
 frontend\     windows\, macos\, linux\: the clients; maui\: the retired MAUI UI library, the reference the clients
-              port; AgentsTray.Frontend.slnx
+              port; AgentsToolkit.Frontend.slnx
 e2e\          Playwright specs driving each client in a sandbox; sandbox\: stand-ins for the agents and tools
 plugins\      vscode\, jetbrains\, nvim\: each a project with its own tests and README
 scripts\      build, publish, package, install and deploy per OS
@@ -41,14 +41,14 @@ Every .NET project is in one of the two solutions (shared ones in both); CI and 
 ## Build and test
 
 ```powershell
-dotnet test backend\tests\AgentsTray.Domain.Tests              # also Core, Persistence, Backend, Cli
-dotnet test common\AgentsTray.Protocol.Tests
-dotnet test frontend\windows\tests\AgentsTray.WinUI.Tests -p:Platform=x64
-dotnet test frontend\maui\tests\AgentsTray.UI.Tests            # also TestEngine.Tests
-dotnet test e2e\sandbox\AgentsTray.Sandbox.Tests
-dotnet test backend\tests\AgentsTray.Cli.IntegrationTests      # Docker
-dotnet test backend\tests\AgentsTray.Remote.IntegrationTests   # Docker + OpenSSH, ~65 min
-dotnet build frontend\windows\src\AgentsTray.WinUI -p:Platform=x64
+dotnet test backend\tests\AgentsToolkit.Domain.Tests              # also Core, Persistence, Backend, Cli
+dotnet test common\AgentsToolkit.Protocol.Tests
+dotnet test frontend\windows\tests\AgentsToolkit.WinUI.Tests -p:Platform=x64
+dotnet test frontend\maui\tests\AgentsToolkit.UI.Tests            # also TestEngine.Tests
+dotnet test e2e\sandbox\AgentsToolkit.Sandbox.Tests
+dotnet test backend\tests\AgentsToolkit.Cli.IntegrationTests      # Docker
+dotnet test backend\tests\AgentsToolkit.Remote.IntegrationTests   # Docker + OpenSSH, ~65 min
+dotnet build frontend\windows\src\AgentsToolkit.WinUI -p:Platform=x64
 cd e2e; pnpm install; pnpm test                                # end-to-end
 ```
 
@@ -56,7 +56,7 @@ cd e2e; pnpm install; pnpm test                                # end-to-end
 (cd frontend/linux && .venv/bin/python -m pytest && .venv/bin/python -m pyright)
 (cd frontend/linux && .venv/bin/python -m ruff check && .venv/bin/python -m ruff format --check)
 swift test --package-path frontend/macos                       # on the Mac
-bash frontend/macos/scripts/build-app.sh <folder> debug        # AGENTS_TRAY_TEST_BUILD=1: the e2e build
+bash frontend/macos/scripts/build-app.sh <folder> debug        # AGENTS_TOOLKIT_TEST_BUILD=1: the e2e build
 (cd plugins/vscode && npm ci && npm test && npm run test:integration)   # Node 22+
 (cd plugins/jetbrains && ./gradlew test buildPlugin)                    # JDK 17+ as JAVA_HOME
 (cd plugins/nvim && nvim --headless --clean -l tests/run.lua)           # Neovim 0.10+
@@ -76,7 +76,7 @@ Installs, packages, screenshots and remote agents from a Debug run:
 
   ```powershell
   dotnet tool restore
-  dotnet ef migrations add <Name> --project backend/src/AgentsTray.Persistence --startup-project backend/src/AgentsTray.Persistence --output-dir Migrations
+  dotnet ef migrations add <Name> --project backend/src/AgentsToolkit.Persistence --startup-project backend/src/AgentsToolkit.Persistence --output-dir Migrations
   ```
 
 ## Conventions
@@ -95,8 +95,8 @@ Installs, packages, screenshots and remote agents from a Debug run:
   Core returns values and kinds; the clients word them. Tests mirror the folders.
 - Core reads the machine through `Machine.Current` wherever an environment variable cannot redirect the read (known
   folders, registry, URLs, absolute program paths, the process list), or the e2e sandbox leaks onto the real machine.
-- Backend: a feature folder in `AgentsTray.Backend` holds its API class, its server part (`ServerMachine<Feature>`)
-  and what only it uses. What a machine does is `AgentsTray.MachineHost`'s; a new contract call goes into the
+- Backend: a feature folder in `AgentsToolkit.Backend` holds its API class, its server part (`ServerMachine<Feature>`)
+  and what only it uses. What a machine does is `AgentsToolkit.MachineHost`'s; a new contract call goes into the
   interface, `Local\`, `MachineProtocol` with its endpoint, `Remote\` and `docs/protocol/relay.md`.
 - A JSON-RPC method is an endpoint class in its feature's `Endpoints\`, named after the protocol constant
   (`SubscriptionsRename` → `SubscriptionsRenameEndpoint`), reading its parameters by name and making one call; found
@@ -117,7 +117,8 @@ Installs, packages, screenshots and remote agents from a Debug run:
 
 ## State outside the repository
 
-`<data>` is `%LOCALAPPDATA%\AgentsTray`, `~/Library/Application Support/AgentsTray` or `~/.local/share/AgentsTray`:
+`<data>` is `%LOCALAPPDATA%\AgentsToolkit`, `~/Library/Application Support/AgentsToolkit` or `~/.local/share/AgentsToolkit`
+(`AgentsTray` where Agents Tray was installed before: [traps](docs/traps.md#the-old-name)):
 the settings database, logs, subscription folders, status records, the shared memory's store, the shared toolkit's set,
 its history and backups. The app also writes the agents' settings (status line, update freezes, the shared memory's MCP server and
 hooks), the connected subscriptions' skills, rules, subagents and MCP servers while the shared toolkit is on, and, on

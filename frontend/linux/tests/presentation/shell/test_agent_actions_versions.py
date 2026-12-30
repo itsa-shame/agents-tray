@@ -7,10 +7,10 @@ import asyncio
 from datetime import UTC, datetime
 from types import MappingProxyType
 
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol import api
-from agents_tray.protocol._wire import from_json, obj, to_json
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol._wire import from_json, obj, to_json
+from agents_toolkit.protocol.models import (
     AgentFeed,
     AgentInstall,
     AgentInstalls,

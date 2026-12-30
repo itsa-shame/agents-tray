@@ -5,11 +5,11 @@ from __future__ import annotations
 import dataclasses
 from datetime import UTC, datetime, timedelta
 
-from agents_tray.domain import accounts
-from agents_tray.presentation.texts import texts_for
-from agents_tray.presentation.tips import tooltips
-from agents_tray.presentation.tips.models import TipFact
-from agents_tray.protocol.models import ActiveSession, AgentKind, Language, RecentSession, SessionStatus
+from agents_toolkit.domain import accounts
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.presentation.tips import tooltips
+from agents_toolkit.presentation.tips.models import TipFact
+from agents_toolkit.protocol.models import ActiveSession, AgentKind, Language, RecentSession, SessionStatus
 
 SITE = "/home/user/projects/site"
 EN = texts_for(Language.EN)

@@ -3,9 +3,9 @@ the master in the form under the table."""
 
 from __future__ import annotations
 
-from agents_tray.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
-from agents_tray.presentation.settings.sheets.sync_sheet import SyncSheet, SyncStep
-from agents_tray.protocol.models import SeedItem, SyncChange, SyncChangeKind, SyncDirection, SyncReport
+from agents_toolkit.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
+from agents_toolkit.presentation.settings.sheets.sync_sheet import SyncSheet, SyncStep
+from agents_toolkit.protocol.models import SeedItem, SyncChange, SyncChangeKind, SyncDirection, SyncReport
 from presentation.settings.settings_fakes import MAIN, FakeSettingsActions, open_settings, run, settle, show, tile
 
 RULES = SeedItem(key="claude-rules", relative_path="rules", is_folder=True)

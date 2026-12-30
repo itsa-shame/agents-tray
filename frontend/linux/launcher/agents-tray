@@ -1,5 +1,0 @@
-#!/bin/sh
-# Agents tray, the Linux client: Python on the system's GTK 4 and libadwaita, started from its install folder.
-# The command line keeps the install folder (agents-tray.py beside this file), so the installer finds a running copy.
-here="$(dirname "$(readlink -f "$0")")"
-exec python3 -E -s "$here/agents-tray.py" "$@"

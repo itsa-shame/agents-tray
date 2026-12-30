@@ -1,9 +1,9 @@
 {
-  "name": "agents-tray-launcher",
-  "displayName": "Agents Tray Launcher",
-  "description": "Starts the agents of Agents Tray in this window's integrated terminal.",
+  "name": "agents-toolkit-launcher",
+  "displayName": "Agents Toolkit Launcher",
+  "description": "Starts the agents of Agents Toolkit in this window's integrated terminal.",
   "version": "2.1.0",
-  "publisher": "agentstray",
+  "publisher": "agentstoolkit",
   "icon": "media/icon.png",
   "private": true,
   "engines": {
@@ -34,7 +34,7 @@
     "test:integration": "npm run build && npm run compile-tests && vscode-test",
     "vscode:prepublish": "npm run build",
     "render-icon": "node scripts/render-icon.mjs",
-    "package": "node -e \"require('fs').mkdirSync('build',{recursive:true})\" && vsce package --no-dependencies --allow-missing-repository --skip-license --out build/agents-tray-launcher.vsix"
+    "package": "node -e \"require('fs').mkdirSync('build',{recursive:true})\" && vsce package --no-dependencies --allow-missing-repository --skip-license --out build/agents-toolkit-launcher.vsix"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

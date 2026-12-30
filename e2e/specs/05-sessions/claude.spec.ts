@@ -46,7 +46,7 @@ test.describe('Sessions: Claude Code', () => {
         await card.newAgent.click();
         const agent = await hub.waitForAgent('claude');
         const [terminal] = hub.terminalRequests();
-        expect(path.basename(terminal.program)).toMatch(/^agents-tray-cli(\.exe)?$/);
+        expect(path.basename(terminal.program)).toMatch(/^agents-toolkit-cli(\.exe)?$/);
         expect(terminal.arguments).toEqual(CLIENT.runArguments(sandbox.home, '--account', 'main'));
         expect(path.resolve(terminal.folder)).toBe(path.resolve(sandbox.home));
         expect(path.resolve(agent.info.cwd ?? '')).toBe(path.resolve(sandbox.home));

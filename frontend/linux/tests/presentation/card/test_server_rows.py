@@ -10,12 +10,12 @@ from datetime import timedelta
 
 import pytest
 
-from agents_tray.domain import accounts
-from agents_tray.presentation.card import card_rows
-from agents_tray.presentation.card.recent_places import NONE, RecentPlaces
-from agents_tray.presentation.card.view_model import CardViewModel
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import accounts
+from agents_toolkit.presentation.card import card_rows
+from agents_toolkit.presentation.card.recent_places import NONE, RecentPlaces
+from agents_toolkit.presentation.card.view_model import CardViewModel
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     Account,
     ActiveSession,
     AgentKind,
@@ -41,9 +41,9 @@ from presentation.card.fakes import NOW, FakeActions, FakeSettings, FakeState, a
 
 EN = texts_for(Language.EN)
 BOX = "build-box"
-COPY = "/home/agents-tray/projects/api-2"
+COPY = "/home/agents-toolkit/projects/api-2"
 LOCAL = "/home/user/Projects/api"
-ENDPOINT = SshEndpoint(address="203.0.113.10", port=22, user="agents-tray")
+ENDPOINT = SshEndpoint(address="203.0.113.10", port=22, user="agents-toolkit")
 
 
 def machine(state: MachineConnectionState = MachineConnectionState.CONNECTED) -> Machine:

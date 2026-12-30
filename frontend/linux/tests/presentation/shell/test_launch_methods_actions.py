@@ -6,12 +6,12 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 
-from agents_tray.domain import launch_methods
-from agents_tray.presentation.menu import MenuCommand, MenuSeparator
-from agents_tray.presentation.shell import tray_menus
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol import api
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import launch_methods
+from agents_toolkit.presentation.menu import MenuCommand, MenuSeparator
+from agents_toolkit.presentation.shell import tray_menus
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol.models import (
     AgentKind,
     HelperSilence,
     Language,

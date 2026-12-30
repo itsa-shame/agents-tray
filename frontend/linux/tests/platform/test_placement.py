@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.platform.placement import PixelRect, Point, direction, panel_is_light, prefers_x11, top_left
-from agents_tray.presentation.platform import CardDirection
+from agents_toolkit.platform.placement import PixelRect, Point, direction, panel_is_light, prefers_x11, top_left
+from agents_toolkit.presentation.platform import CardDirection
 
 GAP = 8.0
 MARGIN = 8.0

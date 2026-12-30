@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from agents_tray.presentation.settings import launch_folder_sorts
-from agents_tray.presentation.settings.launch_folder_sorts import LaunchFolderSort
-from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.presentation.settings.rows import LaunchFolderRow
+from agents_toolkit.presentation.settings import launch_folder_sorts
+from agents_toolkit.presentation.settings.launch_folder_sorts import LaunchFolderSort
+from agents_toolkit.presentation.settings.page_ids import SettingsPageId
+from agents_toolkit.presentation.settings.rows import LaunchFolderRow
 from presentation.settings.settings_fakes import open_settings, run, saved_config, show
 
 HOME = "/home/user"

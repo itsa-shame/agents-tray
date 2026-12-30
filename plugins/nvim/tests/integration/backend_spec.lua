@@ -23,19 +23,19 @@ end
 
 local function agent_buffers()
   return vim.tbl_filter(function(buf)
-    return vim.api.nvim_buf_get_name(buf):find('agents-tray://', 1, true) == 1
-      and vim.api.nvim_buf_get_name(buf) ~= 'agents-tray://log'
+    return vim.api.nvim_buf_get_name(buf):find('agents-toolkit://', 1, true) == 1
+      and vim.api.nvim_buf_get_name(buf) ~= 'agents-toolkit://log'
   end, vim.api.nvim_list_bufs())
 end
 
--- Terminals of agents: the plugin's own (agents-tray://) and any that runs the CLI, as one restored from a session
--- would. Not any name with "agents-tray" in it: a terminal's name holds its folder and command, and a checkout of this
+-- Terminals of agents: the plugin's own (agents-toolkit://) and any that runs the CLI, as one restored from a session
+-- would. Not any name with "agents-toolkit" in it: a terminal's name holds its folder and command, and a checkout of this
 -- repository puts that in the shell terminal's (the test Neovim it runs lies under it).
 local function agent_terminals()
   return vim.tbl_filter(function(buf)
     local name = vim.api.nvim_buf_get_name(buf)
     return vim.bo[buf].buftype == 'terminal'
-      and (name:find('agents-tray://', 1, true) == 1 or name:find('agents-tray-cli', 1, true) ~= nil)
+      and (name:find('agents-toolkit://', 1, true) == 1 or name:find('agents-toolkit-cli', 1, true) ~= nil)
   end, vim.api.nvim_list_bufs())
 end
 
@@ -67,49 +67,49 @@ end
 
 t.describe('integration', function()
   t.it('installs as the tray does and loads from the pack folder (no UI: no autostart)', function()
-    ctx.site, ctx.plugin = support.install(_G.AGENTS_TRAY_PLUGIN_ROOT)
+    ctx.site, ctx.plugin = support.install(_G.AGENTS_TOOLKIT_PLUGIN_ROOT)
     ctx.data, ctx.workspace = support.data_folder(), support.temp_folder('workspace')
     ctx.cli = support.fake_cli(support.temp_folder('cli'))
-    ctx.no_snacks = not support.lazyvim_here(_G.AGENTS_TRAY_PLUGIN_ROOT)
+    ctx.no_snacks = not support.lazyvim_here(_G.AGENTS_TOOLKIT_PLUGIN_ROOT)
     need_snacks()
     vim.o.showmode = false -- the picker's Insert mode would print "-- INSERT --" into the test output
     vim.cmd('cd ' .. vim.fn.fnameescape(ctx.workspace))
-    vim.env.AGENTS_TRAY_DATA = ctx.data
+    vim.env.AGENTS_TOOLKIT_DATA = ctx.data
     vim.env.NVIM = nil -- run from another Neovim (tests/run.lua), this one would count as nested
     vim.o.packpath = ctx.site
     vim.cmd('packloadall!')
-    t.eq(vim.g.loaded_agents_tray, true)
-    t.eq(vim.fn.exists(':AgentsTrayPick'), 2)
-    t.eq(require('agents_tray.autostart').last_decision(), 'wait-ui')
-    local source = debug.getinfo(require('agents_tray').start, 'S').source
+    t.eq(vim.g.loaded_agents_toolkit, true)
+    t.eq(vim.fn.exists(':AgentsToolkitPick'), 2)
+    t.eq(require('agents_toolkit.autostart').last_decision(), 'wait-ui')
+    local source = debug.getinfo(require('agents_toolkit').start, 'S').source
     t.truthy(support.same_folder(vim.fn.fnamemodify(source:sub(2), ':h:h:h'), ctx.plugin), source)
-    t.eq(require('agents_tray').status().state, 'not started')
+    t.eq(require('agents_toolkit').status().state, 'not started')
   end)
 
   t.it('tries again quietly until the backend starts, then attaches', function()
     need_snacks()
-    require('agents_tray').setup({
+    require('agents_toolkit').setup({
       quit = function() ctx.quits = ctx.quits + 1 end,
       notify = function(text) ctx.told[#ctx.told + 1] = text end,
     })
-    require('agents_tray').start()
+    require('agents_toolkit').start()
     vim.wait(300)
-    t.eq(require('agents_tray').status().state, 'connecting')
+    t.eq(require('agents_toolkit').status().state, 'connecting')
     ctx.backend = support.backend(support.endpoint(ctx.data))
     local attach = ctx.backend.wait(function(m) return m.method == 'ide.attach' end, 5000, 'ide.attach')
     t.eq(attach.params.protocol, 1)
     t.eq(attach.params.app, 'neovim')
     t.eq(attach.params.pid, vim.fn.getpid())
     t.eq(attach.params.plugin, '2.1.0')
-    t.eq(attach.params.ide, require('agents_tray').ide_version())
+    t.eq(attach.params.ide, require('agents_toolkit').ide_version())
     t.eq(attach.params.launches, {})
     t.eq(#attach.params.folders, 1)
     t.truthy(support.same_folder(attach.params.folders[1], ctx.workspace), attach.params.folders[1])
-    t.wait_for(function() return require('agents_tray').status().state == 'attached' end, 3000, 'attached')
-    local outages = vim.tbl_filter(function(line) return line:find('No Agents Tray backend', 1, true) ~= nil end,
-      require('agents_tray').logger().lines())
+    t.wait_for(function() return require('agents_toolkit').status().state == 'attached' end, 3000, 'attached')
+    local outages = vim.tbl_filter(function(line) return line:find('No Agents Toolkit backend', 1, true) ~= nil end,
+      require('agents_toolkit').logger().lines())
     t.eq(#outages, 1, 'the outage is logged once')
-    t.truthy(require('agents_tray').status().keys, 'the <leader>aT keys are on')
+    t.truthy(require('agents_toolkit').status().keys, 'the <leader>aT keys are on')
   end)
 
   t.it('refuses or skips what it must not open, leaving nothing behind', function()
@@ -120,7 +120,7 @@ t.describe('integration', function()
     t.eq(elsewhere.result.reason, 'folderNotOpen')
     t.eq(open(LAUNCH, { vim.v.progpath, 'run' }).result.reason, 'refused')
     t.eq(open('not-a-launch', ctx.cli.waiting(ctx.workspace, LAUNCH)).result.reason, 'refused')
-    local missing = support.join(ctx.workspace, 'missing', support.windows and 'agents-tray-cli.exe' or 'agents-tray-cli')
+    local missing = support.join(ctx.workspace, 'missing', support.windows and 'agents-toolkit-cli.exe' or 'agents-toolkit-cli')
     local failed = open(LAUNCH, { missing, 'run' }).result
     t.eq(failed.reason, 'failed')
     t.contains(failed.message, 'not executable')
@@ -142,7 +142,7 @@ t.describe('integration', function()
     local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
     ctx.agent = buf
     t.eq(vim.bo[buf].buftype, 'terminal')
-    t.eq(vim.api.nvim_buf_get_name(buf), 'agents-tray://Claude')
+    t.eq(vim.api.nvim_buf_get_name(buf), 'agents-toolkit://Claude')
     t.eq(vim.b[buf].snacks_terminal.id, 2, 'Snacks terminal number 2, after the shell')
     t.eq(vim.w[win].snacks_win.position, 'bottom')
     t.contains(vim.wo[win].winbar, '2: ')
@@ -157,7 +157,7 @@ t.describe('integration', function()
     t.wait_for(function() return vim.fn.filereadable(marker) == 1 and #vim.fn.readfile(marker) > 0 end, 30000, marker)
     t.truthy(support.same_folder(vim.fn.readfile(marker)[1], ctx.workspace), 'the CLI runs in the folder')
     t.eq(#vim.tbl_filter(function(b) return vim.api.nvim_buf_get_name(b):find('term://', 1, true) == 1
-      and vim.api.nvim_buf_get_name(b):find('agents-tray-cli', 1, true) ~= nil end, vim.api.nvim_list_bufs()), 0,
+      and vim.api.nvim_buf_get_name(b):find('agents-toolkit-cli', 1, true) ~= nil end, vim.api.nvim_list_bufs()), 0,
       'no term:// buffer of the agent is left by the rename')
   end)
 
@@ -167,7 +167,7 @@ t.describe('integration', function()
     local from = #ctx.backend.messages
     t.eq(open(SECOND, ctx.cli.waiting(ctx.workspace, SECOND), 'Codex').result, { opened = true })
     local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
-    t.eq(vim.api.nvim_buf_get_name(buf), 'agents-tray://Codex')
+    t.eq(vim.api.nvim_buf_get_name(buf), 'agents-toolkit://Codex')
     t.eq(position(win)[1], position(first)[1], 'on the panel\'s row')
     t.neq(position(win)[2], position(first)[2], 'beside the first (Snacks stacks it next to the panel\'s first window)')
     vim.api.nvim_buf_delete(buf, { force = true })
@@ -182,7 +182,7 @@ t.describe('integration', function()
     t.eq(vim.api.nvim_get_current_buf(), ctx.agent)
     t.eq(ctx.backend.ask('ide.focus', { launch = UNKNOWN }).result, { shown = false })
     local tabs = #vim.api.nvim_list_tabpages()
-    require('agents_tray').status().terminals[1].panel:hide() -- as q does
+    require('agents_toolkit').status().terminals[1].panel:hide() -- as q does
     t.wait_for(function() return #vim.fn.win_findbuf(ctx.agent) == 0 end, 3000, 'the agent to hide')
     t.eq(vim.fn.jobwait({ vim.bo[ctx.agent].channel }, 0)[1], -1, 'a hidden agent keeps running')
     t.eq(ctx.backend.ask('ide.focus', { launch = LAUNCH }).result, { shown = true })
@@ -212,7 +212,7 @@ t.describe('integration', function()
     t.wait_for(function() return answer() ~= nil end, 3000, 'the answer after the prompt')
     t.eq(answer().result, { opened = true })
     local buf = vim.api.nvim_get_current_buf()
-    t.eq(vim.api.nvim_buf_get_name(buf), 'agents-tray://Later')
+    t.eq(vim.api.nvim_buf_get_name(buf), 'agents-toolkit://Later')
     local from = #ctx.backend.messages
     vim.api.nvim_buf_delete(buf, { force = true })
     wait_tab_closed(PROMPTED, from)
@@ -221,7 +221,7 @@ t.describe('integration', function()
   t.it('lists the agent in a Snacks picker; confirming it focuses the agent', function()
     need_snacks()
     vim.cmd('wincmd t')
-    local picker = require('agents_tray').pick()
+    local picker = require('agents_toolkit').pick()
     t.truthy(picker ~= nil, 'a picker opened')
     t.wait_for(function() return picker:count() == 1 end, 5000, 'the picker to list the agent')
     local item = picker:items()[1]
@@ -246,7 +246,7 @@ t.describe('integration', function()
     t.eq(#removed.params.folders, 1)
     local project = support.temp_folder('project')
     vim.cmd('wincmd t | enew')
-    _G.AGENTS_TRAY_TEST_ROOTS[vim.api.nvim_get_current_buf()] = project
+    _G.AGENTS_TOOLKIT_TEST_ROOTS[vim.api.nvim_get_current_buf()] = project
     from = #ctx.backend.messages
     vim.cmd('doautocmd BufEnter')
     local rooted = ctx.backend.wait(function(m) return m.method == 'ide.folders' end, 3000, 'ide.folders', from)
@@ -258,9 +258,9 @@ t.describe('integration', function()
     ctx.session = support.join(support.temp_folder('session'), 'Session.vim')
     vim.cmd('mksession! ' .. vim.fn.fnameescape(ctx.session))
     local text = table.concat(vim.fn.readfile(ctx.session), '\n')
-    t.contains(text, 'agents-tray://Claude')
-    t.falsy(text:find('agents-tray-cli', 1, true), 'the command is in the session')
-    t.falsy(text:find('badd [^\n]*agents%-tray://'), 'the agent buffer is in the buffer list')
+    t.contains(text, 'agents-toolkit://Claude')
+    t.falsy(text:find('agents-toolkit-cli', 1, true), 'the command is in the session')
+    t.falsy(text:find('badd [^\n]*agents%-toolkit://'), 'the agent buffer is in the buffer list')
   end)
 
   t.it('attaches again after the connection drops, with the launch it still runs', function()
@@ -269,7 +269,7 @@ t.describe('integration', function()
     ctx.backend.drop()
     local attach = ctx.backend.wait(function(m) return m.method == 'ide.attach' end, 6000, 'a new ide.attach', from)
     t.eq(attach.params.launches, { LAUNCH })
-    t.wait_for(function() return require('agents_tray').status().state == 'attached' end, 3000, 'attached')
+    t.wait_for(function() return require('agents_toolkit').status().state == 'attached' end, 3000, 'attached')
   end)
 
   t.it('closes the Snacks terminal and reports ide.tabClosed when the process ends; the shell stays', function()
@@ -329,7 +329,7 @@ t.describe('integration', function()
     t.wait_for(function() return #agent_buffers() == 0 end, 3000, 'the restored agent buffer to go')
     t.eq(#agent_terminals(), 0, 'agent terminals after the session')
     local logged = vim.tbl_filter(function(line) return line:find('were not restored', 1, true) ~= nil end,
-      require('agents_tray').logger().lines())
+      require('agents_toolkit').logger().lines())
     t.eq(#logged, 1)
   end)
 
@@ -339,10 +339,10 @@ t.describe('integration', function()
     t.eq(open(AT_EXIT, ctx.cli.waiting(ctx.workspace, AT_EXIT)).result, { opened = true })
     local buf = vim.api.nvim_get_current_buf()
     local job = vim.bo[buf].channel
-    vim.api.nvim_exec_autocmds('VimLeavePre', { group = 'agents_tray' })
+    vim.api.nvim_exec_autocmds('VimLeavePre', { group = 'agents_toolkit' })
     t.falsy(vim.api.nvim_buf_is_valid(buf))
     t.wait_for(function() return vim.fn.jobwait({ job }, 0)[1] ~= -1 end, 5000, 'the job to end')
-    t.eq(require('agents_tray').status().state, 'not started')
+    t.eq(require('agents_toolkit').status().state, 'not started')
     t.eq(#agent_terminals(), 0)
   end)
 
@@ -356,7 +356,7 @@ t.describe('integration', function()
     local from = #ctx.backend.messages
     vim.cmd('tabnew')
     local exited = nil
-    local snacks = support.snacks_folder(_G.AGENTS_TRAY_PLUGIN_ROOT)
+    local snacks = support.snacks_folder(_G.AGENTS_TOOLKIT_PLUGIN_ROOT)
     local job = vim.fn.jobstart({ vim.v.progpath, '--clean', '-n', '-i', 'NONE', '--cmd',
       'lua vim.opt.packpath:prepend([[' .. ctx.site .. ']]); vim.opt.rtp:prepend([[' .. snacks .. ']])',
       '--cmd', 'lua ' .. support.FAKE_LAZYVIM:gsub('\n', ' ') }, {

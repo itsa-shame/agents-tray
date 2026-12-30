@@ -5,17 +5,17 @@ from __future__ import annotations
 import dataclasses
 from datetime import UTC, datetime
 
-from agents_tray.domain import installations, version_prefs
-from agents_tray.presentation.settings import versions_page
-from agents_tray.presentation.settings.versions_models import (
+from agents_toolkit.domain import installations, version_prefs
+from agents_toolkit.presentation.settings import versions_page
+from agents_toolkit.presentation.settings.versions_models import (
     NO_FEED,
     FeedView,
     InstallLine,
     InstallOption,
     VersionsPageInput,
 )
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     AgentFeed,
     AgentInstall,
     AgentInstalls,

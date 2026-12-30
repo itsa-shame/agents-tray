@@ -1,7 +1,7 @@
 # The agents: where they install from and what they send
 
 What the real Claude Code, Codex CLI and Antigravity CLI do, and how much of it the stand-ins
-(`e2e\sandbox\AgentsTray.Sandbox`) and the hub (`e2e/services/hub/net/sources` for the install sources, `e2e/services/hub/net/backends` for the backends)
+(`e2e\sandbox\AgentsToolkit.Sandbox`) and the hub (`e2e/services/hub/net/sources` for the install sources, `e2e/services/hub/net/backends` for the backends)
 reproduce. Facts as of December 2026, from the vendors'
 docs and install scripts, Codex's public source, and — where marked *binary* — URL strings found in the released
 executables (not documented by the vendor). Links: Claude Code [setup](https://code.claude.com/docs/en/setup),

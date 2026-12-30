@@ -42,7 +42,7 @@ test.describe('Launch configurations: a new agent', () => {
       expect(hub.terminalRequests()[0].arguments)
         .toEqual(CLIENT.runArguments(sandbox.home, '--account', 'main', '--config', copy.Key));
       expect(claude.info.args).toEqual(expect.arrayContaining(['--permission-mode', 'plan']));
-      expect(claude.info.env).toMatchObject({ DISABLE_TELEMETRY: '1', AGENTS_TRAY_ACCOUNT: 'main' });
+      expect(claude.info.env).toMatchObject({ DISABLE_TELEMETRY: '1', AGENTS_TOOLKIT_ACCOUNT: 'main' });
       // The variable took effect: Claude sends no telemetry with DISABLE_TELEMETRY set.
       expect(hub.net('api.anthropic.com', '/api/event_logging')).toHaveLength(0);
       await claude.send({ type: 'exit' });

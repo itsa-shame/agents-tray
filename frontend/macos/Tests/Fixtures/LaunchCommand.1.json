@@ -1,6 +1,6 @@
 {
   "spec": {
-    "fileName": "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli",
+    "fileName": "/home/agents-toolkit/.local/lib/agents-toolkit/current/agents-toolkit-cli",
     "arguments": [
       "run",
       "--agent",
@@ -9,8 +9,8 @@
       "--device-auth"
     ],
     "environment": {
-      "PATH": "/home/agents-tray/.local/bin:/usr/local/bin:/usr/bin:/bin"
+      "PATH": "/home/agents-toolkit/.local/bin:/usr/local/bin:/usr/bin:/bin"
     },
-    "workingDirectory": "/home/agents-tray"
+    "workingDirectory": "/home/agents-toolkit"
   }
 }

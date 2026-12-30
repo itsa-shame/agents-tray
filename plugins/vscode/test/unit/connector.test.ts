@@ -63,7 +63,7 @@ describe('startConnector', () => {
       await settle();
       assert.equal(backend.state.connects, tries);
     }
-    assert.equal(logger.lines.filter((line) => line.includes('No Agents Tray backend')).length, 1);
+    assert.equal(logger.lines.filter((line) => line.includes('No Agents Toolkit backend')).length, 1);
     assert.equal(connector.state, 'connecting');
     connector.dispose();
   });

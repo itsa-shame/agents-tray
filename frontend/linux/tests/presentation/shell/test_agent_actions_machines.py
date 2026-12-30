@@ -7,11 +7,11 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 
-from agents_tray.domain import accounts
-from agents_tray.presentation.card.models import SessionRow
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol import api
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import accounts
+from agents_toolkit.presentation.card.models import SessionRow
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol.models import (
     Account,
     AccountsState,
     AgentKind,
@@ -22,7 +22,7 @@ from agents_tray.protocol.models import (
     LaunchOutcomeStarted,
     SessionFocusOutcome,
 )
-from agents_tray.protocol.rpc import BackendErrorCode
+from agents_toolkit.protocol.rpc import BackendErrorCode
 from presentation.shell.fakes import (
     NOW,
     make_accounts,
@@ -84,7 +84,7 @@ def test_a_claude_session_resumes_on_the_default_only_on_the_default_s_machine()
         shell.actions.review_folder = no_review
         local = recent_row(AgentKind.CLAUDE, None)
         shell.actions.resume(local)
-        copy = "/home/agents-tray/projects/site-0a1b2c3d"
+        copy = "/home/agents-toolkit/projects/site-0a1b2c3d"
         shell.actions.resume(
             dataclasses.replace(local, machine_id=SERVER, cwd=copy, local_folder="/home/user/Projects/site")
         )
@@ -105,7 +105,7 @@ def test_a_claude_session_resumes_on_the_default_only_on_the_default_s_machine()
 def test_a_server_session_whose_folder_is_no_longer_mapped_says_so_and_launches_nothing() -> None:
     async def scenario() -> None:
         shell = make_shell(accounts_state=with_server())
-        copy = "/home/agents-tray/projects/site-0a1b2c3d"
+        copy = "/home/agents-toolkit/projects/site-0a1b2c3d"
         shell.actions.resume(dataclasses.replace(recent_row(AgentKind.CLAUDE, None), machine_id=SERVER, cwd=copy))
         await settle()
 

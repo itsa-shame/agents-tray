@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agents_tray.presentation.sheets.sheet_sizes import SheetSize, resized
+from agents_toolkit.presentation.sheets.sheet_sizes import SheetSize, resized
 
 OPENING = SheetSize(640, 488)
 ROOM = SheetSize(1000, 700)

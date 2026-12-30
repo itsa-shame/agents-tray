@@ -1,7 +1,7 @@
 local t = require('harness')
-local errors = require('agents_tray.core.rpc.errors')
+local errors = require('agents_toolkit.core.rpc.errors')
 local fakes = require('fakes')
-local peer_module = require('agents_tray.core.rpc.peer')
+local peer_module = require('agents_toolkit.core.rpc.peer')
 
 local transport, clock, logger, peer
 

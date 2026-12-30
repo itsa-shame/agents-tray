@@ -7,18 +7,18 @@ import asyncio
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from agents_tray.presentation.machines.add_machine_view_model import AddMachineViewModel
-from agents_tray.presentation.machines.models import AddMachineEmbedding
-from agents_tray.presentation.subscriptions.models import (
+from agents_toolkit.presentation.machines.add_machine_view_model import AddMachineViewModel
+from agents_toolkit.presentation.machines.models import AddMachineEmbedding
+from agents_toolkit.presentation.subscriptions.models import (
     NEW_SERVER,
     NO_FACTS,
     AddSubscriptionStep,
     MachineFacts,
     SubscriptionForm,
 )
-from agents_tray.presentation.subscriptions.view_model import AddSubscriptionViewModel
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.subscriptions.view_model import AddSubscriptionViewModel
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import (
     AgentKind,
     BrowserInventory,
     BrowserKind,
@@ -137,7 +137,7 @@ class FakeSubscriptionActions:
         self, browser: BrowserKind, agent: AgentKind, account_id: str
     ) -> BrowserProfile | None:
         self.created.append((browser, agent, account_id))
-        return BrowserProfile(browser=browser, folder="AgentsTray-" + account_id)
+        return BrowserProfile(browser=browser, folder="AgentsToolkit-" + account_id)
 
     def local_account_id(self, agent: AgentKind, name: str) -> str | None:
         return name.lower()
@@ -361,7 +361,7 @@ def test_new_profile_is_made_in_the_browser_and_chosen_for_the_subscription() ->
         await settle()
 
         assert wizard.actions.created == [(BrowserKind.CHROME, AgentKind.CLAUDE, "team")]
-        assert wizard.model.selected_browser_option == "chrome/AgentsTray-team"
+        assert wizard.model.selected_browser_option == "chrome/AgentsToolkit-team"
         assert wizard.model.can_create_browser_profile and wizard.model.can_add
 
     asyncio.run(scenario())

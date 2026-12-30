@@ -8,8 +8,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
-from agents_tray.events import Event
-from agents_tray.protocol.models import (
+from agents_toolkit.events import Event
+from agents_toolkit.protocol.models import (
     CleanData,
     FolderResolution,
     FolderState,
@@ -111,7 +111,7 @@ class FakeMachineActions:
 
     async def create_key(self) -> PublicKeyFile:
         return PublicKeyFile(
-            path="/home/user/.ssh/id_ed25519_agents_tray.pub", type="ssh-ed25519", fingerprint="SHA256:new"
+            path="/home/user/.ssh/id_ed25519_agents_toolkit.pub", type="ssh-ed25519", fingerprint="SHA256:new"
         )
 
     async def probe(self, login: SetupLogin) -> MachineProbe:

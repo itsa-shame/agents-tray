@@ -83,7 +83,7 @@ test.describe('Remote agents: a server\'s subscriptions and CLIs', () => {
       expect([terminal.program, ...terminal.arguments].join(' ')).toMatch(/ssh.* -t /);
       await expect.poll(() => server.calls('ssh', 'terminal').length, { timeout: 30_000 }).toBeGreaterThan(0);
       const played = server.calls('ssh', 'terminal').at(-1)!;
-      expect(String(played.command)).toMatch(/agents-tray-cli$/);
+      expect(String(played.command)).toMatch(/agents-toolkit-cli$/);
       expect(played.arguments).toEqual(expect.arrayContaining(['run', '--agent', 'codex', '--sign-in', '--device-auth']));
     });
 

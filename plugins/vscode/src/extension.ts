@@ -1,8 +1,9 @@
-// Agents Tray Launcher: runs the tray's agents in this window's integrated terminal.
+// Agents Toolkit Launcher: runs the tray's agents in this window's integrated terminal.
 // The contract (docs/protocol/ide-helpers.md): the extension connects to the tray backend's local channel (a named pipe
 // on Windows, a Unix socket elsewhere), says ide.attach with this window's folders, and serves the backend's ide.open
 // (open an agent's tab), ide.focus (show it) and ide.close (close this window); it reports folder changes (ide.folders)
 // and closed tabs (ide.tabClosed). This file only wires VS Code's API and Node's sockets into the logic under core/.
+import * as fs from 'fs';
 import * as os from 'os';
 import * as vscode from 'vscode';
 import { appIdFor } from './core/appIds';
@@ -25,7 +26,7 @@ export function activate(context: vscode.ExtensionContext): void {
   }
 
   const platform = process.platform;
-  const data = dataFolder({ env: process.env, platform, homedir: os.homedir() });
+  const data = dataFolder({ env: process.env, platform, homedir: os.homedir(), exists: fs.existsSync });
   const endpoint = endpointFor(backendFolder(data, platform), platform);
   const closeCommand = process.env[CLOSE_COMMAND_ENV] || CLOSE_WINDOW_COMMAND;
   if (closeCommand !== CLOSE_WINDOW_COMMAND) logger.warn(`ide.close runs ${closeCommand} (${CLOSE_COMMAND_ENV}).`);
@@ -45,7 +46,7 @@ export function activate(context: vscode.ExtensionContext): void {
     connect: () => connectNode(endpoint),
   });
   context.subscriptions.push(running);
-  logger.info(`Connecting to the Agents Tray backend at ${endpoint} as ${appId}.`);
+  logger.info(`Connecting to the Agents Toolkit backend at ${endpoint} as ${appId}.`);
 }
 
 export function deactivate(): void {

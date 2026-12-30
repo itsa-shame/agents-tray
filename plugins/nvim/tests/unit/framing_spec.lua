@@ -1,5 +1,5 @@
 local t = require('harness')
-local framing = require('agents_tray.core.rpc.framing')
+local framing = require('agents_toolkit.core.rpc.framing')
 
 local LIMIT = 1024
 

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.presentation import plural
-from agents_tray.protocol.models import Language
+from agents_toolkit.presentation import plural
+from agents_toolkit.protocol.models import Language
 
 
 @pytest.mark.parametrize(

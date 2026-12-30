@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          The settings database (SQLite, EF Core 10): entities, their configurations and the repositories by feature,
+          migrations, the import of the 0.8.0 JSON files. Core keeps the domain types the
+          repositories hand out; nothing in Core knows EF Core.
+        -->
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsToolkit.Persistence</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsToolkit.Core\AgentsToolkit.Core.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- SQLite with encryption (SQLite3 Multiple Ciphers) in place of the plain build; native for every head's RID. -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.Core" Version="10.0.15"/>
+        <PackageReference Include="SQLite3MC.PCLRaw.bundle" Version="2.8.0"/>
+        <!-- dotnet ef (migrations) only: kept out of the projects that reference this one. -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsToolkit.Persistence.Tests"/>
+    </ItemGroup>
+
+</Project>

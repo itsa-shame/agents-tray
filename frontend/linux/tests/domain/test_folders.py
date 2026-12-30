@@ -7,9 +7,9 @@ import dataclasses
 
 import pytest
 
-from agents_tray.domain import folders
-from agents_tray.domain.folders import FolderMark
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import folders
+from agents_toolkit.domain.folders import FolderMark
+from agents_toolkit.protocol.models import (
     ActiveSession,
     AgentKind,
     FolderActivity,
@@ -25,7 +25,7 @@ from agents_tray.protocol.models import (
 from presentation.card.fakes import NOW
 
 SERVER = "build-server"
-COPY = "/home/agents-tray/projects/site-0a1b2c3d"
+COPY = "/home/agents-toolkit/projects/site-0a1b2c3d"
 CONFLICT = FolderConflict(
     path="src/app.ts",
     kind=FolderConflictKind.BOTH_CHANGED,
@@ -59,7 +59,7 @@ def session(machine_id: str | None = SERVER, cwd: str = COPY) -> ActiveSession:
 
 def test_a_server_session_works_in_the_mapping_whose_copy_is_its_folder() -> None:
     site = mapping()
-    other = mapping(server_folder="/home/agents-tray/projects/notes-12345678")
+    other = mapping(server_folder="/home/agents-toolkit/projects/notes-12345678")
     elsewhere = mapping(machine_id="gpu-server")
 
     assert folders.mapping_of((other, site), session()) is site

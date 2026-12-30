@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
-from agents_tray.testengine import menu_data
-from agents_tray.testengine.errors import EngineError, RpcErrorCode
+from agents_toolkit.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
+from agents_toolkit.testengine import menu_data
+from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
 
 RAN: list[str] = []
 

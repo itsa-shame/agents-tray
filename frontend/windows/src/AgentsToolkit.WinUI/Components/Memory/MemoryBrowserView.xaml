@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The memory browser's window (MemoryBrowserViewModel; docs/memory-browser/PLAN.md): on top the search with Refresh and
+  the filters with the order; below on the left the pages, each with when and by whom it was last written; on the right
+  the chosen page: its facts, its versions and its text (as Markdown, as written, or in a box while it is edited), or
+  what the chosen version changed. The long lists are
+  ItemsRepeaters: only the rows in sight exist.
+-->
+<UserControl x:Class="AgentsToolkit.WinUI.Components.Memory.MemoryBrowserView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:AgentsToolkit.WinUI.Common.Controls"
+             xmlns:design="using:AgentsToolkit.WinUI.Design"
+             xmlns:models="using:AgentsToolkit.WinUI.Components.Memory.Models"
+             xmlns:vm="using:AgentsToolkit.WinUI.Components.Memory.ViewModels">
+    <Grid Background="{StaticResource SurfaceFillBrush}" Padding="16,12,16,12" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="QueryBox" AutomationProperties.AutomationId="memory-browser-search"
+                     Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     PlaceholderText="{x:Bind ViewModel.T.MemoryBrowserSearch, Mode=OneWay}" Style="{StaticResource Field}" />
+            <controls:CardButton Grid.Column="1" Kind="Standard" AutomationProperties.AutomationId="memory-browser-refresh"
+                                 Text="{x:Bind ViewModel.T.MemoryBrowserRefresh, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.RefreshCommand}" />
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <controls:SelectBox HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                AutomationProperties.AutomationId="memory-browser-project"
+                                Options="{x:Bind ViewModel.Projects, Mode=OneWay}"
+                                SelectedValue="{x:Bind ViewModel.SelectedProject, Mode=OneWay}"
+                                ChooseCommand="{x:Bind ViewModel.ChooseProjectCommand}" />
+            <controls:SelectBox Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                AutomationProperties.AutomationId="memory-browser-kind"
+                                Options="{x:Bind ViewModel.Kinds, Mode=OneWay}"
+                                SelectedValue="{x:Bind ViewModel.SelectedKind, Mode=OneWay}"
+                                ChooseCommand="{x:Bind ViewModel.ChooseKindCommand}" />
+            <controls:SelectBox Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                AutomationProperties.AutomationId="memory-browser-writer"
+                                Options="{x:Bind ViewModel.Writers, Mode=OneWay}"
+                                SelectedValue="{x:Bind ViewModel.SelectedWriter, Mode=OneWay}"
+                                ChooseCommand="{x:Bind ViewModel.ChooseWriterCommand}" />
+            <controls:SelectBox Grid.Column="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                AutomationProperties.AutomationId="memory-browser-sort"
+                                Options="{x:Bind ViewModel.Sorts, Mode=OneWay}"
+                                SelectedValue="{x:Bind ViewModel.SelectedSort, Mode=OneWay}"
+                                ChooseCommand="{x:Bind ViewModel.ChooseSortCommand}" />
+            <controls:CardButton Grid.Column="4" Kind="Icon" AutomationProperties.AutomationId="memory-browser-direction"
+                                 Icon="{x:Bind controls:Ui.SortIcon(ViewModel.IsDescending), Mode=OneWay}"
+                                 ToolTipService.ToolTip="{x:Bind ViewModel.DirectionTip, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.TurnCommand}" />
+        </Grid>
+
+        <Grid Grid.Row="2" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource MemoryListWidth}" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Grid RowSpacing="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Style="{StaticResource OutputBox}" Height="Auto" Padding="2">
+                    <Grid>
+                        <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto">
+                            <ItemsRepeater ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Rows), Mode=OneWay}"
+                                           AutomationProperties.AutomationId="memory-browser-pages">
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MemoryPageRow">
+                                        <Button Style="{StaticResource MenuRow}" Command="{x:Bind SelectCommand}"
+                                                Background="{x:Bind controls:Ui.Selection(IsSelected), Mode=OneWay}"
+                                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                AutomationProperties.Name="{x:Bind Title}">
+                                            <StackPanel>
+                                                <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeBody}" />
+                                                <TextBlock Text="{x:Bind Place}" Style="{StaticResource TypeCaption}" />
+                                                <TextBlock Text="{x:Bind Snippet}" Visibility="{x:Bind HasSnippet}"
+                                                           Style="{StaticResource TypeCaption}" TextWrapping="Wrap" MaxLines="2" />
+                                                <TextBlock Text="{x:Bind Written}" Style="{StaticResource TypeCaptionTertiary}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </ScrollViewer>
+                        <TextBlock Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                   Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" Margin="10,8,10,8"
+                                   VerticalAlignment="Top" AutomationProperties.AutomationId="memory-browser-empty" />
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Row="1">
+                    <controls:RadioRow IsCheckBox="True" AutomationProperties.AutomationId="memory-browser-upkeep"
+                                       Text="{x:Bind ViewModel.T.MemoryBrowserUpkeep, Mode=OneWay}"
+                                       IsChecked="{x:Bind ViewModel.ShowsUpkeep, Mode=OneWay}"
+                                       Run="{x:Bind ViewModel.ToggleUpkeepCommand}" />
+                    <TextBlock Text="{x:Bind ViewModel.CountText, Mode=OneWay}" Style="{StaticResource TypeCaptionTertiary}"
+                               AutomationProperties.AutomationId="memory-browser-count" />
+                    <TextBlock Text="{x:Bind ViewModel.Error, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}"
+                               IsTextSelectionEnabled="True" AutomationProperties.AutomationId="memory-browser-error" />
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Column="1" RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="{x:Bind ViewModel.T.MemoryBrowserChoose, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                           Visibility="{x:Bind ViewModel.Open.IsNone, Mode=OneWay}" />
+
+                <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.Open.HasPage, Mode=OneWay}">
+                    <TextBlock Text="{x:Bind ViewModel.Open.Title, Mode=OneWay}" Style="{StaticResource TypeSubtitle}"
+                               MaxLines="2" IsTextSelectionEnabled="True" AutomationProperties.AutomationId="memory-page-title" />
+                    <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" RowSpacing="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{x:Bind ViewModel.T.MemoryPageAdded, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+                        <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Open.AddedText, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                   IsTextSelectionEnabled="True" AutomationProperties.AutomationId="memory-page-added" />
+                        <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.T.MemoryPageChanged, Mode=OneWay}" Style="{StaticResource TypeCaption}"
+                                   Visibility="{x:Bind ViewModel.Open.IsChanged, Mode=OneWay}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.Open.ChangedText, Mode=OneWay}"
+                                   Style="{StaticResource TypeBody}" IsTextSelectionEnabled="True"
+                                   Visibility="{x:Bind ViewModel.Open.IsChanged, Mode=OneWay}"
+                                   AutomationProperties.AutomationId="memory-page-changed" />
+                        <TextBlock Grid.Row="2" Text="{x:Bind ViewModel.T.MemoryPageProject, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.Open.ProjectText, Mode=OneWay}"
+                                   Style="{StaticResource TypeCaption}" IsTextSelectionEnabled="True"
+                                   AutomationProperties.AutomationId="memory-page-project" />
+                        <TextBlock Grid.Row="3" Text="{x:Bind ViewModel.T.MemoryPageKind, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.Open.KindText, Mode=OneWay}"
+                                   Style="{StaticResource TypeCaption}" AutomationProperties.AutomationId="memory-page-kind" />
+                        <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.T.MemoryPagePath, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{x:Bind ViewModel.Open.PathText, Mode=OneWay}"
+                                   Style="{StaticResource TypeCaption}" IsTextSelectionEnabled="True"
+                                   AutomationProperties.AutomationId="memory-page-path" />
+                        <TextBlock Grid.Row="5" Text="{x:Bind ViewModel.T.MemoryPageSession, Mode=OneWay}" Style="{StaticResource TypeCaption}"
+                                   Visibility="{x:Bind ViewModel.Open.HasSession, Mode=OneWay}" />
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="{x:Bind ViewModel.Open.SessionText, Mode=OneWay}"
+                                   Style="{StaticResource TypeCaption}" IsTextSelectionEnabled="True"
+                                   Visibility="{x:Bind ViewModel.Open.HasSession, Mode=OneWay}"
+                                   AutomationProperties.AutomationId="memory-page-session" />
+                    </Grid>
+                    <TextBlock Text="{x:Bind ViewModel.Open.Error, Mode=OneWay}" Visibility="{x:Bind ViewModel.Open.HasError, Mode=OneWay}"
+                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}"
+                               IsTextSelectionEnabled="True" AutomationProperties.AutomationId="memory-page-error" />
+                </StackPanel>
+
+                <!-- The versions: a click shows what one changed, the first row the text again. -->
+                <StackPanel Grid.Row="1" Spacing="4" Visibility="{x:Bind ViewModel.Open.HasVersions, Mode=OneWay}">
+                    <TextBlock Text="{x:Bind ViewModel.T.MemoryPageVersions, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
+                    <Border Style="{StaticResource OutputBox}" Height="Auto" Padding="2" MaxHeight="{StaticResource HistoryEntriesMaxHeight}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Open.Versions), Mode=OneWay}"
+                                          AutomationProperties.AutomationId="memory-page-versions">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MemoryVersionRow">
+                                        <Button Style="{StaticResource MenuRow}" Command="{x:Bind SelectCommand}"
+                                                Background="{x:Bind controls:Ui.Selection(IsSelected), Mode=OneWay}"
+                                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                AutomationProperties.Name="{x:Bind Text}">
+                                            <TextBlock Text="{x:Bind Text}" Style="{StaticResource TypeCaption}" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+
+                <!-- What can be done with the text: Edit and how it is shown, or Save and Cancel while it is edited. -->
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+                    <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="memory-page-edit"
+                                         Text="{x:Bind ViewModel.T.MemoryEdit, Mode=OneWay}"
+                                         Visibility="{x:Bind ViewModel.Open.CanEdit, Mode=OneWay}"
+                                         Command="{x:Bind ViewModel.Open.EditCommand}" />
+                    <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="memory-page-mode"
+                                         Text="{x:Bind ViewModel.Open.ModeText, Mode=OneWay}"
+                                         Visibility="{x:Bind ViewModel.Open.ShowsBody, Mode=OneWay}"
+                                         Command="{x:Bind ViewModel.Open.ToggleModeCommand}" />
+                    <TextBlock Text="{x:Bind ViewModel.T.MemoryReadOnly, Mode=OneWay}" Style="{StaticResource TypeCaptionTertiary}"
+                               Visibility="{x:Bind ViewModel.Open.IsReadOnly, Mode=OneWay}"
+                               AutomationProperties.AutomationId="memory-page-read-only" />
+                    <controls:CardButton Kind="Accent" AutomationProperties.AutomationId="memory-page-save"
+                                         Text="{x:Bind ViewModel.T.MemorySave, Mode=OneWay}"
+                                         Visibility="{x:Bind ViewModel.Open.IsEditing, Mode=OneWay}"
+                                         IsEnabled="{x:Bind ViewModel.Open.CanSave, Mode=OneWay}"
+                                         Command="{x:Bind ViewModel.Open.SaveCommand}" />
+                    <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="memory-page-save-over"
+                                         Text="{x:Bind ViewModel.T.MemorySaveOver, Mode=OneWay}"
+                                         Visibility="{x:Bind ViewModel.Open.IsConflict, Mode=OneWay}"
+                                         Command="{x:Bind ViewModel.Open.SaveOverCommand}" />
+                    <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="memory-page-cancel"
+                                         Text="{x:Bind ViewModel.T.Cancel, Mode=OneWay}"
+                                         Visibility="{x:Bind ViewModel.Open.IsEditing, Mode=OneWay}"
+                                         Command="{x:Bind ViewModel.Open.CancelEditCommand}" />
+                    <TextBlock Text="{x:Bind ViewModel.T.MemorySessionNote, Mode=OneWay}" Style="{StaticResource TypeCaptionTertiary}"
+                               Visibility="{x:Bind ViewModel.Open.ShowsSessionNote, Mode=OneWay}"
+                               AutomationProperties.AutomationId="memory-page-session-note" />
+                </StackPanel>
+
+                <Border Grid.Row="3" Style="{StaticResource OutputBox}" Height="Auto"
+                        Visibility="{x:Bind ViewModel.Open.HasPage, Mode=OneWay}">
+                    <Grid>
+                        <TextBox AcceptsReturn="True" TextWrapping="Wrap" IsSpellCheckEnabled="False"
+                                 FontFamily="Cascadia Mono, Consolas" FontSize="{StaticResource SizeCaption}"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 AutomationProperties.AutomationId="memory-page-editor"
+                                 Visibility="{x:Bind ViewModel.Open.IsEditing, Mode=OneWay}"
+                                 Text="{x:Bind ViewModel.Open.Draft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <ScrollViewer x:Name="MarkdownScroll" VerticalScrollBarVisibility="Auto"
+                                      Visibility="{x:Bind ViewModel.Open.ShowsMarkdown, Mode=OneWay}">
+                            <controls:MarkdownView Markdown="{x:Bind ViewModel.Open.Body, Mode=OneWay}" Margin="4,2,12,2"
+                                                   AutomationProperties.AutomationId="memory-page-markdown" />
+                        </ScrollViewer>
+                        <ScrollViewer x:Name="BodyScroll" VerticalScrollBarVisibility="Auto"
+                                      Visibility="{x:Bind ViewModel.Open.ShowsSource, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind ViewModel.Open.Body, Mode=OneWay}" Style="{StaticResource OutputText}"
+                                       TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                                       AutomationProperties.AutomationId="memory-page-body" />
+                        </ScrollViewer>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      Visibility="{x:Bind ViewModel.Open.ShowsDiff, Mode=OneWay}">
+                            <ItemsRepeater ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Open.Diff), Mode=OneWay}"
+                                           AutomationProperties.AutomationId="memory-page-diff">
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="models:MemoryDiffRow">
+                                        <TextBlock Text="{x:Bind Text}" Style="{StaticResource OutputText}" TextWrapping="Wrap"
+                                                   Foreground="{x:Bind controls:Ui.DiffLine(IsAdded, IsRemoved)}"
+                                                   IsTextSelectionEnabled="True" />
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </ScrollViewer>
+                        <TextBlock Text="{x:Bind ViewModel.T.MemoryVersionSame, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                   VerticalAlignment="Top" Visibility="{x:Bind ViewModel.Open.IsDiffEmpty, Mode=OneWay}"
+                                   AutomationProperties.AutomationId="memory-page-same" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

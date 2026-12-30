@@ -38,7 +38,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 
 **Expect:**
 - **Windows Terminal** is checked.
-- A Windows Terminal window opens running `agents-tray-cli run`, as before this feature.
+- A Windows Terminal window opens running `agents-toolkit-cli run`, as before this feature.
 - Each tile shows the Windows Terminal icon in its top-right corner; its tooltip ends with `Starts in: Windows Terminal`.
 
 ### LCH-03 · A new agent in another terminal
@@ -100,15 +100,15 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 ### LCH-07 · The VS Code extension from the page
 `P1` · `system`
 
-**Needs:** VS Code installed, the extension not (`<vscode-ext>` has no `agentstray.agents-tray-launcher-*` folder).
+**Needs:** VS Code installed, the extension not (`<vscode-ext>` has no `agentstoolkit.agents-toolkit-launcher-*` folder).
 
 1. On the page click **Install Plugin** next to Visual Studio Code. Wait.
 
 **Expect:**
 - The button reads **Installing…**, then goes away; the line reads **Plugin installed**.
-- `<vscode-ext>\agentstray.agents-tray-launcher-<version>\` exists; `<data>\ide\agents-tray-launcher-<version>.vsix`
+- `<vscode-ext>\agentstoolkit.agents-toolkit-launcher-<version>\` exists; `<data>\ide\agents-toolkit-launcher-<version>.vsix`
   was written.
-- VS Code's Extensions view lists **Agents Tray Launcher** (an open window needs no reload).
+- VS Code's Extensions view lists **Agents Toolkit Launcher** (an open window needs no reload).
 
 ### LCH-08 · A new agent in VS Code's terminal
 `P1` · `agent` `config`
@@ -134,8 +134,8 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 
 **Expect:**
 - The line reads **Plugin installed** and "Restart <IDE> to load the plugin." under it.
-- `<jb-plugins>\agents-tray-launcher\lib\agents-tray-launcher.jar` exists.
-- After a restart of the IDE, **Settings › Plugins › Installed** lists **Agents Tray Launcher**.
+- `<jb-plugins>\agents-toolkit-launcher\lib\agents-toolkit-launcher.jar` exists.
+- After a restart of the IDE, **Settings › Plugins › Installed** lists **Agents Toolkit Launcher**.
 
 ### LCH-10 · A new agent in a JetBrains IDE's terminal
 `P1` · `agent` `config`
@@ -166,7 +166,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 ### LCH-12 · A method that is gone
 `P2` · `config`
 
-1. Quit the app. `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "update general_settings set launch_app = 'alacritty'"`
+1. Quit the app. `sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" "update general_settings set launch_app = 'alacritty'"`
    on a machine without Alacritty. Start the app; click **New agent**.
 
 **Expect:**
@@ -176,7 +176,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 ### LCH-13 · An IDE launch no plugin took
 `P3` · `agent`
 
-**Needs:** VS Code chosen with the extension disabled in VS Code (Extensions › Agents Tray Launcher › Disable).
+**Needs:** VS Code chosen with the extension disabled in VS Code (Extensions › Agents Toolkit Launcher › Disable).
 
 1. Click **New agent**. Wait a minute.
 
@@ -239,7 +239,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
    answered.
 4. Tick **Run them without a terminal; the prompt is sent at once**, **OK**, start a new Claude Code session and ask for a
    second opinion by Codex. Allow `run_headless`: no window opens and the answer comes back into the conversation.
-5. Untick both, **OK**. A new session has no tools of `agents-tray`, and the entry is gone from the agents' settings.
+5. Untick both, **OK**. A new session has no tools of `agents-toolkit`, and the entry is gone from the agents' settings.
 
 ### LCH-18 · A run without a terminal on the card
 `P2` · `agent` `config`

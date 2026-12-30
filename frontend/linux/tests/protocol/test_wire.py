@@ -7,9 +7,9 @@ from typing import Any, cast
 
 import pytest
 
-from agents_tray.protocol import _wire, models
-from agents_tray.protocol._wire import DATETIME, TIMESPAN, WireError, enum_of, from_json, list_of, obj, to_json
-from agents_tray.protocol.models import (
+from agents_toolkit.protocol import _wire, models
+from agents_toolkit.protocol._wire import DATETIME, TIMESPAN, WireError, enum_of, from_json, list_of, obj, to_json
+from agents_toolkit.protocol.models import (
     Account,
     AgentKind,
     Hotkey,
@@ -133,7 +133,7 @@ def test_this_computer_is_the_machine_whose_id_is_local() -> None:
     assert [machine.is_local for machine in machines] == [True, False]
     assert machines[0].endpoint is None
     assert machines[1].endpoint == models.SshEndpoint(
-        address="203.0.113.10", port=22, user="agents-tray", identity_file="/home/user/.ssh/id_ed25519"
+        address="203.0.113.10", port=22, user="agents-toolkit", identity_file="/home/user/.ssh/id_ed25519"
     )
     assert models.is_local_machine(None)
     assert models.is_local_machine(models.LOCAL_MACHINE_ID)

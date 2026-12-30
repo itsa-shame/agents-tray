@@ -10,13 +10,13 @@ from typing import Any
 
 import pytest
 
-from agents_tray.domain import sessions
-from agents_tray.presentation.card.card_scans import CardScans, connected_ids, newly_connected
-from agents_tray.protocol import api
-from agents_tray.protocol._wire import from_json, list_of, obj, to_json
-from agents_tray.protocol.backend import RemoteBackend
-from agents_tray.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_tray.protocol.models import AgentKind, Machine, MachineConnectionState, PublishedState, SessionsSnapshot
+from agents_toolkit.domain import sessions
+from agents_toolkit.presentation.card.card_scans import CardScans, connected_ids, newly_connected
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol._wire import from_json, list_of, obj, to_json
+from agents_toolkit.protocol.backend import RemoteBackend
+from agents_toolkit.protocol.connector import BackendClientOptions, BackendConnector, Channel
+from agents_toolkit.protocol.models import AgentKind, Machine, MachineConnectionState, PublishedState, SessionsSnapshot
 from support.fake_backend import FakeBackend, hello_answer, welcome
 
 FIXTURES: dict[str, dict[str, Any]] = json.loads(
@@ -42,8 +42,8 @@ def _snapshot(with_server: bool) -> dict[str, Any]:
 
 def _options() -> BackendClientOptions:
     return BackendClientOptions(
-        instance_dir=Path("/home/user/.local/share/AgentsTray/backend"),
-        client_name="agents-tray",
+        instance_dir=Path("/home/user/.local/share/AgentsToolkit/backend"),
+        client_name="agents-toolkit",
         executable=None,
         arguments=(),
         start_timeout=2.0,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agents_tray.presentation.history import pager
+from agents_toolkit.presentation.history import pager
 
 
 @pytest.mark.parametrize(

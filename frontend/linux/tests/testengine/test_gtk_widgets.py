@@ -15,13 +15,13 @@ from gi.repository import Gtk  # noqa: E402
 if not Gtk.init_check():
     pytest.skip("no display for GTK", allow_module_level=True)
 
-from agents_tray.testengine.driver import SelectOutcome  # noqa: E402
-from agents_tray.testengine.gtk.driver import GtkDriver  # noqa: E402
-from agents_tray.testengine.gtk.tree import GtkTree, automation_id  # noqa: E402
-from agents_tray.ui.automation import state_of, tag_model  # noqa: E402
-from agents_tray.ui.controls import ButtonKind, CardButton  # noqa: E402
-from agents_tray.ui.settings.controls import DoubleTap  # noqa: E402
-from agents_tray.ui.widgets import on_click  # noqa: E402
+from agents_toolkit.testengine.driver import SelectOutcome  # noqa: E402
+from agents_toolkit.testengine.gtk.driver import GtkDriver  # noqa: E402
+from agents_toolkit.testengine.gtk.tree import GtkTree, automation_id  # noqa: E402
+from agents_toolkit.ui.automation import state_of, tag_model  # noqa: E402
+from agents_toolkit.ui.controls import ButtonKind, CardButton  # noqa: E402
+from agents_toolkit.ui.settings.controls import DoubleTap  # noqa: E402
+from agents_toolkit.ui.widgets import on_click  # noqa: E402
 
 
 def make_tree() -> GtkTree:

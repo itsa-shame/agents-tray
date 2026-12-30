@@ -51,7 +51,7 @@ export function installTools(sandbox: Sandbox): void {
       continue;
     }
 
-    const hub = sandbox.env.AGENTS_TRAY_HUB;
+    const hub = sandbox.env.AGENTS_TOOLKIT_HUB;
     if (!hub) throw new Error('npm in a sandbox needs the hub as its registry.');
     const nodejs = nodeFolder(sandbox);
     fs.mkdirSync(path.dirname(nodejs), { recursive: true });

@@ -123,7 +123,7 @@ export async function waitForServerSession(backend: BackendClient, machineId: st
 export function runServerCli(sandbox: Sandbox, machineId: string, args: readonly string[],
   input = ''): Promise<{ status: number | null; stdout: string; stderr: string }> {
   const ssh = path.join(sandbox.bin, isWindows ? 'ssh.exe' : 'ssh');
-  const words = ['.local/lib/agents-tray/current/agents-tray-cli', ...args].map((word) => `'${word.replace(/'/g, `'\\''`)}'`);
+  const words = ['.local/lib/agents-toolkit/current/agents-toolkit-cli', ...args].map((word) => `'${word.replace(/'/g, `'\\''`)}'`);
   const child = spawn(ssh, ['-F', path.join(sandbox.dataDir, 'ssh', 'config'), '-T', '-o', 'BatchMode=yes',
     `agents-tray-${machineId}`, '--', `exec ${words.join(' ')}`], { env: processEnv(sandbox), windowsHide: true });
   let stdout = '';

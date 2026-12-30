@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from agents_tray.startup import StartupOptions
+from agents_toolkit.startup import StartupOptions
 
 
 def test_the_switches_of_the_tray_app() -> None:

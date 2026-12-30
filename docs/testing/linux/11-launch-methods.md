@@ -88,7 +88,7 @@ its own exit (`/exit`) before the next case.
 1. **Install Plugin** next to Visual Studio Code.
 
 **Expect:**
-- **Plugin installed**; `<vscode-ext>/agentstray.agents-tray-launcher-<version>/` exists.
+- **Plugin installed**; `<vscode-ext>/agentstoolkit.agents-toolkit-launcher-<version>/` exists.
 
 ### LCH-08 · A new agent in VS Code's terminal
 `P1` · `agent` `config`
@@ -105,8 +105,8 @@ its own exit (`/exit`) before the next case.
 1. **Install Plugin** next to the JetBrains IDE.
 
 **Expect:**
-- "Restart <IDE> to load the plugin."; `<jb-plugins>/agents-tray-launcher/lib/agents-tray-launcher.jar` exists; after a
-  restart the IDE lists **Agents Tray Launcher**.
+- "Restart <IDE> to load the plugin."; `<jb-plugins>/agents-toolkit-launcher/lib/agents-toolkit-launcher.jar` exists; after a
+  restart the IDE lists **Agents Toolkit Launcher**.
 
 ### LCH-10 · A new agent in a JetBrains IDE's terminal
 `P1` · `agent` `config`
@@ -128,7 +128,7 @@ its own exit (`/exit`) before the next case.
 ### LCH-12 · A method that is gone
 `P2` · `config`
 
-1. Quit the app; `sqlite3 ~/.local/share/AgentsTray/settings.db "update general_settings set launch_app = 'wezterm'"`
+1. Quit the app; `sqlite3 ~/.local/share/AgentsToolkit/settings.db "update general_settings set launch_app = 'wezterm'"`
    without WezTerm installed. Start the app; **New agent**.
 
 **Expect:**
@@ -177,7 +177,7 @@ its own exit (`/exit`) before the next case.
    answered.
 4. Tick **Run them without a terminal; the prompt is sent at once**, **OK**, start a new Claude Code session and ask for a
    second opinion by Codex. Allow `run_headless`: no window opens and the answer comes back into the conversation.
-5. Untick both, **OK**. A new session has no tools of `agents-tray`, and the entry is gone from the agents' settings.
+5. Untick both, **OK**. A new session has no tools of `agents-toolkit`, and the entry is gone from the agents' settings.
 
 ### LCH-18 · A run without a terminal on the card
 `P2` · `agent` `config`

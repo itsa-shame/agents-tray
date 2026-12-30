@@ -1,0 +1,27 @@
+<Solution>
+    <Folder Name="/src/">
+        <Project Path="src/AgentsToolkit.Backend/AgentsToolkit.Backend.csproj" />
+        <Project Path="src/AgentsToolkit.BackendHost/AgentsToolkit.BackendHost.csproj" />
+        <Project Path="src/AgentsToolkit.Cli/AgentsToolkit.Cli.csproj" />
+        <Project Path="src/AgentsToolkit.Core/AgentsToolkit.Core.csproj" />
+        <Project Path="src/AgentsToolkit.Domain/AgentsToolkit.Domain.csproj" />
+        <Project Path="src/AgentsToolkit.MachineHost/AgentsToolkit.MachineHost.csproj" />
+        <Project Path="src/AgentsToolkit.Persistence/AgentsToolkit.Persistence.csproj" />
+        <Project Path="src/AgentsToolkit.ServerHost/AgentsToolkit.ServerHost.csproj" />
+    </Folder>
+    <Folder Name="/tests/">
+        <Project Path="tests/AgentsToolkit.Backend.Tests/AgentsToolkit.Backend.Tests.csproj" />
+        <Project Path="tests/AgentsToolkit.Cli.IntegrationTests/AgentsToolkit.Cli.IntegrationTests.csproj" />
+        <Project Path="tests/AgentsToolkit.Cli.Tests/AgentsToolkit.Cli.Tests.csproj" />
+        <Project Path="tests/AgentsToolkit.Core.Tests/AgentsToolkit.Core.Tests.csproj" />
+        <Project Path="tests/AgentsToolkit.Domain.Tests/AgentsToolkit.Domain.Tests.csproj" />
+        <Project Path="tests/AgentsToolkit.Persistence.Tests/AgentsToolkit.Persistence.Tests.csproj" />
+        <Project Path="tests/AgentsToolkit.Remote.IntegrationTests/AgentsToolkit.Remote.IntegrationTests.csproj" />
+    </Folder>
+    <Folder Name="/common/">
+        <Project Path="../common/AgentsToolkit.Client/AgentsToolkit.Client.csproj" />
+        <Project Path="../common/AgentsToolkit.Protocol/AgentsToolkit.Protocol.csproj" />
+        <Project Path="../common/AgentsToolkit.Protocol.Tests/AgentsToolkit.Protocol.Tests.csproj" />
+        <Project Path="../common/AgentsToolkit.Transport/AgentsToolkit.Transport.csproj" />
+    </Folder>
+</Solution>

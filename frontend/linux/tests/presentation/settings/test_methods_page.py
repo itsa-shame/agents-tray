@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_tray.domain import launch_methods
-from agents_tray.presentation.settings import methods_page
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol.models import AgentKind, Language, LaunchHelperState
+from agents_toolkit.domain import launch_methods
+from agents_toolkit.presentation.settings import methods_page
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol.models import AgentKind, Language, LaunchHelperState
 from presentation.settings.method_apps import APPS
 from presentation.settings.settings_fakes import WORK
 

@@ -7,10 +7,10 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol import api
-from agents_tray.protocol._wire import obj, to_json
-from agents_tray.protocol.models import (
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol._wire import obj, to_json
+from agents_toolkit.protocol.models import (
     Account,
     AgentKind,
     BrowserInventory,

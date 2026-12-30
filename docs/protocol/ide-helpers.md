@@ -17,11 +17,11 @@ before it is ignored), requests both ways on one connection.
 
 | System | Endpoint |
 |---|---|
-| Windows | the named pipe `\\.\pipe\AgentsTray-<hex>`: `<hex>` is the first 8 bytes, lower-case hex, of SHA-256 over the UTF-8 of the full path of `<data>\backend` without a trailing separator, upper-cased (`NamedPipeTransport.NameFor`) |
+| Windows | the named pipe `\\.\pipe\AgentsToolkit-<hex>`: `<hex>` is the first 8 bytes, lower-case hex, of SHA-256 over the UTF-8 of the full path of `<data>\backend` without a trailing separator, upper-cased (`NamedPipeTransport.NameFor`) |
 | macOS, Linux | the Unix domain socket `<data>/backend/backend.sock` |
 
-`<data>` is the tray's data folder (`%LOCALAPPDATA%\AgentsTray`, `~/Library/Application Support/AgentsTray`,
-`$XDG_DATA_HOME/AgentsTray` or `~/.local/share/AgentsTray`); a helper takes `AGENTS_TRAY_DATA` instead when the IDE's
+`<data>` is the tray's data folder (`%LOCALAPPDATA%\AgentsToolkit`, `~/Library/Application Support/AgentsToolkit`,
+`$XDG_DATA_HOME/AgentsToolkit` or `~/.local/share/AgentsToolkit`); a helper takes `AGENTS_TOOLKIT_DATA` instead when the IDE's
 environment has it. The backend runs while the tray does; a helper that finds no backend (or loses it) tries again every
 2 s, quietly. A helper's connection does not keep an idle backend alive.
 
@@ -68,7 +68,7 @@ the helper runs it.
 Opens the agent's terminal tab. 30 s to answer.
 
 ```json
-{"jsonrpc":"2.0","id":3,"method":"ide.open","params":{"launch":"0123456789abcdef0123456789abcdef","folder":"C:\\Users\\user\\Projects\\site","title":"Claude","command":["C:\\Users\\user\\AppData\\Local\\Programs\\AgentsTray\\agents-tray-cli.exe","run","--cwd","C:\\Users\\user\\Projects\\site","--launch","0123456789abcdef0123456789abcdef"]}}
+{"jsonrpc":"2.0","id":3,"method":"ide.open","params":{"launch":"0123456789abcdef0123456789abcdef","folder":"C:\\Users\\user\\Projects\\site","title":"Claude","command":["C:\\Users\\user\\AppData\\Local\\Programs\\AgentsToolkit\\agents-toolkit-cli.exe","run","--cwd","C:\\Users\\user\\Projects\\site","--launch","0123456789abcdef0123456789abcdef"]}}
 ```
 
 | Parameter | Meaning |
@@ -79,7 +79,7 @@ Opens the agent's terminal tab. 30 s to answer.
 | `command` | the program (the tray's CLI) and its arguments, run directly (no shell) |
 
 The helper checks that `folder` is open in it (case aside on Windows and macOS) and that `command` is the tray's CLI
-(`agents-tray-cli` or `agents-tray-cli.exe`, an absolute path) with `run`, then opens a terminal tab titled `title` in
+(`agents-toolkit-cli` or `agents-toolkit-cli.exe`, an absolute path) with `run`, then opens a terminal tab titled `title` in
 the folder's window (VS Code: this window; JetBrains: that project's), in `folder`, running `command`, and shows it. The
 tab closes when the process ends, and it is never kept for the IDE's next start (VS Code: a transient terminal; JetBrains:
 the classic terminal with a runner that is not persistent, or from 2026.3 the reworked terminal's builder with
@@ -114,7 +114,7 @@ are asked about first, and the window may stay); a JetBrains IDE closes that pro
 then show its welcome screen; LazyVim closes the agent's Snacks terminal and quits (`:qa`) when no buffer has unsaved
 changes,
 which closes the terminal window it ran in. Every agent in that window ends with it. VS Code's extension runs the command named in
-`AGENTS_TRAY_TEST_CLOSE_COMMAND` instead when VS Code's environment has it (its integration tests). 5 s to answer.
+`AGENTS_TOOLKIT_TEST_CLOSE_COMMAND` instead when VS Code's environment has it (its integration tests). 5 s to answer.
 
 ## A launch
 
@@ -155,29 +155,29 @@ then the runner ends the agent if it still runs.
 `launch.installHelper` with an IDE's code:
 
 The packages are built by the plugins' projects (`npm run package` in `plugins/vscode`, `gradlew buildPlugin` in
-`plugins/jetbrains`) and travel beside the backend: `plugins/agents-tray-launcher.vsix` and
-`plugins/agents-tray-launcher.zip` (the macOS bundle: `Contents/Resources/plugins`). A build without one cannot install
+`plugins/jetbrains`) and travel beside the backend: `plugins/agents-toolkit-launcher.vsix` and
+`plugins/agents-toolkit-launcher.zip` (the macOS bundle: `Contents/Resources/plugins`). A build without one cannot install
 that plugin and says so.
 
 - VS Code builds: the backend runs the build's `--install-extension <vsix> --force` with the .vsix it carries (Windows:
   the build's executable running its `resources/app/out/cli.js` with `ELECTRON_RUN_AS_NODE=1`, as `code.cmd` does;
   macOS: the bundle's `Contents/Resources/app/bin/<command>`; Linux: the build's command). Open windows load it at once.
-  Installed = a folder `agentstray.agents-tray-launcher-<version>` in the build's extensions folder that its
+  Installed = a folder `agentstoolkit.agents-toolkit-launcher-<version>` in the build's extensions folder that its
   `.obsolete` does not list.
-- JetBrains IDEs: the ZIP it carries (top folder `agents-tray-launcher/`, its jar in `lib/`) is unpacked beside the old
-  plugin, then put in place of `<plugins>/agents-tray-launcher/` (a jar the running IDE holds open on Windows fails that
+- JetBrains IDEs: the ZIP it carries (top folder `agents-toolkit-launcher/`, its jar in `lib/`) is unpacked beside the old
+  plugin, then put in place of `<plugins>/agents-toolkit-launcher/` (a jar the running IDE holds open on Windows fails that
   until the IDE is closed; the old plugin stays), where `<plugins>` is the IDE's plugins folder
   (`%APPDATA%\JetBrains\<dataDirectoryName>\plugins`, `~/Library/Application Support/JetBrains/<dataDirectoryName>/plugins`,
   `~/.local/share/JetBrains/<dataDirectoryName>`; `dataDirectoryName` from the install's `product-info.json`). The IDE
-  loads it at its next start. Installed = a jar in `<plugins>/agents-tray-launcher/lib/` whose `META-INF/plugin.xml`
+  loads it at its next start. Installed = a jar in `<plugins>/agents-toolkit-launcher/lib/` whose `META-INF/plugin.xml`
   names the plugin, with the backend's version there (the jar's own name carries a version too).
 - Neovim (offered as LazyVim, only when Neovim's config folder holds `lazyvim.json` or `<data>/lazy/LazyVim` exists:
-  the plugin works in LazyVim only): the plugin's folder it carries (`plugins/agents-tray-launcher.nvim`: `plugin/`,
+  the plugin works in LazyVim only): the plugin's folder it carries (`plugins/agents-toolkit-launcher.nvim`: `plugin/`,
   `lua/`, `loader/`, `doc/`,
-  `VERSION`) is copied beside, then put in place of, `<data>/site/pack/agents-tray/start/agents-tray-launcher/`, where
+  `VERSION`) is copied beside, then put in place of, `<data>/site/pack/agents-toolkit/start/agents-toolkit-launcher/`, where
   `<data>` is Neovim's `stdpath("data")` (`%LOCALAPPDATA%\nvim-data`, else `$XDG_DATA_HOME/nvim` or
-  `~/.local/share/nvim`; an `NVIM_APPNAME` is not read), and its `loader/agents-tray-launcher.lua` is copied to
-  `<data>/site/plugin/agents-tray-launcher.lua`. The loader adds the package to `runtimepath` and loads it where a
+  `~/.local/share/nvim`; an `NVIM_APPNAME` is not read), and its `loader/agents-toolkit-launcher.lua` is copied to
+  `<data>/site/plugin/agents-toolkit-launcher.lua`. The loader adds the package to `runtimepath` and loads it where a
   plugin manager leaves the package folders out: lazy.nvim (LazyVim) resets `packpath`, but keeps `<data>/site` on
   `runtimepath` and runs its `plugin/` files. Neovim loads it at its next start. Installed = that folder with the
   backend's version in its `VERSION` file and the loader in place (without the loader: outdated, so the Method page

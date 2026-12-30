@@ -10,7 +10,7 @@ import { connectNode } from '../../src/host/nodeTransport';
 
 function endpoint(): { path: string; cleanup(): void } {
   const id = crypto.randomBytes(6).toString('hex');
-  if (process.platform === 'win32') return { path: `\\\\.\\pipe\\agents-tray-launcher-unit-${id}`, cleanup: () => undefined };
+  if (process.platform === 'win32') return { path: `\\\\.\\pipe\\agents-toolkit-launcher-unit-${id}`, cleanup: () => undefined };
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'atl-'));
   return { path: path.join(folder, 's.sock'), cleanup: () => fs.rmSync(folder, { recursive: true, force: true }) };
 }

@@ -14,7 +14,7 @@ exit codes) is in [09-cli.md](09-cli.md).
 (`winget install SQLite.SQLite` once, then a new terminal).
 
 1. Quit the app. Replace the contents of `<data>\settings.db` with text, e.g.
-   `Set-Content "$env:LOCALAPPDATA\AgentsTray\settings.db" 'this is not a database'` (delete a leftover
+   `Set-Content "$env:LOCALAPPDATA\AgentsToolkit\settings.db" 'this is not a database'` (delete a leftover
    `settings.db-wal` / `-shm` first, if there).
 2. Start the app. Open the card.
 3. Change any setting (tray menu → **Language** → **English**).
@@ -24,13 +24,13 @@ exit codes) is in [09-cli.md](09-cli.md).
   subscriptions are the main ones.
 - `<data>` has `settings.db.corrupt-<UTC yyyyMMddHHmmss>` holding the replaced text, and a new `settings.db`;
   `app-*.log` has, as a warning, `settings: the database was damaged, moved it to settings.db.corrupt-<time> and started over`.
-- After step 3 the new database is valid: `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select language from general_settings"` gives `en`.
+- After step 3 the new database is valid: `sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" "select language from general_settings"` gives `en`.
 
 ### ROB-02 · A bad value falls back on its own, the others stay
 `P3` · `config`
 
 1. Quit the app. In `<data>\settings.db` set bad values, keeping `language` `ru`:
-   `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "update general_settings set language = 'ru', terminal = 'split', subscription_view = 'grid'" "insert into tile_looks (account_id, hidden, color) values ('<a subscription id>', 0, 'magenta'), ('Bad Id', 1, null)" "insert into hotkeys (action, hotkey) values ('toggleCard', 'Ctrl+Nope')"`
+   `sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" "update general_settings set language = 'ru', terminal = 'split', subscription_view = 'grid'" "insert into tile_looks (account_id, hidden, color) values ('<a subscription id>', 0, 'magenta'), ('Bad Id', 1, null)" "insert into hotkeys (action, hotkey) values ('toggleCard', 'Ctrl+Nope')"`
    (if `general_settings` has no row yet, change a setting in the app first, then quit; if `hotkeys` already has a
    `toggleCard` row, `update` it instead).
 2. Start the app. Open the card, then the settings.
@@ -56,7 +56,7 @@ first start of the new version after 0.8.0.
 **Expect:**
 - The card shows only the main subscriptions; no error dialog.
 - `<data>\accounts.json.corrupt-<UTC yyyyMMddHHmmss>` holds the broken text; the main subscriptions are stored
-  (`sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select account_id, is_main from accounts"` lists only main rows).
+  (`sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" "select account_id, is_main from accounts"` lists only main rows).
 - Restore: quit the app, delete the new `settings.db*`, put the backed-up database back, start the app; the second
   subscription is back.
 
@@ -67,9 +67,9 @@ first start of the new version after 0.8.0.
 
 1. Note the size and hash of `<data>\settings.db` (`Get-FileHash`).
 2. In a PowerShell window hold the file open exclusively:
-   `$h = [IO.File]::Open("$env:LOCALAPPDATA\AgentsTray\settings.db", 'Open', 'ReadWrite', 'None')`
+   `$h = [IO.File]::Open("$env:LOCALAPPDATA\AgentsToolkit\settings.db", 'Open', 'ReadWrite', 'None')`
 3. Start the app, open the card, wait 15 s. Try **Settings → Agents → Subscriptions** and change a setting. In another
-   window run `& "$env:LOCALAPPDATA\Programs\AgentsTray\agents-tray-cli.exe" versions`.
+   window run `& "$env:LOCALAPPDATA\Programs\AgentsToolkit\agents-toolkit-cli.exe" versions`.
 4. `$h.Close()`. Note the hash again. Quit and start the app again.
 
 **Expect:**
@@ -98,7 +98,7 @@ first start of the new version after 0.8.0.
 1. Quit the app. Pad today's newest app log over 1 MB (today's `app-<yyyyMMdd>.log`, made if there is none yet):
 
    ```powershell
-   $logs = "$env:LOCALAPPDATA\AgentsTray\logs"; $day = Get-Date -Format yyyyMMdd
+   $logs = "$env:LOCALAPPDATA\AgentsToolkit\logs"; $day = Get-Date -Format yyyyMMdd
    $log = (Get-ChildItem "$logs\app-$day*.log" | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
    if (-not $log) { $log = "$logs\app-$day.log" }
    1..30000 | % { "padding line $_ for the rotation check" } | Add-Content $log
@@ -123,7 +123,7 @@ first start of the new version after 0.8.0.
 
 **Needs:** the app running; Claude's configurations include `plan`.
 
-1. Suspend the app: Resource Monitor (`resmon`) → **CPU** → right-click `agents-tray.exe` → **Suspend Process**.
+1. Suspend the app: Resource Monitor (`resmon`) → **CPU** → right-click `agents-toolkit.exe` → **Suspend Process**.
 2. `& $cli run --config plan`; `/exit`.
 3. Resume it the same way (**Resume Process**).
 
@@ -141,7 +141,7 @@ first start of the new version after 0.8.0.
 
 1. Select the second subscription's tile; click **New agent**. Leave the session idle.
 2. List the command lines:
-   `Get-CimInstance Win32_Process | ? { $_.Name -match 'claude|agents-tray-cli|WindowsTerminal|OpenConsole' } | Select ProcessId, CommandLine`
+   `Get-CimInstance Win32_Process | ? { $_.Name -match 'claude|agents-toolkit-cli|WindowsTerminal|OpenConsole' } | Select ProcessId, CommandLine`
 
 **Expect:**
 - No command line contains `sk-ant-`. The CLI's line has `run … --account <id>`, the agent's line has no token; the
@@ -154,7 +154,7 @@ first start of the new version after 0.8.0.
 **Needs:** ROB-07 done (a session ran on a folder subscription).
 
 1. Search the data folder for the token prefix:
-   `Get-ChildItem "$env:LOCALAPPDATA\AgentsTray" -Recurse -File | Select-String -Pattern 'sk-ant-' -List | Select Path`
+   `Get-ChildItem "$env:LOCALAPPDATA\AgentsToolkit" -Recurse -File | Select-String -Pattern 'sk-ant-' -List | Select Path`
 
 **Expect:**
 - No hit: not in `settings.db`, `config.json.imported`, `accounts.json.imported` (where they exist), `logs\app-*.log`, `logs\backend-*.log`, `logs\cli-*.log`, `status\`, `launches\`.
@@ -166,7 +166,7 @@ Windows Terminal passes its caller's environment to a new tab, so variables of a
 an agent the tray starts.
 
 1. Quit the app. Open a Claude Code session in a terminal and let it run the app through its shell tool:
-   `! & "$env:LOCALAPPDATA\Programs\AgentsTray\agents-tray.exe"` (the app now inherits `CLAUDECODE`, `CLAUDE_PID`…).
+   `! & "$env:LOCALAPPDATA\Programs\AgentsToolkit\agents-toolkit.exe"` (the app now inherits `CLAUDECODE`, `CLAUDE_PID`…).
 2. Open the card; start **New agent** with the Claude tile in `<work>\site-a`.
 3. In the new Claude session send `hi`, then quit it with `/exit`.
 
@@ -235,7 +235,7 @@ an agent the tray starts.
 
 **Needs:** live sessions.
 
-1. `Stop-Process -Name agents-tray -Force`.
+1. `Stop-Process -Name agents-toolkit -Force`.
 2. Check the agents' terminals. Start the app again from the Start menu. Open the card.
 
 **Expect:**
@@ -389,7 +389,7 @@ The taskbar disappears for a few seconds.
 ### ROB-26 · Idle cost
 `P3` · `safe`
 
-1. With live sessions and the card closed, watch `agents-tray` in Task Manager for 2 minutes; open the card and watch
+1. With live sessions and the card closed, watch `agents-toolkit` in Task Manager for 2 minutes; open the card and watch
    for 1 minute; leave it 30 minutes and compare memory.
 
 **Expect:**
@@ -426,9 +426,9 @@ The taskbar disappears for a few seconds.
 
 1. With the app running, make the database unwritable (a lock would only make the app wait 5 s first; a denied write
    fails at once):
-   `icacls "$env:LOCALAPPDATA\AgentsTray\settings.db" /deny "${env:USERNAME}:(W,WD,AD)"`
+   `icacls "$env:LOCALAPPDATA\AgentsToolkit\settings.db" /deny "${env:USERNAME}:(W,WD,AD)"`
 2. Change the language (tray menu → **Language** → **Русский**).
-3. Restore: `icacls "$env:LOCALAPPDATA\AgentsTray\settings.db" /remove:d $env:USERNAME`.
+3. Restore: `icacls "$env:LOCALAPPDATA\AgentsToolkit\settings.db" /remove:d $env:USERNAME`.
 
 **Expect:**
 - Step 2 shows the error dialog `The settings database could not be read or written: SQLite Error …`; the language stays

@@ -1,6 +1,6 @@
 local t = require('harness')
-local json = require('agents_tray.core.json')
-local message = require('agents_tray.core.rpc.message')
+local json = require('agents_toolkit.core.json')
+local message = require('agents_toolkit.core.rpc.message')
 
 t.describe('message', function()
   t.it('sorts requests, notifications, results and errors', function()

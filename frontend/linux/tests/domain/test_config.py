@@ -7,8 +7,8 @@ import dataclasses
 
 import pytest
 
-from agents_tray.domain import agents, config, launch, launch_presets, version_prefs
-from agents_tray.protocol.models import AgentKind, AgentVersionPref, Language, TerminalTarget, TileMode
+from agents_toolkit.domain import agents, config, launch, launch_presets, version_prefs
+from agents_toolkit.protocol.models import AgentKind, AgentVersionPref, Language, TerminalTarget, TileMode
 
 HOME = "/home/user"
 

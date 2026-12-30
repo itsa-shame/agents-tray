@@ -3,8 +3,8 @@ one without it."""
 
 from __future__ import annotations
 
-from agents_tray.domain import launch_methods
-from agents_tray.protocol.models import LaunchApp, LaunchAppKind, LaunchAppsSnapshot, LaunchHelperState
+from agents_toolkit.domain import launch_methods
+from agents_toolkit.protocol.models import LaunchApp, LaunchAppKind, LaunchAppsSnapshot, LaunchHelperState
 
 APPS = LaunchAppsSnapshot(
     apps=(

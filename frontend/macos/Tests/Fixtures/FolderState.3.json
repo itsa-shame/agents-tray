@@ -1,7 +1,7 @@
 {
   "machineId": "build-server",
   "localFolder": "/home/user/notes",
-  "serverFolder": "/home/agents-tray/projects/notes-12345678",
+  "serverFolder": "/home/agents-toolkit/projects/notes-12345678",
   "activity": "paused",
   "conflicts": [],
   "problems": [

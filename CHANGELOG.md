@@ -5,6 +5,19 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 
 ## Unreleased
 
+### Agents Tray is now Agents Toolkit
+
+- The app, its programs and the IDE plugins have the new name: `agents-toolkit`, `agents-toolkit-cli`. The icon is new too.
+- The installer stops and removes Agents Tray and keeps its autostart. Settings, subscriptions and sign-ins stay: the
+  data folder of an existing install is used further under its old name, `AgentsTray`; a new install makes
+  `AgentsToolkit`.
+- Agents that run during the update go on. The folder of the old program stays while they use it.
+- Servers that are set up already keep their user `agents-tray`; press **Update** on Settings › Machines once. New
+  servers get the user `agents-toolkit`.
+- The IDE plugins are offered as an update on Settings › Launch › Method; the old one is removed with it.
+- macOS asks once more for the permission to control Terminal, since it sees a new app.
+- Scripts that call `agents-tray-cli` need the new name.
+
 ### Agents work with other agents
 
 - An agent can open a session of another one: any agent, subscription and folder, in the subscription's launch method,
@@ -13,7 +26,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - An agent can run another one without a terminal and get its answer back. Such a run is on the card among the
   sessions, marked **no terminal**, and **Stop** ends it.
 - Both are off at first: Settings › Launch › Method, a box each. While one is ticked, the tray keeps its MCP server
-  `agents-tray` in the settings of every subscription.
+  `agents-toolkit` in the settings of every subscription.
 - On a connected server too. An agent here can open and run agents there in a folder that has its copy on the server.
   An agent on a server can open and run others on that server only; its sessions wait on the card.
 
@@ -35,7 +48,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - The settings database is encrypted, its key kept by the system: Windows for your account, macOS's Keychain, Linux's
   key ring, or a file only you can read where there is none. The first start converts the settings and deletes the
   plain file. After going back to an older version the tray starts with empty settings.
-- `agents-tray-cli settings-export <file>` writes a plain copy for a look with `sqlite3`.
+- `agents-toolkit-cli settings-export <file>` writes a plain copy for a look with `sqlite3`.
 
 ## 0.13.0 — 2026-12-26
 

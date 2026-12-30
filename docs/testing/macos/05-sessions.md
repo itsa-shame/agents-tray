@@ -11,7 +11,7 @@ or its close button closes it. Menus are the app's own, drawn at the pointer ins
 ([03-card.md](03-card.md), CARD-34).
 "Go to window" drives Terminal.app or iTerm2 through AppleScript.
 Every case that starts an agent or a sign-in from the app opens Terminal through AppleScript and needs the README's
-**Terminal control** (the first start raises macOS's consent "“Agents Tray” wants access to control “Terminal”").
+**Terminal control** (the first start raises macOS's consent "“Agents Toolkit” wants access to control “Terminal”").
 
 "**New agent** in `<folder>`" means: select the tile, then the arrow next to **New agent** → that folder (or
 **Choose folder…**), see [03-card.md](03-card.md). A process's command line, used as evidence below:
@@ -198,7 +198,7 @@ app in front.
 1. Click the first session's row.
 
 **Expect:**
-- Terminal.app comes to the front with that session's tab. The first time, macOS asks whether Agents Tray may control
+- Terminal.app comes to the front with that session's tab. The first time, macOS asks whether Agents Toolkit may control
   Terminal: allow it. The same works for a session running in iTerm2.
 
 ### SES-16 · Hover actions

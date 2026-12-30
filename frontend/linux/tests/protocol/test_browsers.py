@@ -7,11 +7,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from agents_tray.protocol import api
-from agents_tray.protocol._wire import from_json, obj, to_json
-from agents_tray.protocol.backend import RemoteBackend
-from agents_tray.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_tray.protocol.models import (
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol._wire import from_json, obj, to_json
+from agents_toolkit.protocol.backend import RemoteBackend
+from agents_toolkit.protocol.connector import BackendClientOptions, BackendConnector, Channel
+from agents_toolkit.protocol.models import (
     AgentKind,
     AppConfig,
     BrowserInventory,
@@ -33,8 +33,8 @@ WORK = BrowserProfile(browser=BrowserKind.CHROME, folder="Profile 2")
 
 def _options() -> BackendClientOptions:
     return BackendClientOptions(
-        instance_dir=Path("/home/user/.local/share/AgentsTray/backend"),
-        client_name="agents-tray",
+        instance_dir=Path("/home/user/.local/share/AgentsToolkit/backend"),
+        client_name="agents-toolkit",
         executable=None,
         arguments=(),
         start_timeout=2.0,
@@ -87,7 +87,7 @@ def test_a_new_profile_carries_the_profile_and_how_the_browser_started() -> None
     created = from_json(obj(NewBrowserProfile), FIXTURES["new_profile"]["value"])
     failed = from_json(obj(NewBrowserProfile), {"outcome": {"kind": "failed", "error": "not installed"}})
 
-    assert created.profile == BrowserProfile(browser=BrowserKind.EDGE, folder="AgentsTray-work")
+    assert created.profile == BrowserProfile(browser=BrowserKind.EDGE, folder="AgentsToolkit-work")
     assert created.outcome == LaunchOutcomeStarted()
     assert failed == NewBrowserProfile(profile=None, outcome=LaunchOutcomeFailed(error="not installed"))
     assert "profile" not in to_json(obj(NewBrowserProfile), failed)  # type: ignore[operator]
@@ -125,7 +125,7 @@ def test_each_browsers_call_sends_its_method_and_named_params() -> None:
         ]
         assert listed.browsers[0].profiles[1].has_claude_extension
         assert opened == LaunchOutcomeStarted()
-        assert created.profile == BrowserProfile(browser=BrowserKind.EDGE, folder="AgentsTray-work")
+        assert created.profile == BrowserProfile(browser=BrowserKind.EDGE, folder="AgentsToolkit-work")
         await remote.close()
 
     asyncio.run(run())

@@ -9,7 +9,7 @@ export interface EmulatorBuild {
   readonly sha512: string;
 }
 
-/** The marker the emulator reads its version from (EmulatorVersion in e2e/sandbox/AgentsTray.Sandbox). */
+/** The marker the emulator reads its version from (EmulatorVersion in e2e/sandbox/AgentsToolkit.Sandbox). */
 const MARKER = '#sandbox-emulator version=';
 const VERSION = /^[0-9A-Za-z.+-]{1,40}$/;
 

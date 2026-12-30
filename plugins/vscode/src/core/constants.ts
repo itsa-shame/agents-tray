@@ -40,13 +40,16 @@ export const DEFAULT_TITLE = 'Agent';
 export const TERMINAL_ICON = 'hubot';
 
 /** The output channel's name. */
-export const LOG_CHANNEL = 'Agents Tray Launcher';
+export const LOG_CHANNEL = 'Agents Toolkit Launcher';
 
 /** The environment variable that overrides the tray's data folder. */
-export const DATA_FOLDER_ENV = 'AGENTS_TRAY_DATA';
+export const DATA_FOLDER_ENV = 'AGENTS_TOOLKIT_DATA';
 
 /** The tray's data folder's own name, under the per-OS base folder. */
-export const DATA_FOLDER_NAME = 'AgentsTray';
+export const DATA_FOLDER_NAME = 'AgentsToolkit';
+
+/** The data folder's name until 0.13.0: one an older version made is used further, its pipes under this name too. */
+export const OLD_DATA_FOLDER_NAME = 'AgentsTray';
 
 /** The backend's instance folder under the data folder (its lock and channel). */
 export const BACKEND_FOLDER_NAME = 'backend';
@@ -54,13 +57,13 @@ export const BACKEND_FOLDER_NAME = 'backend';
 /** The backend's Unix domain socket in its instance folder (macOS, Linux). */
 export const BACKEND_SOCKET_NAME = 'backend.sock';
 
-/** The Windows named pipe: `\\.\pipe\AgentsTray-<16 hex>`. */
+/** The Windows named pipe: `\\.\pipe\AgentsToolkit-<16 hex>`. */
 export const PIPE_FOLDER = '\\\\.\\pipe\\';
-export const PIPE_NAME_PREFIX = 'AgentsTray-';
+export const PIPE_NAME_PREFIX = 'AgentsToolkit-';
 export const PIPE_HASH_BYTES = 8;
 
 /** The names of the tray's CLI: the only program `ide.open` may run. */
-export const CLI_NAMES: ReadonlySet<string> = new Set(['agents-tray-cli', 'agents-tray-cli.exe']);
+export const CLI_NAMES: ReadonlySet<string> = new Set(['agents-toolkit-cli', 'agents-toolkit-cli.exe']);
 
 /** The CLI's verb `ide.open` must use. */
 export const CLI_RUN_VERB = 'run';
@@ -75,7 +78,7 @@ export const CLOSE_WINDOW_COMMAND = 'workbench.action.closeWindow';
  * Names another command to run instead of closing the window: only the integration tests set it, so they can check
  * `ide.close` without ending their own run. Only VS Code's environment can set it.
  */
-export const CLOSE_COMMAND_ENV = 'AGENTS_TRAY_TEST_CLOSE_COMMAND';
+export const CLOSE_COMMAND_ENV = 'AGENTS_TOOLKIT_TEST_CLOSE_COMMAND';
 
 /**
  * Showing a new terminal again while the window settles (a first start: welcome page, trust prompt, layout restore).

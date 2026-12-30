@@ -57,7 +57,7 @@ no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field 
 - Step 2: the corner stops at 800 × 560: the window cannot be made smaller than it opened (its minimum size).
 - The card stays hidden while the settings are open, until the tray icon opens it.
 - Steps 3 and 4: Esc, **Cancel**, **OK** and the close button each close the window completely: the overview shows no
-  window of the app left behind (none hidden or minimized), `pgrep -a agents-tray` still lists the one app process,
+  window of the app left behind (none hidden or minimized), `pgrep -a agents-toolkit` still lists the one app process,
   and the tray icon opens the card as before. Esc, **Cancel** and the close button drop any draft (SET-07, SET-08,
   SET-25); **OK** saves it (SET-23).
 
@@ -513,7 +513,7 @@ prints an empty line or nothing).
    - Language, subscriptions, launch configurations and pinned folders are as before.
    - `<data>` holds `settings.db`, and `agents-tray.db` with its `-wal` and `-shm` is gone.
 2. Open `<data>/settings.db` with `sqlite3`: "file is not a database".
-3. `agents-tray-cli settings-export <new file>`: the copy opens with `sqlite3` and holds the settings. Delete it.
-4. Quit the app, rename the key away (`settings.key`; the item `AgentsTray` in Keychain or the key ring), start it.
+3. `agents-toolkit-cli settings-export <new file>`: the copy opens with `sqlite3` and holds the settings. Delete it.
+4. Quit the app, rename the key away (`settings.key`; the item `AgentsToolkit` in Keychain or the key ring), start it.
    - The app starts on defaults, the backend's log says that the key is not available, `settings.db` is unchanged.
 5. Quit, put the key back, start: the settings are there again.

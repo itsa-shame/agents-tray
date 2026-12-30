@@ -11,10 +11,10 @@ import logging
 
 import pytest
 
-from agents_tray.domain import accounts
-from agents_tray.presentation.texts import texts_for
-from agents_tray.protocol import api
-from agents_tray.protocol.models import (
+from agents_toolkit.domain import accounts
+from agents_toolkit.presentation.texts import texts_for
+from agents_toolkit.protocol import api
+from agents_toolkit.protocol.models import (
     Account,
     AgentInstall,
     AgentInstalls,
@@ -46,7 +46,7 @@ from agents_tray.protocol.models import (
     StepState,
     VersionChoices,
 )
-from agents_tray.protocol.rpc import BackendErrorCode
+from agents_toolkit.protocol.rpc import BackendErrorCode
 from presentation.shell.fakes import (
     CARD,
     NOW,
@@ -64,7 +64,7 @@ T = texts_for(Language.EN)
 SERVER = "build-box"
 BUILD_BOX = Machine(id=SERVER, name="build box")
 SITE = "/home/user/Projects/site"
-COPY = "/home/agents-tray/projects/site-0a1b2c3d"
+COPY = "/home/agents-toolkit/projects/site-0a1b2c3d"
 REVIEW = FolderReview(
     machine_id=SERVER, local_folder=SITE, repository=True, crlf=CrlfFacts(files=12, uncommitted=False)
 )
@@ -379,7 +379,7 @@ def test_a_server_s_version_choices_are_saved_and_frozen_there() -> None:
                 config=shell.backend.state.config, accounts=shell.backend.state.accounts, servers=(server_settings,)
             )
         )
-        claude = "/home/agents-tray/.local/bin/claude"
+        claude = "/home/agents-toolkit/.local/bin/claude"
         install = AgentInstall(
             agent=AgentKind.CLAUDE, method=InstallMethod.NATIVE, executable=claude, version="2.1.346", kept_versions=()
         )

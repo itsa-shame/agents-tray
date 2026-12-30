@@ -4,9 +4,9 @@ C# has no tests of the view model; these follow its comments."""
 
 from __future__ import annotations
 
-from agents_tray.presentation.card.settings_port import CardSettings
-from agents_tray.presentation.settings.page_ids import SettingsPageId, TerminalSetting
-from agents_tray.presentation.settings.view_model import SettingsViewModel
+from agents_toolkit.presentation.card.settings_port import CardSettings
+from agents_toolkit.presentation.settings.page_ids import SettingsPageId, TerminalSetting
+from agents_toolkit.presentation.settings.view_model import SettingsViewModel
 from presentation.settings.settings_fakes import open_settings, run, settle, show
 
 LINUX_PAGES = [

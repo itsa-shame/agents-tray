@@ -32,15 +32,15 @@ export const macosClient: ClientTarget = {
     absolute: { '/usr/bin/osascript': 'osascript' },
   },
 
-  executable: () => testBuildExecutable('e2e', '.build', 'macos', 'Agents Tray.app', 'Contents', 'MacOS', 'agents-tray'),
-  cli: (dataDir: string) => path.join(dataDir, 'bin', 'agents-tray-cli'),
-  dataFolder: (folders: DataFolders) => path.join(folders.home, 'Library', 'Application Support', 'AgentsTray'),
+  executable: () => testBuildExecutable('e2e', '.build', 'macos', 'Agents Toolkit.app', 'Contents', 'MacOS', 'agents-toolkit'),
+  cli: (dataDir: string) => path.join(dataDir, 'bin', 'agents-toolkit-cli'),
+  dataFolder: (folders: DataFolders) => path.join(folders.home, 'Library', 'Application Support', 'AgentsToolkit'),
   prepare: (sandbox: Sandbox) => {
-    copyExecutable(harnessBuild('cli', 'agents-tray-cli'), macosClient.cli(sandbox.dataDir));
-    copyExecutable(harnessBuild('backend', 'agents-tray-backend'),
-      path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'agents-tray-backend'));
-    copyExecutable(harnessBuild('server', 'agents-tray-server'),
-      path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'agents-tray-server'));
+    copyExecutable(harnessBuild('cli', 'agents-toolkit-cli'), macosClient.cli(sandbox.dataDir));
+    copyExecutable(harnessBuild('backend', 'agents-toolkit-backend'),
+      path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'agents-toolkit-backend'));
+    copyExecutable(harnessBuild('server', 'agents-toolkit-server'),
+      path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'agents-toolkit-server'));
   },
   launch: (sandbox: Sandbox, options: LaunchOptions) => TrayClient.launch(macosClient, sandbox, options),
   runArguments: (_folder: string, ...rest: string[]) => ['run', ...rest],

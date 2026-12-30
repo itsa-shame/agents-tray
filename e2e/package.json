@@ -1,8 +1,8 @@
 {
-  "name": "agents-tray-e2e",
+  "name": "agents-toolkit-e2e",
   "version": "0.1.0",
   "private": true,
-  "description": "End-to-end tests of the Agents Tray test build, driven through its test engine (docs/testing/harness)",
+  "description": "End-to-end tests of the Agents Toolkit test build, driven through its test engine (docs/testing/harness)",
   "type": "commonjs",
   "engines": {
     "node": ">=24"
