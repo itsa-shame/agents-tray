@@ -24,7 +24,7 @@ public static class RunnerProtocol
     public const string Focus = "runner.focus";
     public const string Stop = "runner.stop";
 
-    /// <summary>One attempt to paste a prompt into the agent's input, without Enter.</summary>
+    /// <summary>One attempt to paste a prompt into the agent's input, with Enter only when the call says so.</summary>
     public const string Type = "runner.type";
 
     /// <summary>What a runner can do on its system, in <c>RunnerAttach.Can</c>: the methods it serves.</summary>

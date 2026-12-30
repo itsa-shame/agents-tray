@@ -12,6 +12,7 @@ from agents_toolkit.presentation.memory.import_sheet import MemoryImportSheet
 from agents_toolkit.presentation.settings.sheets.configuration_sheet import ConfigurationSheet
 from agents_toolkit.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
 from agents_toolkit.presentation.settings.sheets.sync_sheet import SyncSheet
+from agents_toolkit.presentation.settings.sheets.token_sheet import TokenSheet
 from agents_toolkit.presentation.settings.sheets.versions_sheet import VersionsSheet
 from agents_toolkit.presentation.settings.view_model import SettingsViewModel
 from agents_toolkit.presentation.sheets.sheet_view_model import SheetViewModel
@@ -26,6 +27,7 @@ from agents_toolkit.ui.settings.controls import Binder, Check, TextField, check_
 from agents_toolkit.ui.settings.layout import EDITOR_MARGIN, FIELD_LABEL_MARGIN, TABLE_HELP_MARGIN, caption, spaced
 from agents_toolkit.ui.settings.memory_import_sheet import MemoryImportSheetView
 from agents_toolkit.ui.settings.sync_form import SyncSheetView
+from agents_toolkit.ui.settings.token_sheet import TokenSheetView
 from agents_toolkit.ui.settings.toolkit_history_sheet import ToolkitClearSheetView, ToolkitHistorySheetView
 from agents_toolkit.ui.settings.toolkit_sheet import ToolkitSheetView
 from agents_toolkit.ui.settings.versions_sheet import VersionsSheetView
@@ -44,6 +46,8 @@ def body_for(sheet: SheetViewModel, model: SettingsViewModel, binder: Binder) ->
         return ConfigurationSheetView(sheet, model, binder).widget
     if isinstance(sheet, VersionsSheet):
         return VersionsSheetView(sheet, model, binder).widget
+    if isinstance(sheet, TokenSheet):
+        return TokenSheetView(sheet, binder).widget
     if isinstance(sheet, MemoryImportSheet):
         return MemoryImportSheetView(sheet, binder).widget
     if isinstance(sheet, ToolkitMergeSheet):

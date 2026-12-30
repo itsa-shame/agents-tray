@@ -3,6 +3,7 @@ using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Config;
 using AgentsToolkit.Domain.Config.Browsers;
 using AgentsToolkit.Domain.Config.Draft;
+using AgentsToolkit.Domain.Config.Tokens;
 using AgentsToolkit.Domain.Launch;
 using AgentsToolkit.Domain.Launch.Methods;
 
@@ -42,7 +43,10 @@ public static class DomainWire
             wire => LaunchMethods.Of(wire.DefaultId, wire.Subscriptions ?? [])),
         new WireConverter<BrowserProfiles, List<SubscriptionBrowser>>(
             profiles => profiles.Entries.ToList(),
-            wire => BrowserProfiles.Of(wire))
+            wire => BrowserProfiles.Of(wire)),
+        new WireConverter<AgentTokens, List<AgentToken>>(
+            tokens => tokens.Items.ToList(),
+            wire => new AgentTokens(wire))
     ];
 
     private static VersionChoices FromWire(VersionChoicesWire wire)

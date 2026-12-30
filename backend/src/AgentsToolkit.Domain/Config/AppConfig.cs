@@ -1,6 +1,7 @@
 using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Config.Browsers;
 using AgentsToolkit.Domain.Config.Machines;
+using AgentsToolkit.Domain.Config.Tokens;
 using AgentsToolkit.Domain.Launch;
 using AgentsToolkit.Domain.Launch.Methods;
 
@@ -88,8 +89,26 @@ public sealed record AppConfig(
     /// </summary>
     public bool SharedToolkit { get; init; }
 
-    /// <summary>What agents may do with other agents (general_settings.agents_open_sessions, agents_run_headless).</summary>
-    public AgentSessions AgentSessions { get; init; } = AgentSessions.None;
+    /// <summary>The tokens for the tray's MCP server: what this computer's agents may do with other agents (agent_tokens).</summary>
+    public AgentTokens AgentTokens { get; init; } = AgentTokens.None;
+
+    /// <summary>The tokens' texts. Not on the wire: a client asks for one to copy; a config read without them (null) has none.</summary>
+    public AgentTokenSecrets AgentTokenSecrets
+    {
+        get => _agentTokenSecrets;
+        init => _agentTokenSecrets = value ?? AgentTokenSecrets.None;
+    }
+
+    /// <summary>
+    ///     On a server: what its agents may do with other agents there, as the computer that links it said
+    ///     (general_settings.agents_open_sessions, agents_send_prompts, agents_run_headless). Unused on that computer,
+    ///     whose agents have <see cref="AgentTokens" />, and not on the wire (null reads as nothing allowed).
+    /// </summary>
+    public AgentSessions AgentSessions
+    {
+        get => _agentSessions;
+        init => _agentSessions = value ?? AgentSessions.None;
+    }
 
     /// <summary>Each subscription's browser profile, opened by the tray (<see cref="BrowserProfiles" />; browser_profiles).</summary>
     public BrowserProfiles Browsers { get; init; } = BrowserProfiles.None;
@@ -114,6 +133,8 @@ public sealed record AppConfig(
         init => _folderMappings = value ?? FolderMappings.None;
     }
 
+    private readonly AgentTokenSecrets _agentTokenSecrets = AgentTokenSecrets.None;
+    private readonly AgentSessions _agentSessions = AgentSessions.None;
     private readonly StoredMachines _machines = StoredMachines.None;
     private readonly FolderMappings _folderMappings = FolderMappings.None;
 

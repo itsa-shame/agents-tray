@@ -66,7 +66,18 @@ public sealed class SubscriptionsService(
 
     public AccountsChange Remove(string id)
     {
-        return Save(state.Accounts.Remove(id), "removed a subscription");
+        var result = state.Accounts.Remove(id);
+        if (result.IsOk) TakeTokens(result.Value!);
+        return Save(result, "removed a subscription");
+    }
+
+    /// <summary>
+    ///     A removed subscription leaves its token first: its id may go to a new one, which must not find a token nobody
+    ///     gave it.
+    /// </summary>
+    private void TakeTokens(AccountsState left)
+    {
+        state.ChangeConfig(config => config with { AgentTokens = config.AgentTokens.KeepingTo(left.LocalIds) }, true);
     }
 
     public async Task DeleteFolderAsync(AgentKind agent, string id)

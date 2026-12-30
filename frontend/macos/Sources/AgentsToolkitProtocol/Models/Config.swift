@@ -40,12 +40,49 @@ public struct AgentSessions: WireModel {
     public let open: Bool
     /// Run an agent without a terminal: the prompt is sent at once.
     public let headless: Bool
+    /// Also send the prompt of a session it opens; nothing without `open`.
+    public let send: Bool
 
-    public static let none = AgentSessions(open: false, headless: false)
-
-    public init(open: Bool, headless: Bool) {
+    public init(open: Bool, headless: Bool, send: Bool = false) {
         self.open = open
         self.headless = headless
+        self.send = send
+    }
+
+    public var any: Bool { open || headless }
+
+    /// Without a right that says nothing: who may not open a session cannot send its prompt.
+    public var normalized: AgentSessions {
+        send && !open ? AgentSessions(open: open, headless: headless) : self
+    }
+}
+
+/// AgentsToolkit.Domain.Config.Tokens.AgentToken: a token for the tray's MCP server (docs/mcp-tokens/PLAN.md); its text
+/// stays with the backend.
+public struct AgentToken: WireModel {
+    public let id: String
+    public let name: String
+    public let allowed: AgentSessions
+    /// The ids of this computer's subscriptions whose settings the tray writes it into.
+    public let subscriptions: [String]
+
+    public init(id: String, name: String, allowed: AgentSessions, subscriptions: [String]) {
+        self.id = id
+        self.name = name
+        self.allowed = allowed
+        self.subscriptions = subscriptions
+    }
+}
+
+/// AgentsToolkit.Protocol.Models.AgentTokenText: a token's text for the user to copy (`settings.agentToken`).
+public struct AgentTokenText: WireModel {
+    public let token: String
+    /// The tray's MCP server with the token as JSON; empty while the token allows nothing.
+    public let entry: String
+
+    public init(token: String, entry: String) {
+        self.token = token
+        self.entry = entry
     }
 }
 
@@ -67,8 +104,8 @@ public struct AppConfig: WireModel {
     public let launchConfigs: LaunchConfigs
     public let launchMethods: LaunchMethods
     public let stopAction: StopAction
-    /// What agents may do with other agents through the tray's MCP server.
-    public let agentSessions: AgentSessions
+    /// The tokens for the tray's MCP server: what this computer's agents may do with other agents.
+    public let agentTokens: [AgentToken]
     /// Folders left out of "New agent in"; the default folder never is.
     public let hiddenFolders: [String]
     /// The telemetry switches left on, by id; every other one is off at launch.
@@ -81,7 +118,7 @@ public struct AppConfig: WireModel {
     /// The shared toolkit is enabled on this computer (docs/shared-toolkit/PLAN.md).
     public let sharedToolkit: Bool
 
-    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, agentSessions: AgentSessions = .none, hiddenFolders: [String] = [], telemetry: [String] = [], browsers: [SubscriptionBrowser] = [], sharedMemory: Bool = false, sharedToolkit: Bool = false) {
+    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, agentTokens: [AgentToken] = [], hiddenFolders: [String] = [], telemetry: [String] = [], browsers: [SubscriptionBrowser] = [], sharedMemory: Bool = false, sharedToolkit: Bool = false) {
         self.language = language
         self.home = home
         self.terminal = terminal
@@ -98,7 +135,7 @@ public struct AppConfig: WireModel {
         self.launchConfigs = launchConfigs
         self.launchMethods = launchMethods
         self.stopAction = stopAction
-        self.agentSessions = agentSessions
+        self.agentTokens = agentTokens
         self.hiddenFolders = hiddenFolders
         self.telemetry = telemetry
         self.browsers = browsers
@@ -123,7 +160,7 @@ public struct AppConfig: WireModel {
         case launchConfigs
         case launchMethods
         case stopAction
-        case agentSessions
+        case agentTokens
         case hiddenFolders
         case telemetry
         case browsers
@@ -149,7 +186,7 @@ public struct AppConfig: WireModel {
         launchConfigs = try container.decode(LaunchConfigs.self, forKey: .launchConfigs)
         launchMethods = try container.decodeIfPresent(LaunchMethods.self, forKey: .launchMethods) ?? .none
         stopAction = try container.decodeIfPresent(StopAction.self, forKey: .stopAction) ?? .closeTab
-        agentSessions = try container.decodeIfPresent(AgentSessions.self, forKey: .agentSessions) ?? .none
+        agentTokens = try container.decodeIfPresent([AgentToken].self, forKey: .agentTokens) ?? []
         hiddenFolders = try container.decodeIfPresent([String].self, forKey: .hiddenFolders) ?? []
         telemetry = try container.decodeIfPresent([String].self, forKey: .telemetry) ?? []
         browsers = try container.decodeIfPresent([SubscriptionBrowser].self, forKey: .browsers) ?? []
@@ -175,7 +212,7 @@ public struct AppConfig: WireModel {
         try container.encode(launchConfigs, forKey: .launchConfigs)
         try container.encode(launchMethods, forKey: .launchMethods)
         try container.encode(stopAction, forKey: .stopAction)
-        try container.encode(agentSessions, forKey: .agentSessions)
+        try container.encode(agentTokens, forKey: .agentTokens)
         try container.encode(hiddenFolders, forKey: .hiddenFolders)
         try container.encode(telemetry, forKey: .telemetry)
         try container.encode(browsers, forKey: .browsers)

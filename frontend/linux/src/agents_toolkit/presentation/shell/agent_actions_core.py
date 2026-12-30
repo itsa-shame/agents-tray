@@ -103,6 +103,9 @@ class AgentActionsCore:
         """Opens Settings › Launch › Method (the controller sets it)."""
         self.copy_text: Callable[[str], None] = lambda _: None
         """Puts a text on the clipboard (the controller sets it)."""
+        self.copy_secret: Callable[[str], bool] = lambda _: False
+        """The same for a token, kept out of the clipboard's history where the desktop knows how; False without a
+        clipboard (the controller sets it)."""
         self.launch_started = Event[str]()
         """An agent's launch started: its id, until `launch.settled` names it (or `launch_call_returned`, for an id the
         client gave a call of its own)."""

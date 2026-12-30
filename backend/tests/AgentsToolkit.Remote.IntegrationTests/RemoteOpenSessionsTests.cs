@@ -55,6 +55,9 @@ public sealed class RemoteOpenSessionsTests(ServerPackage package, ITestOutputHe
         esac
         """;
 
+    /// <summary>The token of the agent that asks here.</summary>
+    private string _token = "";
+
     [Fact]
     public async Task Agents_open_sessions_on_a_server_and_one_there_stays_there()
     {
@@ -79,7 +82,7 @@ public sealed class RemoteOpenSessionsTests(ServerPackage package, ITestOutputHe
         var sessions = new SessionDriver(backend, server, machine, folder, output);
 
         await NothingIsAllowedYetAsync(backend, sessions);
-        await backend.Client.Settings.ApplyAsync(Allow(backend, new AgentSessions(true, true)));
+        _token = await TestTokens.GiveAsync(backend, new AgentSessions(true, true));
         // The setting alone does not reach the server: the user lets it have that first.
         await Task.Delay(TimeSpan.FromSeconds(3));
         Assert.DoesNotContain("agents-toolkit", await EntryAsync(server), StringComparison.Ordinal);
@@ -91,7 +94,7 @@ public sealed class RemoteOpenSessionsTests(ServerPackage package, ITestOutputHe
         await ARunWithoutATerminalAsync(backend, sessions, machine, copy);
         await AnAgentOnTheServerAsync(backend, server, sessions, copy);
 
-        await backend.Client.Settings.ApplyAsync(Allow(backend, AgentSessions.None));
+        await TestTokens.DeleteAsync(backend);
         await UntilAsync(async () => !(await EntryAsync(server)).Contains("agents-toolkit", StringComparison.Ordinal));
         Assert.Contains("has not allowed", await ToolAsync(server, "open_session", copy, "x"), StringComparison.Ordinal);
     }
@@ -99,15 +102,15 @@ public sealed class RemoteOpenSessionsTests(ServerPackage package, ITestOutputHe
     private static async Task NothingIsAllowedYetAsync(TestBackend backend, SessionDriver sessions)
     {
         var refused = await Assert.ThrowsAsync<BackendException>(() =>
-            backend.Client.Launch.OpenSessionAsync(sessions.Request, "Fix it"));
+            backend.Client.Launch.OpenSessionAsync(sessions.Request, "Fix it", "", false));
 
         Assert.Equal(BackendErrorCode.Unsupported, refused.Code);
     }
 
     /// <summary>The folder's copy made as a client confirms it; before that nothing opens.</summary>
-    private static async Task<string> MapAsync(TestBackend backend, SessionDriver sessions)
+    private async Task<string> MapAsync(TestBackend backend, SessionDriver sessions)
     {
-        var refused = await backend.Client.Launch.OpenSessionAsync(sessions.Request, "Fix it");
+        var refused = await backend.Client.Launch.OpenSessionAsync(sessions.Request, "Fix it", _token, false);
         var review = Assert.IsType<LaunchOutcome.FolderNotMapped>(refused.Launch).Review;
         var answers = new FolderAnswers(review.Ignores, review.Crlf is null ? LineEndingChoice.None : LineEndingChoice.Crlf);
         Assert.IsType<FolderMapOutcome.Mapped>(
@@ -120,7 +123,7 @@ public sealed class RemoteOpenSessionsTests(ServerPackage package, ITestOutputHe
         var terminals = backend.Terminals.Count;
         var watch = Stopwatch.StartNew();
 
-        var opened = await backend.Client.Launch.OpenSessionAsync(sessions.Request, "Fix the login\npage: \"тест\"");
+        var opened = await backend.Client.Launch.OpenSessionAsync(sessions.Request, "Fix the login\npage: \"тест\"", _token, false);
 
         output.WriteLine($"opened from here: {opened} after {watch.ElapsedMilliseconds} ms");
         var launch = Assert.IsType<LaunchOutcome.Started>(opened.Launch).LaunchId!;
@@ -133,15 +136,15 @@ public sealed class RemoteOpenSessionsTests(ServerPackage package, ITestOutputHe
         Assert.True(await sessions.TmuxHasAsync(launch));
     }
 
-    private static async Task ARunWithoutATerminalAsync(TestBackend backend, SessionDriver sessions, ServerMachine machine,
+    private async Task ARunWithoutATerminalAsync(TestBackend backend, SessionDriver sessions, ServerMachine machine,
         string copy)
     {
         var launch = backend.Client.Launch;
-        var run = await launch.RunHeadlessAsync(sessions.Request, "PING", 0);
+        var run = await launch.RunHeadlessAsync(sessions.Request, "PING", _token, 0);
         var ended = await launch.HeadlessRunAsync(run.Id, 30);
         Assert.Equal((HeadlessState.Done, "PING in " + copy), (ended.State, ended.Answer));
 
-        var waiting = await launch.RunHeadlessAsync(sessions.Request, "WAIT", 0);
+        var waiting = await launch.RunHeadlessAsync(sessions.Request, "WAIT", _token, 0);
         ActiveSession? row = null;
         await UntilAsync(async () =>
             (row = (await backend.Client.Sessions.ScanAsync(Quick)).Sessions.FirstOrDefault(s => s.IsHeadless)) is not null);
@@ -192,11 +195,6 @@ public sealed class RemoteOpenSessionsTests(ServerPackage package, ITestOutputHe
     private static Task<string> EntryAsync(SetupServer server)
     {
         return server.RunAsync($"cat {Home}/.claude.json {Home}/.claude/.claude.json 2>/dev/null || true");
-    }
-
-    private static SettingsDraft Allow(TestBackend backend, AgentSessions allowed)
-    {
-        return new SettingsDraft { AgentSessions = allowed };
     }
 
     private static async Task UntilAsync(Func<Task<bool>> condition)

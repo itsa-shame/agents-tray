@@ -13,9 +13,9 @@ namespace AgentsToolkit.MachineHost.Launch;
 
 /// <summary>
 ///     The sessions agents open for other agents (docs/open-session/PLAN.md): an ordinary launch whose runner, known by the
-///     launch's ticket, then pastes the prompt into the agent's input. The prompt waits here, never on a command line or
-///     in the log, and is never sent. An attempt an agent's question swallowed is made again; one the agent may still
-///     read is not, or the prompt could stand there twice.
+///     launch's ticket, then pastes the prompt into the agent's input, and sends it when the caller asked and may. The
+///     prompt waits here, never on a command line or in the log. An attempt an agent's question swallowed is made again;
+///     one the agent may still read is not, or the prompt could stand there twice.
 /// </summary>
 public sealed class OpenedSessions(
     IAgentsService agents,
@@ -46,10 +46,10 @@ public sealed class OpenedSessions(
     ///     Opens the session and answers at once with its ticket; what became of the prompt tells
     ///     <see cref="PromptAsync" />.
     /// </summary>
+    /// <param name="send">Send the prompt once it stands in the input.</param>
     /// <param name="open">How a launch starts here; it gets the request with its ticket.</param>
     /// <exception cref="BackendException">The prompt is empty or too long, the limit is reached, or its file failed.</exception>
-    public async Task<OpenedSession> OpenAsync(LaunchRequest request, string prompt,
-        SessionOpener open)
+    public async Task<OpenedSession> OpenAsync(LaunchRequest request, string prompt, bool send, SessionOpener open)
     {
         PromptRules.Check(request, prompt);
         var slot = TakeSlot();
@@ -57,7 +57,7 @@ public sealed class OpenedSessions(
         var input = agents.Find(request.Agent).PromptInput;
         var file = input.Shows(prompt) ? null : WriteFile(ticket, prompt, slot);
         var pending = new Pending(file is null ? prompt : $"Carry out the task in the file {file}",
-            input.SecondPasteUnfolds, clock.GetUtcNow(),
+            input.SecondPasteUnfolds, send, clock.GetUtcNow(),
             new UntypedPrompt(request.Agent, request.AccountId, request.Folder, PromptOutcome.NotTyped, prompt));
         // Before the launch: a fast runner attaches before the launch has answered.
         _pending[ticket] = pending;
@@ -76,8 +76,8 @@ public sealed class OpenedSessions(
 
         if (!started) return new OpenedSession(outcome);
 
-        logger.LogInformation("open session: {Agent}, ticket {Ticket}, prompt of {Length} characters{File}",
-            request.Agent, ticket, prompt.Length, file is null ? "" : " in a file");
+        logger.LogInformation("open session: {Agent}, ticket {Ticket}, prompt of {Length} characters{File}{Send}",
+            request.Agent, ticket, prompt.Length, file is null ? "" : " in a file", send ? ", to be sent" : "");
         _ = ExpireAsync(ticket, pending);
         return new OpenedSession(outcome, PromptOutcome.Waiting, file) { Ticket = ticket };
     }
@@ -194,13 +194,15 @@ public sealed class OpenedSessions(
         var until = clock.GetUtcNow() + _times.Try;
         while (true)
         {
-            var typed = await runner.TypeAsync(pending.Text, pending.SecondUnfolds).ConfigureAwait(false);
+            var typed = await runner.TypeAsync(pending.Text, pending.SecondUnfolds, pending.Send).ConfigureAwait(false);
             switch (typed.Outcome)
             {
                 case RunnerTyping.Typed:
                     return PromptOutcome.Typed;
                 case RunnerTyping.Folded:
                     return PromptOutcome.Folded;
+                case RunnerTyping.Sent:
+                    return PromptOutcome.Sent;
                 case RunnerTyping.Unread:
                     return PromptOutcome.NotTyped;
             }
@@ -219,7 +221,8 @@ public sealed class OpenedSessions(
             PromptNotTyped?.Invoke(pending.Untyped with { Outcome = outcome });
     }
 
-    private sealed class Pending(string text, bool secondUnfolds, DateTimeOffset openedAt, UntypedPrompt untyped)
+    private sealed class Pending(string text, bool secondUnfolds, bool send, DateTimeOffset openedAt,
+        UntypedPrompt untyped)
     {
         public DateTimeOffset OpenedAt => openedAt;
 
@@ -229,6 +232,8 @@ public sealed class OpenedSessions(
         public string Text => text;
 
         public bool SecondUnfolds => secondUnfolds;
+
+        public bool Send => send;
 
         public TaskCompletionSource<PromptOutcome> Done { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);

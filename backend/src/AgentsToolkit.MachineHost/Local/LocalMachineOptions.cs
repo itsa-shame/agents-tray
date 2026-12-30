@@ -1,4 +1,5 @@
 using AgentsToolkit.Core.Platform;
+using AgentsToolkit.Domain.Config;
 using AgentsToolkit.Domain.Processes;
 
 namespace AgentsToolkit.MachineHost.Local;
@@ -20,4 +21,10 @@ public sealed record LocalMachineOptions(HostOs Os, string CliPath)
     ///     that link. False on the computer that runs the store.
     /// </summary>
     public bool MemoryClient { get; init; }
+
+    /// <summary>
+    ///     What its agents may do with other agents: what some token allows on the user's computer, where each call's own
+    ///     token is checked before; on a server what the computer that links it told it.
+    /// </summary>
+    public Func<AppConfig, AgentSessions> AgentsMay { get; init; } = static config => config.AgentTokens.Allowed;
 }

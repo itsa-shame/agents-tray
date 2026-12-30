@@ -1,3 +1,4 @@
+using AgentsToolkit.Core.Services.AgentTools;
 using AgentsToolkit.Core.Services.Launch.Models;
 using AgentsToolkit.Core.Services.StatusLine.Editors;
 using AgentsToolkit.Core.Services.Subscriptions.Folders;
@@ -44,7 +45,8 @@ public sealed class ClaudeSubscriptions(ClaudePaths main) : FolderSubscriptions
     [
         new FileSyncItem(Settings), new FileSyncItem(Instructions), new TreeSyncItem(Rules),
         new TreeSyncItem(Skills, IsSyncedSkill), new TreeSyncItem(Agents), new TreeSyncItem(Commands),
-        new TreeSyncItem(OutputStyles), new JsonKeySyncItem(McpServers, McpServersKey, main.GlobalConfigFileOf)
+        new TreeSyncItem(OutputStyles),
+        new JsonKeySyncItem(McpServers, McpServersKey, main.GlobalConfigFileOf, new ToolsEntryJsonParts(null))
     ];
 
     /// <summary>The settings, the instructions, the commands and the output styles: the rest is the shared toolkit's.</summary>

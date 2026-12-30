@@ -390,6 +390,10 @@ namespace AgentsToolkit.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("agents_run_headless");
 
+                    b.Property<bool>("AgentsSendPrompts")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("agents_send_prompts");
+
                     b.Property<string>("DefaultAgent")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -487,6 +491,44 @@ namespace AgentsToolkit.Persistence.Migrations
                         .HasName("pk_tile_looks");
 
                     b.ToTable("tile_looks", (string)null);
+                });
+
+            modelBuilder.Entity("AgentsToolkit.Persistence.Entities.Tokens.AgentTokenEntity", b =>
+                {
+                    b.Property<string>("TokenId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("token_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<bool>("OpenSessions")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("open_sessions");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("position");
+
+                    b.Property<bool>("RunHeadless")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("run_headless");
+
+                    b.Property<string>("Secret")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("secret");
+
+                    b.Property<bool>("SendPrompts")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("send_prompts");
+
+                    b.HasKey("TokenId")
+                        .HasName("pk_agent_tokens");
+
+                    b.ToTable("agent_tokens", (string)null);
                 });
 
             modelBuilder.Entity("AgentsToolkit.Persistence.Entities.Versions.AgentVersionEntity", b =>
@@ -628,6 +670,41 @@ namespace AgentsToolkit.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_folder_mappings_machines_machine_id");
+                });
+
+            modelBuilder.Entity("AgentsToolkit.Persistence.Entities.Tokens.AgentTokenEntity", b =>
+                {
+                    b.OwnsMany("AgentsToolkit.Persistence.Entities.Tokens.AgentTokenSubscriptionEntity", "Subscriptions", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("AccountId")
+                                .IsRequired()
+                                .HasColumnType("TEXT")
+                                .HasColumnName("account_id");
+
+                            b1.Property<string>("TokenId")
+                                .IsRequired()
+                                .HasColumnType("TEXT")
+                                .HasColumnName("token_id");
+
+                            b1.HasKey("Id")
+                                .HasName("pk_agent_token_subscriptions");
+
+                            b1.HasIndex("TokenId")
+                                .HasDatabaseName("ix_agent_token_subscriptions_token_id");
+
+                            b1.ToTable("agent_token_subscriptions", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("TokenId")
+                                .HasConstraintName("fk_agent_token_subscriptions_agent_tokens_token_id");
+                        });
+
+                    b.Navigation("Subscriptions");
                 });
 #pragma warning restore 612, 618
         }

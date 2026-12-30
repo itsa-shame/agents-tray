@@ -127,6 +127,13 @@ public final class SettingsModel {
     /// The apps changed (the card's tiles show their icons; set by the app).
     public var onLaunchAppsChanged: ((LaunchAppsSnapshot) -> Void)?
 
+    // The MCP server's tokens (SettingsModel+Mcp).
+    public internal(set) var selectedTokenId: String?
+    /// What became of the last copy, until another token is selected or one is changed.
+    public internal(set) var tokenNote = ""
+    /// Puts a token on the clipboard, out of its history; false when it did not get there (set by the app).
+    public var copySecret: ((String) -> Bool)?
+
     // Machines (SettingsModel+Machines).
     /// Settings › Machines.
     public let machinesPage: MachinesPageModel
@@ -221,6 +228,8 @@ public final class SettingsModel {
         serverVersions = [:]
         selectedRowId = nil
         selectedTileId = nil
+        selectedTokenId = nil
+        tokenNote = ""
         addedFolders = []
         cancelEditing()
         machinesPage.cancelEditing()
@@ -426,7 +435,7 @@ extension SettingsDraft {
     func with(language: Language? = nil, folder: FolderPin? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil,
               history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs?? = .none,
               defaultChoice: DefaultChoice? = nil, methods: LaunchMethods? = nil,
-              stop: StopAction? = nil, agentSessions: AgentSessions? = nil, hidden: [String]? = nil, telemetry: [String]? = nil,
+              stop: StopAction? = nil, agentTokens: [AgentToken]? = nil, hidden: [String]? = nil, telemetry: [String]? = nil,
               browsers: [SubscriptionBrowser]?? = .none) -> SettingsDraft
     {
         SettingsDraft(language: language ?? self.language, default: defaultChoice ?? self.default,
@@ -434,7 +443,7 @@ extension SettingsDraft {
                       tiles: tiles ?? self.tiles, history: history ?? self.history,
                       versions: versions ?? self.versions, launch: launch ?? self.launch, terminalApp: terminalApp,
                       methods: methods ?? self.methods, stop: stop ?? self.stop,
-                      agentSessions: agentSessions ?? self.agentSessions, hidden: hidden ?? self.hidden,
+                      agentTokens: agentTokens ?? self.agentTokens, hidden: hidden ?? self.hidden,
                       telemetry: telemetry ?? self.telemetry, browsers: browsers ?? self.browsers)
     }
 }

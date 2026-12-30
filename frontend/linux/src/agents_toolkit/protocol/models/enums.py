@@ -101,6 +101,7 @@ class PromptOutcome(enum.StrEnum):
     NOT_TYPED = "notTyped"
     NOT_OPENED = "notOpened"
     UNSUPPORTED = "unsupported"
+    SENT = "sent"
 
 
 class LaunchSettlement(enum.StrEnum):

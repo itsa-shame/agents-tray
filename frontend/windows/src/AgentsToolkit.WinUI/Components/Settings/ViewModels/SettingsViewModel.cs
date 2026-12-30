@@ -249,6 +249,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _serverVersions = new Dictionary<string, VersionChoices>();
         _selectedRowKey = null;
         _selectedTileId = null;
+        _selectedToken = null;
+        TokenNote = "";
         _addedFolders = [];
         _selectedShortcut = null;
         _foundShortcut = null;

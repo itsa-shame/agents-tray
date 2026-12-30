@@ -19,6 +19,12 @@ public abstract class SyncItem(SeedItem seed)
     /// <exception cref="IOException">It cannot be read.</exception>
     public abstract byte[] Read(string home, string entry);
 
+    /// <summary>Whether two folders' contents of an entry are the same.</summary>
+    public virtual bool IsSame(byte[] contents, byte[] other)
+    {
+        return contents.AsSpan().SequenceEqual(other);
+    }
+
     /// <summary>Puts the contents in, in one step (a file is replaced, never half written).</summary>
     public abstract void Write(string home, string entry, byte[] contents);
 

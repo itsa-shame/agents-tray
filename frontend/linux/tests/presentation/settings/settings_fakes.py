@@ -189,6 +189,8 @@ class FakeSettingsActions:
     rename_error: str | None = None
     add_error: str | None = None
     seeds: tuple[SeedItem, ...] = ()
+    copies: bool = True
+    """What copy_token answers."""
     terminal: str = "kitty"
     snapshot: VersionsSnapshot = installations.EMPTY_SNAPSHOT
     feeds: dict[AgentKind, AgentFeed] = field(default_factory=dict[AgentKind, AgentFeed])
@@ -253,6 +255,10 @@ class FakeSettingsActions:
     def named(self, name: str) -> list[tuple[object, ...]]:
         """The arguments of each call of `name`, in order."""
         return [arguments for called, arguments in self.calls if called == name]
+
+    async def copy_token(self, token_id: str, entry: bool) -> bool:
+        self.calls.append(("copy_token", (token_id, entry)))
+        return self.copies
 
     def press(self, chord: KeyChord | None) -> None:
         """The key combination a recording waits for."""

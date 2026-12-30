@@ -151,7 +151,7 @@ public sealed class MachineProtocolTests : IAsyncLifetime
         _remote.Launches.PromptNotTyped += (_, untyped) => told.TrySetResult(untyped);
         var untyped = new UntypedPrompt(AgentKind.Codex, "codex", "/p", PromptOutcome.NotOpened, "Fix\nit");
 
-        var opened = await _remote.Launches.OpenSessionAsync(new LaunchRequest("/p", "main", null), "Fix it");
+        var opened = await _remote.Launches.OpenSessionAsync(new LaunchRequest("/p", "main", null), "Fix it", true);
         var prompt = await _remote.Launches.PromptAsync(opened.Ticket!);
         var run = await _remote.Launches.RunHeadlessAsync(new LaunchRequest("/p", "main", null), "PING", 7);
         var ended = await _remote.Launches.HeadlessRunAsync(run.Id, 5);
@@ -160,7 +160,7 @@ public sealed class MachineProtocolTests : IAsyncLifetime
 
         Assert.Equal((PlayedLaunches.Ticket, PromptOutcome.Typed), (opened.Ticket, prompt));
         Assert.Equal("42", ended.Answer);
-        Assert.Equal(["prompt " + PlayedLaunches.Ticket, "run for 7", $"result {run.Id} 5", $"stop {run.Id}"], _launches.Asked);
+        Assert.Equal(["send", "prompt " + PlayedLaunches.Ticket, "run for 7", $"result {run.Id} 5", $"stop {run.Id}"], _launches.Asked);
         Assert.Equal(untyped, await told.Task.WaitAsync(TimeSpan.FromSeconds(10)));
     }
 

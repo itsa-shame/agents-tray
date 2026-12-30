@@ -4,6 +4,7 @@ using AgentsToolkit.Domain.Config.Draft;
 using AgentsToolkit.Domain.Sessions;
 using AgentsToolkit.Protocol;
 using AgentsToolkit.Protocol.Api;
+using AgentsToolkit.Protocol.Models;
 
 using AgentsToolkit.Protocol.Rpc;
 namespace AgentsToolkit.Client.Api;
@@ -18,6 +19,11 @@ internal sealed class RemoteSettingsApi(RemoteBackend backend) : ISettingsApi
     public Task SetLanguageAsync(Language language)
     {
         return backend.CallAsync(BackendProtocol.SettingsSetLanguage, RpcArgs.Of("language", language));
+    }
+
+    public Task<AgentTokenText> AgentTokenAsync(string id)
+    {
+        return backend.CallAsync<AgentTokenText>(BackendProtocol.SettingsAgentToken, RpcArgs.Of("id", id));
     }
 
     public Task SetTerminalAsync(TerminalTarget terminal)

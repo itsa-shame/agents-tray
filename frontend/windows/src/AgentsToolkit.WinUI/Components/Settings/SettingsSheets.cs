@@ -3,6 +3,8 @@ using AgentsToolkit.WinUI.Components.Folders;
 using AgentsToolkit.WinUI.Components.Folders.ViewModels;
 using AgentsToolkit.WinUI.Components.Machines;
 using AgentsToolkit.WinUI.Components.Machines.ViewModels;
+using AgentsToolkit.WinUI.Components.Mcp;
+using AgentsToolkit.WinUI.Components.Mcp.ViewModels;
 using AgentsToolkit.WinUI.Components.Memory;
 using AgentsToolkit.WinUI.Components.Memory.ViewModels;
 using AgentsToolkit.WinUI.Components.Toolkit;
@@ -30,6 +32,7 @@ public static class SettingsSheets
             SubscriptionSheetViewModel subscription => new SubscriptionSheet(subscription, settings),
             ConfigurationSheetViewModel configuration => new ConfigurationSheet(configuration, settings),
             VersionsSheetViewModel versions => new VersionsSheet(versions, settings),
+            TokenSheetViewModel token => new TokenSheet(token),
             UpdateSheetViewModel update => new UpdateSheet(update),
             PatternsSheetViewModel patterns => new PatternsSheet(patterns),
             _ => throw new ArgumentOutOfRangeException(nameof(sheet), sheet.GetType().Name, "A sheet without a view.")

@@ -21,6 +21,11 @@ public sealed class PartsKeptSyncItem(SeedItem seed, IFileParts parts) : SyncIte
         return Encoding.UTF8.GetBytes(parts.Without(Text(home) ?? ""));
     }
 
+    public override bool IsSame(byte[] contents, byte[] other)
+    {
+        return parts.Same(Encoding.UTF8.GetString(contents), Encoding.UTF8.GetString(other));
+    }
+
     public override void Write(string home, string entry, byte[] contents)
     {
         SharedFile.WriteAllTextAtomic(PathIn(home), parts.With(Encoding.UTF8.GetString(contents), Text(home)));

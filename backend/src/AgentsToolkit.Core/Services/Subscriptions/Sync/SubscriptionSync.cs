@@ -90,7 +90,7 @@ public static class SubscriptionSync
                 var wanted = item.Read(source, entry);
                 var current = item.Read(target, entry);
                 budget.Take(wanted.Length + current.Length);
-                if (!wanted.AsSpan().SequenceEqual(current)) diffs.Add(new Diff(item, entry, SyncChangeKind.Replaced));
+                if (!item.IsSame(wanted, current)) diffs.Add(new Diff(item, entry, SyncChangeKind.Replaced));
             }
 
             diffs.AddRange(ours.Order(StringComparer.Ordinal)

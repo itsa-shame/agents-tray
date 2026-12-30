@@ -4,6 +4,8 @@ using AgentsToolkit.Core.Services.Settings.State;
 using AgentsToolkit.Domain.Accounts;
 using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Config;
+using AgentsToolkit.Domain.Config.Draft;
+using AgentsToolkit.Domain.Config.Tokens;
 using AgentsToolkit.Domain.Sessions;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -48,6 +50,24 @@ public class SettingsServiceTests
 
         Assert.True(service.Config.SharedMemory);
         Assert.Equal(1, store.Saves);
+    }
+
+    [Fact]
+    public void A_new_token_gets_its_text_when_it_is_saved_and_only_for_subscriptions_there_are()
+    {
+        var (service, _, _) = Make();
+        var token = new AgentToken("t1", "Work", new AgentSessions(true, false), ["main", "gone"]);
+
+        service.Apply(new SettingsDraft(AgentTokens: new AgentTokens([token])));
+        var text = service.Config.AgentTokenSecrets.Of("t1");
+        service.Apply(new SettingsDraft(AgentTokens: new AgentTokens([token with { Name = "Renamed" }])));
+
+        Assert.NotNull(text);
+        Assert.Equal(text, service.Config.AgentTokenSecrets.Of("t1"));
+        Assert.Equal(["main"], service.Config.AgentTokens.Items[0].Subscriptions);
+
+        service.Apply(new SettingsDraft(AgentTokens: AgentTokens.None));
+        Assert.Null(service.Config.AgentTokenSecrets.Match(text));
     }
 
     [Fact]

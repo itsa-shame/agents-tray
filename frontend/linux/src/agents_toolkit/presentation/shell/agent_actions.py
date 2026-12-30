@@ -317,6 +317,14 @@ class AgentActions(BrowserActions):
     def open_data_folder(self) -> None:
         spawn(self._tell(self._backend.launch.open_data_folder(), self._texts.action_error), _log, "open data folder")
 
+    async def copy_token(self, token_id: str, entry: bool) -> bool:
+        try:
+            text = await self._backend.settings.agent_token(token_id)
+        except BackendError as error:
+            _log.warning("settings: a token was not copied: %s", error)
+            return False
+        return self.copy_secret(text.entry if entry else text.token)
+
     async def pick_folder(self) -> str | None:
         with self._host.hold_open():
             owner = self._host.picker_owner

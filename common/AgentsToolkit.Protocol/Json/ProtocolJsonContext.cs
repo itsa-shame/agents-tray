@@ -6,6 +6,7 @@ using AgentsToolkit.Domain.Config;
 using AgentsToolkit.Domain.Config.Browsers;
 using AgentsToolkit.Domain.Config.Draft;
 using AgentsToolkit.Domain.Config.Machines;
+using AgentsToolkit.Domain.Config.Tokens;
 using AgentsToolkit.Domain.Folders;
 using AgentsToolkit.Domain.Installations;
 using AgentsToolkit.Domain.Launch;
@@ -43,6 +44,9 @@ namespace AgentsToolkit.Protocol.Json;
 [JsonSerializable(typeof(UntypedPrompt))]
 [JsonSerializable(typeof(PromptOutcome))]
 [JsonSerializable(typeof(AgentSessions))]
+[JsonSerializable(typeof(AgentTokens))]
+[JsonSerializable(typeof(List<AgentToken>))]
+[JsonSerializable(typeof(AgentTokenText))]
 [JsonSerializable(typeof(MachineProgress))]
 [JsonSerializable(typeof(MachinesChange))]
 [JsonSerializable(typeof(FoldersChange))]

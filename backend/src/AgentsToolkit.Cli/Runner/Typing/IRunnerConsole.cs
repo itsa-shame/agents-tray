@@ -14,4 +14,7 @@ internal interface IRunnerConsole
 
     /// <summary>The characters into the input, as if typed.</summary>
     void Write(string text);
+
+    /// <summary>The Enter key, as a user presses it: outside a paste it sends the input.</summary>
+    void PressEnter();
 }

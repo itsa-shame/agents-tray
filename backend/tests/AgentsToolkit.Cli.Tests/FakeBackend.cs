@@ -36,6 +36,9 @@ internal sealed class FakeBackend : IAsyncDisposable
     /// <summary>Every launch.openSession: its request and prompt.</summary>
     public ConcurrentQueue<(LaunchRequest Request, string Prompt)> Opened { get; } = new();
 
+    /// <summary>What came with each launch.openSession and launch.runHeadless: the token and whether to send.</summary>
+    public ConcurrentQueue<(string? Token, bool Send)> Rights { get; } = new();
+
     /// <summary>What every call on headless runs answers.</summary>
     public HeadlessRun HeadlessAnswer { get; set; } = new("0123456789abcdef0123456789abcdef", AgentKind.Codex, "codex",
         "/p", DateTimeOffset.UnixEpoch, HeadlessState.Running);
@@ -132,11 +135,14 @@ internal sealed class FakeBackend : IAsyncDisposable
                 }
             case BackendProtocol.LaunchOpenSession:
                 Opened.Enqueue((parameters.Get<LaunchRequest>("request"), parameters.Get<string>("prompt")));
+                Rights.Enqueue((parameters.Optional<string>("token"), parameters.Optional<bool>("send")));
                 return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(OpenAnswer,
                     ProtocolJson.Info<OpenedSession>()));
             case BackendProtocol.LaunchRunHeadless or BackendProtocol.LaunchHeadlessRun
                 or BackendProtocol.LaunchStopHeadless:
                 HeadlessCalls.Enqueue($"{method} {parameters.Optional<string>("prompt") ?? parameters.Get<string>("id")}");
+                if (method == BackendProtocol.LaunchRunHeadless)
+                    Rights.Enqueue((parameters.Optional<string>("token"), false));
                 return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(HeadlessAnswer,
                     ProtocolJson.Info<HeadlessRun>()));
             case RunnerProtocol.Attach:

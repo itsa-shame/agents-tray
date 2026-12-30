@@ -84,7 +84,7 @@ public sealed class RemoteRunnerPlatformTests
             return new RunnerStopResult(1, 1);
         }
 
-        public RunnerTypeResult Type(string text, bool secondUnfolds)
+        public RunnerTypeResult Type(string text, bool secondUnfolds, bool send)
         {
             return new RunnerTypeResult(RunnerTyping.Typed);
         }

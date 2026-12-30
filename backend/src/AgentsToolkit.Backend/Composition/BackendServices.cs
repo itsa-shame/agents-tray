@@ -160,14 +160,16 @@ internal static class BackendServices
                 sp.GetRequiredService<ISubscriptionsService>(), sp.GetRequiredService<MachineRouter>(),
                 () => published.Accounts, sp.GetService<ToolkitHost>());
         });
-        services.AddSingleton<ISettingsApi, SettingsApi>();
+        services.AddSingleton<ISettingsApi>(sp => new SettingsApi(sp.GetRequiredService<ISettingsService>(),
+            sp.GetRequiredService<MachineHosts>(), sp.GetRequiredService<MachineRouter>(), options.CliPath));
         services.AddSingleton<IInstallationsApi, InstallationsApi>();
         services.AddSingleton<ILaunchApi>(sp => new LaunchApi(sp.GetRequiredService<ILaunchService>(),
             sp.GetRequiredService<AppState>().Paths.DataDir, sp.GetRequiredService<LaunchWatch>(),
             sp.GetRequiredService<MachineRouter>(), sp.GetRequiredService<ServerTerminals>(),
             sp.GetService<ServerLaunches>(), sp.GetRequiredService<IdeLaunchPasses>(),
             sp.GetRequiredService<MachineHosts>(), sp.GetRequiredService<SessionOpener>(),
-            () => sp.GetRequiredService<AppState>().Config.AgentSessions, sp.GetService<MachineLinks>()));
+            token => AgentPermissions.OfToken(sp.GetRequiredService<AppState>().Config, token),
+            sp.GetService<MachineLinks>()));
         services.AddSingleton<IFoldersApi>(sp => new FoldersApi(sp.GetService<FolderSync>()));
         services.AddSingleton<IBrowsersService>(sp => new BrowsersService(options.Os, Machine.Current,
             new ProcessLauncher(options.Os, sp.GetRequiredService<ILogger<ProcessLauncher>>(), options.StartProcess),

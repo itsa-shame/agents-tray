@@ -31,10 +31,11 @@ internal interface IRunnerPlatform : IDisposable
     /// <exception cref="BackendException"><see cref="BackendErrorCode.InvalidArgument" />: not the runner's process.</exception>
     RunnerStopResult Stop(int pid, int spare, bool closeWindow);
 
-    /// <summary>One attempt to paste a prompt into the agent's input, without Enter.</summary>
+    /// <summary>One attempt to paste a prompt into the agent's input.</summary>
     /// <param name="secondUnfolds">The agent shows a folded paste in full when it is pasted once more.</param>
+    /// <param name="send">Press Enter once the prompt has stayed on the screen; without it the user sends it.</param>
     /// <exception cref="BackendException"><see cref="BackendErrorCode.InvalidArgument" />: an empty prompt.</exception>
-    RunnerTypeResult Type(string text, bool secondUnfolds);
+    RunnerTypeResult Type(string text, bool secondUnfolds, bool send);
 
     /// <summary>
     ///     Closes the window that holds the runner's tab, every tab in it (a stop that asked for it, once the run ended):

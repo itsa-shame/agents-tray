@@ -223,6 +223,8 @@
     <!-- A progress bar under the line it belongs to (the Memory page's download). -->
     <Thickness x:Key="MeterMargin">0,4,0,4</Thickness>
     <Thickness x:Key="SettingsFieldLabelMargin">0,12,0,4</Thickness>
+    <!-- A choice under the one it needs. -->
+    <Thickness x:Key="SettingsNestedMargin">28,0,0,0</Thickness>
     <Thickness x:Key="SettingsFormButtonsMargin">0,16,0,0</Thickness>
     <x:Double x:Key="FormButtonWidth">96</x:Double>
     <!-- A settings table, like an IDE's: a toolbar, column headers and rows inside a hairline box. -->

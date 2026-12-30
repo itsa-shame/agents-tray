@@ -104,11 +104,11 @@ internal sealed class WindowsRunnerPlatform : IRunnerPlatform
     }
 
     /// <summary>Through the console the runner shares with the agent.</summary>
-    public RunnerTypeResult Type(string text, bool secondUnfolds)
+    public RunnerTypeResult Type(string text, bool secondUnfolds, bool send)
     {
         try
         {
-            return _typing.Type(text, secondUnfolds);
+            return _typing.Type(text, secondUnfolds, send);
         }
         catch (Win32Exception error)
         {

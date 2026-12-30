@@ -1,8 +1,9 @@
 # An agent opens a session for another agent
 
 An agent asks the tray to open a full interactive session (any agent, subscription and folder) with a prompt already
-typed into its input. The user reads the prompt, changes it if needed and sends it: in this mode nothing is sent without
-the user. A second, headless mode (step 5) runs the agent with the prompt at once and gives its answer back to the caller.
+typed into its input. The user reads the prompt, changes it if needed and sends it. An agent whose token allows it may
+have the prompt sent too, in the open terminal. A headless mode (step 5) runs the agent without a terminal and gives its
+answer back to the caller. Which agent may do what say the user's tokens ([docs/mcp-tokens](../mcp-tokens/PLAN.md)).
 
 ## The way of a prompt
 
@@ -11,14 +12,14 @@ the user. A second, headless mode (step 5) runs the agent with the prompt at onc
 3. The backend keeps the prompt in memory under the launch's ticket and opens the subscription's launch method as for any
    launch. The prompt is never on a command line.
 4. The CLI's `run` starts the agent in the tab and attaches to the backend with the ticket (`--ticket`).
-5. Once the agent's input is ready, the prompt is pasted into it, without Enter.
+5. Once the agent's input is ready, the prompt is pasted into it. Enter follows only for a caller that may send.
 
 ## Decisions
 
 | # | Decision | Why |
 |---|----------|-----|
 | 1 | The runner types the prompt; no agent's own prefill is used. | Claude Code's `--prefill` is hidden and undocumented; Codex and Antigravity document only a prompt that is sent at once. One way serves all three. |
-| 2 | The prompt goes in as a bracketed paste and Enter is never typed. | A line break in a paste does not send the message; the user stays the one who sends. |
+| 2 | The prompt goes in as a bracketed paste. Enter is typed only for an agent whose token allows it (since 2026-12-30), and only on a prompt that has stayed on the screen. | A line break in a paste does not send the message; the user stays the one who sends unless they gave that away. |
 | 3 | The runner pastes and then reads the console's screen for the prompt or the agent's placeholder. Not there: it waits and tries again; after the time limit the prompt is offered in the tray to copy. Claude Code's first status line call and Antigravity's `agent_state` `idle` say when to begin; Codex gives no sign, so the screen decides. | Before the input an agent may show a trust question, a sign-in or an update menu. The spike's questions and menu ignored a bracketed paste, so an early one is lost, not harmful. |
 | 4 | A folded prompt is unfolded or goes to a file. Claude Code: the same paste once more when the screen shows the placeholder. Codex and Antigravity: a prompt over their limit goes to a file, and the input gets one line that names it. | Agents fold a long paste into a placeholder, which the user cannot check before sending. |
 | 5 | Agents reach it through an MCP server, not a shell command. | A prompt of many lines needs no shell quoting, and Codex's sandbox refuses its commands the backend's pipe, while an MCP server Codex starts opens it. |
@@ -71,9 +72,9 @@ Each step ends with its tests and a check on the target system.
    file without any configuration. The settings' help and the tool say so.
 6. **When and how to use the tools** (done). In the tools' descriptions and the server's instructions, which every
    agent reads with the server; no separate skill, so nothing more to install or keep in step.
-7. **Settings and the tray** (done). `agentSessions` (schema 13), two boxes on Agents > MCP server in the three clients (until 2026-12-30 on Launch > Method), off
-   until ticked; the backend refuses what is not allowed and keeps the MCP server in every local subscription's settings
-   (`ToolsConnections`). A prompt that did not get in is offered to copy (`launch.promptNotTyped`). A headless run is a
+7. **Settings and the tray** (done). Tokens on Agents > MCP server in the three clients (until 2026-12-30 two boxes for
+   every subscription); the backend refuses what a token does not allow and keeps the MCP server in the settings of the
+   subscriptions that have one (`ToolsConnections`). A prompt that did not get in is offered to copy (`launch.promptNotTyped`). A headless run is a
    row among the sessions, marked "no terminal": a click does nothing, Stop ends the run and its caller is told.
 8. **Servers** (done). One way serves both callers: the server's part makes the session in the tray's tmux with no
    terminal (`attach --new --detached`) and types the prompt through the session's runner there.

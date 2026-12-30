@@ -68,14 +68,15 @@ internal sealed class ServerLaunches(
     ///     terminal that does not open leaves the session on the card, detached. Nobody is asked what the server may have,
     ///     and it gets nothing new (docs/server-access/PLAN.md, decision 3).
     /// </summary>
+    /// <param name="send">Send the prompt once it stands in the input.</param>
     /// <exception cref="BackendException">As for <see cref="LaunchAsync" />, or the server refuses the prompt.</exception>
-    public async Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+    public async Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, bool send)
     {
         var place = await PlaceAsync(request, CancellationToken.None).ConfigureAwait(false);
         if (place.Refusal is { } refusal) return new OpenedSession(refusal);
 
         var server = router.Server(request.MachineId!).Launches;
-        var opened = await server.OpenSessionAsync(place.Request with { Folder = place.ServerFolder }, prompt)
+        var opened = await server.OpenSessionAsync(place.Request with { Folder = place.ServerFolder }, prompt, send)
             .ConfigureAwait(false);
         if (opened is not { Launch: LaunchOutcome.Started, Ticket: { } ticket }) return opened;
 

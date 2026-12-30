@@ -5,6 +5,7 @@ using AgentsToolkit.Persistence.Repositories.History;
 using AgentsToolkit.Persistence.Repositories.Launch;
 using AgentsToolkit.Persistence.Repositories.Machines;
 using AgentsToolkit.Persistence.Repositories.Settings;
+using AgentsToolkit.Persistence.Repositories.Tokens;
 using AgentsToolkit.Persistence.Repositories.Versions;
 
 namespace AgentsToolkit.Persistence.Repositories;
@@ -49,6 +50,8 @@ internal sealed class UnitOfWork : IUnitOfWork
 
     public IBrowserProfileRepository BrowserProfiles { get; }
 
+    public IAgentTokenRepository AgentTokens { get; }
+
     private readonly AppDbContext _context;
 
     public UnitOfWork(AppDbContext context)
@@ -71,6 +74,7 @@ internal sealed class UnitOfWork : IUnitOfWork
         HiddenFolders = new HiddenFolderRepository(context);
         TelemetryAllowed = new TelemetryAllowanceRepository(context);
         BrowserProfiles = new BrowserProfileRepository(context);
+        AgentTokens = new AgentTokenRepository(context);
     }
 
     public void Dispose()

@@ -1,3 +1,4 @@
+using AgentsToolkit.Core.Services.AgentTools;
 using AgentsToolkit.Core.Services.Launch.Models;
 using AgentsToolkit.Core.Services.StatusLine.Editors;
 using AgentsToolkit.Core.Services.Subscriptions.Folders;
@@ -21,7 +22,8 @@ public sealed class AgySubscriptions(AntigravityPaths main) : FolderSubscription
 
     public override string MainFolder => main.GeminiDir;
 
-    public override IReadOnlyList<SyncItem> Items { get; } = [new FileSyncItem(Settings), new FileSyncItem(McpServers)];
+    public override IReadOnlyList<SyncItem> Items { get; } =
+        [new FileSyncItem(Settings), new PartsKeptSyncItem(McpServers, new ToolsEntryJsonParts("mcpServers"))];
 
     /// <summary>The settings; the MCP servers are the shared toolkit's.</summary>
     protected override IReadOnlyList<SyncItem> ItemsBesideToolkit { get; } = [new FileSyncItem(Settings)];

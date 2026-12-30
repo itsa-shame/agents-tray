@@ -124,6 +124,7 @@ private struct SheetBody: View {
         case let config as ConfigurationSheet: ConfigurationSheetView(sheet: config, model: model)
         case let sync as SyncSheet: SyncSheetView(sheet: sync, model: model)
         case let subscription as SubscriptionSheet: SubscriptionSheetView(sheet: subscription, model: model)
+        case let token as TokenSheet: TokenSheetView(sheet: token, texts: model.texts)
         case let versions as VersionsSheet: VersionsSheetView(sheet: versions, model: model)
         case let update as UpdateSheet: UpdateSheetView(sheet: update)
         case let patterns as PatternsSheet: PatternsSheetView(sheet: patterns)

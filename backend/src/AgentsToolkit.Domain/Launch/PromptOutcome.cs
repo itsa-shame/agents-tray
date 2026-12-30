@@ -1,6 +1,6 @@
 namespace AgentsToolkit.Domain.Launch;
 
-/// <summary>What became of the prompt of a session opened for an agent (<see cref="OpenedSession" />). It is never sent.</summary>
+/// <summary>What became of the prompt of a session opened for an agent (<see cref="OpenedSession" />).</summary>
 public enum PromptOutcome
 {
     /// <summary>The input shows it; the user reads and sends it.</summary>
@@ -22,5 +22,8 @@ public enum PromptOutcome
     NotOpened,
 
     /// <summary>The session opened where the tray cannot type (no pseudo terminal could be made).</summary>
-    Unsupported
+    Unsupported,
+
+    /// <summary>It stood in the input and was sent with Enter, as the agent that asked may.</summary>
+    Sent
 }

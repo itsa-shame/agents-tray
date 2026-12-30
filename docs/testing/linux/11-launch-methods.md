@@ -168,16 +168,18 @@ its own exit (`/exit`) before the next case.
 
 **Before:** Claude Code and Codex signed in; a project folder both have been started in.
 
-1. On the page tick **Open their sessions, with a prompt you read and send**, **OK**. The box was not ticked before.
+1. On Agents › MCP server press "+": a token **Work** that may open sessions, with the Claude subscription ticked; **Add**,
+   **OK**. There was no token before.
 2. Start Claude Code from the tray and ask: "Hand over to a new Codex session in this folder: list the three largest
    files, change nothing." Allow the tool `open_session`.
    - A Codex session opens in the subscription's launch method; within seconds the prompt stands in its input and is
      not sent. Claude Code says so.
 3. Repeat with Codex's update menu or folder question on the screen: the prompt appears once after the question is
    answered.
-4. Tick **Run them without a terminal; the prompt is sent at once**, **OK**, start a new Claude Code session and ask for a
-   second opinion by Codex. Allow `run_headless`: no window opens and the answer comes back into the conversation.
-5. Untick both, **OK**. A new session has no tools of `agents-toolkit`, and the entry is gone from the agents' settings.
+4. Allow the token to run agents without a terminal too, **OK**, start a new Claude Code session and ask for a second
+   opinion by Codex. Allow `run_headless`: no window opens and the answer comes back into the conversation.
+5. Delete the token, **OK**. The running session's next call is refused with a word on the deleted token; a new session
+   has no tools of `agents-toolkit`, and the entry is gone from the agent's settings.
 
 ### LCH-18 · A run without a terminal on the card
 `P2` · `agent` `config`
@@ -206,3 +208,37 @@ its own exit (`/exit`) before the next case.
 **Expect:**
 - The dialog **The prompt is not in the session** names the agent and the folder.
 - The whole prompt is pasted, line breaks included. **Cancel** leaves the clipboard alone.
+
+### LCH-20 · An agent that may send starts the work in an open terminal
+`P2` · `agent` `config`
+
+**Before:** Claude Code and Codex signed in; a project folder both have been started in.
+
+1. On Agents › MCP server make a token that may open sessions **and send the prompt without you**, for the Claude
+   subscription; **OK**.
+2. Start Claude Code from the tray and ask: "Open a Codex session in this folder and start it at once: list the three
+   largest files, change nothing." Allow the tool `open_session`.
+3. Repeat in a folder Codex has not been started in, or while its hooks or its update wait for an answer: look at the
+   question for ten seconds, then answer it.
+
+**Expect:**
+- Step 2: a terminal opens with Codex; the prompt shows in its input and about three seconds later Codex works on it.
+  Claude Code says that the prompt was sent.
+- Step 3: nothing presses Enter on the question. After the answer the prompt is sent, once.
+
+### LCH-21 · Each subscription has the rights of its own token
+`P2` · `config`
+
+1. On Agents › MCP server make a token for a Claude subscription that may open sessions, and another one for a Codex
+   subscription that may only run agents without a terminal; **Apply**.
+2. Select a token, press **Copy the token**, then **Copy JSON**, and paste each into an editor.
+3. Open the second token and tick the Claude subscription too; **Done**, **OK**.
+4. Look at `agents-toolkit` in the settings of both subscriptions and of a third one.
+
+**Expect:**
+- Step 1: before **Apply** the copy buttons are grey for a new token.
+- Step 2: the first is `atk_` and 43 characters, the second an `mcpServers` entry with it in `env`. The clipboard's
+  history does not hold them where the system's one follows the mark (Windows: Win+V).
+- Step 3: the sheet says next to the Claude subscription which token it has now; afterwards the first token's row says
+  **none**.
+- Step 4: both entries have the second token and `--headless` only; the third subscription has no entry.

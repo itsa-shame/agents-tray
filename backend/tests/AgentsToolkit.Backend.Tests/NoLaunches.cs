@@ -13,7 +13,7 @@ internal sealed class NoLaunches : IMachineLaunches
         PromptNotTyped?.Invoke(this, untyped);
     }
 
-    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt) => throw NotAsked();
+    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, bool send) => throw NotAsked();
 
     public Task<PromptOutcome> PromptAsync(string ticket) => throw NotAsked();
 

@@ -58,12 +58,19 @@ enum Screenshots {
                                      toolkit: none)
         settings.apply(backend.state, info: backend.info, snapshot: snapshot)
         settings.showLaunchApps(apps)
-        for page in [SettingsPage.subscriptions, .versions, .configurations, .tiles, .method] {
+        for page in [SettingsPage.subscriptions, .versions, .configurations, .tiles, .method, .mcp] {
             settings.select(page)
             if page == .configurations { settings.selectConfig(settings.shownAgentConfigs.items.first?.id) }
+            if page == .mcp, let token = settings.shownTokens.first { settings.selectToken(token.id) }
             try await Task.sleep(for: .seconds(page == .versions ? 3 : 0.5))
             try render(SettingsView(model: settings), appearance: .darkAqua, size: AppWindows.settingsSize,
                        to: folder.appendingPathComponent("settings-\(page.rawValue.lowercased())-dark.png"))
+        }
+        settings.editToken()
+        if let sheet = settings.sheet {
+            try render(SheetFrame(sheet: sheet, model: settings), appearance: .darkAqua, size: NSSize(width: 640, height: 480),
+                       to: folder.appendingPathComponent("settings-token-sheet-dark.png"))
+            sheet.close()
         }
         // The shared toolkit over made-up facts (NoActions reads them), then its conflict in the sheet.
         settings.select(.toolkit)

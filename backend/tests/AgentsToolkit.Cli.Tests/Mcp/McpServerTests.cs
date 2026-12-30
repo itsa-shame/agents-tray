@@ -1,9 +1,11 @@
 using System.IO.Pipelines;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using AgentsToolkit.Cli.Mcp;
 using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Launch;
 using AgentsToolkit.Protocol;
+using AgentsToolkit.Protocol.Rpc;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsToolkit.Cli.Tests.Mcp;
@@ -11,6 +13,8 @@ namespace AgentsToolkit.Cli.Tests.Mcp;
 /// <summary>The MCP server as a client sees it, line by line, in front of a backend on the real channel.</summary>
 public sealed class McpServerTests : IAsyncLifetime
 {
+    private const string Token = "atk_token";
+
     private readonly TempDir _data = new();
     private readonly ListLogger _logger = new();
     private readonly Pipe _toServer = new();
@@ -23,7 +27,7 @@ public sealed class McpServerTests : IAsyncLifetime
     public Task InitializeAsync()
     {
         _backend = new FakeBackend(_data.Path, _data.Path, null);
-        var tray = new DesktopTray(_data.Combine(BackendProtocol.InstanceFolder), _logger);
+        var tray = new DesktopTray(_data.Combine(BackendProtocol.InstanceFolder), Token, _logger);
         var server = new McpServer(
             [new OpenSessionTool(tray), new RunHeadlessTool(tray), new HeadlessResultTool(tray), new StopHeadlessTool(tray), new ListTargetsTool(tray)],
             "1.2.3", _logger);
@@ -85,6 +89,35 @@ public sealed class McpServerTests : IAsyncLifetime
         Assert.Equal(new LaunchRequest(_data.Path, "codex", null, AgentKind.Codex), request);
         Assert.Equal("Fix the\nlogin page", prompt);
         Assert.DoesNotContain(_logger.Lines, line => line.Text.Contains("login page", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Each_call_carries_the_token_which_neither_the_answer_nor_the_log_names()
+    {
+        var (opened, _) = await CallAsync("open_session", Session("codex"));
+        var (ran, _) = await CallAsync("run_headless", Session("codex"));
+
+        Assert.Equal([(Token, false), (Token, false)], _backend!.Rights);
+        Assert.DoesNotContain(Token, opened + ran, StringComparison.Ordinal);
+        Assert.DoesNotContain(_logger.Lines, line => line.Text.Contains(Token, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_agent_that_may_send_says_so_and_is_told_that_the_prompt_was_sent()
+    {
+        var tool = new OpenSessionTool(new DesktopTray(_data.Combine(BackendProtocol.InstanceFolder), Token, _logger),
+            maySend: true);
+        _backend!.OpenAnswer = new OpenedSession(new LaunchOutcome.Started("a"), PromptOutcome.Sent);
+        var arguments = Session("codex");
+        arguments["send"] = true;
+
+        var text = await tool.CallAsync(new RpcParams(JsonSerializer.SerializeToElement(arguments)),
+            CancellationToken.None);
+
+        Assert.Contains("The prompt was sent", text, StringComparison.Ordinal);
+        Assert.Equal([(Token, true)], _backend.Rights);
+        Assert.NotNull(tool.InputSchema["properties"]!["send"]);
+        Assert.Null(new OpenSessionTool(new DesktopTray("", "", _logger)).InputSchema["properties"]!["send"]);
     }
 
     [Fact]

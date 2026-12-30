@@ -2,6 +2,7 @@ using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Config;
 using AgentsToolkit.Domain.Config.Draft;
 using AgentsToolkit.Domain.Sessions;
+using AgentsToolkit.Protocol.Models;
 
 namespace AgentsToolkit.Protocol.Api;
 
@@ -48,4 +49,11 @@ public interface ISettingsApi
 
     /// <summary>The subscription's own launch method (an app's code), or null to follow the default.</summary>
     Task SetSubscriptionLaunchAsync(string? machineId, AgentKind agent, string accountId, string? appId);
+
+    /// <summary>
+    ///     The text of a saved token for the tray's MCP server, which the user copies: the only call that gives it, the
+    ///     state never carries it.
+    /// </summary>
+    /// <exception cref="BackendException"><see cref="BackendErrorCode.InvalidArgument" />: no such token is saved.</exception>
+    Task<AgentTokenText> AgentTokenAsync(string id);
 }

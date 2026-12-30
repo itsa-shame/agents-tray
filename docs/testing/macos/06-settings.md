@@ -492,13 +492,14 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 ### SET-60 · Agents › MCP server
 `P2` · `config`
 
-1. Open Agents › MCP server; tick "Open their sessions, with a prompt you read and send"; OK.
-2. Look for `agents-toolkit` among the MCP servers of a Claude subscription (`claude mcp list` in a new terminal).
-3. Untick it; OK.
-4. Search the settings for `mcp`.
+1. Open Agents › MCP server; press "+", keep the name, tick a Claude subscription; Add, OK.
+2. Look for `agents-toolkit` among the MCP servers of that subscription (`claude mcp list` in a new terminal).
+3. Select the token, press "−"; OK.
+4. Search the settings for `mcp` and for `token`.
 
 **Expect:**
-- Step 1: both boxes were off; the page says where the server goes and that a connected server gets it only when you
-  allow it there.
+- Step 1: the table was empty and said so; the page says what a token is and that a server's agents get the rights only
+  when you allow it there. In the sheet sending is grey while opening is not ticked, and a token that allows nothing or
+  has another one's name cannot be added.
 - Step 2: the entry is there; after step 3 it is gone.
 - Step 4: the page is among the hits, Launch › Method is not.

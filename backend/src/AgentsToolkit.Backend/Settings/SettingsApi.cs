@@ -1,6 +1,7 @@
 using AgentsToolkit.Backend.Machines;
 using AgentsToolkit.MachineHost;
 using AgentsToolkit.MachineHost.Errors;
+using AgentsToolkit.Core.Services.AgentTools;
 using AgentsToolkit.Core.Services.Settings;
 using AgentsToolkit.Domain.Accounts;
 using AgentsToolkit.Domain.Agents;
@@ -9,6 +10,7 @@ using AgentsToolkit.Domain.Config.Draft;
 using AgentsToolkit.Domain.Sessions;
 using AgentsToolkit.Protocol;
 using AgentsToolkit.Protocol.Api;
+using AgentsToolkit.Protocol.Models;
 
 namespace AgentsToolkit.Backend.Settings;
 
@@ -19,7 +21,9 @@ namespace AgentsToolkit.Backend.Settings;
 ///     subscription's key (the machine must be stored); a machine's launch-configuration choices and version choices are
 ///     its own (<see cref="IMachineSettings" />): a server's live in its database.
 /// </summary>
-internal sealed class SettingsApi(ISettingsService settings, MachineHosts hosts, MachineRouter router) : ISettingsApi
+/// <param name="cli">The CLI an entry of the tray's MCP server runs.</param>
+internal sealed class SettingsApi(ISettingsService settings, MachineHosts hosts, MachineRouter router, string cli)
+    : ISettingsApi
 {
     /// <summary>The draft's launch configurations are this computer's, or nothing of it is saved.</summary>
     public Task ApplyAsync(SettingsDraft draft)
@@ -101,6 +105,15 @@ internal sealed class SettingsApi(ISettingsService settings, MachineHosts hosts,
     public Task SetVersionPrefAsync(string? machineId, AgentKind agent, AgentVersionPref pref)
     {
         return hosts.Settings(machineId).SetVersionPrefAsync(agent, pref);
+    }
+
+    public Task<AgentTokenText> AgentTokenAsync(string id)
+    {
+        var config = settings.Config;
+        return config.AgentTokens.Find(id) is { } token && config.AgentTokenSecrets.Of(id) is { } secret
+            ? Task.FromResult(new AgentTokenText(secret, ToolsServer.For(cli, token.Allowed, secret)?.ToJson() ?? ""))
+            : Task.FromException<AgentTokenText>(
+                new BackendException(BackendErrorCode.InvalidArgument, "There is no such token."));
     }
 
     /// <summary>A local choice about a machine: this computer, or a stored server (connected or not).</summary>

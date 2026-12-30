@@ -14,7 +14,7 @@ internal sealed class SettingsExportCommand(AppPaths paths) : Command
         """
         settings-export <file>
             Writes the settings database, decrypted, to a new file for sqlite3. Delete the copy afterwards: it holds the
-            variables of the launch configurations as they are.
+            variables of the launch configurations and the agents' tokens as they are.
         """;
 
     public override CommandWindow Window => CommandWindow.Lines;

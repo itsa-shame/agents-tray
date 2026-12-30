@@ -308,10 +308,31 @@ a change to a sample changes them by hand, in the same change.
     ]
   },
   "stopAction": "closeWindow",
-  "agentSessions": {
-    "open": true,
-    "headless": false
-  },
+  "agentTokens": [
+    {
+      "id": "00000000000000000000000000000001",
+      "name": "Work",
+      "allowed": {
+        "open": true,
+        "headless": true,
+        "send": true
+      },
+      "subscriptions": [
+        "work",
+        "codex-team"
+      ]
+    },
+    {
+      "id": "00000000000000000000000000000002",
+      "name": "Review",
+      "allowed": {
+        "open": false,
+        "headless": true,
+        "send": false
+      },
+      "subscriptions": []
+    }
+  ],
   "sharedMemory": false,
   "browsers": [
     {
@@ -1451,10 +1472,31 @@ a change to a sample changes them by hand, in the same change.
       ]
     },
     "stopAction": "closeWindow",
-    "agentSessions": {
-      "open": true,
-      "headless": false
-    },
+    "agentTokens": [
+      {
+        "id": "00000000000000000000000000000001",
+        "name": "Work",
+        "allowed": {
+          "open": true,
+          "headless": true,
+          "send": true
+        },
+        "subscriptions": [
+          "work",
+          "codex-team"
+        ]
+      },
+      {
+        "id": "00000000000000000000000000000002",
+        "name": "Review",
+        "allowed": {
+          "open": false,
+          "headless": true,
+          "send": false
+        },
+        "subscriptions": []
+      }
+    ],
     "sharedMemory": false,
     "browsers": [
       {

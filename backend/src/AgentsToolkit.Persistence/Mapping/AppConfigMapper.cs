@@ -1,6 +1,7 @@
 using AgentsToolkit.Domain.Config;
 using AgentsToolkit.Domain.Config.Browsers;
 using AgentsToolkit.Domain.Config.Machines;
+using AgentsToolkit.Domain.Config.Tokens;
 using AgentsToolkit.Domain.Launch;
 using AgentsToolkit.Domain.Launch.Methods;
 using AgentsToolkit.Persistence.Repositories;
@@ -24,6 +25,7 @@ public static class AppConfigMapper
     {
         if (work.GeneralSettings.Get() is not { } general) return null;
 
+        var tokens = work.AgentTokens.FindAll();
         return new AppConfig(
             general.Language,
             defaults.Home,
@@ -38,7 +40,11 @@ public static class AppConfigMapper
             StopAction = general.StopAction,
             SharedMemory = general.SharedMemory,
             SharedToolkit = general.SharedToolkit,
-            AgentSessions = new AgentSessions(general.AgentsOpenSessions, general.AgentsRunHeadless),
+            AgentSessions = new AgentSessions(general.AgentsOpenSessions, general.AgentsRunHeadless,
+                general.AgentsSendPrompts).Normalized(),
+            AgentTokens = new AgentTokens(tokens.Select(token => token.Token)),
+            AgentTokenSecrets = tokens.Aggregate(AgentTokenSecrets.None,
+                (secrets, token) => secrets.With(token.Token.Id, token.Secret)),
             Tiles = ReadTiles(work.TileLooks.FindAll()),
             History = ReadHistory(work.HistoryFolders.FindAll()),
             HiddenFolders = new HiddenFolders(work.HiddenFolders.FindAll().Select(hidden => hidden.Folder)),
@@ -86,7 +92,16 @@ public static class AppConfigMapper
         WriteLaunchConfigs(work, config.LaunchConfigs);
         ItemSync.Apply(work.LaunchMethods, config.LaunchMethods.Choices, choice => choice.Key);
         ItemSync.Apply(work.BrowserProfiles, config.Browsers.Entries, entry => entry.Key);
+        ItemSync.Apply(work.AgentTokens, TokensOf(config), token => token.Token.Id);
         WriteMachines(work, config);
+    }
+
+    /// <summary>A token whose text was never made cannot be used: it is not written.</summary>
+    private static IEnumerable<StoredAgentToken> TokensOf(AppConfig config)
+    {
+        return config.AgentTokens.Items
+            .Select(token => config.AgentTokenSecrets.Of(token.Id) is { } secret ? new StoredAgentToken(token, secret) : null)
+            .OfType<StoredAgentToken>();
     }
 
     /// <summary>The machines first, so a new mapping has its machine's row in the same commit.</summary>

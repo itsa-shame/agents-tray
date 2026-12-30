@@ -20,6 +20,10 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
     /// <summary>The default Claude subscription.</summary>
     public Account Default => DefaultFor(AgentKind.Claude);
 
+    /// <summary>The ids of this computer's subscriptions.</summary>
+    public IReadOnlyList<string> LocalIds =>
+        Accounts.Where(account => account.IsLocal).Select(account => account.Id).ToList();
+
     public const string MainId = "main";
 
     /// <summary>Codex's main account: the id its single login row always had (<see cref="AgentKinds.LoginId" />).</summary>

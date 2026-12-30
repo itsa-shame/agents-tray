@@ -76,6 +76,6 @@ public interface ISettingsService
     /// <summary>The agent's choices on the versions page: the install the tray runs and the version it is frozen at.</summary>
     void SetVersionPref(AgentKind agent, AgentVersionPref pref);
 
-    /// <summary>What agents may do with other agents on this machine (a server follows the computer that links it).</summary>
+    /// <summary>On a server: what its agents may do with other agents there, as the computer that links it says.</summary>
     void SetAgentSessions(AgentSessions allowed);
 }

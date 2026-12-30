@@ -87,6 +87,7 @@ public static class BackendProtocol
     public const string SettingsSetSubscriptionConfig = "settings.setSubscriptionConfig";
     public const string SettingsSetVersionPref = "settings.setVersionPref";
     public const string SettingsSetSubscriptionLaunch = "settings.setSubscriptionLaunch";
+    public const string SettingsAgentToken = "settings.agentToken";
 
     // IInstallationsApi.
     public const string InstallationsSnapshot = "installations.snapshot";

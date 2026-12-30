@@ -10,6 +10,7 @@ using AgentsToolkit.Core.Services.Settings.State;
 using AgentsToolkit.Domain.Accounts;
 using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Config;
+using AgentsToolkit.Domain.Config.Tokens;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentsToolkit.Core.Tests.Services.AgentTools;
@@ -50,7 +51,47 @@ public sealed class ToolsConnectionsTests : IDisposable
     }
 
     [Fact]
-    public void What_is_allowed_stands_in_every_subscription_s_settings()
+    public void Each_subscription_s_settings_hold_the_token_it_was_given_and_no_other_has_an_entry()
+    {
+        Give(new AgentToken("t1", "Work", new AgentSessions(true, true, true), ["main"]),
+            new AgentToken("t2", "Review", new AgentSessions(false, true), ["work"]));
+
+        var claude = JsonNode.Parse(File.ReadAllText(ClaudeJson))!["mcpServers"]!["agents-toolkit"]!;
+        Assert.Equal(["mcp", "--open-session", "--send", "--headless"],
+            claude["args"]!.AsArray().Select(arg => (string?)arg));
+        Assert.Equal(TextOf("t1"), (string?)claude["env"]!["AGENTS_TOOLKIT_TOKEN"]);
+        var work = File.ReadAllText(Path.Combine(_state.Paths.FolderFor(AgentKind.Codex, "work"), "config.toml"));
+        Assert.Contains($"args = ['mcp', '--headless']\nenv = {{ AGENTS_TOOLKIT_TOKEN = '{TextOf("t2")}' }}\n", work,
+            StringComparison.Ordinal);
+        Assert.False(File.Exists(CodexToml));
+        Assert.False(File.Exists(AgyJson));
+    }
+
+    [Fact]
+    public void A_deleted_token_goes_from_the_settings_and_a_moved_one_is_replaced()
+    {
+        var work = new AgentToken("t1", "Work", new AgentSessions(true, false), ["codex"]);
+        Give(work, new AgentToken("t2", "Review", new AgentSessions(false, true), ["antigravity"]));
+
+        Give(work with { Subscriptions = ["antigravity"] });
+
+        Assert.Equal("", File.ReadAllText(CodexToml));
+        var env = JsonNode.Parse(File.ReadAllText(AgyJson))!["mcpServers"]!["agents-toolkit"]!["env"]!;
+        Assert.Equal(TextOf("t1"), (string?)env["AGENTS_TOOLKIT_TOKEN"]);
+    }
+
+    [Fact]
+    public void The_entry_to_copy_holds_the_token_and_its_words_for_the_log_do_not()
+    {
+        var server = ToolsServer.For(Cli, new AgentSessions(true, false), "atk_secret")!;
+
+        var entry = JsonNode.Parse(server.ToJson())!["mcpServers"]!["agents-toolkit"]!;
+        Assert.Equal((Cli, "atk_secret"), ((string?)entry["command"], (string?)entry["env"]!["AGENTS_TOOLKIT_TOKEN"]));
+        Assert.Equal("mcp --open-session", server.ToString());
+    }
+
+    [Fact]
+    public void What_is_allowed_stands_in_the_settings_of_every_subscription_that_has_the_token()
     {
         Allow(new AgentSessions(true, true));
 
@@ -58,14 +99,15 @@ public sealed class ToolsConnectionsTests : IDisposable
         Assert.Equal(Cli, (string?)claude["command"]);
         Assert.Equal(["mcp", "--open-session", "--headless"], claude["args"]!.AsArray().Select(arg => (string?)arg));
         Assert.Equal(120_000, (int?)JsonNode.Parse(File.ReadAllText(AgyJson))!["mcpServers"]!["agents-toolkit"]!["timeout"]);
-        const string table = "[mcp_servers.agents-toolkit]\ncommand = '" + Cli +
-                             "'\nargs = ['mcp', '--open-session', '--headless']\ntool_timeout_sec = 120\n";
+        var table = "[mcp_servers.agents-toolkit]\ncommand = '" + Cli +
+                    "'\nargs = ['mcp', '--open-session', '--headless']\n" +
+                    $"env = {{ AGENTS_TOOLKIT_TOKEN = '{TextOf("t1")}' }}\ntool_timeout_sec = 120\n";
         Assert.Equal(table, File.ReadAllText(CodexToml));
         Assert.Equal(table, File.ReadAllText(Path.Combine(_state.Paths.FolderFor(AgentKind.Codex, "work"), "config.toml")));
     }
 
     [Fact]
-    public void A_change_of_the_setting_changes_the_entry_and_off_leaves_the_file_as_it_was()
+    public void A_change_of_the_token_changes_the_entry_and_without_it_the_file_is_as_it_was()
     {
         const string toml = "model = \"x\"\n\n[mcp_servers.other]\ncommand = 'y'\n";
         File.WriteAllText(CodexToml, toml);
@@ -84,7 +126,8 @@ public sealed class ToolsConnectionsTests : IDisposable
     public void A_server_s_entry_says_that_it_is_one()
     {
         Assert.Equal(["mcp", "--server", "--open-session"],
-            ToolsServer.For(Cli, new AgentSessions(true, false), true)!.Arguments);
+            ToolsServer.OnServer(Cli, new AgentSessions(true, false))!.Arguments);
+        Assert.Null(ToolsServer.OnServer(Cli, AgentSessions.None));
     }
 
     [Fact]
@@ -123,9 +166,24 @@ public sealed class ToolsConnectionsTests : IDisposable
         Assert.True(File.Exists(CodexToml));
     }
 
+    /// <summary>One token with these rights for every subscription.</summary>
     private void Allow(AgentSessions sessions)
     {
-        _state.UpdateConfig(_state.Config with { AgentSessions = sessions });
+        Give(new AgentToken("t1", "All", sessions, _state.Accounts.LocalIds));
+    }
+
+    private void Give(params AgentToken[] tokens)
+    {
+        var given = new AgentTokens(tokens);
+        _state.UpdateConfig(_state.Config with
+        {
+            AgentTokens = given, AgentTokenSecrets = _state.Config.AgentTokenSecrets.For(given)
+        });
         _connections.Reconcile();
+    }
+
+    private string TextOf(string token)
+    {
+        return _state.Config.AgentTokenSecrets.Of(token)!;
     }
 }

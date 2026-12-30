@@ -579,6 +579,18 @@ subscription (the local terminal its sessions will open in), by its key.
 
 Result: `null`.
 
+### `settings.agentToken`
+
+The text of a saved token for the tray's MCP server ([docs/mcp-tokens](../mcp-tokens/PLAN.md)), which the user copies into
+another program. The only call that gives it: [AppConfig](types.md#appconfig) `agentTokens` has the tokens without their
+texts. Error: `invalidArgument` for a token that is not saved.
+
+| Parameter | Type |
+|---|---|
+| `id` | string |
+
+Result: [AgentTokenText](types.md#agenttokentext).
+
 ## Installations
 
 A server's installs, version lists, plans and freezes are its backend's: the call goes there, and installs come back
@@ -711,12 +723,12 @@ IDE lacks the tray's helper.
 ### `launch.openSession`
 
 A session an agent asks for ([docs/open-session](../open-session/PLAN.md)): launched as `launch.launch` does, then the
-prompt is pasted into the agent's input by the session's runner ([`runner.type`](runner.md#runnertype)) and not sent. The
-call answers once the prompt's fate is known, or after 45 s with `waiting`; the backend then goes on trying for 10
+prompt is pasted into the agent's input by the session's runner ([`runner.type`](runner.md#runnertype)), and sent only
+with `send`. The call answers once the prompt's fate is known, or after 45 s with `waiting`; the backend then goes on trying for 10
 minutes from the session's start. A prompt longer than the agent's input shows is written to `<data>/prompts/<id>.md`,
 kept a week, and the input names the file. Errors: `invalidArgument` for an empty prompt, one above 100,000 characters or
-a sign-in; `failed` when agents have opened 5 sessions within 10 minutes; `unsupported` while the user does not allow it
-([AppConfig](types.md#appconfig) `agentSessions`); `storage` when the prompt's file cannot be written. A prompt that does
+a sign-in; `failed` when agents have opened 5 sessions within 10 minutes; `unsupported` when the token does not allow
+it, or is missing or deleted; `storage` when the prompt's file cannot be written. A prompt that does
 not get in is told to every client too (`launch.promptNotTyped`).
 
 With a server's `machineId` the folder is this computer's, as for `launch.launch`, and must have its copy there
@@ -728,6 +740,8 @@ terminal cannot open, the session stays on the card, detached. The limit of 5 is
 |---|---|
 | `request` | [LaunchRequest](types.md#launchrequest) |
 | `prompt` | string |
+| `token` | string: the asking agent's token ([docs/mcp-tokens](../mcp-tokens/PLAN.md)) |
+| `send` | boolean, optional (false): send the prompt once it stands in the input; otherwise the user does |
 
 Result: [OpenedSession](types.md#openedsession).
 
@@ -737,13 +751,13 @@ An agent run without a terminal for another one, as the subscription's launch wi
 `codex exec`, `agy -p`, the prompt through standard input. Answered at once with the run started. The backend stays while a
 run goes on, and ends its runs when it exits. Errors: as for [`launch.openSession`](#launchopensession), and `failed` when
 3 runs go on already or 20 were started within an hour; `invalidArgument` when the caller is itself inside a run;
-`unsupported` while the user does not allow it ([AppConfig](types.md#appconfig) `agentSessions`). With a server's
-`machineId` the run goes on there, in the folder's copy (`failed` without one), within the server's own limits.
+`unsupported` when the token does not allow it, or is missing or deleted. With a server's `machineId` the run goes on there, in the folder's copy (`failed` without one), within the server's own limits.
 
 | Parameter | Type |
 |---|---|
 | `request` | [LaunchRequest](types.md#launchrequest) without `resumeSessionId` |
 | `prompt` | string |
+| `token` | string: the asking agent's token |
 | `caller` | integer, optional: the process that asks (an agent's MCP server) |
 
 Result: [HeadlessRun](types.md#headlessrun).

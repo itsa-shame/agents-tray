@@ -27,6 +27,8 @@ from .browsers import (
 )
 from .config import (
     AgentSessions,
+    AgentToken,
+    AgentTokenText,
     AgentVersionPref,
     AppConfig,
     BackendHello,
@@ -255,6 +257,8 @@ __all__ = [
     "AgentKind",
     "AgentLaunchConfigs",
     "AgentSessions",
+    "AgentToken",
+    "AgentTokenText",
     "AgentVersionPref",
     "AppConfig",
     "AutomationPermission",

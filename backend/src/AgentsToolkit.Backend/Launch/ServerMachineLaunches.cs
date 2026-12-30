@@ -20,9 +20,9 @@ internal sealed class ServerMachineLaunches(ServerMachineHost server) : IMachine
         remove { }
     }
 
-    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, bool send)
     {
-        return server.AskAsync((machine, _) => machine.Launches.OpenSessionAsync(Unstamp(request), prompt), Limit);
+        return server.AskAsync((machine, _) => machine.Launches.OpenSessionAsync(Unstamp(request), prompt, send), Limit);
     }
 
     public Task<PromptOutcome> PromptAsync(string ticket)

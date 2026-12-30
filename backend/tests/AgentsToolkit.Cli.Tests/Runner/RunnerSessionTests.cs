@@ -73,6 +73,10 @@ public sealed class RunnerSessionTests : IDisposable
 
         Assert.Equal(new RunnerTypeResult(RunnerTyping.Typed), typed);
         Assert.Equal(["type Fix it\nand test it unfold"], _platform.Calls);
+        typed = await connection.CallAsync<RunnerTypeResult>(RunnerProtocol.Type,
+            RpcArgs.Of("text", "Fix it", "send", true));
+        Assert.Equal(new RunnerTypeResult(RunnerTyping.Sent), typed);
+        Assert.Equal("type Fix it send", _platform.Calls[^1]);
         Assert.DoesNotContain(_logger.Lines, line => line.Text.Contains("Fix it", StringComparison.Ordinal));
     }
 
@@ -250,10 +254,10 @@ public sealed class RunnerSessionTests : IDisposable
             return new RunnerStopResult(3, 4);
         }
 
-        public RunnerTypeResult Type(string text, bool secondUnfolds)
+        public RunnerTypeResult Type(string text, bool secondUnfolds, bool send)
         {
-            _calls.Enqueue(secondUnfolds ? $"type {text} unfold" : $"type {text}");
-            return new RunnerTypeResult(RunnerTyping.Typed);
+            _calls.Enqueue($"type {text}{(secondUnfolds ? " unfold" : "")}{(send ? " send" : "")}");
+            return new RunnerTypeResult(send ? RunnerTyping.Sent : RunnerTyping.Typed);
         }
 
         public void CloseWindow()

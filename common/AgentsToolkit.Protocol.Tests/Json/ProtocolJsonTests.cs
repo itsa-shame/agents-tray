@@ -4,6 +4,7 @@ using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Config;
 using AgentsToolkit.Domain.Config.Draft;
 using AgentsToolkit.Domain.Config.Machines;
+using AgentsToolkit.Domain.Config.Tokens;
 using AgentsToolkit.Domain.Folders;
 using AgentsToolkit.Domain.Installations;
 using AgentsToolkit.Domain.Launch;
@@ -315,22 +316,26 @@ public class ProtocolJsonTests
     }
 
     [Fact]
-    public void The_settings_keep_their_servers_and_folder_mappings_off_the_wire()
+    public void The_settings_keep_their_servers_folder_mappings_and_tokens_texts_off_the_wire()
     {
         var server = Samples.StoredServer;
         var config = Samples.Config with
         {
             Machines = StoredMachines.None.With(server),
             FolderMappings = FolderMappings.None.With(new FolderMapping(server.Id, "/home/user/Projects/site",
-                "/home/agents-toolkit/projects/site"))
+                "/home/agents-toolkit/projects/site")),
+            AgentTokenSecrets = AgentTokenSecrets.None.For(Samples.Config.AgentTokens),
+            AgentSessions = new AgentSessions(true, true)
         };
 
         var json = JsonSerializer.Serialize(config, ProtocolJson.Options);
         var back = JsonSerializer.Deserialize<AppConfig>(json, ProtocolJson.Options)!;
 
         Assert.Equal(JsonSerializer.Serialize(Samples.Config, ProtocolJson.Options), json);
+        Assert.DoesNotContain(AgentTokenSecrets.Prefix, json, StringComparison.Ordinal);
         Assert.True(back.Machines.IsEmpty);
         Assert.True(back.FolderMappings.IsEmpty);
+        Assert.Equal((AgentTokenSecrets.None, AgentSessions.None), (back.AgentTokenSecrets, back.AgentSessions));
         Assert.Equal(Samples.Config, back);
     }
 

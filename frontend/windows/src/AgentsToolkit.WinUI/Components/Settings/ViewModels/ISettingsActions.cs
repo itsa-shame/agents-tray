@@ -27,6 +27,12 @@ public interface ISettingsActions : IMachinesActions, IFoldersActions, IMemoryAc
     /// </summary>
     Task<bool> ApplySettingsAsync(SettingsDraft draft);
 
+    /// <summary>
+    ///     Copies a saved token for the tray's MCP server, or (<paramref name="entry" />) the server with it as JSON; false
+    ///     when it did not get onto the clipboard.
+    /// </summary>
+    Task<bool> CopyTokenAsync(string id, bool entry);
+
     /// <summary>Lets the user pick a folder; null when cancelled. Nothing is saved.</summary>
     Task<string?> PickFolderAsync();
 

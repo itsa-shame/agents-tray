@@ -13,7 +13,7 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from gi.repository import Gdk
+from gi.repository import Gdk, GLib, GObject
 
 from agents_toolkit.presentation.card.pending_launches import MAX_AGE
 from agents_toolkit.presentation.card.view_model import CardViewModel
@@ -27,6 +27,7 @@ from agents_toolkit.protocol.rpc import BackendError
 
 _log = logging.getLogger(__name__)
 
+_SECRET_HINT = "x-kde-passwordManagerHint"
 _EXPIRY_MARGIN_SECONDS = 1.0
 """A launch's busy look is checked again this long after its MAX_AGE is over."""
 
@@ -39,6 +40,18 @@ def _copy(text: str) -> None:
     display = Gdk.Display.get_default()
     if display is not None:
         display.get_clipboard().set(text)
+
+
+def _copy_secret(text: str) -> bool:
+    """With the hint password managers give, by which a clipboard manager leaves the text out of its history."""
+    display = Gdk.Display.get_default()
+    if display is None:
+        return False
+    value = GObject.Value(GObject.TYPE_STRING, text)
+    hint = Gdk.ContentProvider.new_for_bytes(_SECRET_HINT, GLib.Bytes.new(b"secret"))
+    return display.get_clipboard().set_content(
+        Gdk.ContentProvider.new_union([Gdk.ContentProvider.new_for_value(value), hint])
+    )
 
 
 class LaunchMethodsLink:
@@ -64,6 +77,7 @@ class LaunchMethodsLink:
         backend.launch_settled.connect(self._settled)
         backend.prompt_not_typed.connect(actions.tell_prompt_not_typed)
         actions.copy_text = _copy
+        actions.copy_secret = _copy_secret
         backend.reconnected.connect(model.reset_launches)
         actions.launch_started.connect(self._started)
         actions.launch_call_returned.connect(self._returned)

@@ -74,17 +74,19 @@ Result: [RunnerStopResult](#runnerstopresult).
 
 ### `runner.type`
 
-One attempt to paste a prompt into the agent's input, as one bracketed paste and without Enter: the user reads and sends
-it ([docs/open-session](../open-session/PLAN.md)). Control characters but line breaks and tabs are dropped, so nothing
+One attempt to paste a prompt into the agent's input, as one bracketed paste: the user reads and sends it
+([docs/open-session](../open-session/PLAN.md)), or with `send` the runner presses Enter. Control characters but line breaks and tabs are dropped, so nothing
 in the text can end the paste and press a key. The runner then looks for the text, or for the agent's placeholder of a
 long paste, on the console's screen for up to 3 s (twice that when it pastes again), and it must stay there for 1.5 s:
-an agent may show its input for a moment and then put a question over it. An attempt after such a one first looks
-whether the prompt is back before it pastes again. The backend allows 10 s and decides about another attempt. The text is never logged.
+an agent may show its input for a moment and then put a question over it. With `send` it must stay for 3 s, and only then
+Enter is pressed: on a question it would be an answer. An attempt after such a one first looks whether the prompt is back
+before it pastes again. The backend allows 12 s and decides about another attempt. The text is never logged.
 
 | Parameter | Type |
 |---|---|
 | `text` | string: the prompt; one with nothing to show is `invalidArgument` |
 | `secondUnfolds` | boolean, optional (false): the agent shows a folded paste in full when it is pasted once more (Claude Code), so the runner does that |
+| `send` | boolean, optional (false): press Enter once the prompt has stayed on the screen |
 
 Result: [RunnerTypeResult](#runnertyperesult).
 
@@ -170,4 +172,4 @@ protocol:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `outcome` | string | `typed`: the input shows the prompt; `folded`: it holds the prompt behind a placeholder; `notReady`: the agent does not read single keys yet, nothing was pasted; `ignored`: the agent read the paste and shows nothing of it (a question before its input); `unread`: the agent has not read the paste yet, so another attempt could double it |
+| `outcome` | string | `typed`: the input shows the prompt; `folded`: it holds the prompt behind a placeholder; `notReady`: the agent does not read single keys yet, nothing was pasted; `ignored`: the agent read the paste and shows nothing of it (a question before its input); `unread`: the agent has not read the paste yet, so another attempt could double it; `sent`: the prompt stood in the input and Enter was pressed on it, as `send` asked |

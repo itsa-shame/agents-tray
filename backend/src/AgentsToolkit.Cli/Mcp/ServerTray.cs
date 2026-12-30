@@ -60,10 +60,10 @@ internal sealed class ServerTray(string instanceDir, ILogger logger) : ITray
             return machine.DisposeAsync();
         }
 
-        public async Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+        public async Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, bool send)
         {
             var opened = await machine.CallAsync<OpenedSession>(MachineProtocol.LaunchesOpenSession,
-                RpcArgs.Of("request", request, "prompt", prompt)).ConfigureAwait(false);
+                RpcArgs.Of("request", request, "prompt", prompt, "send", send)).ConfigureAwait(false);
             return opened.Ticket is { } ticket
                 ? opened with
                 {

@@ -27,16 +27,16 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
         return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchLaunch, RpcArgs.Of("request", request));
     }
 
-    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, string token, bool send)
     {
         return backend.CallAsync<OpenedSession>(BackendProtocol.LaunchOpenSession,
-            RpcArgs.Of("request", request, "prompt", prompt));
+            RpcArgs.Of("request", request, "prompt", prompt, "token", token, "send", send));
     }
 
-    public Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, int caller)
+    public Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, string token, int caller)
     {
         return backend.CallAsync<HeadlessRun>(BackendProtocol.LaunchRunHeadless,
-            RpcArgs.Of("request", request, "prompt", prompt, "caller", caller));
+            RpcArgs.Of("request", request, "prompt", prompt, "token", token, "caller", caller));
     }
 
     public Task<HeadlessRun> HeadlessRunAsync(string id, int waitSeconds)

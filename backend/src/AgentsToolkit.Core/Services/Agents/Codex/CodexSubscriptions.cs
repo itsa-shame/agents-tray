@@ -1,3 +1,4 @@
+using AgentsToolkit.Core.Services.AgentTools;
 using AgentsToolkit.Core.Services.Subscriptions.Folders;
 using AgentsToolkit.Core.Services.Subscriptions.Sync;
 using AgentsToolkit.Core.Services.Toolkit.Codex;
@@ -25,8 +26,8 @@ public sealed class CodexSubscriptions(CodexPaths main) : FolderSubscriptions
 
     public override IReadOnlyList<SyncItem> Items { get; } =
     [
-        new FileSyncItem(Config), new FileSyncItem(Instructions), new TreeSyncItem(Skills), new TreeSyncItem(Prompts),
-        new TreeSyncItem(Rules)
+        new PartsKeptSyncItem(Config, new ToolsEntryCodexParts()), new FileSyncItem(Instructions), new TreeSyncItem(Skills),
+        new TreeSyncItem(Prompts), new TreeSyncItem(Rules)
     ];
 
     /// <summary>

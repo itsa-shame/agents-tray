@@ -834,8 +834,27 @@ The app's settings, stored in the settings database (AgentsToolkit.Persistence):
 | `stopAction` | [StopAction](#stopaction) |  | What Stop closes besides the agent; `closeTab` by default. |
 | `sharedMemory` | boolean |  | Shared memory is wanted on this computer: the backend runs the store while it is set. Changed by [`memory.setEnabled`](methods.md#memorysetenabled), not by `settings.apply`; false when left out. |
 | `sharedToolkit` | boolean |  | The shared toolkit is enabled on this computer. Changed by [`toolkit.enable`](methods.md#toolkitenable) and [`toolkit.disable`](methods.md#toolkitdisable), not by `settings.apply`; false when left out. |
-| `agentSessions` | object |  | What agents may do with other agents through the tray's MCP server ([docs/open-session](../open-session/PLAN.md)): `open` (boolean) sessions with a prompt the user sends, `headless` (boolean) runs without a terminal; both false until the user allows them. |
+| `agentTokens` | [AgentToken](#agenttoken)[] |  | The tokens for the tray's MCP server: what this computer's agents may do with other agents ([docs/mcp-tokens](../mcp-tokens/PLAN.md)); without their texts. |
 | `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] |  | Each subscription's browser profile, by its key. A Claude subscription of this computer with one starts with Claude in Chrome on. |
+
+### AgentToken
+
+A token for the tray's MCP server. A subscription is in one of them at most: the first that names it keeps it. A new
+token gets its text when the draft that holds it is saved ([`settings.agentToken`](methods.md#settingsagenttoken)).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | Made by the client with the token (32 hexadecimal digits) and never used again. |
+| `name` | string |  | At most 32 characters. |
+| `allowed` | object |  | `open` (boolean): open sessions with a prompt; `send` (boolean): also send that prompt, nothing without `open`; `headless` (boolean): run agents without a terminal. |
+| `subscriptions` | string[] |  | The ids of this computer's subscriptions whose settings the tray writes it into. |
+
+### AgentTokenText
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `token` | string |  | The token itself. |
+| `entry` | string |  | The tray's MCP server with the token as JSON (`mcpServers`); empty while the token allows nothing. |
 
 ### BackendHello
 
@@ -1359,7 +1378,7 @@ A session opened for an agent with a prompt ([`launch.openSession`](methods.md#l
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `launch` | [LaunchOutcome](#launchoutcome) |  | What the launch came to. |
-| `prompt` | string | yes | `typed`: the input shows it; `folded`: the input holds it behind the agent's placeholder; `waiting`: not typed yet, the tray goes on trying; `notTyped`: the session opened, the prompt did not get in; `notOpened`: no session opened in time; `unsupported`: the session's runner cannot type (no pseudo terminal could be made). Left out when nothing was started. |
+| `prompt` | string | yes | `sent`: it stood in the input and Enter was pressed on it; `typed`: the input shows it; `folded`: the input holds it behind the agent's placeholder; `waiting`: not typed yet, the tray goes on trying; `notTyped`: the session opened, the prompt did not get in; `notOpened`: no session opened in time; `unsupported`: the session's runner cannot type (no pseudo terminal could be made). Left out when nothing was started. |
 | `promptFile` | string | yes | The file that holds a prompt too long for the input (on the session's machine). |
 | `ticket` | string | yes | The machine protocol's: names the session to `machine.launches.prompt`, on a server its tmux session too ([relay.md](relay.md#the-machine-protocol)). Left out in what a client is answered. |
 
@@ -2108,7 +2127,7 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `terminalApp` | [TerminalAppChoice](#terminalappchoice) | yes |  |
 | `methods` | [LaunchMethods](#launchmethods) | yes |  |
 | `stop` | [StopAction](#stopaction) | yes |  |
-| `agentSessions` | object | yes | [AppConfig](#appconfig) `agentSessions`, as a whole. |
+| `agentTokens` | [AgentToken](#agenttoken)[] | yes | [AppConfig](#appconfig) `agentTokens`, as a whole. |
 | `hidden` | string[] | yes | The hidden folders as a whole ([AppConfig](#appconfig) `hiddenFolders`). |
 | `telemetry` | string[] | yes | The telemetry switches left on, as a whole ([AppConfig](#appconfig) `telemetry`). |
 | `browsers` | [SubscriptionBrowser](#subscriptionbrowser)[] | yes | The subscriptions' browser profiles, as a whole ([AppConfig](#appconfig) `browsers`). |

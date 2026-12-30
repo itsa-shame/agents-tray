@@ -6,6 +6,7 @@ using AgentsToolkit.Persistence.Repositories.History;
 using AgentsToolkit.Persistence.Repositories.Launch;
 using AgentsToolkit.Persistence.Repositories.Machines;
 using AgentsToolkit.Persistence.Repositories.Settings;
+using AgentsToolkit.Persistence.Repositories.Tokens;
 using AgentsToolkit.Persistence.Repositories.Versions;
 
 namespace AgentsToolkit.Persistence.Tests.InMemory;
@@ -50,6 +51,8 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
 
     public IBrowserProfileRepository BrowserProfiles => _browserProfiles;
 
+    public IAgentTokenRepository AgentTokens => _agentTokens;
+
     private readonly InMemoryGeneralSettingsRepository _generalSettings = new();
     private readonly InMemoryHotkeyRepository _hotkeys = new();
     private readonly InMemoryTileLookRepository _tileLooks = new();
@@ -67,6 +70,7 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
     private readonly InMemoryHiddenFolderRepository _hiddenFolders = new();
     private readonly InMemoryTelemetryAllowanceRepository _telemetryAllowed = new();
     private readonly InMemoryBrowserProfileRepository _browserProfiles = new();
+    private readonly InMemoryAgentTokenRepository _agentTokens = new();
 
     public void Dispose()
     {
@@ -97,5 +101,6 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
         _hiddenFolders.CopyFrom(source._hiddenFolders);
         _telemetryAllowed.CopyFrom(source._telemetryAllowed);
         _browserProfiles.CopyFrom(source._browserProfiles);
+        _agentTokens.CopyFrom(source._agentTokens);
     }
 }

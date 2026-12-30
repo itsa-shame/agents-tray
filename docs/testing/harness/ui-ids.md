@@ -93,7 +93,10 @@ needs carries one.
 | card | `card-launch-note` | under the launch line: a first copy's progress, or why the selected server cannot be reached |
 | card | `card-launch-progress` | under the note: the first copy's bar, without a value until a total is known (Windows) |
 | card | `session:<id>` of a server | also `session-machine` (the server mark), `session-detached`, `session-attaching` (the ring), and the hover buttons `attach` (detached) and `resolve` (conflicts or a diverged branch) |
-| settings | `mcp-help`, `agents-open-sessions`, `agents-run-headless`, `agent-sessions-help` | Agents › MCP server: what agents may do with other agents, and what that writes |
+| settings | `mcp-help`, `tokens-help` | Agents › MCP server: what the server and its tokens are |
+| settings | `tokens-add`, `tokens-remove`, `tokens-edit`, `tokens-copy`, `tokens-copy-entry`, `tokens-note` | the tokens table's "+ − ✎", **Copy the token**, **Copy JSON**, and what became of the last copy |
+| settings | `tokens-rows`, `tokens-empty` | the rows; each `token:<name>` (`model`: `Name`, `Rights`, `Subscriptions`, `IsSelected`) with its cells `name`, `rights`, `subscriptions`; the text of an empty table |
+| settings | `token-sheet`: `token-name`, `token-problem`, `token-open`, `token-send`, `token-headless`, `token-subscriptions`, `token-done` | a token's sheet: its name, why it cannot be kept, what an agent with it may do, the subscriptions (each `token-subscription:<id>`, its other token as `detail`), **Add** / **Done** |
 | settings | `stop-action` | Launch › Method: what Stop closes (options `CloseTab`, `CloseWindow`) |
 | settings | `settings-nav:Machines`, `settings-nav:FolderSync`, `settings-nav:Mutagen` | Settings › Machines and the pages under it (Folder sync and Mutagen: Windows and macOS) |
 | settings | `machines-add`, `machines-remove`, `machines-rename` | the machines table's "+ − ✎" |

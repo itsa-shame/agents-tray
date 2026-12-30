@@ -83,6 +83,11 @@ internal sealed class PtySession : IRunnerConsole, IDisposable
         WriteAll(_master, Encoding.UTF8.GetBytes(text));
     }
 
+    public void PressEnter()
+    {
+        Write("\r");
+    }
+
     /// <summary>After the agent ended: waits until its last output is shown.</summary>
     public async Task DrainAsync()
     {

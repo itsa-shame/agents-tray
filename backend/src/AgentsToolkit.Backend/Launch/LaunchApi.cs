@@ -39,16 +39,17 @@ public sealed class LaunchApi : ILaunchApi
     private readonly LaunchWatch _watch;
     private readonly MachineHosts _hosts;
     private readonly SessionOpener _open;
-    private readonly Func<AgentSessions> _allowed;
+    private readonly Func<string, AgentSessions> _allowed;
 
     /// <summary>The servers' headless runs by id, so a later call finds the machine; the others are this computer's.</summary>
     private readonly ConcurrentDictionary<string, string> _serverRuns = new(StringComparer.Ordinal);
 
     /// <param name="open">How a launch opens a terminal here (<see cref="SessionOpener" />): every launch, an agent's too.</param>
     /// <param name="passes">The launches' passes, taken back when a launch is cancelled; null: none are written.</param>
+    /// <param name="allowed">What an agent's token allows (<see cref="AgentPermissions.OfToken" />).</param>
     internal LaunchApi(ILaunchService launches, string dataDir, LaunchWatch watch, MachineRouter router,
         ServerTerminals servers, ServerLaunches? serverLaunches, IdeLaunchPasses? passes, MachineHosts hosts,
-        SessionOpener open, Func<AgentSessions> allowed, MachineLinks? links)
+        SessionOpener open, Func<string, AgentSessions> allowed, MachineLinks? links)
     {
         _allowed = allowed;
         _hosts = hosts;
@@ -91,28 +92,25 @@ public sealed class LaunchApi : ILaunchApi
             : outcome;
     }
 
-    public async Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+    public async Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, string token, bool send)
     {
+        AgentPermissions.RequireOpen(_allowed(token), send);
         if (!MachineRouter.IsLocal(request.MachineId))
-        {
-            // The server follows this setting, but it may not have heard of a change yet.
-            LocalMachineLaunches.RequireOpen(_allowed());
-            return await Servers().OpenSessionAsync(request, prompt).ConfigureAwait(false);
-        }
+            return await Servers().OpenSessionAsync(request, prompt, send).ConfigureAwait(false);
 
         var here = _hosts.Local.Launches;
-        var opened = await here.OpenSessionAsync(request, prompt).ConfigureAwait(false);
+        var opened = await here.OpenSessionAsync(request, prompt, send).ConfigureAwait(false);
         return opened.Ticket is { } ticket
             ? opened with { Prompt = await here.PromptAsync(ticket).ConfigureAwait(false), Ticket = null }
             : opened;
     }
 
-    public async Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, int caller)
+    public async Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, string token, int caller)
     {
+        AgentPermissions.RequireHeadless(_allowed(token));
         if (MachineRouter.IsLocal(request.MachineId))
             return await _hosts.Local.Launches.RunHeadlessAsync(request, prompt, caller).ConfigureAwait(false);
 
-        LocalMachineLaunches.RequireHeadless(_allowed());
         var run = await Servers().RunHeadlessAsync(request, prompt).ConfigureAwait(false);
         _serverRuns[run.Id] = request.MachineId!;
         return run;

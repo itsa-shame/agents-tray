@@ -6,7 +6,9 @@ import { CLIENT } from '../../services/clients';
  * The pages whose last part is a table of any length, by the id of its rows: a long one may scroll, down to
  * `TABLE_MIN_HEIGHT` of it; nothing else on the page may.
  */
-const GROWING_TABLES: Record<string, string> = { Configurations: 'configurations-rows', Method: 'method-apps' };
+const GROWING_TABLES: Record<string, string> = {
+  Configurations: 'configurations-rows', Method: 'method-apps', Mcp: 'tokens-rows',
+};
 /** Four rows. */
 const TABLE_MIN_HEIGHT = 112;
 /** A page is measured once its layout has settled: two readings in a row agree. */

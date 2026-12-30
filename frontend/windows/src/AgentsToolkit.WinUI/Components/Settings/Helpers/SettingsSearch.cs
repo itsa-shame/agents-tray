@@ -131,7 +131,7 @@ public static class SettingsSearch
                 break;
             case SettingsPageId.Mcp:
                 yield return new SettingsEntry(page, SettingsKeys.Mcp, InEveryLanguage(t =>
-                    $"{t.AgentSessionsField} {t.AgentsOpenSessions} {t.AgentsRunHeadless} {t.SearchWordsMcp}"));
+                    $"{t.TokensField} {t.AgentsOpenSessions} {t.AgentsSendPrompts} {t.AgentsRunHeadless} {t.SearchWordsMcp}"));
                 break;
             case SettingsPageId.Machines:
                 yield return new SettingsEntry(page, SettingsKeys.Machines, InEveryLanguage(t =>

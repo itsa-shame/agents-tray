@@ -28,6 +28,9 @@ internal sealed class CodexToolsConnection : IToolsConnection
                 $"[{CodexServerTables.TableOf(ToolsServer.Name)}]",
                 $"command = {CodexServerTables.Text(server.Command)}",
                 $"args = [{string.Join(", ", server.Arguments.Select(CodexServerTables.Text))}]",
+                .. server.Token is null
+                    ? Array.Empty<string>()
+                    : [$"env = {{ {ToolsServer.TokenVariable} = {CodexServerTables.Text(server.Token)} }}"],
                 "tool_timeout_sec = " + ToolsServer.ToolTime.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)
             ];
     }

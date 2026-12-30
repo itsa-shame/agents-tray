@@ -30,17 +30,20 @@ public interface ILaunchApi
     Task<LaunchOutcome> LaunchAsync(LaunchRequest request);
 
     /// <summary>
-    ///     A session an agent asked for: launched as any other, with the prompt pasted into the agent's input and not sent.
-    ///     Answers once the prompt is there, or after 45 s that the tray goes on trying (docs/open-session/PLAN.md).
+    ///     A session an agent asked for: launched as any other, with the prompt pasted into the agent's input. Answers once
+    ///     the prompt is there, or after 45 s that the tray goes on trying (docs/open-session/PLAN.md).
     /// </summary>
-    Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt);
+    /// <param name="token">The asking agent's token (docs/mcp-tokens/PLAN.md); refused without one that allows this.</param>
+    /// <param name="send">Send the prompt once it stands in the input; otherwise the user does.</param>
+    Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, string token, bool send);
 
     /// <summary>
     ///     An agent run without a terminal for another one: the prompt is sent at once. Answers with the run started; its
     ///     answer comes from <see cref="HeadlessRunAsync" />.
     /// </summary>
+    /// <param name="token">The asking agent's token; refused without one that allows this.</param>
     /// <param name="caller">The process that asks, so a headless run cannot start others; 0 when it is not told.</param>
-    Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, int caller);
+    Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, string token, int caller);
 
     /// <summary>A headless run now, or as it ended when that is within <paramref name="waitSeconds" /> (at most 60).</summary>
     Task<HeadlessRun> HeadlessRunAsync(string id, int waitSeconds);

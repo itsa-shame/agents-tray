@@ -52,7 +52,11 @@ internal sealed partial class TrayController
                 await CaptureSettingsPageAsync(SettingsPageId.History, Path.Combine(folder, $"settings-history-{name}.png"));
                 await CaptureSettingsPageAsync(SettingsPageId.Folders, Path.Combine(folder, $"settings-folders-{name}.png"));
                 await CaptureSettingsPageAsync(SettingsPageId.Method, Path.Combine(folder, $"settings-method-{name}.png"));
+                _viewModel.Settings.TokenRows.FirstOrDefault()?.Select.Execute(_viewModel.Settings.TokenRows[0].Id);
                 await CaptureSettingsPageAsync(SettingsPageId.Mcp, Path.Combine(folder, $"settings-mcp-{name}.png"));
+                _viewModel.Settings.EditTokenCommand.Execute(null);
+                await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-token-sheet-{name}.png"));
+                _viewModel.Settings.Sheet?.Close();
                 SelectSettingsPage(SettingsPageId.Versions);
                 await Task.Delay(LayoutDelay);
                 _viewModel.Settings.ChooseTargetVersionCommand.Execute("2.1.330");

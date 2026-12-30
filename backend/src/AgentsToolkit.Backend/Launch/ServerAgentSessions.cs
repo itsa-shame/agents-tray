@@ -7,10 +7,11 @@ using Microsoft.Extensions.Logging;
 namespace AgentsToolkit.Backend.Launch;
 
 /// <summary>
-///     Keeps every linked server at this computer's setting of what agents may do with other agents
-///     (<see cref="AppConfig.AgentSessions" />), or at nothing while the user has not let the server have it
-///     (<see cref="ServerAccess" />): told when its link comes up and when either changes. A server that
-///     several computers link follows the one that told it last.
+///     Keeps every linked server at what this computer's tokens allow agents to do with other agents
+///     (<see cref="AppConfig.AgentTokens" />), or at nothing while the user has not let the server have it
+///     (<see cref="ServerAccess" />): told when its link comes up and when either changes. No token goes there: a
+///     server's agents all run as one user, so any of them could use it. A server that several computers link follows
+///     the one that told it last.
 /// </summary>
 internal sealed class ServerAgentSessions(MachineLinks links, AppState state, ServerAccess access,
     ILogger<ServerAgentSessions> logger)
@@ -38,7 +39,7 @@ internal sealed class ServerAgentSessions(MachineLinks links, AppState state, Se
         {
             if (connection.Link is not { } link) continue;
 
-            var allowed = access.Of(link.Machine.Id).AgentSessions ? state.Config.AgentSessions : AgentSessions.None;
+            var allowed = access.Of(link.Machine.Id).AgentSessions ? state.Config.AgentTokens.Allowed : AgentSessions.None;
             lock (_gate)
             {
                 if (_told.TryGetValue(link.Machine.Id, out var told) && ReferenceEquals(told.Link, link) &&

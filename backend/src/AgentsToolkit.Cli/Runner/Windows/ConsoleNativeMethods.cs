@@ -17,6 +17,11 @@ internal static partial class ConsoleNativeMethods
     public const uint EnableEchoInput = 0x0004;
     public const ushort KeyEvent = 0x0001;
 
+    /// <summary>VK_RETURN and its key on the keyboard.</summary>
+    public const ushort EnterKey = 0x0D;
+
+    public const ushort EnterScanCode = 0x1C;
+
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true,
         StringMarshalling = StringMarshalling.Utf16)]
     public static partial SafeFileHandle CreateFile(string name, uint access, uint share, nint security,

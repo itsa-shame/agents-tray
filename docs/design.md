@@ -70,7 +70,9 @@ The look every client follows: Windows 11 on WinUI tokens. The numbers live in t
 - Launch › Method and Agents › Configurations are laid out alike: selects on top, the last one the subscription ("All
   subscriptions" first), and one table whose radio marks the picked one's choice. A second table for the subscriptions
   left the window with a few of them.
-- Agents › MCP server: what agents may do with others through the tray's own MCP server; its tokens will be here.
+- Agents › MCP server: the tokens that say what agents may do with others through the tray's own MCP server, in one table
+  with a toolbar ("+ − ✎" and the two copies as text buttons). A token's sheet has its name, its rights (sending is
+  indented under opening, which it needs, and greyed without it) and the subscriptions, each with the token it has now.
 - Configurations: the table with the default; a configuration's sheet holds its flags and variables as rows that
   survive refreshes, the command line it adds, its problems, and the tray's own variables read-only.
 

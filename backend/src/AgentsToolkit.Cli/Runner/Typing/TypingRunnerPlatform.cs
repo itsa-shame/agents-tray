@@ -31,9 +31,9 @@ internal sealed class TypingRunnerPlatform(IRunnerPlatform system, IRunnerConsol
         return system.Stop(pid, spare, closeWindow);
     }
 
-    public RunnerTypeResult Type(string text, bool secondUnfolds)
+    public RunnerTypeResult Type(string text, bool secondUnfolds, bool send)
     {
-        return _typing.Type(text, secondUnfolds);
+        return _typing.Type(text, secondUnfolds, send);
     }
 
     public void CloseWindow()

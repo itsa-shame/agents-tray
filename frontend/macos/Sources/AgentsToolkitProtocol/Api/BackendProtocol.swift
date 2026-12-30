@@ -62,6 +62,7 @@ public enum BackendMethod {
     public static let settingsSetSubscriptionConfig = "settings.setSubscriptionConfig"
     public static let settingsSetVersionPref = "settings.setVersionPref"
     public static let settingsSetSubscriptionLaunch = "settings.setSubscriptionLaunch"
+    public static let settingsAgentToken = "settings.agentToken"
     public static let installationsSnapshot = "installations.snapshot"
     public static let installationsScan = "installations.scan"
     public static let installationsCachedFeed = "installations.cachedFeed"

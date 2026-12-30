@@ -1408,22 +1408,97 @@
     <value>MCP-сервер</value>
   </data>
     <data name="McpHelp" xml:space="preserve">
-    <value>Собственный MCP-сервер трея: через него один агент открывает и запускает других. Отметьте хотя бы один пункт, и сервер появится в настройках каждой подписки на этом компьютере; агенты увидят его в следующей сессии. На подключённый сервер он попадёт, только если вы разрешите это при запуске агента там.</value>
+    <value>Собственный MCP-сервер трея: через него один агент открывает и запускает других. Токен говорит, что можно агенту и у каких подписок он есть; трей сам пишет его в их настройки, агенты увидят его в следующей сессии. Агенты подключённого сервера получат эти права, только если вы разрешите это при запуске агента там.</value>
   </data>
     <data name="SearchWordsMcp" xml:space="preserve">
-    <value>mcp сервер агенты другие сессии без терминала токен open_session</value>
+    <value>mcp сервер агенты другие сессии без терминала токен отправлять промпт open_session</value>
   </data>
     <data name="AgentSessionsField" xml:space="preserve">
-    <value>Что агентам можно делать с другими агентами:</value>
+    <value>Что можно агенту с этим токеном:</value>
   </data>
     <data name="AgentsOpenSessions" xml:space="preserve">
-    <value>Открывать их сессии с промптом, который прочтёте и отправите вы</value>
+    <value>Открывать сессии других агентов; промпт прочтёте и отправите вы</value>
   </data>
     <data name="AgentsRunHeadless" xml:space="preserve">
-    <value>Запускать их без терминала; промпт уходит сразу</value>
+    <value>Запускать агентов без терминала; промпт уходит сразу</value>
   </data>
     <data name="AgentSessionsHelp" xml:space="preserve">
-    <value>Агент на сервере может открывать и запускать других только на этом сервере. Запуск без терминала тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска.</value>
+    <value>Работа, начатая без вас, тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска. За открытой сессией можно следить в терминале и остановить её там.</value>
+  </data>
+    <data name="TokensField" xml:space="preserve">
+    <value>Токены:</value>
+  </data>
+    <data name="ColumnTokenRights" xml:space="preserve">
+    <value>Разрешает</value>
+  </data>
+    <data name="ColumnTokenSubscriptions" xml:space="preserve">
+    <value>Подписки</value>
+  </data>
+    <data name="AddToken" xml:space="preserve">
+    <value>Новый токен</value>
+  </data>
+    <data name="RemoveToken" xml:space="preserve">
+    <value>Удалить токен</value>
+  </data>
+    <data name="EditToken" xml:space="preserve">
+    <value>Изменить токен</value>
+  </data>
+    <data name="CopyToken" xml:space="preserve">
+    <value>Копировать токен</value>
+  </data>
+    <data name="CopyTokenEntry" xml:space="preserve">
+    <value>Копировать JSON</value>
+  </data>
+    <data name="CopyTokenEntryHelp" xml:space="preserve">
+    <value>Копировать сервер с этим токеном как JSON, для настроек MCP другой программы</value>
+  </data>
+    <data name="TokenCopied" xml:space="preserve">
+    <value>Скопировано</value>
+  </data>
+    <data name="TokenNotCopied" xml:space="preserve">
+    <value>Не скопировано</value>
+  </data>
+    <data name="NoTokens" xml:space="preserve">
+    <value>Токенов нет: агенты не могут открывать и запускать других.</value>
+  </data>
+    <data name="TokensHelp" xml:space="preserve">
+    <value>У подписки один токен или ни одного. Удалённый токен перестаёт работать сразу, в открытых сессиях тоже. Новый можно скопировать после «Применить».</value>
+  </data>
+    <data name="TokenAllowsOpen" xml:space="preserve">
+    <value>открывать</value>
+  </data>
+    <data name="TokenAllowsSend" xml:space="preserve">
+    <value>открывать и отправлять</value>
+  </data>
+    <data name="TokenAllowsHeadless" xml:space="preserve">
+    <value>запускать без терминала</value>
+  </data>
+    <data name="TokenNoSubscriptions" xml:space="preserve">
+    <value>нет</value>
+  </data>
+    <data name="NewTokenTitle" xml:space="preserve">
+    <value>Новый токен</value>
+  </data>
+    <data name="NewTokenName" xml:space="preserve">
+    <value>Токен {0}</value>
+  </data>
+    <data name="EditTokenTitle" xml:space="preserve">
+    <value>Токен «{0}»</value>
+  </data>
+    <data name="AgentsSendPrompts" xml:space="preserve">
+    <value>и отправлять промпт без вас, в открытом терминале</value>
+  </data>
+    <data name="TokenSubscriptionsField" xml:space="preserve">
+    <value>Подписки, у которых он есть:</value>
+  </data>
+    <data name="TokenTakenFrom" xml:space="preserve">
+    <value>сейчас у неё токен «{0}»</value>
+  </data>
+    <data name="TokenNameTaken" xml:space="preserve">
+    <value>Токен с таким названием уже есть.</value>
+  </data>
+    <data name="TokenNothingAllowed" xml:space="preserve">
+    <value>Разрешите хотя бы что-то одно.</value>
   </data>
     <data name="MethodPluginNeeded" xml:space="preserve">
     <value>{0} (нужен плагин)</value>
@@ -2278,7 +2353,7 @@
     <value>Открывать и запускать других агентов</value>
   </data>
     <data name="AccessSessionsDetail" xml:space="preserve">
-    <value>Только на этом сервере</value>
+    <value>Только на этом сервере и не больше, чем разрешают ваши MCP-токены</value>
   </data>
     <data name="AccessConfirm" xml:space="preserve">
     <value>Запустить</value>

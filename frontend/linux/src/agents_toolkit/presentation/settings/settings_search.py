@@ -200,7 +200,8 @@ def _entries(page: SettingsPageId, agents: Sequence[tuple[str, str]], hotkeys: H
                 page,
                 keys.MCP,
                 lambda t: (
-                    f"{t.agent_sessions_field} {t.agents_open_sessions} {t.agents_run_headless} {t.search_words_mcp}"
+                    f"{t.tokens_field} {t.agents_open_sessions} {t.agents_send_prompts} {t.agents_run_headless} "
+                    f"{t.search_words_mcp}"
                 ),
             )
         case SettingsPageId.MACHINES:

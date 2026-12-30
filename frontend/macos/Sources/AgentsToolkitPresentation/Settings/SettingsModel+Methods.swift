@@ -126,25 +126,6 @@ extension SettingsModel {
         change { $0.with(stop: action) }
     }
 
-    /// Agents may open sessions of other agents (docs/open-session/PLAN.md); off until ticked.
-    public var agentsOpenSessions: Bool { shownAgentSessions.open }
-
-    /// Agents may run other agents without a terminal; off until ticked.
-    public var agentsRunHeadless: Bool { shownAgentSessions.headless }
-
-    public func toggleAgentsOpenSessions() {
-        let shown = shownAgentSessions
-        change { $0.with(agentSessions: AgentSessions(open: !shown.open, headless: shown.headless)) }
-    }
-
-    public func toggleAgentsRunHeadless() {
-        let shown = shownAgentSessions
-        change { $0.with(agentSessions: AgentSessions(open: shown.open, headless: !shown.headless)) }
-    }
-
-    /// What agents may do with others as the page shows it: drafted, else saved.
-    private var shownAgentSessions: AgentSessions { draft.agentSessions ?? config?.agentSessions ?? .none }
-
     /// The Stop setting the page shows: the drafted one, else the saved one.
     public var shownStopAction: StopAction { draft.stop ?? config?.stopAction ?? .closeTab }
 

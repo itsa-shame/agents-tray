@@ -23,7 +23,7 @@ internal sealed class ServerAccessDesk(ServerAccess access, AppState state, Tool
             .Select(server => new OfferedServer(server.Name, HasSecrets(server)))
             .OrderBy(server => server.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var guides = set.Count(item => item.Key.Kind != ToolkitKind.Servers);
-        var (memory, sessions) = (state.Config.SharedMemory, state.Config.AgentSessions.Any);
+        var (memory, sessions) = (state.Config.SharedMemory, state.Config.AgentTokens.Allowed.Any);
         if (servers.Count == 0 && guides == 0 && !memory && !sessions) return null;
 
         var last = access.LastOf(machineId);

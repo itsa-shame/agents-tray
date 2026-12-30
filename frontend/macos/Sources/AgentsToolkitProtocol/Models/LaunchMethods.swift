@@ -212,6 +212,7 @@ public enum PromptOutcome: String, WireEnum {
     case notTyped
     case notOpened
     case unsupported
+    case sent
 }
 
 /// AgentsToolkit.Domain.Launch.UntypedPrompt: a prompt that did not get into the input of the session an agent asked for

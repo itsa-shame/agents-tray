@@ -1,4 +1,5 @@
 using AgentsToolkit.Domain.Config.Browsers;
+using AgentsToolkit.Domain.Config.Tokens;
 using AgentsToolkit.Domain.Launch;
 using AgentsToolkit.Domain.Launch.Methods;
 
@@ -9,7 +10,8 @@ namespace AgentsToolkit.Domain.Config.Draft;
 ///     once, Cancel and closing the window drop them. Null = unchanged; a value equal to the saved one counts as
 ///     unchanged (<see cref="Against" />). Subscriptions themselves (add, rename, remove, sign in) are not drafted:
 ///     they have their own confirmations. <see cref="Tiles" /> holds only the tiles whose look was changed, so a change
-///     made meanwhile from the card (hiding a tile) is not undone by saving the draft.
+///     made meanwhile from the card (hiding a tile) is not undone by saving the draft. A token of
+///     <see cref="AgentTokens" /> that is new gets its text when the draft is saved.
 /// </summary>
 public sealed record SettingsDraft(
     Language? Language = null,
@@ -28,7 +30,7 @@ public sealed record SettingsDraft(
     HiddenFolders? Hidden = null,
     TelemetryChoices? Telemetry = null,
     BrowserProfiles? Browsers = null,
-    AgentSessions? AgentSessions = null)
+    AgentTokens? AgentTokens = null)
 {
     public bool IsEmpty => this == None;
 
@@ -54,7 +56,7 @@ public sealed record SettingsDraft(
             Hidden == config.HiddenFolders ? null : Hidden,
             Telemetry == config.Telemetry ? null : Telemetry,
             Browsers == config.Browsers ? null : Browsers,
-            AgentSessions == config.AgentSessions ? null : AgentSessions);
+            AgentTokens == config.AgentTokens ? null : AgentTokens);
     }
 
     /// <summary>The config as saving the draft makes it (a Claude default subscription also changes the subscriptions).</summary>
@@ -78,7 +80,7 @@ public sealed record SettingsDraft(
             HiddenFolders = Hidden ?? config.HiddenFolders,
             Telemetry = Telemetry ?? config.Telemetry,
             Browsers = Browsers ?? config.Browsers,
-            AgentSessions = AgentSessions ?? config.AgentSessions
+            AgentTokens = AgentTokens ?? config.AgentTokens
         };
     }
 

@@ -4,6 +4,7 @@ using AgentsToolkit.Domain.Config;
 using AgentsToolkit.Domain.Config.Browsers;
 using AgentsToolkit.Domain.Config.Draft;
 using AgentsToolkit.Domain.Config.Machines;
+using AgentsToolkit.Domain.Config.Tokens;
 using AgentsToolkit.Domain.Installations;
 using AgentsToolkit.Domain.Launch;
 using AgentsToolkit.Domain.Launch.Methods;
@@ -74,7 +75,11 @@ internal static class Samples
             .WithSubscription(AgentKind.Codex, "codex-team", "rider")
             .WithSubscription(AgentKind.Claude, Server + "/main", "foot"),
         StopAction = StopAction.CloseWindow,
-        AgentSessions = new AgentSessions(true, false),
+        AgentTokens = new AgentTokens([
+            new AgentToken("00000000000000000000000000000001", "Work", new AgentSessions(true, true, true),
+                ["work", "codex-team"]),
+            new AgentToken("00000000000000000000000000000002", "Review", new AgentSessions(false, true), [])
+        ]),
         Browsers = BrowserProfiles.None.With("work", new BrowserProfile(BrowserKind.Chrome, "Profile 2"))
     };
 
@@ -223,7 +228,10 @@ internal static class Samples
         LaunchMethods.None.WithDefault("vscode").WithSubscription(AgentKind.Claude, "work", "foot"),
         StopAction.CloseWindow, HiddenFolders.None.Hide("/tmp"),
         TelemetryChoices.None.With(TelemetrySwitches.ClaudeErrorReports, false),
-        AgentSessions: new AgentSessions(true, true));
+        AgentTokens: new AgentTokens([
+            new AgentToken("00000000000000000000000000000003", "Second opinion", new AgentSessions(true, false),
+                ["main"])
+        ]));
 
     /// <summary>A server's host key offered for confirmation, and one that could not be read.</summary>
     public static IReadOnlyList<HostKeyOffer> HostKeys { get; } =

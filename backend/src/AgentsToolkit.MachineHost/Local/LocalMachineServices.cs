@@ -120,7 +120,10 @@ public static class LocalMachineServices
             Host.HomeDirectory(), sp.GetRequiredService<ILogger<LocalMachineMemory>>()));
         services.TryAddSingleton<IMachineToolkit>(sp => new LocalMachineToolkit(sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<IAgentsService>(), sp.GetRequiredService<ISettingsService>(), options.Os));
-        services.TryAddSingleton<IMachineLaunches, LocalMachineLaunches>();
+        services.TryAddSingleton<IMachineLaunches>(sp => new LocalMachineLaunches(
+            sp.GetRequiredService<OpenedSessions>(), sp.GetRequiredService<HeadlessRuns>(),
+            sp.GetRequiredService<SessionOpener>(),
+            () => options.AgentsMay(sp.GetRequiredService<AppState>().Config)));
         services.TryAddSingleton<IMachineHost, LocalMachineHost>();
         return services;
     }

@@ -15,6 +15,7 @@ from .models import (
     AgentInstall,
     AgentInstalls,
     AgentKind,
+    AgentTokenText,
     AgentVersionPref,
     BrowserInventory,
     BrowserKind,
@@ -170,6 +171,7 @@ SETTINGS_TOGGLE_PINNED_SESSION = "settings.togglePinnedSession"
 SETTINGS_SET_SUBSCRIPTION_CONFIG = "settings.setSubscriptionConfig"
 SETTINGS_SET_VERSION_PREF = "settings.setVersionPref"
 SETTINGS_SET_SUBSCRIPTION_LAUNCH = "settings.setSubscriptionLaunch"
+SETTINGS_AGENT_TOKEN = "settings.agentToken"
 INSTALLATIONS_SNAPSHOT = "installations.snapshot"
 INSTALLATIONS_SCAN = "installations.scan"
 INSTALLATIONS_CACHED_FEED = "installations.cachedFeed"
@@ -341,6 +343,8 @@ _SETTINGS_SET_SUBSCRIPTION_LAUNCH_PARAMS: Params = (
     ("accountId", STR),
     ("appId", opt(STR)),
 )
+_SETTINGS_AGENT_TOKEN_PARAMS: Params = (("id", STR),)
+_SETTINGS_AGENT_TOKEN_RESULT: Codec[AgentTokenText] = obj(AgentTokenText)
 _INSTALLATIONS_SNAPSHOT_PARAMS: Params = (("machineId", opt(STR)),)
 _INSTALLATIONS_SNAPSHOT_RESULT: Codec[VersionsSnapshot] = obj(VersionsSnapshot)
 _INSTALLATIONS_SCAN_PARAMS: Params = (
@@ -971,6 +975,12 @@ class SettingsApi:
             SETTINGS_SET_SUBSCRIPTION_LAUNCH,
             encode_params(_SETTINGS_SET_SUBSCRIPTION_LAUNCH_PARAMS, machine_id, agent, account_id, app_id),
             NONE,
+        )
+
+    async def agent_token(self, token_id: str) -> AgentTokenText:
+        """The text of a saved token for the tray's MCP server, which the user copies; the state never carries it."""
+        return await self._call(
+            SETTINGS_AGENT_TOKEN, encode_params(_SETTINGS_AGENT_TOKEN_PARAMS, token_id), _SETTINGS_AGENT_TOKEN_RESULT
         )
 
 

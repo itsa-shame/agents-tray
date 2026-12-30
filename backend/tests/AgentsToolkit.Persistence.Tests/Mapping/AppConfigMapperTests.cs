@@ -1,5 +1,6 @@
 using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Config;
+using AgentsToolkit.Domain.Config.Tokens;
 using AgentsToolkit.Domain.Launch;
 using AgentsToolkit.Domain.Launch.Methods;
 using AgentsToolkit.Persistence.Mapping;
@@ -148,6 +149,25 @@ public class AppConfigMapperTests
         Assert.Equal(["side"], SqliteProbe.Strings(db.File, "select account_id from launch_choices where agent = 'claude'"));
     }
 
+    [Fact]
+    public void A_deleted_token_leaves_no_row_and_a_changed_one_keeps_its_text()
+    {
+        using var db = new TestDatabase();
+        var config = FullConfig(db);
+        db.Commit(work => AppConfigMapper.Write(work, config));
+
+        var tokens = config.AgentTokens.Without("t1");
+        tokens = tokens.With(tokens.Items[0] with { Subscriptions = ["main"] });
+        db.Commit(work => AppConfigMapper.Write(work,
+            config with { AgentTokens = tokens, AgentTokenSecrets = config.AgentTokenSecrets.For(tokens) }));
+
+        var read = db.Read(work => AppConfigMapper.Read(work, Defaults(db)))!;
+        Assert.Equal(tokens, read.AgentTokens);
+        Assert.Equal(config.AgentTokenSecrets.Of("t2"), read.AgentTokenSecrets.Of("t2"));
+        Assert.Equal(["t2"], SqliteProbe.Strings(db.File, "select token_id from agent_tokens"));
+        Assert.Equal(["main"], SqliteProbe.Strings(db.File, "select account_id from agent_token_subscriptions"));
+    }
+
     private static AppConfig Defaults(TestDatabase db)
     {
         return AppConfig.Defaults(db.Dir.Path);
@@ -169,6 +189,10 @@ public class AppConfigMapperTests
         {
             Subscriptions = new Dictionary<string, string> { ["work"] = "plan", ["side"] = AgentLaunchConfigs.NoneChoice }
         };
+        var tokens = new AgentTokens([
+            new AgentToken("t2", "Everything", new AgentSessions(true, true, true), ["codex", "work"]),
+            new AgentToken("t1", "Review", new AgentSessions(false, true), [])
+        ]);
         return new AppConfig(Language.Ru, db.Dir.Path, TerminalTarget.NewTab, "kitty", AgentKind.Codex,
             db.Dir.Combine("pinned"), last)
         {
@@ -187,7 +211,9 @@ public class AppConfigMapperTests
             StopAction = StopAction.CloseWindow,
             SharedMemory = true,
             SharedToolkit = true,
-            AgentSessions = new AgentSessions(false, true)
+            AgentSessions = new AgentSessions(true, true, true),
+            AgentTokens = tokens,
+            AgentTokenSecrets = AgentTokenSecrets.None.For(tokens)
         };
     }
 }

@@ -11,6 +11,7 @@ using AgentsToolkit.Core.Services.Subscriptions;
 using AgentsToolkit.Domain.Accounts;
 using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Config;
+using AgentsToolkit.Domain.Config.Tokens;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentsToolkit.Core.Tests.Services.Subscriptions;
@@ -107,6 +108,22 @@ public class SubscriptionsServiceTests
 
         Assert.Null(service.Accounts.Find("second"));
         Assert.Same(before, state.Accounts);
+    }
+
+    [Fact]
+    public async Task A_removed_subscription_leaves_its_token_so_a_new_one_of_its_id_does_not_find_it()
+    {
+        using var dir = new TempDir();
+        var (service, state) = Make(dir);
+        await service.AddWithFolderAsync(AgentKind.Codex, "Team", []);
+        state.UpdateConfig(state.Config with
+        {
+            AgentTokens = new AgentTokens([new AgentToken("t1", "Work", new AgentSessions(true, false), ["codex", "team"])])
+        });
+
+        service.Remove("team");
+
+        Assert.Equal(["codex"], state.Config.AgentTokens.Items[0].Subscriptions);
     }
 
     [Fact]

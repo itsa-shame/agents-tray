@@ -12,6 +12,7 @@ internal sealed class LaunchOpenSessionEndpoint(ILaunchApi launch) : RpcEndpoint
 
     protected override Task<OpenedSession> ExecuteAsync(RpcParams parameters, CancellationToken cancel)
     {
-        return launch.OpenSessionAsync(parameters.Get<LaunchRequest>("request"), parameters.Get<string>("prompt"));
+        return launch.OpenSessionAsync(parameters.Get<LaunchRequest>("request"), parameters.Get<string>("prompt"),
+            parameters.Optional<string>("token") ?? "", parameters.Optional<bool>("send"));
     }
 }

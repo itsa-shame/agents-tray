@@ -29,6 +29,31 @@ extension Texts {
     public var agentsOpenSessions: String { text("AgentsOpenSessions") }
     public var agentsRunHeadless: String { text("AgentsRunHeadless") }
     public var agentSessionsHelp: String { text("AgentSessionsHelp") }
+    public var tokensField: String { text("TokensField") }
+    public var columnTokenRights: String { text("ColumnTokenRights") }
+    public var columnTokenSubscriptions: String { text("ColumnTokenSubscriptions") }
+    public var addToken: String { text("AddToken") }
+    public var removeToken: String { text("RemoveToken") }
+    public var editToken: String { text("EditToken") }
+    public var copyToken: String { text("CopyToken") }
+    public var copyTokenEntry: String { text("CopyTokenEntry") }
+    public var copyTokenEntryHelp: String { text("CopyTokenEntryHelp") }
+    public var tokenCopied: String { text("TokenCopied") }
+    public var tokenNotCopied: String { text("TokenNotCopied") }
+    public var noTokens: String { text("NoTokens") }
+    public var tokensHelp: String { text("TokensHelp") }
+    public var tokenAllowsOpen: String { text("TokenAllowsOpen") }
+    public var tokenAllowsSend: String { text("TokenAllowsSend") }
+    public var tokenAllowsHeadless: String { text("TokenAllowsHeadless") }
+    public var tokenNoSubscriptions: String { text("TokenNoSubscriptions") }
+    public var newTokenTitle: String { text("NewTokenTitle") }
+    public var newTokenName: String { text("NewTokenName") }
+    public var editTokenTitle: String { text("EditTokenTitle") }
+    public var agentsSendPrompts: String { text("AgentsSendPrompts") }
+    public var tokenSubscriptionsField: String { text("TokenSubscriptionsField") }
+    public var tokenTakenFrom: String { text("TokenTakenFrom") }
+    public var tokenNameTaken: String { text("TokenNameTaken") }
+    public var tokenNothingAllowed: String { text("TokenNothingAllowed") }
     public var methodDefaultChoice: String { text("MethodDefaultChoice") }
     public var methodSearching: String { text("MethodSearching") }
     public var methodScopeField: String { text("MethodScopeField") }

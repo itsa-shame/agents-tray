@@ -9,7 +9,8 @@ namespace AgentsToolkit.Cli.Mcp;
 ///     The running backend for one tool call. The server never starts a backend: without the tray nobody would see what an
 ///     agent opened, and the backend must be free to end between calls.
 /// </summary>
-internal sealed class DesktopTray(string backendDir, ILogger logger) : ITray
+/// <param name="token">The user's token for this agent, which goes with every call; empty: the backend refuses them.</param>
+internal sealed class DesktopTray(string backendDir, string token, ILogger logger) : ITray
 {
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
 
@@ -20,7 +21,7 @@ internal sealed class DesktopTray(string backendDir, ILogger logger) : ITray
         try
         {
             return new Link(await RemoteBackend.ConnectAsync(new BackendClientOptions(backendDir, "agents-toolkit-mcp"),
-                logger, timeout.Token).ConfigureAwait(false));
+                logger, timeout.Token).ConfigureAwait(false), token);
         }
         catch (BackendException error) when (error.Code == BackendErrorCode.Unavailable)
         {
@@ -36,7 +37,7 @@ internal sealed class DesktopTray(string backendDir, ILogger logger) : ITray
         }
     }
 
-    private sealed class Link(RemoteBackend backend) : ITrayLink
+    private sealed class Link(RemoteBackend backend, string token) : ITrayLink
     {
         public Targets Targets => Targets.Of(backend.State);
 
@@ -45,14 +46,14 @@ internal sealed class DesktopTray(string backendDir, ILogger logger) : ITray
             return backend.DisposeAsync();
         }
 
-        public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+        public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, bool send)
         {
-            return backend.Launch.OpenSessionAsync(request, prompt);
+            return backend.Launch.OpenSessionAsync(request, prompt, token, send);
         }
 
         public Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt)
         {
-            return backend.Launch.RunHeadlessAsync(request, prompt, Environment.ProcessId);
+            return backend.Launch.RunHeadlessAsync(request, prompt, token, Environment.ProcessId);
         }
 
         public Task<HeadlessRun> HeadlessRunAsync(string id, int waitSeconds)

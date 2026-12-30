@@ -5,6 +5,7 @@ using AgentsToolkit.Persistence.Repositories.History;
 using AgentsToolkit.Persistence.Repositories.Launch;
 using AgentsToolkit.Persistence.Repositories.Machines;
 using AgentsToolkit.Persistence.Repositories.Settings;
+using AgentsToolkit.Persistence.Repositories.Tokens;
 using AgentsToolkit.Persistence.Repositories.Versions;
 
 namespace AgentsToolkit.Persistence.Repositories;
@@ -49,6 +50,8 @@ public interface IUnitOfWork : IDisposable
     ITelemetryAllowanceRepository TelemetryAllowed { get; }
 
     IBrowserProfileRepository BrowserProfiles { get; }
+
+    IAgentTokenRepository AgentTokens { get; }
 
     void Commit();
 }

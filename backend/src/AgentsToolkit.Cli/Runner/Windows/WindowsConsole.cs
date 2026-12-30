@@ -55,8 +55,18 @@ internal sealed class WindowsConsole : IRunnerConsole
     /// <summary>In one call where the console takes it, so the user's own keys do not land inside the text.</summary>
     public void Write(string text)
     {
+        Send(text.SelectMany(c => new[] { Key(c, true), Key(c, false) }).ToArray());
+    }
+
+    /// <summary>With its key code: an agent that reads key events (Codex) knows Enter by it, not by its character.</summary>
+    public void PressEnter()
+    {
+        Send([Enter(true), Enter(false)]);
+    }
+
+    private static void Send(ReadOnlySpan<InputRecord> records)
+    {
         using var input = Open(ConsoleInput);
-        ReadOnlySpan<InputRecord> records = text.SelectMany(c => new[] { Key(c, true), Key(c, false) }).ToArray();
         while (!records.IsEmpty)
         {
             Check(WriteConsoleInput(input, records, (uint)records.Length, out var written));
@@ -70,6 +80,11 @@ internal sealed class WindowsConsole : IRunnerConsole
     {
         return new InputRecord
             { EventType = KeyEvent, KeyDown = down ? 1 : 0, RepeatCount = 1, Character = character };
+    }
+
+    private static InputRecord Enter(bool down)
+    {
+        return Key('\r', down) with { VirtualKeyCode = EnterKey, VirtualScanCode = EnterScanCode };
     }
 
     private static SafeFileHandle Open(string name)

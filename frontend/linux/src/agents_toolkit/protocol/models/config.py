@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
-from .._wire import BOOL, DATETIME, INT, STR, Field, dict_of, enum_of, list_of, obj, obj_or, opt, register
+from .._wire import BOOL, DATETIME, INT, STR, Field, dict_of, enum_of, list_of, obj, opt, register
 from .accounts import AccountsState, DefaultChoice
 from .browsers import SubscriptionBrowser
 from .enums import AgentKind, HotkeyModifiers, Language, StopAction, TerminalTarget, TileColor, TileMode
@@ -21,10 +21,32 @@ class AgentVersionPref:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AgentSessions:
-    """What agents may do with other agents through the tray's MCP server (docs/open-session/PLAN.md)."""
+    """What an agent may do with other agents through the tray's MCP server (docs/open-session/PLAN.md)."""
 
     open: bool = False
     headless: bool = False
+    send: bool = False
+    """Also send the prompt of a session it opens; nothing without `open`."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AgentToken:
+    """A token for the tray's MCP server (docs/mcp-tokens/PLAN.md); its text stays with the backend."""
+
+    id: str
+    name: str
+    allowed: AgentSessions
+    subscriptions: tuple[str, ...]
+    """The ids of this computer's subscriptions whose settings the tray writes it into."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AgentTokenText:
+    """AgentsToolkit.Protocol.Models.AgentTokenText: a token's text for the user to copy (settings.agentToken)."""
+
+    token: str = field(repr=False)
+    entry: str = field(repr=False)
+    """The tray's MCP server with the token as JSON; empty while the token allows nothing."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -45,7 +67,8 @@ class AppConfig:
     launch_configs: Mapping[AgentKind, AgentLaunchConfigs]
     launch_methods: LaunchMethods
     stop_action: StopAction = StopAction.CLOSE_TAB
-    agent_sessions: AgentSessions = AgentSessions()
+    agent_tokens: tuple[AgentToken, ...] = ()
+    """The tokens for the tray's MCP server: what this computer's agents may do with other agents."""
     browsers: tuple[SubscriptionBrowser, ...] = ()
     """Each subscription's browser profile, by its key."""
     hidden_folders: tuple[str, ...] = ()
@@ -150,7 +173,7 @@ class SettingsDraft:
     terminal_app: TerminalAppChoice | None = None
     methods: LaunchMethods | None = None
     stop: StopAction | None = None
-    agent_sessions: AgentSessions | None = None
+    agent_tokens: tuple[AgentToken, ...] | None = None
     hidden: tuple[str, ...] | None = None
     telemetry: tuple[str, ...] | None = None
     browsers: tuple[SubscriptionBrowser, ...] | None = None
@@ -193,6 +216,27 @@ register(
     (
         Field("open", "open", BOOL),
         Field("headless", "headless", BOOL),
+        Field("send", "send", BOOL),
+    ),
+)
+
+
+register(
+    AgentToken,
+    (
+        Field("id", "id", STR),
+        Field("name", "name", STR),
+        Field("allowed", "allowed", obj(AgentSessions)),
+        Field("subscriptions", "subscriptions", list_of(STR)),
+    ),
+)
+
+
+register(
+    AgentTokenText,
+    (
+        Field("token", "token", STR),
+        Field("entry", "entry", STR),
     ),
 )
 
@@ -216,7 +260,7 @@ register(
         Field("launch_configs", "launchConfigs", dict_of(enum_of(AgentKind), obj(AgentLaunchConfigs))),
         Field("launch_methods", "launchMethods", obj(LaunchMethods)),
         Field("stop_action", "stopAction", enum_of(StopAction)),
-        Field("agent_sessions", "agentSessions", obj_or(AgentSessions, AgentSessions())),
+        Field("agent_tokens", "agentTokens", list_of(obj(AgentToken))),
         Field("hidden_folders", "hiddenFolders", list_of(STR)),
         Field("telemetry", "telemetry", list_of(STR)),
         Field("browsers", "browsers", list_of(obj(SubscriptionBrowser))),
@@ -340,7 +384,7 @@ register(
         Field("terminal_app", "terminalApp", opt(obj(TerminalAppChoice))),
         Field("methods", "methods", opt(obj(LaunchMethods))),
         Field("stop", "stop", opt(enum_of(StopAction))),
-        Field("agent_sessions", "agentSessions", opt(obj(AgentSessions))),
+        Field("agent_tokens", "agentTokens", opt(list_of(obj(AgentToken)))),
         Field("hidden", "hidden", opt(list_of(STR))),
         Field("telemetry", "telemetry", opt(list_of(STR))),
         Field("browsers", "browsers", opt(list_of(obj(SubscriptionBrowser)))),

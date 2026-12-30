@@ -58,6 +58,20 @@ public sealed partial class AgentActions
             await InfoAsync(T.ActionError);
     }
 
+    public async Task<bool> CopyTokenAsync(string id, bool entry)
+    {
+        try
+        {
+            var text = await backend.Settings.AgentTokenAsync(id);
+            return ClipboardText.TrySetSecret(entry ? text.Entry : text.Token);
+        }
+        catch (BackendException error)
+        {
+            _logger.LogWarning("settings: a token was not copied: {Message}", error.Message);
+            return false;
+        }
+    }
+
     /// <summary>A launch method gone, or an IDE without the plugin: said, with the way to the Method page.</summary>
     private async Task TellMethodAsync(string message)
     {

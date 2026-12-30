@@ -225,8 +225,8 @@ server's id on what it merges and takes it off what it sends.
 | `machine.installations.setFreeze` | `agent`, `frozen` | `AgentInstalls` as they stand with the freeze |
 | `machine.settings.setSubscriptionConfig` | `agent`, `accountId`, `choice` | — |
 | `machine.settings.setVersionPref` | `agent`, `pref` | — |
-| `machine.settings.setAgentSessions` | `allowed` (`{"open": boolean, "headless": boolean}`) | —; told by the backend that links the server, at every link and change |
-| `machine.launches.openSession` | `request` (its folder is the server's), `prompt` | [OpenedSession](types.md#openedsession) at once, its prompt `waiting`, its `ticket` naming the tmux session |
+| `machine.settings.setAgentSessions` | `allowed` (`{"open": boolean, "headless": boolean, "send": boolean}`) | —; what the tokens of the computer that links the server allow together, told at every link and change; no token goes there |
+| `machine.launches.openSession` | `request` (its folder is the server's), `prompt`, `send` (optional) | [OpenedSession](types.md#openedsession) at once, its prompt `waiting`, its `ticket` naming the tmux session |
 | `machine.launches.prompt` | `ticket` | string: what became of the prompt, `waiting` after 45 s |
 | `machine.launches.runHeadless` | `request`, `prompt`, `caller` (optional) | [HeadlessRun](types.md#headlessrun) |
 | `machine.launches.headlessRun` | `id`, `waitSeconds` (optional) | [HeadlessRun](types.md#headlessrun) |

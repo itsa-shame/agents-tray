@@ -42,9 +42,9 @@ internal sealed class RemoteRunnerPlatform(IRunnerPlatform system, Process ssh) 
         return new RunnerStopResult(0, 0);
     }
 
-    public RunnerTypeResult Type(string text, bool secondUnfolds)
+    public RunnerTypeResult Type(string text, bool secondUnfolds, bool send)
     {
-        return system.Type(text, secondUnfolds);
+        return system.Type(text, secondUnfolds, send);
     }
 
     public void CloseWindow()

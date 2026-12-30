@@ -60,22 +60,22 @@ public sealed class RealRemoteOpenSessionsTests(ServerPackage package, ITestOutp
             await server.RunAsync($"install -d -o agents-toolkit -g agents-toolkit -m 700 {Home}/.codex && " +
                                   $"install -o agents-toolkit -g agents-toolkit -m 600 '{login}' {Home}/.codex/auth.json");
             backend.Access.Give(machine.Id, "test", ServerAccessAnswer.Nothing with { AgentSessions = true });
-            await backend.Client.Settings.ApplyAsync(new SettingsDraft { AgentSessions = new AgentSessions(true, true) });
+            var token = await TestTokens.GiveAsync(backend, new AgentSessions(true, true));
             var folder = Directory.CreateDirectory(local.Combine("Projects", "site")).FullName;
             var sessions = new SessionDriver(backend, server, machine, folder, log.AsOutput());
             var request = new LaunchRequest(folder, AccountsState.MainIdOf(AgentKind.Codex), null, AgentKind.Codex)
                 { MachineId = machine.Id };
-            var copy = await log.StageAsync("folder mapped", () => MapAsync(backend, request));
+            var copy = await log.StageAsync("folder mapped", () => MapAsync(backend, request, token));
 
             await log.StageAsync("a prompt from here", async () =>
             {
-                var opening = backend.Client.Launch.OpenSessionAsync(request, Prompt);
+                var opening = backend.Client.Launch.OpenSessionAsync(request, Prompt, token, false);
                 await AnswerQuestionsAsync(server, opening, log);
                 await ShownAndNotSentAsync(sessions, await opening, log);
             });
             await log.StageAsync("a run without a terminal from here", async () =>
             {
-                var started = await backend.Client.Launch.RunHeadlessAsync(request, "Reply with the single word PONG.", 0);
+                var started = await backend.Client.Launch.RunHeadlessAsync(request, "Reply with the single word PONG.", token, 0);
                 var ended = await backend.Client.Launch.HeadlessRunAsync(started.Id, 60);
                 log.Line($"  {ended.State}: {ended.Answer ?? ended.Error}");
                 Assert.Equal(HeadlessState.Done, ended.State);
@@ -97,9 +97,9 @@ public sealed class RealRemoteOpenSessionsTests(ServerPackage package, ITestOutp
         }
     }
 
-    private static async Task<string> MapAsync(TestBackend backend, LaunchRequest request)
+    private static async Task<string> MapAsync(TestBackend backend, LaunchRequest request, string token)
     {
-        var refused = await backend.Client.Launch.OpenSessionAsync(request, Prompt);
+        var refused = await backend.Client.Launch.OpenSessionAsync(request, Prompt, token, false);
         var review = Assert.IsType<LaunchOutcome.FolderNotMapped>(refused.Launch).Review;
         var answers = new FolderAnswers(review.Ignores, review.Crlf is null ? LineEndingChoice.None : LineEndingChoice.Crlf);
         Assert.IsType<FolderMapOutcome.Mapped>(

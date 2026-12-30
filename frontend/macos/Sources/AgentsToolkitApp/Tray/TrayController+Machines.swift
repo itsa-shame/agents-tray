@@ -18,6 +18,7 @@ extension TrayController {
         windows.settings.openAddSubscription = { [weak self] agent, machine in
             self?.actions.showAddSubscription?(agent, machine)
         }
+        windows.settings.copySecret = SecretPasteboard.copy
         windows.machines.lastSnapshot = { [weak self] in self?.snapshot }
         actions.openCleanWindow = { [weak self] machine in self?.windows.machines.showClean(machine) }
         actions.reviewFolder = { [weak self] review, forLaunch in

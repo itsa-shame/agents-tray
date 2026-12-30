@@ -16,7 +16,8 @@ public interface IMachineLaunches
     ///     <see cref="OpenedSession.Ticket" /> names it to <see cref="PromptAsync" />. On a server the ticket names the
     ///     tmux session too, so a terminal can attach while the agent still asks something.
     /// </summary>
-    Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt);
+    /// <param name="send">Send the prompt once it stands in the input; otherwise the user does.</param>
+    Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, bool send);
 
     /// <summary>What became of the session's prompt, or <see cref="PromptOutcome.Waiting" /> after 45 s.</summary>
     Task<PromptOutcome> PromptAsync(string ticket);

@@ -7,8 +7,8 @@ namespace AgentsToolkit.Sandbox.Services.Terminal;
 
 /// <summary>
 ///     The input line of an emulated agent's session, where its terminal can be typed into: a paste shows on the screen
-///     and goes into the hub's <c>input</c> sink (<c>pid</c>, <c>text</c>); an Enter, which the tray never types, goes
-///     there as <c>{"enter": true}</c>. While the folder holds <see cref="QuestionFile" />, the agent asks a question
+///     and goes into the hub's <c>input</c> sink (<c>pid</c>, <c>text</c>); an Enter, which the tray types only for an
+///     agent that may send its prompt, goes there as <c>{"enter": true}</c>. While the folder holds <see cref="QuestionFile" />, the agent asks a question
 ///     before its input, as the real ones ask whether to trust a folder: what is typed then is swallowed.
 /// </summary>
 public sealed class AgentInput(HubClient hub, ILogger logger)

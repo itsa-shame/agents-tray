@@ -119,6 +119,7 @@ from agents_toolkit.presentation.settings.vm_hotkeys import NO_PROBLEMS, Hotkeys
 from agents_toolkit.presentation.settings.vm_launch_folders import LaunchFoldersPart
 from agents_toolkit.presentation.settings.vm_machines import MachinesPart
 from agents_toolkit.presentation.settings.vm_master import MasterPart
+from agents_toolkit.presentation.settings.vm_mcp import McpPart
 from agents_toolkit.presentation.settings.vm_memory import MemoryPart
 from agents_toolkit.presentation.settings.vm_methods import MethodsPart
 from agents_toolkit.presentation.settings.vm_navigation import NavigationPart
@@ -152,6 +153,7 @@ class SettingsViewModel(
     MachinesPart,
     MemoryPart,
     ToolkitPart,
+    McpPart,
     SheetsPart,
 ):
     def __init__(
@@ -192,6 +194,7 @@ class SettingsViewModel(
         self._init_machines()
         self._init_memory()
         self._init_toolkit()
+        self._init_mcp()
         self._memory_model.open_sheet = self._open_sheet
         self._machines_model.open_sheet = self._open_sheet
         self._update_search()
@@ -300,6 +303,7 @@ class SettingsViewModel(
         self._forget_history()
         self._forget_version_picks()
         self._forget_methods()
+        self._forget_mcp()
         self._config_scope = configurations_page.ALL_SCOPE
         self._forget_browsers()
         self._automatic_terminal = None
@@ -413,6 +417,7 @@ class SettingsViewModel(
             app = self._draft.terminal_app
             self._show_terminal_app(app.app if app is not None else config.terminal_app)
         self._show_methods()
+        self._show_mcp()
         self.changed("can_apply", "can_save")
         self._update_search()
 

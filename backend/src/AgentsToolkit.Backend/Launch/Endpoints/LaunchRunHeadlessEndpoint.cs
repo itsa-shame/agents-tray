@@ -13,6 +13,6 @@ internal sealed class LaunchRunHeadlessEndpoint(ILaunchApi launch) : RpcEndpoint
     protected override Task<HeadlessRun> ExecuteAsync(RpcParams parameters, CancellationToken cancel)
     {
         return launch.RunHeadlessAsync(parameters.Get<LaunchRequest>("request"), parameters.Get<string>("prompt"),
-            parameters.Optional<int>("caller"));
+            parameters.Optional<string>("token") ?? "", parameters.Optional<int>("caller"));
     }
 }

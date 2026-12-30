@@ -1,21 +1,26 @@
 using AgentsToolkit.Core.Services.Agents;
 using AgentsToolkit.Core.Services.Settings.State;
 using AgentsToolkit.Core.Services.Subscriptions.Folders;
+using AgentsToolkit.Domain.Config;
+using AgentsToolkit.Domain.Config.Tokens;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsToolkit.Core.Services.AgentTools;
 
 /// <summary>
-///     Keeps the tray's MCP server in the folders of this computer's subscriptions as the settings say
-///     (<see cref="Domain.Config.AppConfig.AgentSessions" />): set while something is allowed, removed when nothing is.
-///     A folder that fails is logged and the others go on.
+///     Keeps the tray's MCP server in the folders of this computer's subscriptions as the settings say: each has the
+///     entry with the token it was given (<see cref="AppConfig.AgentTokens" />), and none without one. A folder that
+///     fails is logged and the others go on.
 /// </summary>
-/// <param name="onServer">The machine is a server: its agents' tools reach that server only.</param>
+/// <param name="onServer">
+///     The machine is a server: its agents' tools reach that server only, and every subscription has the same entry while
+///     the computer that links it allows something (<see cref="AppConfig.AgentSessions" />).
+/// </param>
 public sealed class ToolsConnections(AppState state, IAgentsService agents, string cli, ILogger<ToolsConnections> logger,
     bool onServer = false)
 {
     private readonly Lock _gate = new();
-    private string? _reconciled;
+    private Wanted? _reconciled;
     private bool _watching;
 
     /// <summary>The folders brought to the settings now, then again whenever the settings or the subscriptions change.</summary>
@@ -30,7 +35,7 @@ public sealed class ToolsConnections(AppState state, IAgentsService agents, stri
 
         state.Changed += (_, _) =>
         {
-            if (Signature() != _reconciled) _ = Task.Run(Reconcile);
+            if (Now() != _reconciled) _ = Task.Run(Reconcile);
         };
         _ = Task.Run(Reconcile);
     }
@@ -39,14 +44,22 @@ public sealed class ToolsConnections(AppState state, IAgentsService agents, stri
     {
         lock (_gate)
         {
-            _reconciled = Signature();
-            var server = ToolsServer.For(cli, state.Config.AgentSessions, onServer);
+            _reconciled = Now();
             foreach (var agent in agents.All)
             foreach (var folder in SubscriptionFolders.For(state.Accounts, agent.Kind, agent.Subscriptions.MainFolder,
                          state.Paths))
                 if (Directory.Exists(folder.Path))
-                    Apply(agent.Tools, folder.Path, server);
+                    Apply(agent.Tools, folder.Path, EntryOf(folder.AccountId, _reconciled));
         }
+    }
+
+    private ToolsServer? EntryOf(string accountId, Wanted wanted)
+    {
+        if (onServer) return ToolsServer.OnServer(cli, wanted.OnServer);
+
+        return wanted.Tokens.For(accountId) is { } token && wanted.Secrets.Of(token.Id) is { } secret
+            ? ToolsServer.For(cli, token.Allowed, secret)
+            : null;
     }
 
     private void Apply(IToolsConnection connection, string folder, ToolsServer? server)
@@ -61,7 +74,7 @@ public sealed class ToolsConnections(AppState state, IAgentsService agents, stri
                     break;
                 case true:
                     logger.LogInformation("agent sessions: {Folder} {Outcome}", folder,
-                        server is null ? "without the tray's server" : "has " + string.Join(' ', server.Arguments));
+                        server is null ? "without the tray's server" : $"has {server}");
                     break;
             }
         }
@@ -71,10 +84,13 @@ public sealed class ToolsConnections(AppState state, IAgentsService agents, stri
         }
     }
 
-    /// <summary>What the folders depend on: the setting and this computer's subscriptions.</summary>
-    private string Signature()
+    private Wanted Now()
     {
-        return state.Config.AgentSessions + "|" + string.Join(',',
-            state.Accounts.Accounts.Where(account => account.IsLocal).Select(account => $"{account.Agent}:{account.Id}"));
+        var config = state.Config;
+        return new Wanted(config.AgentSessions, config.AgentTokens, config.AgentTokenSecrets, string.Join(',',
+            state.Accounts.Accounts.Where(account => account.IsLocal).Select(account => $"{account.Agent}:{account.Id}")));
     }
+
+    /// <summary>What the folders depend on: what is allowed and this computer's subscriptions.</summary>
+    private sealed record Wanted(AgentSessions OnServer, AgentTokens Tokens, AgentTokenSecrets Secrets, string Subscriptions);
 }

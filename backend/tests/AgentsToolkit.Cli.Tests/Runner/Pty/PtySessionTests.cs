@@ -23,8 +23,13 @@ public sealed class PtySessionTests
         using var program = Start(pty, "stty raw -echo; printf 'ready\\r\\n'; cat -v");
         await UntilAsync(() => pty.Screen().Contains("ready", StringComparison.Ordinal) && pty.ReadsKeys);
 
-        Assert.Equal(RunnerTyping.Typed, new PromptTyping(pty).Type("Fix the login page and its tests\nthen stop", false).Outcome);
-        Assert.Contains("^[[200~Fix the login page and its tests^Mthen stop^[[201~", pty.Screen(), StringComparison.Ordinal);
+        Assert.Equal(RunnerTyping.Typed, new PromptTyping(pty).Type("Fix the login page and its tests\nthen stop", false, false).Outcome);
+        const string paste = "^[[200~Fix the login page and its tests^Mthen stop^[[201~";
+        Assert.Contains(paste, pty.Screen(), StringComparison.Ordinal);
+        Assert.DoesNotContain(paste + "^M", pty.Screen(), StringComparison.Ordinal);
+
+        pty.PressEnter();
+        await UntilAsync(() => pty.Screen().Contains(paste + "^M", StringComparison.Ordinal));
         program.Kill(true);
     }
 

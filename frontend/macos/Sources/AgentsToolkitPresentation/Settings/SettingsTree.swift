@@ -186,7 +186,7 @@ public enum SettingsSearch {
             }
         case .mcp:
             add(SettingsKey.mcp) {
-                "\($0.agentSessionsField) \($0.agentsOpenSessions) \($0.agentsRunHeadless) \($0.searchWordsMcp)"
+                "\($0.tokensField) \($0.agentsOpenSessions) \($0.agentsSendPrompts) \($0.agentsRunHeadless) \($0.searchWordsMcp)"
             }
         case .machines:
             add(SettingsKey.machines) {
@@ -256,7 +256,7 @@ extension SettingsDraft {
             terminalApp: terminalApp.flatMap { $0.app == config.terminalApp ? nil : $0 },
             methods: methods == config.launchMethods ? nil : methods,
             stop: stop == config.stopAction ? nil : stop,
-            agentSessions: agentSessions == config.agentSessions ? nil : agentSessions,
+            agentTokens: agentTokens.flatMap { $0.isSame(as: config.agentTokens) ? nil : $0 },
             hidden: hidden.flatMap { HiddenFolders.equal($0, config.hiddenFolders) ? nil : $0 },
             telemetry: telemetry.flatMap { TelemetrySwitches.equal($0, config.telemetry) ? nil : $0 },
             browsers: browsers.flatMap { Set($0) == Set(config.browsers) ? nil : $0 })

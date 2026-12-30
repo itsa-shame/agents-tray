@@ -78,11 +78,65 @@ public sealed class PromptTypingTests
         console.CoverAfter = 3;
         var typing = Typing(console);
 
-        Assert.Equal(RunnerTyping.Ignored, typing.Type(Prompt, false).Outcome);
+        Assert.Equal(RunnerTyping.Ignored, typing.Type(Prompt, false, false).Outcome);
         console.Uncover();
 
-        Assert.Equal(RunnerTyping.Typed, typing.Type(Prompt, false).Outcome);
+        Assert.Equal(RunnerTyping.Typed, typing.Type(Prompt, false, false).Outcome);
         Assert.Single(console.Pastes);
+    }
+
+    [Theory]
+    [InlineData("> " + Prompt)]
+    [InlineData(Folded)]
+    public void A_prompt_to_send_gets_one_Enter_once_it_has_stayed(string shown)
+    {
+        var console = new PlayedConsole { OnPaste = _ => shown };
+
+        Assert.Equal(RunnerTyping.Sent, Typing(console).Type(Prompt, false, true).Outcome);
+        Assert.Equal(1, console.Enters);
+        Assert.Single(console.Pastes);
+    }
+
+    [Fact]
+    public void Enter_is_never_pressed_on_a_question()
+    {
+        var ignoring = new PlayedConsole { OnPaste = _ => null };
+        Assert.Equal(RunnerTyping.Ignored, Typing(ignoring).Type(Prompt, false, true).Outcome);
+
+        var covering = new PlayedConsole { OnPaste = _ => "> " + Prompt, CoverAfter = 3 };
+        var typing = Typing(covering);
+        Assert.Equal(RunnerTyping.Ignored, typing.Type(Prompt, false, true).Outcome);
+        Assert.Equal(0, ignoring.Enters + covering.Enters);
+
+        covering.Uncover();
+        Assert.Equal(RunnerTyping.Sent, typing.Type(Prompt, false, true).Outcome);
+        Assert.Equal((1, 1), (covering.Enters, covering.Pastes.Count));
+    }
+
+    [Fact]
+    public void A_question_that_comes_late_gets_no_Enter_where_a_prompt_left_to_the_user_counts_as_typed()
+    {
+        var times = new PromptTypingTimes
+        {
+            Show = TimeSpan.FromMilliseconds(60), Stay = TimeSpan.FromMilliseconds(20),
+            StayToSend = TimeSpan.FromSeconds(1), Poll = TimeSpan.FromMilliseconds(5)
+        };
+        var left = new PlayedConsole { OnPaste = _ => "> " + Prompt, CoverAfter = 15 };
+        var sent = new PlayedConsole { OnPaste = _ => "> " + Prompt, CoverAfter = 15 };
+
+        Assert.Equal(RunnerTyping.Typed, new PromptTyping(left, times).Type(Prompt, false, false).Outcome);
+        Assert.Equal(RunnerTyping.Ignored, new PromptTyping(sent, times).Type(Prompt, false, true).Outcome);
+        Assert.Equal(0, sent.Enters);
+    }
+
+    [Fact]
+    public void Without_the_right_to_send_no_Enter_is_pressed()
+    {
+        var console = new PlayedConsole { OnPaste = _ => "> " + Prompt };
+
+        Type(console);
+
+        Assert.Equal(0, console.Enters);
     }
 
     [Fact]
@@ -91,8 +145,8 @@ public sealed class PromptTypingTests
         var console = new PlayedConsole { OnPaste = count => count == 1 ? null : "> " + Prompt };
         var typing = Typing(console);
 
-        Assert.Equal(RunnerTyping.Ignored, typing.Type(Prompt, false).Outcome);
-        Assert.Equal(RunnerTyping.Typed, typing.Type(Prompt, false).Outcome);
+        Assert.Equal(RunnerTyping.Ignored, typing.Type(Prompt, false, false).Outcome);
+        Assert.Equal(RunnerTyping.Typed, typing.Type(Prompt, false, false).Outcome);
         Assert.Equal(2, console.Pastes.Count);
     }
 
@@ -101,13 +155,13 @@ public sealed class PromptTypingTests
         return new PromptTyping(console, new PromptTypingTimes
         {
             Show = TimeSpan.FromMilliseconds(60), Stay = TimeSpan.FromMilliseconds(60),
-            Poll = TimeSpan.FromMilliseconds(5)
+            StayToSend = TimeSpan.FromMilliseconds(60), Poll = TimeSpan.FromMilliseconds(5)
         });
     }
 
     private static RunnerTyping Type(PlayedConsole console, bool secondUnfolds = false)
     {
-        return Typing(console).Type(Prompt, secondUnfolds).Outcome;
+        return Typing(console).Type(Prompt, secondUnfolds, false).Outcome;
     }
 
     private sealed class PlayedConsole : IRunnerConsole
@@ -120,6 +174,8 @@ public sealed class PromptTypingTests
         public Func<int, string?> OnPaste { get; init; } = _ => null;
 
         public List<string> Pastes { get; } = [];
+
+        public int Enters { get; private set; }
 
         /// <summary>A question covers the input after so many looks at the paste; null: never.</summary>
         public int? CoverAfter { get; set; }
@@ -141,6 +197,11 @@ public sealed class PromptTypingTests
         {
             Pastes.Add(text);
             if (OnPaste(Pastes.Count) is { } shown) _screen = "Welcome\n" + shown;
+        }
+
+        public void PressEnter()
+        {
+            Enters++;
         }
     }
 }

@@ -16,6 +16,7 @@ using AgentsToolkit.Domain.Accounts;
 using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Config;
 using AgentsToolkit.Domain.Config.Machines;
+using AgentsToolkit.Domain.Config.Tokens;
 using AgentsToolkit.Domain.Folders;
 using AgentsToolkit.Domain.Launch;
 using AgentsToolkit.Domain.Launch.Methods;
@@ -165,7 +166,7 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
         var (folder, copy) = MappedFolder();
         var request = new LaunchRequest(folder, AccountsState.MainId, null) { MachineId = Build.Id };
 
-        var opened = await _serverLaunches.OpenSessionAsync(request, "Fix it");
+        var opened = await _serverLaunches.OpenSessionAsync(request, "Fix it", false);
 
         Assert.Equal((new LaunchOutcome.Started(PlayedLaunches.Ticket), PromptOutcome.Typed),
             ((LaunchOutcome.Started)opened.Launch, opened.Prompt));
@@ -177,12 +178,22 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task A_prompt_to_send_is_sent_on_the_server()
+    {
+        var request = new LaunchRequest(MappedFolder().Folder, AccountsState.MainId, null) { MachineId = Build.Id };
+
+        await _serverLaunches.OpenSessionAsync(request, "Fix it", true);
+
+        Assert.Equal("send", _played.Asked[0]);
+    }
+
+    [Fact]
     public async Task A_session_whose_terminal_does_not_open_here_stays_on_the_server_with_its_prompt()
     {
         _launches.Answer = new LaunchOutcome.AppMissing("rider");
         var request = new LaunchRequest(MappedFolder().Folder, AccountsState.MainId, null) { MachineId = Build.Id };
 
-        var opened = await _serverLaunches.OpenSessionAsync(request, "Fix it");
+        var opened = await _serverLaunches.OpenSessionAsync(request, "Fix it", false);
 
         Assert.Equal((new LaunchOutcome.Started(PlayedLaunches.Ticket), PromptOutcome.Typed),
             ((LaunchOutcome.Started)opened.Launch, opened.Prompt));
@@ -194,7 +205,7 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
         var folder = Directory.CreateDirectory(Path.Combine(_root, "New Site")).FullName;
         var request = new LaunchRequest(folder, AccountsState.MainId, null) { MachineId = Build.Id };
 
-        Assert.IsType<LaunchOutcome.FolderNotMapped>((await _serverLaunches.OpenSessionAsync(request, "Fix it")).Launch);
+        Assert.IsType<LaunchOutcome.FolderNotMapped>((await _serverLaunches.OpenSessionAsync(request, "Fix it", false)).Launch);
         var error = await Assert.ThrowsAsync<BackendException>(() => _serverLaunches.RunHeadlessAsync(request, "PING"));
 
         Assert.Contains("no copy on that server yet", error.Message, StringComparison.Ordinal);
@@ -226,29 +237,29 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
-    public async Task A_server_follows_this_computer_s_setting_of_what_agents_may_do()
+    public async Task A_server_follows_what_this_computer_s_tokens_allow()
     {
         var access = new ServerAccess();
         access.Give(Build.Id, "a", ServerAccessAnswer.Nothing with { AgentSessions = true });
         var follow = new ServerAgentSessions(_links, _state, access, NullLogger<ServerAgentSessions>.Instance);
 
-        _state.UpdateConfig(_state.Config with { AgentSessions = new AgentSessions(true, false) });
+        _state.UpdateConfig(_state.Config with { AgentTokens = Tokens(new AgentSessions(true, false, true)) });
         follow.Start();
         _state.UpdateConfig(_state.Config with { TerminalApp = "kitty" });
         await ToldAsync(1);
-        _state.UpdateConfig(_state.Config with { AgentSessions = AgentSessions.None });
+        _state.UpdateConfig(_state.Config with { AgentTokens = AgentTokens.None });
         await ToldAsync(2);
         _servers.Drop(Build.Id);
         await ToldAsync(3);
 
-        Assert.Equal([new AgentSessions(true, false), AgentSessions.None, AgentSessions.None], _settings.Allowed);
+        Assert.Equal([new AgentSessions(true, false, true), AgentSessions.None, AgentSessions.None], _settings.Allowed);
     }
 
     [Fact]
     public async Task A_server_the_user_let_have_nothing_is_told_that_its_agents_may_do_nothing()
     {
         var access = new ServerAccess();
-        _state.UpdateConfig(_state.Config with { AgentSessions = new AgentSessions(true, true) });
+        _state.UpdateConfig(_state.Config with { AgentTokens = Tokens(new AgentSessions(true, true)) });
 
         new ServerAgentSessions(_links, _state, access, NullLogger<ServerAgentSessions>.Instance).Start();
         await ToldAsync(1);
@@ -286,7 +297,7 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     public async Task A_launch_asks_what_the_server_may_have_and_starts_only_with_the_answer()
     {
         var access = new ServerAccess();
-        _state.UpdateConfig(_state.Config with { SharedMemory = true, AgentSessions = new AgentSessions(true, false) });
+        _state.UpdateConfig(_state.Config with { SharedMemory = true, AgentTokens = Tokens(new AgentSessions(true, false)) });
         using var toolkit = TestToolkits.Empty(_state, _root);
         var launches = new ServerLaunches(new MachineRouter(() => _state.Config.Machines, _links), _links, _state,
             _launches, new IdeLaunchPasses(_paths), _watch, new NoFolderSync(_state), NullLogger<ServerLaunches>.Instance,
@@ -305,7 +316,7 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
         Assert.Equal(answer, again.Offer.Last);
 
         // Another agent's session: nobody is asked, and nothing is added to what the server has.
-        await launches.OpenSessionAsync(request, "Fix it");
+        await launches.OpenSessionAsync(request, "Fix it", false);
         Assert.Equal(answer, access.Of(Build.Id));
     }
 
@@ -498,6 +509,11 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     {
         return new RunnerAttach(RunnerProtocol.Version, 52_010, 52_011, AgentKind.Codex, "codex", "/home/user/importer",
             can, DateTimeOffset.UnixEpoch, Launch: Launch, Machine: Build.Id);
+    }
+
+    private static AgentTokens Tokens(AgentSessions allowed)
+    {
+        return new AgentTokens([new AgentToken("t1", "Work", allowed, ["main"])]);
     }
 
     private sealed record ServerRunOf(string Machine, string Launch, string? Folder);

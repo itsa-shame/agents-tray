@@ -94,6 +94,9 @@ browser, `docs/memory-browser/PLAN.md`): [`memory.pages`](methods.md#memorypages
 `docs/open-session/PLAN.md`): [`launch.openSession`](methods.md#launchopensession),
 [`launch.runHeadless`](methods.md#launchrunheadless), `launch.headlessRun`, `launch.stopHeadless`, the notification
 `launch.promptNotTyped` and [ActiveSession](types.md#activesession)'s `headless`.
+Added to 5 without a version change (tokens for the tray's MCP server, `docs/mcp-tokens/PLAN.md`):
+[AppConfig](types.md#appconfig)'s and the draft's `agentTokens`, [`settings.agentToken`](methods.md#settingsagenttoken),
+`token` and `send` of the calls above.
 Taken out of 4 without a version change: the calls only a
 server answered (`launch.*Command`, `launch.prepareFolder`, the copies' `folders.prepareCopy`, `copyRefs`,
 `moveCopyRefs`, `setAsideInCopy`, `removeCopy`) and the backend's server mode. No client ever called them; a server

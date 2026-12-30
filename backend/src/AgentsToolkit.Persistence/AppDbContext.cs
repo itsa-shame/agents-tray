@@ -6,12 +6,14 @@ using AgentsToolkit.Persistence.Configurations.History;
 using AgentsToolkit.Persistence.Configurations.Launch;
 using AgentsToolkit.Persistence.Configurations.Machines;
 using AgentsToolkit.Persistence.Configurations.Settings;
+using AgentsToolkit.Persistence.Configurations.Tokens;
 using AgentsToolkit.Persistence.Configurations.Versions;
 using AgentsToolkit.Persistence.Entities.Accounts;
 using AgentsToolkit.Persistence.Entities.History;
 using AgentsToolkit.Persistence.Entities.Launch;
 using AgentsToolkit.Persistence.Entities.Machines;
 using AgentsToolkit.Persistence.Entities.Settings;
+using AgentsToolkit.Persistence.Entities.Tokens;
 using AgentsToolkit.Persistence.Entities.Versions;
 using Microsoft.EntityFrameworkCore;
 
@@ -57,6 +59,8 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
 
     public DbSet<BrowserProfileEntity> BrowserProfiles => Set<BrowserProfileEntity>();
 
+    public DbSet<AgentTokenEntity> AgentTokens => Set<AgentTokenEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -76,7 +80,8 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
             .ApplyConfiguration(new FolderMappingEntityConfiguration())
             .ApplyConfiguration(new HiddenFolderEntityConfiguration())
             .ApplyConfiguration(new TelemetryAllowanceEntityConfiguration())
-            .ApplyConfiguration(new BrowserProfileEntityConfiguration());
+            .ApplyConfiguration(new BrowserProfileEntityConfiguration())
+            .ApplyConfiguration(new AgentTokenEntityConfiguration());
         SnakeCaseNames.Apply(modelBuilder.Model);
     }
 }

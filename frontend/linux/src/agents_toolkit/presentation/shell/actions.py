@@ -56,6 +56,11 @@ class SettingsActions(MachinesActions, FoldersActions, Protocol):
         when the backend refused them (the user was told)."""
         ...
 
+    async def copy_token(self, token_id: str, entry: bool) -> bool:
+        """Copies a saved token for the tray's MCP server, or (`entry`) the server with it as JSON; False when it did
+        not get onto the clipboard."""
+        ...
+
     async def pick_folder(self) -> str | None:
         """Lets the user pick a folder; None when cancelled. Nothing is saved."""
         ...

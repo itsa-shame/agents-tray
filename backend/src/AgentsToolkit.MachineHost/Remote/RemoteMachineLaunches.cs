@@ -9,10 +9,10 @@ internal sealed class RemoteMachineLaunches(RpcConnection machine) : IMachineLau
     /// <summary>Raised on the connection's reading thread.</summary>
     public event EventHandler<UntypedPrompt>? PromptNotTyped;
 
-    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, bool send)
     {
         return machine.CallAsync<OpenedSession>(MachineProtocol.LaunchesOpenSession,
-            RpcArgs.Of("request", request, "prompt", prompt));
+            RpcArgs.Of("request", request, "prompt", prompt, "send", send));
     }
 
     public Task<PromptOutcome> PromptAsync(string ticket)

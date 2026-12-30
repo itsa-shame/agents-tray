@@ -2,7 +2,7 @@ import type { AppWindow, Locator } from '../../services/engine/locator';
 
 /** A sheet's name in ids: its card is `<name>-sheet` (docs/testing/harness/ui-ids.md). */
 export type SheetName = 'memory-import' | 'config' | 'sync' | 'toolkit-merge' | 'toolkit-history' | 'toolkit-clear' |
-  'subscription' | 'install' | 'switch' | 'uninstall' | 'update' | 'patterns';
+  'subscription' | 'token' | 'install' | 'switch' | 'uninstall' | 'update' | 'patterns';
 
 /**
  * A sheet over the settings window (docs/settings-sheets/PLAN.md): its card, the title, the path of steps

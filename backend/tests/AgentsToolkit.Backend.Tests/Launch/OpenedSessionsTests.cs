@@ -29,6 +29,7 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
     };
 
     private readonly ConcurrentQueue<(string Text, bool SecondUnfolds)> _typed = new();
+    private readonly ConcurrentQueue<bool> _send = new();
     private readonly List<RpcConnection> _connections = [];
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "at-open-" + Guid.NewGuid().ToString("N")[..8]);
     private OpenedSessions _sessions;
@@ -63,6 +64,19 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
 
         Assert.Equal(new OpenedSession(new LaunchOutcome.Started("a"), PromptOutcome.Typed), opened);
         Assert.Equal([(Prompt, true)], _typed);
+    }
+
+    [Fact]
+    public async Task A_prompt_to_send_is_asked_for_at_every_attempt_and_told_as_sent()
+    {
+        var opened = await _sessions.OpenAsync(Request(), Prompt, true, async request =>
+        {
+            _sessions.RunnerAttached(await RunnerAsync(request.Ticket, RunnerTyping.Ignored, RunnerTyping.Sent));
+            return new LaunchOutcome.Started("a");
+        });
+
+        Assert.Equal(PromptOutcome.Sent, await _sessions.PromptAsync(opened.Ticket!));
+        Assert.Equal([true, true], _send);
     }
 
     [Fact]
@@ -198,7 +212,7 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
     [Fact]
     public async Task A_session_is_answered_at_once_and_its_prompt_is_asked_for_by_the_ticket()
     {
-        var opened = await _sessions.OpenAsync(Request(), Prompt, Started);
+        var opened = await _sessions.OpenAsync(Request(), Prompt, false, Started);
         _sessions.RunnerAttached(await RunnerAsync(opened.Ticket, RunnerTyping.Typed));
 
         Assert.Equal(PromptOutcome.Waiting, opened.Prompt);
@@ -210,7 +224,7 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
     /// <summary>The session with what became of its prompt, as a client is answered.</summary>
     private async Task<OpenedSession> OpenOnAsync(LaunchRequest request, string prompt, SessionOpener open)
     {
-        var opened = await _sessions.OpenAsync(request, prompt, open);
+        var opened = await _sessions.OpenAsync(request, prompt, false, open);
         return opened.Ticket is { } ticket
             ? opened with { Prompt = await _sessions.PromptAsync(ticket), Ticket = null }
             : opened;
@@ -260,6 +274,7 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
             Request = (_, parameters, _) =>
             {
                 _typed.Enqueue((parameters.Get<string>("text"), parameters.Get<bool>("secondUnfolds")));
+                _send.Enqueue(parameters.Get<bool>("send"));
                 var answer = answers[Math.Min(attempts++, answers.Length - 1)];
                 return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(new RunnerTypeResult(answer),
                     ProtocolJson.Info<RunnerTypeResult>()));

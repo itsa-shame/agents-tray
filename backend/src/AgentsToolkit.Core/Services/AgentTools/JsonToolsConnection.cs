@@ -38,8 +38,7 @@ internal sealed class JsonToolsConnection(Func<string, string> fileOf, Action<Js
             root[Key] = servers;
         }
 
-        var wanted = new JsonObject
-            { ["command"] = server.Command, ["args"] = MemoryJson.Strings(server.Arguments) };
+        var wanted = server.Entry();
         entry(wanted);
         servers[ToolsServer.Name] = wanted;
         return true;

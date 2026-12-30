@@ -199,6 +199,12 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
   refused.** An npm `.cmd` launcher re-parses the line in cmd.exe.
 - **Presets fill an agent's configurations until it has its own**; an emptied list stays empty.
 - **The tray's own variables are shown read-only** on the configurations page: a configuration cannot set them.
+- **What agents may do with other agents say the user's tokens, one per subscription; the backend checks them at every
+  call.** Two boxes for the whole computer gave every agent the same rights. The entry in an agent's settings only names
+  the tools, so a deleted token stops at once. A token is no wall between agents of one user, who can read each other's
+  files; it says who asks. [The plan](mcp-tokens/PLAN.md).
+- **Enter is typed only for an agent that may send, on a prompt that has stood on the screen for 3 s.** Codex 0.178 put its
+  hooks' review over the input 0.4 s after it showed; Enter on its update menu would start an install.
 
 ## Installations and versions
 

@@ -6,14 +6,20 @@ import type { Sandbox } from '../sandbox/sandbox';
 
 const CALL_TIMEOUT_MS = 90_000;
 
+/** The tray's MCP server as an agent's settings name it; the token is in its variables. */
+export interface ToolsEntry {
+  readonly args: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+}
+
 export interface ToolAnswer {
   readonly text: string;
   readonly isError: boolean;
 }
 
 /**
- * The tray's MCP server as an agent runs it (`agents-toolkit-cli mcp`, with the arguments the tray wrote into the agent's
- * settings), and the agent's side of it: the calls of its tools.
+ * The tray's MCP server as an agent runs it (`agents-toolkit-cli mcp`, with the arguments and the variables the tray wrote
+ * into the agent's settings), and the agent's side of it: the calls of its tools.
  */
 export class TrayTools {
   private readonly answers = new Map<number, (result: unknown) => void>();
@@ -26,9 +32,9 @@ export class TrayTools {
     });
   }
 
-  static start(sandbox: Sandbox, args: readonly string[]): TrayTools {
-    return new TrayTools(spawn(CLIENT.cli(sandbox.dataDir), [...args],
-      { env: processEnv(sandbox), cwd: sandbox.home, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }));
+  static start(sandbox: Sandbox, entry: ToolsEntry): TrayTools {
+    return new TrayTools(spawn(CLIENT.cli(sandbox.dataDir), [...entry.args],
+      { env: { ...processEnv(sandbox), ...entry.env }, cwd: sandbox.home, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }));
   }
 
   async names(): Promise<string[]> {

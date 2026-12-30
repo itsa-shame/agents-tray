@@ -30,7 +30,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 
 ### Settings: nothing hides below the window
 
-- The MCP server's boxes and telemetry have pages of their own: Settings › Agents › **MCP server** and **Telemetry**.
+- The MCP server and telemetry have pages of their own: Settings › Agents › **MCP server** and **Telemetry**.
 - Launch › Method: what Stop closes is a list over the table.
 - Configurations: a list picks the subscription, and the table's radio sets its configuration.
 - Tiles: the view is a list, the colours stand over the table. Shared toolkit: conflicts come first, the history last.
@@ -39,12 +39,16 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 ### Agents work with other agents
 
 - An agent can open a session of another one: any agent, subscription and folder, in the subscription's launch method,
-  with a prompt already in its input. The prompt is never sent: you read it, change it and send it. A prompt that did
-  not get into the input is offered to copy.
+  with a prompt already in its input. You read it, change it and send it. A prompt that did not get into the input is
+  offered to copy.
+- An agent you allow it can send that prompt too, so the work starts without you in an open terminal. Enter is pressed
+  only on a prompt that has stood in the input for three seconds, never on a question the agent asks first.
 - An agent can run another one without a terminal and get its answer back. Such a run is on the card among the
   sessions, marked **no terminal**, and **Stop** ends it.
-- Both are off at first: Settings › Agents › MCP server, a box each. While one is ticked, the tray keeps its MCP server
-  `agents-toolkit` in the settings of every subscription.
+- All of it is off until you make a token on Settings › Agents › MCP server: a name, what an agent with it may do, and the
+  subscriptions that have it. The tray writes the token into their settings itself, so different subscriptions can have
+  different rights. A deleted token stops working at once.
+- A token can be copied for another program, alone or as a ready `mcpServers` entry.
 - On a connected server too. An agent here can open and run agents there in a folder that has its copy on the server.
   An agent on a server can open and run others on that server only; its sessions wait on the card.
 

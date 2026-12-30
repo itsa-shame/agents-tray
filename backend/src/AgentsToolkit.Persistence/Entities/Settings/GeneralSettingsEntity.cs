@@ -41,11 +41,14 @@ internal sealed class GeneralSettingsEntity
     /// <summary>The shared toolkit is enabled on this computer (schema 12).</summary>
     public bool SharedToolkit { get; set; }
 
-    /// <summary>Agents may open sessions of other agents (schema 13).</summary>
+    /// <summary>On a server: its agents may open sessions of other agents (schema 13).</summary>
     public bool AgentsOpenSessions { get; set; }
 
-    /// <summary>Agents may run other agents without a terminal (schema 13).</summary>
+    /// <summary>On a server: its agents may run other agents without a terminal (schema 13).</summary>
     public bool AgentsRunHeadless { get; set; }
+
+    /// <summary>On a server: its agents may send the prompt of a session they open (schema 14).</summary>
+    public bool AgentsSendPrompts { get; set; }
 
     public const int SingleId = 1;
 
@@ -66,7 +69,8 @@ internal sealed class GeneralSettingsEntity
             SharedMemory,
             SharedToolkit,
             AgentsOpenSessions,
-            AgentsRunHeadless);
+            AgentsRunHeadless,
+            AgentsSendPrompts);
     }
 
     public static GeneralSettingsEntity From(GeneralSettings settings)
@@ -85,7 +89,8 @@ internal sealed class GeneralSettingsEntity
             SharedMemory = settings.SharedMemory,
             SharedToolkit = settings.SharedToolkit,
             AgentsOpenSessions = settings.AgentsOpenSessions,
-            AgentsRunHeadless = settings.AgentsRunHeadless
+            AgentsRunHeadless = settings.AgentsRunHeadless,
+            AgentsSendPrompts = settings.AgentsSendPrompts
         };
     }
 }

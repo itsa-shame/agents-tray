@@ -13,7 +13,9 @@ namespace AgentsToolkit.Core.Services.Subscriptions.Sync;
 ///     (Claude's main .claude.json sits beside its folder). The file is written back indented by two spaces, as Claude
 ///     Code writes it.
 /// </summary>
-public sealed class JsonKeySyncItem(SeedItem seed, string key, Func<string, string> fileOf) : SyncItem(seed)
+/// <param name="parts">What of the value each folder keeps as it has it; a value that holds nothing else counts as missing.</param>
+public sealed class JsonKeySyncItem(SeedItem seed, string key, Func<string, string> fileOf, IFileParts parts)
+    : SyncItem(seed)
 {
     private static readonly JsonSerializerOptions Indented = new()
     {
@@ -23,26 +25,34 @@ public sealed class JsonKeySyncItem(SeedItem seed, string key, Func<string, stri
 
     public override IReadOnlyList<string> Entries(string home)
     {
-        return ReadRoot(home)?[key] is not null ? [""] : [];
+        return ReadRoot(home)?[key] is { } value && parts.Without(value.ToJsonString()).Length > 0 ? [""] : [];
     }
 
     public override byte[] Read(string home, string entry)
     {
         var value = ReadRoot(home)?[key] ?? throw new IOException($"{fileOf(home)} has no {key}.");
-        return Encoding.UTF8.GetBytes(value.ToJsonString());
+        return Encoding.UTF8.GetBytes(parts.Without(value.ToJsonString()));
+    }
+
+    public override bool IsSame(byte[] contents, byte[] other)
+    {
+        return parts.Same(Encoding.UTF8.GetString(contents), Encoding.UTF8.GetString(other));
     }
 
     public override void Write(string home, string entry, byte[] contents)
     {
         var root = ReadRoot(home) ?? new JsonObject();
-        root[key] = JsonNode.Parse(contents);
+        root[key] = JsonNode.Parse(parts.With(Encoding.UTF8.GetString(contents), root[key]?.ToJsonString()));
         SharedFile.WriteAllTextAtomic(fileOf(home), root.ToJsonString(Indented));
     }
 
     public override void Delete(string home, string entry)
     {
-        if (ReadRoot(home) is not { } root || !root.Remove(key)) return;
+        if (ReadRoot(home) is not { } root || root[key] is not { } value) return;
 
+        var kept = parts.With("", value.ToJsonString());
+        if (kept.Length > 0) root[key] = JsonNode.Parse(kept);
+        else root.Remove(key);
         SharedFile.WriteAllTextAtomic(fileOf(home), root.ToJsonString(Indented));
     }
 

@@ -17,7 +17,7 @@ public sealed class SettingsService(AppState state, ILogger<SettingsService> log
 
     public void Apply(SettingsDraft draft)
     {
-        Update(config => draft.ApplyTo(config), "settings applied");
+        Update(config => WithTokens(draft.ApplyTo(config)), "settings applied");
     }
 
     public void SetLanguage(Language language)
@@ -130,7 +130,14 @@ public sealed class SettingsService(AppState state, ILogger<SettingsService> log
         if (state.Config.AgentSessions == allowed) return;
 
         Update(config => config with { AgentSessions = allowed },
-            $"agents may open sessions: {allowed.Open}, run headless: {allowed.Headless}");
+            $"agents may open sessions: {allowed.Open}, send their prompts: {allowed.Send}, run headless: {allowed.Headless}");
+    }
+
+    /// <summary>The tokens for the subscriptions there are, each with its text: a new one gets it here.</summary>
+    private AppConfig WithTokens(AppConfig config)
+    {
+        var tokens = config.AgentTokens.KeepingTo(state.Accounts.LocalIds);
+        return config with { AgentTokens = tokens, AgentTokenSecrets = config.AgentTokenSecrets.For(tokens) };
     }
 
     /// <summary>Saves the changed settings, then publishes them; logs either way.</summary>

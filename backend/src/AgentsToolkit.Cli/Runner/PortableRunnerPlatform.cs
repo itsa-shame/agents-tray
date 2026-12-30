@@ -35,7 +35,7 @@ internal sealed class PortableRunnerPlatform : IRunnerPlatform
         throw Unsupported(RunnerProtocol.Stop);
     }
 
-    public RunnerTypeResult Type(string text, bool secondUnfolds)
+    public RunnerTypeResult Type(string text, bool secondUnfolds, bool send)
     {
         throw Unsupported(RunnerProtocol.Type);
     }

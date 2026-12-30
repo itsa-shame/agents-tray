@@ -180,7 +180,8 @@ internal sealed class RunnerSession : IAsyncDisposable
             case RunnerProtocol.Type:
                 var text = parameters.Get<string>("text");
                 var secondUnfolds = parameters.Optional<bool>("secondUnfolds");
-                return Run(method, () => _platform.Type(text, secondUnfolds));
+                var send = parameters.Optional<bool>("send");
+                return Run(method, () => _platform.Type(text, secondUnfolds, send));
             default:
                 throw RpcException.UnknownMethod(method);
         }

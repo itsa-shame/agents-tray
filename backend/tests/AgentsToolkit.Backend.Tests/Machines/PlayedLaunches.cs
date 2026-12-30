@@ -21,9 +21,10 @@ internal sealed class PlayedLaunches : IMachineLaunches
         PromptNotTyped?.Invoke(this, untyped);
     }
 
-    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt, bool send)
     {
         Opened.Add((request, prompt));
+        if (send) Asked.Add("send");
         return Task.FromResult(new OpenedSession(new LaunchOutcome.Started(Ticket), PromptOutcome.Waiting,
             "/home/agents-toolkit/.local/share/AgentsToolkit/prompts/p.md") { Ticket = Ticket });
     }

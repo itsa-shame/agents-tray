@@ -316,6 +316,11 @@ public struct SettingsAPI: Sendable {
     public func setSubscriptionLaunch(machineId: String? = nil, agent: AgentKind, accountId: String, appId: String?) async throws {
         try await rpc.perform(BackendMethod.settingsSetSubscriptionLaunch, params: SettingsSetSubscriptionLaunchParams(machineId: machineId, agent: agent, accountId: accountId, appId: appId))
     }
+
+    /// settings.agentToken: the text of a saved token for the tray's MCP server, which the user copies.
+    public func agentToken(id: String) async throws -> AgentTokenText {
+        try await rpc.call(BackendMethod.settingsAgentToken, params: SettingsAgentTokenParams(id: id))
+    }
 }
 
 /// AgentsToolkit.Protocol.Api.IInstallationsApi
@@ -847,6 +852,10 @@ private struct SettingsSetVersionPrefParams: Encodable, Sendable {
         case agent
         case pref
     }
+}
+
+private struct SettingsAgentTokenParams: Encodable, Sendable {
+    let id: String
 }
 
 private struct SettingsSetSubscriptionLaunchParams: Encodable, Sendable {

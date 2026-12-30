@@ -43,6 +43,8 @@ SELECT_WIDTH = 200
 SECTION_MARGIN: Margin = (0, 12, 0, 4)
 HELP_MARGIN: Margin = (0, 0, 0, 6)
 EDITOR_MARGIN: Margin = (0, 8, 0, 0)
+NESTED_MARGIN: Margin = (28, 0, 0, 0)
+"""A choice under the one it needs."""
 FIELD_LABEL_MARGIN: Margin = (0, 12, 0, 4)
 FORM_BUTTONS_MARGIN: Margin = (0, 16, 0, 0)
 FORM_BUTTON_WIDTH = 96
@@ -72,6 +74,8 @@ TABLE_ACTION_ROW_HEIGHT = BUTTON_HEIGHT + TABLE_CELL_PADDING[1] + TABLE_CELL_PAD
 text or a dash line up with it."""
 METHOD_ICON_SIZE = 16
 ARGUMENTS_COLUMN = 220
+TOKEN_NAME_COLUMN = 130
+TOKEN_RIGHTS_COLUMN = 190
 FLAG_COLUMN = 240
 ADD_PICKER_WIDTH = 210
 ADD_PICKER_LIST_CHARS = 64
@@ -198,6 +202,13 @@ def toolbar(*children: Gtk.Widget) -> Gtk.Box:
 def cell_label(*classes: str, ellipsize: Pango.EllipsizeMode = Pango.EllipsizeMode.END) -> Gtk.Label:
     """A cell's one-line text: it asks for no width of its own, so the column's width holds."""
     widget = label("", "at-body", *classes, ellipsize=ellipsize)
+    widget.set_max_width_chars(1)
+    return widget
+
+
+def wrapping_cell_label(*classes: str) -> Gtk.Label:
+    """A cell's text that goes on in a second line instead of ending in "…"; the column's width holds here too."""
+    widget = label("", "at-body", *classes, wrap=True)
     widget.set_max_width_chars(1)
     return widget
 
