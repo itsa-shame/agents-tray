@@ -90,6 +90,20 @@ public class CardRowsTests
     }
 
     [Fact]
+    public void A_run_without_a_terminal_says_so_last_and_offers_no_window()
+    {
+        var run = CardRows.Session(Session() with { Headless = true }, En, AccountsState.Initial(Now));
+        var russian = CardRows.Session(Session() with { Headless = true }, Ru, AccountsState.Initial(Now));
+
+        Assert.EndsWith("· site · no terminal", run.Details, StringComparison.Ordinal);
+        Assert.EndsWith("· без терминала", russian.Details, StringComparison.Ordinal);
+        Assert.False(run.ShowFocus);
+        Assert.False(run.ShowAttach);
+        Assert.True(run.CanOpenFolder);
+        Assert.True(CardRows.Session(Session(), En, AccountsState.Initial(Now)).ShowFocus);
+    }
+
+    [Fact]
     public void A_server_s_tile_is_keyed_by_its_machine_and_starts_on_it()
     {
         var local = CardRows.Account(Account.Main(Now), null, null, true, En, Now);

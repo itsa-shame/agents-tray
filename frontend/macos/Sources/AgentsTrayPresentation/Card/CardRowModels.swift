@@ -148,6 +148,8 @@ public struct SessionRow: Sendable, Hashable, Identifiable {
     public var waiting = false
     /// A server's session that no terminal here shows now: a click attaches one again (`sessions.attach`).
     public var detached = false
+    /// An agent another one runs without a terminal: a click does nothing, Stop ends the run.
+    public var headless = false
     /// A terminal is being attached to this detached session (its attach was asked, no terminal shows it yet).
     public var attaching = false
     /// The server's name, the row's machine mark; "" for this computer.
@@ -166,7 +168,7 @@ public struct SessionRow: Sendable, Hashable, Identifiable {
     /// A server's session: the row carries its machine's mark; its terminal is found through the backend.
     public var isServer: Bool { !isLocal }
     /// "Go to window": this computer's session, or a server's that a terminal here shows.
-    public var showFocus: Bool { isLocal || !detached }
+    public var showFocus: Bool { !headless && (isLocal || !detached) }
     /// "Attach a terminal": a server's session no terminal here shows, while no attach is on its way.
     public var showAttach: Bool { isServer && detached && !attaching }
     /// Open folder: this computer's folder, or the local folder a server's session's copy is of.

@@ -35,6 +35,9 @@ is `~/.codex` (or the user's own) and `<data>/codex/<id>`; `--gemini_dir` is agy
 - **A server's subscription**: the folder's copy on the server first (a folder mapping), then the method runs
   `run --machine <id> --launch <id> --new --server-cwd <copy>`, which wraps `ssh -t … agents-tray-cli attach` there;
   `attach` runs the server's `run --server-launch` in the tray's tmux session ([runner.md](../protocol/runner.md)).
+- **A session an agent asks for** (`launch.openSession`): the same launch with `--ticket <id>`; the runner that brings
+  the ticket gets the prompt and pastes it. On a server `attach --new --detached` makes the tmux session, the server's
+  part types the prompt, and a terminal here attaches ([open-session](../open-session/PLAN.md)).
 - **`run`** asks the running backend for the launch's settings (`launch.settings`); with no backend, no answer within
   1 s or a backend without its database it reads them from the database. It drops inherited agent-session variables
   (Windows), finds the agent and starts it:
@@ -122,6 +125,7 @@ Never commit them and never reset them without asking. `<data>` is `%LOCALAPPDAT
 | VS Code's extensions folder, a JetBrains IDE's plugins folder | the tray's IDE plugins, installed from Settings › Launch › Method |
 | a Chrome or Edge profile `AgentsTray-<id>` | a browser profile the tray made for a subscription |
 | `<data>/prompts/` | prompts too long for an agent's input, a file each, kept a week ([open-session](../open-session/PLAN.md)) |
+| the agents' settings of every subscription | an MCP server named `agents-tray` (`agents-tray-cli mcp`; on a server with `--server`) while agents may open or run others (Settings › Launch › Method), removed otherwise; an entry of the user's own under that name is left alone |
 | `<data>/memory/` | the shared memory: the store's pinned build (`<version>/`, downloaded when shared memory is first turned on), its data (`data/`: the pages, the index, the token), its home (`home/`, kept empty), `servers.json` (the port and the key's id per server, never a key), `imports.json` (which notes of Claude Code were imported) and `writes.jsonl` (which agent, subscription and session wrote which version of a page) |
 | the agents' settings of a connected subscription | the entries named `ai-memory`: an MCP server in `.claude.json`, Codex's `config.toml` and Antigravity's `mcp_config.json`, hooks in Claude's `settings.json`, Codex's `hooks.json` and Antigravity's `hooks.json`, and Antigravity's permission for the server's tools. Written while shared memory is on and the subscription is connected, removed otherwise; an entry of the user's own under that name is left alone |
 | `<data>/toolkit/` | the shared toolkit ([docs/shared-toolkit](../shared-toolkit/PLAN.md)): `state.json` (the set's entries by kind and name with their hashes, and what each folder held at the last pass) and `items/` (each entry's value in a form no agent owns, by its hash); written only while the toolkit is on, kept when it is turned off. On a server: `owner`, the install id of the computer whose toolkit the server follows |

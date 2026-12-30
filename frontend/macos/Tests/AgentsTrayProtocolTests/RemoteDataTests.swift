@@ -75,6 +75,11 @@ struct RemoteDataTests {
         let written = String(decoding: try WireJSON.encoder().encode(local), as: UTF8.self)
         #expect(!written.contains("launch"))
         #expect(!written.contains("detached"))
+        #expect(local.headless == nil)
+        #expect(snapshot.sessions[2].headless == true)
+        let untyped = try read(UntypedPrompt.self, "UntypedPrompt.1.json")
+        #expect(untyped.outcome == .notTyped)
+        #expect(untyped.prompt == "Fix the\nlogin page")
     }
 
     @Test func aFocusOfAServersSessionNamesTheLocalProcessWhoseTerminalShowsIt() throws {

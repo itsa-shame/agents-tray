@@ -224,6 +224,7 @@ public struct Texts: Sendable {
 
     /// A server's session line: no terminal here shows it now.
     public var detached: String { text("Detached") }
+    public var headless: String { text("Headless") }
 
     public var stopSession: String { text("StopSession") }
 
@@ -1025,6 +1026,11 @@ private let englishTexts: [String: String] = [
     "GoToWindow": "Go to window",
     "OpenFolder": "Open folder",
     "Detached": "detached",
+    "Headless": "no terminal",
+    "PromptNotTypedTitle": "The prompt is not in the session",
+    "PromptNotTypedText": "An agent opened {0} in {1}, but its prompt did not get into the input. Copy it and paste it yourself.",
+    "PromptNotOpenedText": "An agent asked for a session of {0} in {1}, but it did not open. You can copy its prompt.",
+    "CopyPrompt": "Copy prompt",
     "FilesPaused": "files: paused",
     "FilesProblem": "files: problem",
     "FilesConflicts": "files: conflicts",
@@ -1382,7 +1388,7 @@ private let englishTexts: [String: String] = [
     "AgentSessionsField": "What agents may do with other agents:",
     "AgentsOpenSessions": "Open their sessions, with a prompt you read and send",
     "AgentsRunHeadless": "Run them without a terminal; the prompt is sent at once",
-    "AgentSessionsHelp": "Agents get the tray's MCP server in the settings of every subscription on this computer and see it in their next session. A run without a terminal spends the subscription's limit and may do what that agent's own settings and its launch configuration allow.",
+    "AgentSessionsHelp": "Agents get the tray's MCP server in the settings of every subscription, on the connected servers too, and see it in their next session. An agent on a server can open and run others on that server only. A run without a terminal spends the subscription's limit and may do what that agent's own settings and its launch configuration allow.",
     "MethodDefaultChoice": "Default ({0})",
     "MethodSearching": "Looking for terminals and IDEs…",
     "MethodScopeField": "Subscription:",
@@ -1537,6 +1543,11 @@ private let russianTexts: [String: String] = [
     "GoToWindow": "Перейти к окну",
     "OpenFolder": "Открыть папку",
     "Detached": "отключена",
+    "Headless": "без терминала",
+    "PromptNotTypedTitle": "Промпт не попал в сессию",
+    "PromptNotTypedText": "Агент открыл {0} в папке {1}, но промпт не попал в поле ввода. Скопируйте его и вставьте сами.",
+    "PromptNotOpenedText": "Агент попросил открыть {0} в папке {1}, но сессия не открылась. Промпт можно скопировать.",
+    "CopyPrompt": "Скопировать промпт",
     "FilesPaused": "файлы: пауза",
     "FilesProblem": "файлы: ошибка",
     "FilesConflicts": "файлы: конфликты",
@@ -1894,7 +1905,7 @@ private let russianTexts: [String: String] = [
     "AgentSessionsField": "Что агентам можно делать с другими агентами:",
     "AgentsOpenSessions": "Открывать их сессии с промптом, который прочтёте и отправите вы",
     "AgentsRunHeadless": "Запускать их без терминала; промпт уходит сразу",
-    "AgentSessionsHelp": "Агенты получат MCP-сервер трея в настройках каждой подписки на этом компьютере и увидят его в следующей сессии. Запуск без терминала тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска.",
+    "AgentSessionsHelp": "Агенты получат MCP-сервер трея в настройках каждой подписки, в том числе на подключённых серверах, и увидят его в следующей сессии. Агент на сервере может открывать и запускать других только на этом сервере. Запуск без терминала тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска.",
     "MethodDefaultChoice": "По умолчанию ({0})",
     "MethodSearching": "Поиск терминалов и IDE…",
     "MethodScopeField": "Подписка:",

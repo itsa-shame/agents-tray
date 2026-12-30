@@ -21,6 +21,8 @@
         <RootNamespace>AgentsTray.Sandbox</RootNamespace>
         <InvariantGlobalization>true</InvariantGlobalization>
         <IsPackable>false</IsPackable>
+        <!-- The console's native calls (Services/Terminal/WindowsAgentConsole). -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <!--
           No version of its own in the file: an installed copy plays the agent's version (the trailer the hub appends,
           codex-package.json, a kept version of the same size), and the app must not read the harness's build number

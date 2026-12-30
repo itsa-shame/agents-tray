@@ -81,6 +81,13 @@ public sealed class ToolsConnectionsTests : IDisposable
     }
 
     [Fact]
+    public void A_server_s_entry_says_that_it_is_one()
+    {
+        Assert.Equal(["mcp", "--server", "--open-session"],
+            ToolsServer.For(Cli, new AgentSessions(true, false), true)!.Arguments);
+    }
+
+    [Fact]
     public void Nothing_allowed_makes_no_file()
     {
         _connections.Reconcile();

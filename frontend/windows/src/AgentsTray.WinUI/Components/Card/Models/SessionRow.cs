@@ -38,6 +38,9 @@ public sealed record SessionRow(
     /// <summary>A server's session that no terminal here shows: a click attaches one again.</summary>
     public bool Detached { get; init; }
 
+    /// <summary>An agent another one runs without a terminal: a click does nothing, Stop ends the run.</summary>
+    public bool Headless { get; init; }
+
     /// <summary>A terminal is being attached to this detached session (its attach was asked, no terminal shows it yet).</summary>
     public bool Attaching { get; init; }
 
@@ -48,7 +51,7 @@ public sealed record SessionRow(
     public bool HasConflicts { get; init; }
 
     /// <summary>"Go to window": this computer's session, or a server's that a terminal here shows.</summary>
-    public bool ShowFocus => IsLocal || !Detached;
+    public bool ShowFocus => !Headless && (IsLocal || !Detached);
 
     /// <summary>"Attach a terminal": a server's session no terminal here shows, while no attach is on its way.</summary>
     public bool ShowAttach => IsServer && Detached && !Attaching;

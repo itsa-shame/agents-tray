@@ -8,9 +8,11 @@ using AgentsTray.Core.Services.FolderSync.Copies;
 using AgentsTray.Core.Services.FolderSync.Git;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Installations.Feeds;
+using AgentsTray.Core.Services.Installations.Freeze;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.Launch.Run;
 using AgentsTray.Core.Services.Memory;
 using AgentsTray.Core.Services.Memory.Client;
 using AgentsTray.Core.Services.Memory.Store;
@@ -22,6 +24,9 @@ using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Processes;
+using AgentsTray.MachineHost.Launch;
 using AgentsTray.MachineHost.Runners;
 using AgentsTray.MachineHost.Sessions;
 using AgentsTray.MachineHost.State;
@@ -42,6 +47,7 @@ namespace AgentsTray.MachineHost.Local;
 ///         run: made-up ones);</item>
 ///         <item><see cref="IRunnerDesktop" />: none (a desktop: its launch service).</item>
 ///     </list>
+///     How an agent's session opens (<see cref="SessionOpener" />) has no default: every host registers its own.
 /// </summary>
 public static class LocalMachineServices
 {
@@ -92,6 +98,13 @@ public static class LocalMachineServices
         services.TryAddSingleton(sp => new Lazy<ServerCopies>(() => Copies(sp.GetRequiredService<AppState>().Paths)));
 
         services.TryAddSingleton<IMachineState, LocalMachineState>();
+        services.TryAddSingleton(sp => new OpenedSessions(sp.GetRequiredService<IAgentsService>(),
+            new PromptFiles(sp.GetRequiredService<AppState>().Paths), TimeProvider.System,
+            sp.GetRequiredService<ILogger<OpenedSessions>>()));
+        services.TryAddSingleton(sp => new HeadlessRuns(sp.GetRequiredService<IAgentsService>(),
+            HeadlessPlan(sp, options.Os), ProcessInspectors.For(options.Os).ParentId, TimeProvider.System,
+            sp.GetRequiredService<ILogger<HeadlessRuns>>()));
+
         services.TryAddSingleton<IMachineScans, LocalMachineScans>();
         services.TryAddSingleton<IMachineSessions, LocalMachineSessions>();
         services.TryAddSingleton<IMachineSubscriptions, LocalMachineSubscriptions>();
@@ -107,6 +120,7 @@ public static class LocalMachineServices
             Host.HomeDirectory(), sp.GetRequiredService<ILogger<LocalMachineMemory>>()));
         services.TryAddSingleton<IMachineToolkit>(sp => new LocalMachineToolkit(sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<IAgentsService>(), sp.GetRequiredService<ISettingsService>(), options.Os));
+        services.TryAddSingleton<IMachineLaunches, LocalMachineLaunches>();
         services.TryAddSingleton<IMachineHost, LocalMachineHost>();
         return services;
     }
@@ -141,6 +155,21 @@ public static class LocalMachineServices
             () => files is not null && MemoryClientLink.Port(files) is not null);
         connections.Watch();
         return connections;
+    }
+
+    /// <summary>A headless run's launch: what the CLI's <c>run</c> would start for the request, with the settings in use.</summary>
+    private static Func<LaunchRequest, ProcessStartSpec> HeadlessPlan(IServiceProvider services, HostOs os)
+    {
+        var state = services.GetRequiredService<AppState>();
+        var planner = new RunPlanner(services.GetRequiredService<IAgentsService>(), state.Paths,
+            UserEnvironments.For(os, Host.HomeDirectory()), services.GetRequiredService<ILogger<RunPlanner>>());
+        return request =>
+        {
+            var config = request.ConfigId ??
+                         state.Config.LaunchConfigs.For(request.Agent).ForSubscription(request.AccountId)?.Id;
+            var run = new RunRequest(request.Agent, request.AccountId, null, request.Folder, false, config);
+            return planner.Plan(run, LaunchSettings.From(run.Query, state.Config, state.Accounts));
+        };
     }
 
     /// <summary>What this machine's terminals would run, with the variables the options name.</summary>

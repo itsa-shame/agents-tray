@@ -1,12 +1,11 @@
 using System.Text.Json.Nodes;
 using AgentsTray.Domain.Launch;
-using AgentsTray.Protocol.Api;
 using AgentsTray.Protocol.Rpc;
 
 namespace AgentsTray.Cli.Mcp;
 
-/// <summary><c>stop_headless</c>: <see cref="ILaunchApi.StopHeadlessAsync" />.</summary>
-internal sealed class StopHeadlessTool(TrayConnection tray) : IMcpTool
+/// <summary><c>stop_headless</c>: <see cref="ITrayLink.StopHeadlessAsync" />.</summary>
+internal sealed class StopHeadlessTool(ITray tray) : IMcpTool
 {
     public string Name => "stop_headless";
 
@@ -21,7 +20,7 @@ internal sealed class StopHeadlessTool(TrayConnection tray) : IMcpTool
     {
         var id = arguments.Get<string>("run");
         await using var backend = await tray.OpenAsync(cancel).ConfigureAwait(false);
-        var run = await backend.Launch.StopHeadlessAsync(id).WaitAsync(cancel).ConfigureAwait(false);
+        var run = await backend.StopHeadlessAsync(id).WaitAsync(cancel).ConfigureAwait(false);
         return run.State == HeadlessState.Stopped
             ? $"Run {run.Id} is stopped."
             : $"Run {run.Id} had ended already ({run.State}).";

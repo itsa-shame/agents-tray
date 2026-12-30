@@ -1,5 +1,6 @@
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Launch;
 using Microsoft.Extensions.Logging;
 using ServerMachine = AgentsTray.Domain.Config.Machines.Machine;
 
@@ -30,6 +31,9 @@ public sealed class MachineLinks : IAsyncDisposable
 
     /// <summary>What a server publishes changed, or a server with data came or went (<c>state.changed</c>).</summary>
     public event EventHandler? DataChanged;
+
+    /// <summary>A prompt that did not get into its session's input on a server (<c>launch.promptNotTyped</c>).</summary>
+    public event EventHandler<UntypedPrompt>? PromptNotTyped;
 
     private readonly IServerConnector _connector;
     private readonly Dictionary<string, ServerConnection> _connections = new(StringComparer.Ordinal);
@@ -136,6 +140,7 @@ public sealed class MachineLinks : IAsyncDisposable
             // A forgotten server's last events change nothing here.
             if (Find(server.Id) == connection) DataChanged?.Invoke(this, EventArgs.Empty);
         };
+        connection.PromptNotTyped += untyped => PromptNotTyped?.Invoke(this, untyped);
         return connection;
     }
 

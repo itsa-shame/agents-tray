@@ -4,6 +4,7 @@ plugin, the silent helper (TrayMenus.TileLaunch, AgentActions.Methods.cs)."""
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 
 from agents_tray.domain import launch_methods
 from agents_tray.presentation.menu import MenuCommand, MenuSeparator
@@ -20,6 +21,8 @@ from agents_tray.protocol.models import (
     LaunchHelperState,
     LaunchOutcomeAppMissing,
     LaunchOutcomeHelperMissing,
+    PromptOutcome,
+    UntypedPrompt,
 )
 from presentation.shell.fakes import make_shell, returns, settle
 
@@ -100,6 +103,30 @@ def test_an_ide_without_the_plugin_is_told_with_the_way_to_the_method_page() -> 
         assert question.message == T.format_with(T.helper_missing_text, "WebStorm 2026.3")
         assert question.accept == T.open_method_settings
         assert opened == [True]
+
+    asyncio.run(scenario())
+
+
+def test_a_prompt_that_was_not_typed_is_offered_to_copy() -> None:
+    async def scenario() -> None:
+        shell = make_shell()
+        copied: list[str] = []
+        shell.actions.copy_text = copied.append
+        untyped = UntypedPrompt(
+            agent=AgentKind.CODEX, account_id="codex", folder="/p", outcome=PromptOutcome.NOT_TYPED, prompt="Fix\nit"
+        )
+        shell.actions.tell_prompt_not_typed(untyped)
+        await settle()
+        shell.dialogs.confirm_answer = False
+        shell.actions.tell_prompt_not_typed(dataclasses.replace(untyped, outcome=PromptOutcome.NOT_OPENED))
+        await settle()
+
+        assert copied == ["Fix\nit"]
+        assert [question.message for question in shell.dialogs.questions] == [
+            T.format_with(T.prompt_not_typed_text, "Codex", "/p"),
+            T.format_with(T.prompt_not_opened_text, "Codex", "/p"),
+        ]
+        assert shell.dialogs.questions[0].accept == T.copy_prompt
 
     asyncio.run(scenario())
 

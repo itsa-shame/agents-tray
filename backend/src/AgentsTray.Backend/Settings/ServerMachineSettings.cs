@@ -18,4 +18,9 @@ internal sealed class ServerMachineSettings(ServerMachineHost server) : IMachine
     {
         return server.AskAsync((machine, _) => machine.Settings.SetVersionPrefAsync(agent, pref));
     }
+
+    public Task SetAgentSessionsAsync(AgentSessions allowed)
+    {
+        return server.AskAsync((machine, _) => machine.Settings.SetAgentSessionsAsync(allowed));
+    }
 }

@@ -3,6 +3,27 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
+## Unreleased
+
+### Agents work with other agents
+
+- An agent can open a session of another one: any agent, subscription and folder, in the subscription's launch method,
+  with a prompt already in its input. The prompt is never sent: you read it, change it and send it. A prompt that did
+  not get into the input is offered to copy.
+- An agent can run another one without a terminal and get its answer back. Such a run is on the card among the
+  sessions, marked **no terminal**, and **Stop** ends it.
+- Both are off at first: Settings › Launch › Method, a box each. While one is ticked, the tray keeps its MCP server
+  `agents-tray` in the settings of every subscription.
+- On a connected server too. An agent here can open and run agents there in a folder that has its copy on the server.
+  An agent on a server can open and run others on that server only; its sessions wait on the card.
+
+### Settings
+
+- The settings database is encrypted, its key kept by the system: Windows for your account, macOS's Keychain, Linux's
+  key ring, or a file only you can read where there is none. The first start converts the settings and deletes the
+  plain file. After going back to an older version the tray starts with empty settings.
+- `agents-tray-cli settings-export <file>` writes a plain copy for a look with `sqlite3`.
+
 ## 0.13.0 — 2026-12-26
 
 ### Shared memory

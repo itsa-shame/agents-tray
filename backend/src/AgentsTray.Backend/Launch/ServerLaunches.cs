@@ -45,13 +45,74 @@ internal sealed class ServerLaunches(
     /// </exception>
     public async Task<LaunchOutcome> LaunchAsync(LaunchRequest request, CancellationToken cancel = default)
     {
+        var place = await PlaceAsync(request, cancel).ConfigureAwait(false);
+        return place.Refusal ?? Open(place.Request,
+            new ServerRun(request.MachineId!, IdeLaunchPasses.NewId(), place.ServerFolder));
+    }
+
+    /// <summary>
+    ///     A session on a server for an agent here (docs/open-session/PLAN.md, step 8): the server's part makes it in the
+    ///     folder's copy and types the prompt; a terminal here attaches at once, since the agent may ask something first. A
+    ///     terminal that does not open leaves the session on the card, detached.
+    /// </summary>
+    /// <exception cref="BackendException">As for <see cref="LaunchAsync" />, or the server refuses the prompt.</exception>
+    public async Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+    {
+        var place = await PlaceAsync(request, CancellationToken.None).ConfigureAwait(false);
+        if (place.Refusal is { } refusal) return new OpenedSession(refusal);
+
+        var server = router.Server(request.MachineId!).Launches;
+        var opened = await server.OpenSessionAsync(place.Request with { Folder = place.ServerFolder }, prompt)
+            .ConfigureAwait(false);
+        if (opened is not { Launch: LaunchOutcome.Started, Ticket: { } ticket }) return opened;
+
+        var shown = Open(place.Request, new ServerRun(request.MachineId!, ticket, null));
+        if (shown is not LaunchOutcome.Started)
+            logger.LogWarning("open session: no terminal here for {Launch} on {Machine} ({Outcome}); it stays detached",
+                ticket, request.MachineId, shown.GetType().Name);
+        return new OpenedSession(shown is LaunchOutcome.Started ? shown : opened.Launch,
+            await server.PromptAsync(ticket).ConfigureAwait(false), opened.PromptFile);
+    }
+
+    /// <summary>An agent run without a terminal on a server, in the folder's copy there.</summary>
+    /// <exception cref="BackendException">As for <see cref="LaunchAsync" />; the folder has no copy, or the server refuses the run.</exception>
+    public async Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt)
+    {
+        var place = await PlaceAsync(request, CancellationToken.None).ConfigureAwait(false);
+        if (place.Refusal is { } refusal) throw new BackendException(BackendErrorCode.Failed, Reason(refusal));
+
+        // The caller's process is this computer's: the server cannot look it up, and no run there started it.
+        return await router.Server(request.MachineId!).Launches
+            .RunHeadlessAsync(place.Request with { Folder = place.ServerFolder }, prompt, 0).ConfigureAwait(false);
+    }
+
+    private static string Reason(LaunchOutcome refusal)
+    {
+        return refusal switch
+        {
+            LaunchOutcome.FolderMissing missing => $"The folder {missing.Folder} does not exist.",
+            LaunchOutcome.AgentNotFound agent => $"{agent.Command} is not installed on the server.",
+            LaunchOutcome.FolderNotMapped => NoCopy,
+            _ => "The server cannot run it."
+        };
+    }
+
+    /// <summary>What an agent is told of a folder no user has let the tray copy yet.</summary>
+    private const string NoCopy =
+        "The folder has no copy on that server yet. Ask the user to start an agent there in this folder once from the tray, which copies it.";
+
+    /// <summary>The request with its folder and configuration settled and the folder's copy, or why it cannot start.</summary>
+    private sealed record Place(LaunchRequest Request, string ServerFolder, LaunchOutcome? Refusal = null);
+
+    private async Task<Place> PlaceAsync(LaunchRequest request, CancellationToken cancel)
+    {
         var machine = request.MachineId!;
         router.Connected(machine);
         var folder = LocalFolder(request.Folder);
-        if (!Directory.Exists(folder)) return new LaunchOutcome.FolderMissing(request.Folder);
+        if (!Directory.Exists(folder)) return new Place(request, "", new LaunchOutcome.FolderMissing(request.Folder));
 
         if (links.Find(machine)?.Data.Scan is { } scan && !scan.Installed.Contains(request.Agent))
-            return new LaunchOutcome.AgentNotFound(request.Agent, AgentKinds.Code(request.Agent));
+            return new Place(request, "", new LaunchOutcome.AgentNotFound(request.Agent, AgentKinds.Code(request.Agent)));
 
         FolderMapping? mapping;
         try
@@ -68,13 +129,12 @@ internal sealed class ServerLaunches(
 
         if (cancel.IsCancellationRequested) throw new BackendException(BackendErrorCode.Failed, CancelledMessage);
         if (mapping is null)
-            return new LaunchOutcome.FolderNotMapped(await folders.ReviewAsync(machine, folder, CancellationToken.None)
-                .ConfigureAwait(false));
+            return new Place(request, "", new LaunchOutcome.FolderNotMapped(await folders
+                .ReviewAsync(machine, folder, CancellationToken.None).ConfigureAwait(false)));
 
         var configId = request.ConfigId ?? links.Find(machine)?.Data.Settings?.LaunchConfigs.For(request.Agent)
             .ForSubscription(request.AccountId)?.Id;
-        var launch = request with { Folder = folder, ConfigId = configId };
-        return Open(launch, new ServerRun(machine, IdeLaunchPasses.NewId(), mapping.ServerFolder));
+        return new Place(request with { Folder = folder, ConfigId = configId }, mapping.ServerFolder);
     }
 
     /// <summary>

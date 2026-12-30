@@ -1,7 +1,7 @@
-namespace AgentsTray.Backend.Launch;
+namespace AgentsTray.MachineHost.Launch;
 
 /// <summary>What keeps agents from spending a subscription in headless runs without end.</summary>
-internal sealed record HeadlessLimits
+public sealed record HeadlessLimits
 {
     public int AtOnce { get; init; } = 3;
 

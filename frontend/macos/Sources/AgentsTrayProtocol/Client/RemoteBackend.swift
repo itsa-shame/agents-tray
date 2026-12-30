@@ -22,6 +22,9 @@ public final class RemoteBackend: RpcCalling {
     /// A launch answered as started has come out: its agent opened, its IDE launch was dropped, or its time is up.
     public var onLaunchSettled: ((LaunchSettled) -> Void)?
 
+    /// The prompt of a session an agent asked for did not get into its input: the user is offered to copy it.
+    public var onPromptNotTyped: ((UntypedPrompt) -> Void)?
+
     /// A step of a server's setup, update or clean as it goes (`machines.progress`).
     public var onMachinesProgress: ((MachineProgress) -> Void)?
 
@@ -143,6 +146,8 @@ public final class RemoteBackend: RpcCalling {
                 onHelperSilent?(silence)
             case .launchSettled(let settled):
                 onLaunchSettled?(settled)
+            case .promptNotTyped(let untyped):
+                onPromptNotTyped?(untyped)
             case .machinesProgress(let progress):
                 onMachinesProgress?(progress)
             case .machinesChanged(let change):

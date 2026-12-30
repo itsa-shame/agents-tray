@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
-using AgentsTray.Backend.Launch;
+using AgentsTray.MachineHost.Launch;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Agents;
@@ -52,7 +52,7 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
     [Fact]
     public async Task The_prompt_goes_to_the_runner_of_its_own_launch()
     {
-        var opened = await _sessions.OpenAsync(Request(), Prompt, async request =>
+        var opened = await OpenOnAsync(Request(), Prompt, async request =>
         {
             _sessions.RunnerAttached(await RunnerAsync(null, RunnerTyping.Typed));
             _sessions.RunnerAttached(await RunnerAsync("0123456789abcdef0123456789abcdef", RunnerTyping.Typed));
@@ -98,7 +98,7 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
     {
         _sessions = Make(Times with { Answer = TimeSpan.FromMilliseconds(50) });
 
-        var opened = await _sessions.OpenAsync(Request(), Prompt, Started);
+        var opened = await OpenOnAsync(Request(), Prompt, Started);
 
         Assert.Equal(PromptOutcome.Waiting, opened.Prompt);
     }
@@ -109,7 +109,7 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
         _sessions = Make(Times with { Open = TimeSpan.FromMilliseconds(50) });
         string? ticket = null;
 
-        var opened = await _sessions.OpenAsync(Request(), Prompt, request =>
+        var opened = await OpenOnAsync(Request(), Prompt, request =>
         {
             ticket = request.Ticket;
             return Started(request);
@@ -124,7 +124,7 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
     [Fact]
     public async Task A_runner_that_cannot_type_is_not_asked()
     {
-        var opened = await _sessions.OpenAsync(Request(), Prompt, async request =>
+        var opened = await OpenOnAsync(Request(), Prompt, async request =>
         {
             _sessions.RunnerAttached(await RunnerAsync(request.Ticket, [RunnerProtocol.CanStop], RunnerTyping.Typed));
             return new LaunchOutcome.Started();
@@ -150,7 +150,7 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
     {
         for (var i = 0; i <= OpenedSessions.MaxSessions; i++)
         {
-            var opened = await _sessions.OpenAsync(Request(AgentKind.Codex), new string('x', 2000),
+            var opened = await OpenOnAsync(Request(AgentKind.Codex), new string('x', 2000),
                 _ => Task.FromResult<LaunchOutcome>(new LaunchOutcome.FolderMissing("/gone")));
             Assert.Equal(new OpenedSession(new LaunchOutcome.FolderMissing("/gone")), opened);
         }
@@ -162,9 +162,9 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
     public async Task Agents_open_only_so_many_sessions_in_a_while()
     {
         _sessions = Make(Times with { Answer = TimeSpan.FromMilliseconds(1) });
-        for (var i = 0; i < OpenedSessions.MaxSessions; i++) await _sessions.OpenAsync(Request(), Prompt, Started);
+        for (var i = 0; i < OpenedSessions.MaxSessions; i++) await OpenOnAsync(Request(), Prompt, Started);
 
-        var error = await Assert.ThrowsAsync<BackendException>(() => _sessions.OpenAsync(Request(), Prompt, Started));
+        var error = await Assert.ThrowsAsync<BackendException>(() => OpenOnAsync(Request(), Prompt, Started));
 
         Assert.Equal(BackendErrorCode.Failed, error.Code);
         Assert.Contains("Ask the user", error.Message, StringComparison.Ordinal);
@@ -175,10 +175,45 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
     [InlineData(" \n ")]
     public async Task An_empty_prompt_starts_nothing(string prompt)
     {
-        var error = await Assert.ThrowsAsync<BackendException>(() => _sessions.OpenAsync(Request(), prompt,
+        var error = await Assert.ThrowsAsync<BackendException>(() => OpenOnAsync(Request(), prompt,
             _ => throw new InvalidOperationException("launched")));
 
         Assert.Equal(BackendErrorCode.InvalidArgument, error.Code);
+    }
+
+    [Fact]
+    public async Task A_prompt_that_did_not_get_in_is_told_whole_and_one_that_did_is_not()
+    {
+        var told = new ConcurrentQueue<UntypedPrompt>();
+        _sessions.PromptNotTyped += told.Enqueue;
+        var prompt = new string('я', 1001);
+
+        await OpenAsync(Prompt, AgentKind.Claude, RunnerTyping.Typed);
+        await OpenAsync(prompt, AgentKind.Codex, RunnerTyping.Unread);
+        for (var i = 0; i < 100 && told.IsEmpty; i++) await Task.Delay(20);
+
+        Assert.Equal(new UntypedPrompt(AgentKind.Codex, "main", "/p", PromptOutcome.NotTyped, prompt), Assert.Single(told));
+    }
+
+    [Fact]
+    public async Task A_session_is_answered_at_once_and_its_prompt_is_asked_for_by_the_ticket()
+    {
+        var opened = await _sessions.OpenAsync(Request(), Prompt, Started);
+        _sessions.RunnerAttached(await RunnerAsync(opened.Ticket, RunnerTyping.Typed));
+
+        Assert.Equal(PromptOutcome.Waiting, opened.Prompt);
+        Assert.Equal(PromptOutcome.Typed, await _sessions.PromptAsync(opened.Ticket!));
+        Assert.Equal(PromptOutcome.Typed, await _sessions.PromptAsync(opened.Ticket!));
+        await Assert.ThrowsAsync<BackendException>(() => _sessions.PromptAsync("0123456789abcdef0123456789abcdef"));
+    }
+
+    /// <summary>The session with what became of its prompt, as a client is answered.</summary>
+    private async Task<OpenedSession> OpenOnAsync(LaunchRequest request, string prompt, SessionOpener open)
+    {
+        var opened = await _sessions.OpenAsync(request, prompt, open);
+        return opened.Ticket is { } ticket
+            ? opened with { Prompt = await _sessions.PromptAsync(ticket), Ticket = null }
+            : opened;
     }
 
     private OpenedSessions Make(OpenedSessionTimes times)
@@ -200,7 +235,7 @@ public sealed class OpenedSessionsTests : IAsyncLifetime
 
     private Task<OpenedSession> OpenAsync(string prompt, AgentKind agent, params RunnerTyping[] answers)
     {
-        return _sessions.OpenAsync(Request(agent), prompt, async request =>
+        return OpenOnAsync(Request(agent), prompt, async request =>
         {
             _sessions.RunnerAttached(await RunnerAsync(request.Ticket, answers));
             return new LaunchOutcome.Started();

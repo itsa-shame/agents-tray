@@ -49,6 +49,16 @@ public sealed record TrayTmux(string Folder)
             folder, "--", .. program]);
     }
 
+    /// <summary>
+    ///     A new session no terminal shows yet, as wide and high as a usual window: the agent draws for that size until the
+    ///     first terminal attaches.
+    /// </summary>
+    public ProcessStartSpec NewDetachedSession(string session, string folder, IReadOnlyList<string> program)
+    {
+        return Spec([.. Client(false), "-S", Socket, "-f", ConfigFile, "new-session", "-d", "-x", "160", "-y", "50", "-s",
+            session, "-c", folder, "--", .. program]);
+    }
+
     /// <summary>This terminal attached to the running session.</summary>
     public ProcessStartSpec Attach(string session, bool styledUnderlines = false)
     {

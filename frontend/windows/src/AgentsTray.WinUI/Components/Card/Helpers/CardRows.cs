@@ -48,6 +48,7 @@ public static class CardRows
             parts.Add(texts.AccountName(account));
         // Last (docs/remote-agents/ui.md U19): after the subscription's name too.
         if (session.IsDetached) parts.Add(texts.Detached);
+        if (session.IsHeadless) parts.Add(texts.Headless);
 
         var percent = session.ContextPercent;
         return new SessionRow(
@@ -68,6 +69,7 @@ public static class CardRows
             MachineId = session.MachineId,
             Waiting = session.Status == SessionStatus.Waiting,
             Detached = session.IsDetached,
+            Headless = session.IsHeadless,
             MachineName = machineName,
             LocalFolder = folder?.LocalFolder,
             HasConflicts = FolderMarks.NeedsResolving(folder),

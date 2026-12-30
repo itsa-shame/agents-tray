@@ -23,7 +23,7 @@ public sealed class McpServerTests : IAsyncLifetime
     public Task InitializeAsync()
     {
         _backend = new FakeBackend(_data.Path, _data.Path, null);
-        var tray = new TrayConnection(_data.Combine(BackendProtocol.InstanceFolder), _logger);
+        var tray = new DesktopTray(_data.Combine(BackendProtocol.InstanceFolder), _logger);
         var server = new McpServer(
             [new OpenSessionTool(tray), new RunHeadlessTool(tray), new HeadlessResultTool(tray), new StopHeadlessTool(tray), new ListTargetsTool(tray)],
             "1.2.3", _logger);

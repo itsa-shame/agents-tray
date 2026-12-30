@@ -16,6 +16,7 @@ internal sealed partial class TrayController
     private void WireLaunchMethods()
     {
         _backend.Launch.HelperSilent += (_, silence) => _actions.TellHelperSilent(silence, _viewModel.LaunchApps);
+        _backend.Launch.PromptNotTyped += (_, untyped) => _actions.TellPromptNotTyped(untyped);
         _actions.LaunchStarted += OnLaunchStarted;
         _actions.LaunchWaiting += (id, request) => Dispatcher.TryEnqueue(() => _viewModel.LaunchWaiting(id, request));
         _actions.LaunchCallReturned += id =>

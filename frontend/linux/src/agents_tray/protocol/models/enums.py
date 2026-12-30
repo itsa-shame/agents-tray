@@ -94,6 +94,15 @@ class LaunchHelperState(enum.StrEnum):
     INSTALLED = "installed"
 
 
+class PromptOutcome(enum.StrEnum):
+    TYPED = "typed"
+    FOLDED = "folded"
+    WAITING = "waiting"
+    NOT_TYPED = "notTyped"
+    NOT_OPENED = "notOpened"
+    UNSUPPORTED = "unsupported"
+
+
 class LaunchSettlement(enum.StrEnum):
     OPENED = "opened"
     DROPPED = "dropped"

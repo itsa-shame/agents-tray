@@ -297,6 +297,21 @@
     <data name="Detached" xml:space="preserve">
     <value>detached</value>
   </data>
+    <data name="Headless" xml:space="preserve">
+    <value>no terminal</value>
+  </data>
+    <data name="PromptNotTypedTitle" xml:space="preserve">
+    <value>The prompt is not in the session</value>
+  </data>
+    <data name="PromptNotTypedText" xml:space="preserve">
+    <value>An agent opened {0} in {1}, but its prompt did not get into the input. Copy it and paste it yourself.</value>
+  </data>
+    <data name="PromptNotOpenedText" xml:space="preserve">
+    <value>An agent asked for a session of {0} in {1}, but it did not open. You can copy its prompt.</value>
+  </data>
+    <data name="CopyPrompt" xml:space="preserve">
+    <value>Copy prompt</value>
+  </data>
     <data name="FilesPaused" xml:space="preserve">
     <value>files: paused</value>
   </data>
@@ -1369,7 +1384,7 @@
     <value>Run them without a terminal; the prompt is sent at once</value>
   </data>
     <data name="AgentSessionsHelp" xml:space="preserve">
-    <value>Agents get the tray's MCP server in the settings of every subscription on this computer and see it in their next session. A run without a terminal spends the subscription's limit and may do what that agent's own settings and its launch configuration allow.</value>
+    <value>Agents get the tray's MCP server in the settings of every subscription, on the connected servers too, and see it in their next session. An agent on a server can open and run others on that server only. A run without a terminal spends the subscription's limit and may do what that agent's own settings and its launch configuration allow.</value>
   </data>
     <data name="MethodPluginNeeded" xml:space="preserve">
     <value>{0} (plugin needed)</value>

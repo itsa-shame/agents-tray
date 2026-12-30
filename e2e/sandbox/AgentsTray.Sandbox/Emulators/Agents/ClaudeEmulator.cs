@@ -14,7 +14,7 @@ namespace AgentsTray.Sandbox.Emulators.Agents;
 /// <summary>
 ///     Plays Claude Code: <c>--version</c>; <c>install [target]</c> (<see cref="ClaudeInstaller" />); <c>auth login</c>
 ///     and <c>auth status</c> (<see cref="ClaudeLogin" />); otherwise an interactive session in the current folder (a new one, or the one
-///     <c>--resume</c> names) that runs the background updater (<see cref="ClaudeUpdater" />), registers with the hub and
+///     <c>--resume</c> names), or a run without a terminal (<c>--print</c>), that runs the background updater (<see cref="ClaudeUpdater" />), registers with the hub and
 ///     follows its steps — <c>prompt</c>, <c>status</c>, <c>statusline</c>, <c>rename</c>, <c>shell</c> (a long <c>!</c>
 ///     command: <see cref="ShellChildren" />), <c>exit</c> — writing the files Claude Code writes
 ///     (<see cref="ClaudeSessionFiles" />) and sending what it sends (<see cref="ClaudeBackend" />), until told to exit or
@@ -24,6 +24,7 @@ public sealed class ClaudeEmulator(EmulatorContext context)
     : ScriptedAgent(context.Hub, context.Logs.CreateLogger<ClaudeEmulator>()), IEmulator
 {
     public const string DefaultVersion = "2.1.0";
+    private string _answer = "OK";
     private ClaudeBackend? _backend;
     private ClaudeSessionFiles? _session;
     private ClaudeState _state = ClaudeState.Initial;
@@ -49,7 +50,9 @@ public sealed class ClaudeEmulator(EmulatorContext context)
             return args[1] == "login" ? await login.LoginAsync() : login.Status();
         }
 
-        return await RunSessionAsync(ClaudeHome.For(home), installer, version);
+        return args.Contains("--print")
+            ? await RunHeadlessAsync(ClaudeHome.For(home), version)
+            : await RunSessionAsync(ClaudeHome.For(home), installer, version);
     }
 
     protected override async Task ExecuteAsync(AgentCommand command, JsonObject result)
@@ -69,6 +72,9 @@ public sealed class ClaudeEmulator(EmulatorContext context)
                 break;
             case "rename":
                 SetState(_state with { Name = command.String("name") });
+                break;
+            case "answer":
+                _answer = command.String("text") ?? "OK";
                 break;
             case "shell":
                 var (shellPid, programPid) = await ShellChildren.StartAsync((int)(command.Long("seconds") ?? 900));
@@ -93,6 +99,31 @@ public sealed class ClaudeEmulator(EmulatorContext context)
         Logger.LogInformation("✔ Claude Code successfully installed!  Version: {Version}  Location: {Launcher}",
             result.Version, installer.Launcher);
         return 0;
+    }
+
+    /// <summary>
+    ///     <c>claude --print --output-format json</c>: the prompt from standard input, told to the hub at registration
+    ///     (<c>headless</c>); at the <c>exit</c> step the result as Claude Code prints it, with the text of an
+    ///     <c>answer</c> step. It writes no session file.
+    /// </summary>
+    private async Task<int> RunHeadlessAsync(ClaudeHome claude, string version)
+    {
+        var prompt = await Console.In.ReadToEndAsync();
+        var session = new ClaudeSessionFiles(claude, Guid.NewGuid().ToString(), Environment.CurrentDirectory, version);
+        _session = session;
+        _backend = new ClaudeBackend(context.Cloud, session.SessionId, version);
+        var description = Describe(session, version);
+        description["headless"] = prompt;
+        var code = await FollowScriptAsync(description, false);
+        if (code == 0)
+        {
+            await using var output = Console.OpenStandardOutput();
+            var result = new JsonObject
+                { ["type"] = "result", ["session_id"] = session.SessionId, ["result"] = _answer };
+            await output.WriteAsync(System.Text.Encoding.UTF8.GetBytes(result.ToJsonString() + "\n"));
+        }
+
+        return code;
     }
 
     private async Task<int> RunSessionAsync(ClaudeHome claude, ClaudeInstaller installer, string version)

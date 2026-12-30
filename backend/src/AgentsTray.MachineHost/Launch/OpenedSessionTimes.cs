@@ -1,9 +1,9 @@
 using AgentsTray.Core.Services.Launch.Ide;
 
-namespace AgentsTray.Backend.Launch;
+namespace AgentsTray.MachineHost.Launch;
 
 /// <summary>The waits of <see cref="OpenedSessions" />.</summary>
-internal sealed record OpenedSessionTimes
+public sealed record OpenedSessionTimes
 {
     /// <summary>How long the call waits for the prompt before it answers "waiting".</summary>
     public TimeSpan Answer { get; init; } = TimeSpan.FromSeconds(45);

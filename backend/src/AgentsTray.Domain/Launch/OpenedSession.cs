@@ -7,4 +7,11 @@ namespace AgentsTray.Domain.Launch;
 ///     The file that holds a prompt too long for the agent to show; the input then names the file. Null when the input got
 ///     the prompt itself.
 /// </param>
-public sealed record OpenedSession(LaunchOutcome Launch, PromptOutcome? Prompt = null, string? PromptFile = null);
+public sealed record OpenedSession(LaunchOutcome Launch, PromptOutcome? Prompt = null, string? PromptFile = null)
+{
+    /// <summary>
+    ///     What names the session to <c>machine.launches.prompt</c>; on a server its tmux session too. Null in what a client
+    ///     is answered.
+    /// </summary>
+    public string? Ticket { get; init; }
+}

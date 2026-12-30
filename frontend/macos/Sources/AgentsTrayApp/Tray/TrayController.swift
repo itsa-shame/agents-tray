@@ -67,6 +67,7 @@ final class TrayController: NSObject {
             self?.wakeScanner()
         }
         backend.onHelperSilent = { [weak self] silence in self?.actions.tellHelperSilent(silence) }
+        backend.onPromptNotTyped = { [weak self] untyped in self?.actions.tellPromptNotTyped(untyped) }
         backend.onLaunchSettled = { [weak self] settled in self?.launchSettled(settled) }
         backend.onReconnected = { [weak self] in
             self?.model.forgetLaunches()

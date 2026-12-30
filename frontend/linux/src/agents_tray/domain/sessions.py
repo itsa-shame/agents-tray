@@ -57,6 +57,11 @@ def is_detached(session: ActiveSession) -> bool:
     return session.detached is True
 
 
+def is_headless(session: ActiveSession) -> bool:
+    """ActiveSession.IsHeadless: an agent another one runs without a terminal."""
+    return session.headless is True
+
+
 def folder_name(session: ActiveSession | RecentSession) -> str:
     """ActiveSession.FolderName / RecentSession.FolderName: the name of the session's folder."""
     return folder_name_of(session.cwd)

@@ -211,6 +211,9 @@ public sealed partial class Texts
     /// <summary>A server's session no terminal here shows (a row's mark).</summary>
     public string Detached => Get();
 
+    /// <summary>An agent another one runs without a terminal (a row's mark).</summary>
+    public string Headless => Get();
+
     /// <summary>The mark of a server's session whose folder's synchronization is not in step (docs/protocol/types.md, FolderState).</summary>
     public string FilesPaused => Get();
     public string FilesProblem => Get();

@@ -66,6 +66,7 @@ from .enums import (
     MemoryState,
     MemoryWriterKind,
     NotHereReason,
+    PromptOutcome,
     RootAccess,
     ServerArchitecture,
     ServerProblem,
@@ -158,6 +159,7 @@ from .launch import (
     LaunchSettled,
     ProcessStartSpec,
     ScriptFailure,
+    UntypedPrompt,
 )
 from .machines import (
     CLEAN_EVERYTHING,
@@ -352,6 +354,7 @@ __all__ = [
     "NotHereReason",
     "PinnedSession",
     "ProcessStartSpec",
+    "PromptOutcome",
     "PublicKeyFile",
     "PublishedState",
     "RecentSession",
@@ -425,6 +428,7 @@ __all__ = [
     "ToolkitUndoResult",
     "ToolkitVariantInfo",
     "ToolkitVariantKind",
+    "UntypedPrompt",
     "UsageWindow",
     "VersionChoices",
     "VersionList",

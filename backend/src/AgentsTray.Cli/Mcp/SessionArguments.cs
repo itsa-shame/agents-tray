@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Launch;
-using AgentsTray.Protocol;
 using AgentsTray.Protocol.Rpc;
 
 namespace AgentsTray.Cli.Mcp;
@@ -49,11 +48,11 @@ internal sealed record SessionArguments(AgentKind Agent, string Folder, string P
 
     /// <summary>The launch they ask for, and its subscription.</summary>
     /// <exception cref="McpToolException">The subscription or the configuration is unknown.</exception>
-    public (LaunchRequest Request, Account Account) Resolve(IBackendState state)
+    public (LaunchRequest Request, Account Account) Resolve(Targets targets)
     {
-        var account = Targets.Subscription(state, Agent, Subscription);
-        var config = Targets.Configuration(state, Agent, Configuration);
-        return (new LaunchRequest(Folder, account.Id, null, Agent, ConfigId: config?.Id), account);
+        var account = targets.Subscription(Agent, Subscription);
+        var config = targets.Configuration(Agent, account.MachineId, Configuration);
+        return (new LaunchRequest(Folder, account.Id, null, Agent, ConfigId: config?.Id) { MachineId = account.MachineId }, account);
     }
 
     private static JsonObject Text(string description)

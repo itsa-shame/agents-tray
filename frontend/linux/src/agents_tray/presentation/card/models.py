@@ -299,6 +299,7 @@ class SessionRow:
 
     machine_id: the machine the session runs on; None = this computer. With pid it names the session.
     detached: a server's session in the tray's tmux that no terminal here shows now: a click attaches one again.
+    headless: an agent another one runs without a terminal: a click does nothing, Stop ends the run.
     machine_name: the server's name, the row's machine mark; "" for this computer.
     attaching: a terminal is being attached to this detached session (asked, no terminal shows it yet).
     local_folder: the local folder mapped to a server's session's folder (Open folder opens it); None when none.
@@ -322,6 +323,7 @@ class SessionRow:
     tip: SessionTip = EMPTY_TIP
     machine_id: str | None = None
     detached: bool = False
+    headless: bool = False
     machine_name: str = ""
     attaching: bool = False
     local_folder: str | None = None
@@ -340,7 +342,7 @@ class SessionRow:
     @property
     def show_focus(self) -> bool:
         """ "Go to window": this computer's session, or a server's that a terminal here shows."""
-        return self.is_local or not self.detached
+        return not self.headless and (self.is_local or not self.detached)
 
     @property
     def show_attach(self) -> bool:

@@ -105,6 +105,7 @@ public class ProtocolJsonTests
         Assert.Equal(Samples.HelperInstall, RoundTrip(Samples.HelperInstall));
         Assert.Equal(Samples.Silence, RoundTrip(Samples.Silence));
         Assert.Equal(Samples.Settled, RoundTrip(Samples.Settled));
+        Assert.Equal(Samples.Untyped, RoundTrip(Samples.Untyped));
         Assert.Contains("\"subscriptions\":[{\"agent\":\"claude\",\"accountId\":\"build-server/main\",\"appId\":\"foot\"}," +
                         "{\"agent\":\"claude\",\"accountId\":\"work\",\"appId\":\"vscode\"}",
             JsonSerializer.Serialize(Samples.Config.LaunchMethods, ProtocolJson.Options));

@@ -529,6 +529,24 @@ REM-09).
 - Without a mapping the table says there are no sessions and the daemon is not running; with the mapping back the row
   returns. Nothing on the page starts, stops or changes Mutagen.
 
+### REM-31 · Agents open sessions on a server
+`P2` · `agent` `config`
+
+**Needs:** a connected server with Claude Code signed in, a folder with its copy there (REM-15), LCH-17's boxes ticked.
+
+1. In a Claude Code session on this computer, in that folder, ask: "Open a Claude Code session on the server <its name>
+   in this folder with the prompt 'List the largest files, change nothing'." Allow `open_session`.
+2. Start a Claude Code session on the server from the tray and ask it for a new session with the same prompt.
+3. Ask the session on the server for a second opinion by `run_headless`.
+4. Untick both boxes, **OK**. On the server look at `~/.claude.json`.
+
+**Expect:**
+- Step 1: a terminal opens here attached to the server's session, the prompt in its input and not sent.
+- Step 2: no window opens here; the card shows a new detached session of the server; a click opens its terminal with
+  the prompt in the input.
+- Step 3: the row on the card carries the server's mark and **no terminal**; the answer comes back into the session.
+- Step 4: the entry `agents-tray` is gone there within seconds.
+
 ## Look
 
 ### REM-25 · Russian, themes and scale

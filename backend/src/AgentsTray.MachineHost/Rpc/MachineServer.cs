@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using AgentsTray.MachineHost.Launch;
 using AgentsTray.MachineHost.Runners;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Json;
@@ -40,6 +41,7 @@ public sealed class MachineServer : IAsyncDisposable
     private readonly Lock _gate = new();
     private readonly ILocalListener _listener;
     private readonly ILogger<MachineServer> _logger;
+    private readonly OpenedSessions? _opened;
     private readonly IMachineHost _machine;
     private readonly RpcEndpoints _methods;
     private readonly RunnerRegistry _runners;
@@ -49,9 +51,11 @@ public sealed class MachineServer : IAsyncDisposable
 
     /// <param name="runners">The runners attached on this channel.</param>
     /// <param name="actions">What a runner's last request does.</param>
+    /// <param name="opened">The sessions agents opened here, whose prompts wait for their runners; null: none are.</param>
     public MachineServer(IMachineHost machine, RunnerRegistry runners, RunnerActions actions, ILocalListener listener,
-        ILogger<MachineServer> logger)
+        ILogger<MachineServer> logger, OpenedSessions? opened = null)
     {
+        _opened = opened;
         _machine = machine;
         _runners = runners;
         _actions = actions;
@@ -59,6 +63,7 @@ public sealed class MachineServer : IAsyncDisposable
         _logger = logger;
         _methods = MachineEndpoints.Of(machine);
         machine.State.Changed += (_, _) => Broadcast(MachineProtocol.StateChanged, machine.State.Current);
+        machine.Launches.PromptNotTyped += (_, untyped) => Broadcast(MachineProtocol.PromptNotTyped, untyped);
     }
 
     public async ValueTask DisposeAsync()
@@ -163,6 +168,8 @@ public sealed class MachineServer : IAsyncDisposable
             _runners.Attach(connection, runner);
             _hadCompany = true;
         }
+
+        _opened?.RunnerAttached(new AttachedRunner(runner, connection));
 
         _logger.LogInformation(
             "machine: runner pid {Pid} attached ({Agent} pid {AgentPid} in {Folder}, can {Can}, build {Build}{Session})",

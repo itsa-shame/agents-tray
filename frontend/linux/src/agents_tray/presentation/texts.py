@@ -271,6 +271,7 @@ class Texts(
     go_to_window = Text("GoToWindow")
     open_folder = Text("OpenFolder")
     detached = Text("Detached")
+    headless = Text("Headless")
     # A server's session row: how the files of its folder's mapping stand (none while in step or syncing).
     files_paused = Text("FilesPaused")
     files_problem = Text("FilesProblem")

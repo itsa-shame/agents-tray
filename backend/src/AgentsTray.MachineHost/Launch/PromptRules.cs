@@ -1,10 +1,10 @@
 using AgentsTray.Domain.Launch;
 using AgentsTray.Protocol;
 
-namespace AgentsTray.Backend.Launch;
+namespace AgentsTray.MachineHost.Launch;
 
 /// <summary>What a prompt an agent gives for another one must be, in a session and headless.</summary>
-internal static class PromptRules
+public static class PromptRules
 {
     public const int MaxLength = 100_000;
 

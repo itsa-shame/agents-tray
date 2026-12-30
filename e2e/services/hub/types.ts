@@ -21,6 +21,13 @@ export interface TerminalRequest {
   readonly arguments: readonly string[];
 }
 
+/** What was typed into an agent's session (AgentInput's `/sink/input` record): a paste's text, or an Enter. */
+export interface TypedInput {
+  readonly pid: number;
+  readonly text?: string;
+  readonly enter?: boolean;
+}
+
 /** The agents the stand-ins play, as they register (`agy` for the Antigravity CLI). */
 export type AgentKind = 'claude' | 'codex' | 'agy';
 
@@ -42,6 +49,8 @@ export interface AgentInfo {
   readonly geminiDir?: string;
   /** agy: whether its folder held a login once it started (it signs in first when not). */
   readonly signedIn?: boolean;
+  /** Claude: the prompt of a run without a terminal (`--print`). */
+  readonly headless?: string;
   /** The agent's environment as the app gave it; a variable named like a secret reads `<set>` (EnvironmentReport). */
   readonly env?: Readonly<Record<string, string>>;
 }

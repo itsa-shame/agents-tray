@@ -110,7 +110,7 @@ own profile and registry). npm is the real one, with the hub as its registry. Ea
   and start time (the app probes that the pid lives and started then) and its transcript
   `projects/<folder>/<session>.jsonl`; Codex's rollouts with rate limits (Codex is found by its process name, working
   folder, arguments and `CODEX_HOME`); agy's status records and `last_conversations.json` (agy also by process name);
-  calls the status-line command from its settings like the real agent; and sends its "model" requests to `/cloud`,
+  calls the status-line command from its settings like the real agent; takes a prompt the tray types into its input; and sends its "model" requests to `/cloud`,
   whose replies carry the limit headers;
 - registers with `/control` (kind, pid, cwd, arguments, environment) and follows the script it gets: work for N s,
   go idle, set the context fill, rename the thread, exit.

@@ -33,7 +33,7 @@ def test_the_new_methods_have_the_backend_s_names() -> None:
 
 
 def test_a_server_s_session_in_the_tray_s_tmux_names_its_launch_and_may_be_detached() -> None:
-    local, server = from_json(obj(SessionsSnapshot), FIXTURES["sessions"]["value"]).sessions
+    local, server, headless = from_json(obj(SessionsSnapshot), FIXTURES["sessions"]["value"]).sessions
 
     assert (server.machine_id, server.launch, server.detached) == (SERVER, LAUNCH, True)
     assert sessions.is_detached(server)
@@ -43,6 +43,8 @@ def test_a_server_s_session_in_the_tray_s_tmux_names_its_launch_and_may_be_detac
     written = cast(dict[str, object], to_json(obj(ActiveSession), local))
     assert "launch" not in written
     assert "detached" not in written
+    assert "headless" not in written
+    assert (sessions.is_headless(headless), sessions.is_headless(local)) == (True, False)
 
 
 def test_a_focus_outcome_names_the_local_runner_s_process_only_when_the_client_brings_it_forward() -> None:

@@ -1,10 +1,14 @@
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.AgentTools;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Installations.Feeds;
 using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Agents;
+using AgentsTray.MachineHost.Launch;
 using AgentsTray.MachineHost.Local;
 using AgentsTray.MachineHost.Sessions;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,8 +28,12 @@ internal sealed class ServerPart(
     IInstallationService installations,
     ISessionSource sessions,
     ISubscriptionsService subscriptions,
+    ToolsConnections tools,
     ILogger<ServerPart> logger)
 {
+    /// <summary>How long the CLI may take to make a tmux session (its own checks take up to 10 s each).</summary>
+    private static readonly TimeSpan TmuxTime = TimeSpan.FromSeconds(40);
+
     /// <param name="cliPath">The CLI by the path that survives an update, which status lines and terminals name.</param>
     /// <param name="hasOpenSsl">Whether .NET's cryptography can work here (<see cref="OpenSsl" />).</param>
     public static ServiceProvider Services(HostOs os, string cliPath, bool hasOpenSsl, ILoggerFactory loggers)
@@ -40,13 +48,18 @@ internal sealed class ServerPart(
             // The shared memory's store runs on the computer that reaches this server: here it is a client's link.
             MemoryClient = true
         });
+        services.AddSingleton<SessionOpener>(sp => new TmuxSessions(sp.GetRequiredService<IAgentsService>(), cliPath,
+            new ProcessCommandRunner(TmuxTime), sp.GetRequiredService<ILogger<TmuxSessions>>()).OpenAsync);
+        services.AddSingleton(sp => new ToolsConnections(sp.GetRequiredService<AppState>(),
+            sp.GetRequiredService<IAgentsService>(), cliPath, sp.GetRequiredService<ILogger<ToolsConnections>>(), true));
         services.AddSingleton<ServerPart>();
         return services.BuildServiceProvider();
     }
 
     /// <summary>
     ///     Off the caller's thread: prunes old status records and launch markers, logs the installs it finds, sets the
-    ///     agents' status lines up (no installer runs on a server), makes the subscription folders that are missing.
+    ///     agents' status lines up (no installer runs on a server), makes the subscription folders that are missing, keeps
+    ///     the tray's MCP server in the agents' settings as the setting says.
     /// </summary>
     public void Start()
     {
@@ -54,6 +67,7 @@ internal sealed class ServerPart(
         _ = Task.Run(LogInstalls);
         _ = Task.Run(StatusLines);
         _ = Task.Run(subscriptions.PrepareMissingFolders);
+        tools.Start();
     }
 
     private void Housekeeping()

@@ -99,12 +99,17 @@
             <AgentsTrayHelperFolder Include="@(AgentsTrayHelperAssembly->'%(RootDir)%(Directory)')"/>
             <AgentsTrayHelperFiles Include="%(AgentsTrayHelperFolder.Identity)agents-tray-cli*;%(AgentsTrayHelperFolder.Identity)agents-tray-backend*"/>
             <AgentsTrayHelperLibraries Include="%(AgentsTrayHelperFolder.Identity)*.dll"/>
+            <AgentsTrayHelperLibraries>
+                <From>%(FullPath)</From>
+            </AgentsTrayHelperLibraries>
             <!--
-              The backend's own libraries (the app builds none of them) follow every build; a copied one was left stale
-              (an old AgentsTray.MachineHost beside a newer backend stopped it at its start: the version it asks for).
+              Every library the app does not bring itself follows every build. One that was copied only when missing went
+              stale: an old AgentsTray.MachineHost, and SQLite's SQLitePCLRaw.batteries_v2 after its package was replaced
+              by another with a library of the same name, each stopped the backend at its start.
             -->
-            <AgentsTrayHelperFiles Include="@(AgentsTrayHelperLibraries)"
-                                   Condition="!Exists('$(OutDir)%(AgentsTrayHelperLibraries.Filename)%(AgentsTrayHelperLibraries.Extension)') Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.Backend' Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.MachineHost' Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.Persistence'"/>
+            <AgentsTrayHelperLibraryNames Include="@(AgentsTrayHelperLibraries->'%(Filename)%(Extension)')"
+                                          Exclude="@(ReferenceCopyLocalPaths->'%(Filename)%(Extension)')"/>
+            <AgentsTrayHelperFiles Include="@(AgentsTrayHelperLibraryNames->'%(From)')"/>
             <AgentsTrayHelperNatives Include="%(AgentsTrayHelperFolder.Identity)runtimes\**\*.*" Base="%(AgentsTrayHelperFolder.Identity)"/>
             <AgentsTrayIdePlugins Include="%(AgentsTrayHelperFolder.Identity)plugins\**\*.*"
                                   Base="%(AgentsTrayHelperFolder.Identity)plugins\"/>

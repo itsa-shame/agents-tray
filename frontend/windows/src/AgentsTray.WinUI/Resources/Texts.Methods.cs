@@ -43,6 +43,10 @@ public sealed partial class Texts
     public string AppMissingText => Get();
     public string HelperMissingText => Get();
     public string HelperSilentText => Get();
+    public string PromptNotTypedTitle => Get();
+    public string PromptNotTypedText => Get();
+    public string PromptNotOpenedText => Get();
+    public string CopyPrompt => Get();
     public string RestartNeeded => Get();
     public string OpenMethodSettings => Get();
     public string SearchWordsMethod => Get();

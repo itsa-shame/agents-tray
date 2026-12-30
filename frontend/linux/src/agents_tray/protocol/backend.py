@@ -30,6 +30,7 @@ from agents_tray.protocol.models import (
     ScriptFailure,
     ServerSettings,
     ToolkitInfo,
+    UntypedPrompt,
 )
 from agents_tray.protocol.rpc import BackendError, BackendErrorCode, RpcConnection
 
@@ -88,6 +89,7 @@ class RemoteBackend:
         self.script_failed = Event[ScriptFailure]()
         self.helper_silent = Event[HelperSilence]()
         self.launch_settled = Event[LaunchSettled]()
+        self.prompt_not_typed = Event[UntypedPrompt]()
         self.machines_progress = Event[MachineProgress]()
         """A step of a server's setup, update or clean as it goes (IMachinesApi.Progress)."""
         self.machines_changed = Event[MachinesChange]()
@@ -169,6 +171,8 @@ class RemoteBackend:
                 self.helper_silent.emit(from_json(obj(HelperSilence), params))
             elif method == api.LAUNCH_SETTLED:
                 self.launch_settled.emit(from_json(obj(LaunchSettled), params))
+            elif method == api.PROMPT_NOT_TYPED:
+                self.prompt_not_typed.emit(from_json(obj(UntypedPrompt), params))
             elif method == api.MACHINES_PROGRESS:
                 self.machines_progress.emit(from_json(obj(MachineProgress), params))
             elif method == api.MACHINES_CHANGED:

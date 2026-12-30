@@ -10,7 +10,9 @@ namespace AgentsTray.Core.Services.AgentTools;
 ///     (<see cref="Domain.Config.AppConfig.AgentSessions" />): set while something is allowed, removed when nothing is.
 ///     A folder that fails is logged and the others go on.
 /// </summary>
-public sealed class ToolsConnections(AppState state, IAgentsService agents, string cli, ILogger<ToolsConnections> logger)
+/// <param name="onServer">The machine is a server: its agents' tools reach that server only.</param>
+public sealed class ToolsConnections(AppState state, IAgentsService agents, string cli, ILogger<ToolsConnections> logger,
+    bool onServer = false)
 {
     private readonly Lock _gate = new();
     private string? _reconciled;
@@ -38,7 +40,7 @@ public sealed class ToolsConnections(AppState state, IAgentsService agents, stri
         lock (_gate)
         {
             _reconciled = Signature();
-            var server = ToolsServer.For(cli, state.Config.AgentSessions);
+            var server = ToolsServer.For(cli, state.Config.AgentSessions, onServer);
             foreach (var agent in agents.All)
             foreach (var folder in SubscriptionFolders.For(state.Accounts, agent.Kind, agent.Subscriptions.MainFolder,
                          state.Paths))

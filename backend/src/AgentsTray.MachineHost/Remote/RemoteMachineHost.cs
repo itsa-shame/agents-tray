@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Launch;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Models;
 using AgentsTray.Protocol.Rpc;
@@ -33,6 +34,8 @@ public sealed class RemoteMachineHost : IMachineHost, IAsyncDisposable
 
     public IMachineToolkit Toolkit { get; }
 
+    public IMachineLaunches Launches { get; }
+
     /// <summary>The machine protocol the other end speaks.</summary>
     public int Protocol { get; }
 
@@ -45,7 +48,8 @@ public sealed class RemoteMachineHost : IMachineHost, IAsyncDisposable
     private readonly RpcConnection _connection;
     private readonly RemoteMachineState _state;
 
-    private RemoteMachineHost(RpcConnection connection, RemoteMachineState state, MachineWelcome welcome)
+    private RemoteMachineHost(RpcConnection connection, RemoteMachineState state, RemoteMachineLaunches launches,
+        MachineWelcome welcome)
     {
         _connection = connection;
         _state = state;
@@ -60,6 +64,7 @@ public sealed class RemoteMachineHost : IMachineHost, IAsyncDisposable
         Copies = new RemoteMachineCopies(connection);
         Memory = new RemoteMachineMemory(connection);
         Toolkit = new RemoteMachineToolkit(connection);
+        Launches = launches;
     }
 
     public ValueTask DisposeAsync()
@@ -72,20 +77,23 @@ public sealed class RemoteMachineHost : IMachineHost, IAsyncDisposable
     public static async Task<RemoteMachineHost> ConnectAsync(Stream channel, CancellationToken cancel = default)
     {
         var state = new RemoteMachineState();
+        RemoteMachineLaunches? launches = null;
         var connection = new RpcConnection(channel, new RpcHandlers
         {
             Notification = (method, parameters) =>
             {
                 if (method == MachineProtocol.StateChanged) state.Published(parameters.As<MachineState>());
+                else if (method == MachineProtocol.PromptNotTyped) launches?.Told(parameters.As<UntypedPrompt>());
             }
         });
+        launches = new RemoteMachineLaunches(connection);
         connection.Start();
         try
         {
             var welcome = await connection.CallAsync<MachineWelcome>(MachineProtocol.Hello,
                 new MachineHello(MachineProtocol.Version, BackendBuild.Current), cancel).ConfigureAwait(false);
             state.Welcomed(welcome.State);
-            return new RemoteMachineHost(connection, state, welcome);
+            return new RemoteMachineHost(connection, state, launches, welcome);
         }
         catch
         {

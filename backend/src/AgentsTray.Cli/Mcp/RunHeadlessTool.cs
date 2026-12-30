@@ -1,11 +1,10 @@
 using System.Text.Json.Nodes;
-using AgentsTray.Protocol.Api;
 using AgentsTray.Protocol.Rpc;
 
 namespace AgentsTray.Cli.Mcp;
 
-/// <summary><c>run_headless</c>: <see cref="ILaunchApi.RunHeadlessAsync" />, waiting a little for a quick answer.</summary>
-internal sealed class RunHeadlessTool(TrayConnection tray) : IMcpTool
+/// <summary><c>run_headless</c>: <see cref="ITrayLink.RunHeadlessAsync" />, waiting a little for a quick answer.</summary>
+internal sealed class RunHeadlessTool(ITray tray) : IMcpTool
 {
     public string Name => "run_headless";
 
@@ -25,10 +24,9 @@ internal sealed class RunHeadlessTool(TrayConnection tray) : IMcpTool
     {
         var asked = SessionArguments.Read(arguments);
         await using var backend = await tray.OpenAsync(cancel).ConfigureAwait(false);
-        var (request, _) = asked.Resolve(backend.State);
-        var run = await backend.Launch.RunHeadlessAsync(request, asked.Prompt, Environment.ProcessId).WaitAsync(cancel)
-            .ConfigureAwait(false);
-        return HeadlessText.Of(await backend.Launch.HeadlessRunAsync(run.Id, HeadlessText.WaitSeconds).WaitAsync(cancel)
+        var (request, _) = asked.Resolve(backend.Targets);
+        var run = await backend.RunHeadlessAsync(request, asked.Prompt).WaitAsync(cancel).ConfigureAwait(false);
+        return HeadlessText.Of(await backend.HeadlessRunAsync(run.Id, HeadlessText.WaitSeconds).WaitAsync(cancel)
             .ConfigureAwait(false));
     }
 }

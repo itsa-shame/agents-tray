@@ -1,11 +1,10 @@
 using System.Text.Json.Nodes;
-using AgentsTray.Protocol.Api;
 using AgentsTray.Protocol.Rpc;
 
 namespace AgentsTray.Cli.Mcp;
 
-/// <summary><c>headless_result</c>: <see cref="ILaunchApi.HeadlessRunAsync" />.</summary>
-internal sealed class HeadlessResultTool(TrayConnection tray) : IMcpTool
+/// <summary><c>headless_result</c>: <see cref="ITrayLink.HeadlessRunAsync" />.</summary>
+internal sealed class HeadlessResultTool(ITray tray) : IMcpTool
 {
     public string Name => "headless_result";
 
@@ -20,7 +19,7 @@ internal sealed class HeadlessResultTool(TrayConnection tray) : IMcpTool
     {
         var id = arguments.Get<string>("run");
         await using var backend = await tray.OpenAsync(cancel).ConfigureAwait(false);
-        return HeadlessText.Of(await backend.Launch.HeadlessRunAsync(id, HeadlessText.WaitSeconds).WaitAsync(cancel)
+        return HeadlessText.Of(await backend.HeadlessRunAsync(id, HeadlessText.WaitSeconds).WaitAsync(cancel)
             .ConfigureAwait(false));
     }
 

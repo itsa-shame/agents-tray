@@ -13,7 +13,9 @@ namespace AgentsTray.Cli.Mcp;
 ///     tool that fails answers with <c>isError</c> and the reason, which the model reads; the log names tools, never
 ///     their arguments.
 /// </summary>
-internal sealed class McpServer(IReadOnlyList<IMcpTool> tools, string version, ILogger logger)
+/// <param name="place">Where the other agents run, as the model reads it.</param>
+internal sealed class McpServer(IReadOnlyList<IMcpTool> tools, string version, ILogger logger,
+    string place = "on the user's computer")
 {
     /// <summary>The protocol's versions whose tools look as this server's do, the newest first.</summary>
     private static readonly string[] Versions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -51,7 +53,7 @@ internal sealed class McpServer(IReadOnlyList<IMcpTool> tools, string version, I
             ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() },
             ["serverInfo"] = new JsonObject { ["name"] = ToolsServer.Name, ["version"] = version },
             ["instructions"] =
-                "Works with other coding agents (Claude Code, Codex, Antigravity) on the user's computer through the Agents tray app. A session the user leads: open_session. An answer you need yourself: run_headless. A tool that is not listed was not allowed by the user."
+                $"Works with other coding agents (Claude Code, Codex, Antigravity) {place} through the Agents tray app. A session the user leads: open_session. An answer you need yourself: run_headless. A tool that is not listed was not allowed by the user."
         };
     }
 

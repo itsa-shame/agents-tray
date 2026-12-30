@@ -15,7 +15,8 @@ from .enums import AgentKind, SessionStatus
 class ActiveSession:
     """A running session. launch: a server's session in the tray's tmux: the launch that started it (None for every
     other session). detached: True for such a session that no terminal here shows now (closed, the connection lost,
-    this computer restarted): sessions.attach opens one again; None otherwise, never False."""
+    this computer restarted): sessions.attach opens one again; None otherwise, never False. headless: True for an agent
+    another one runs without a terminal; None otherwise."""
 
     pid: int
     session_id: str
@@ -33,6 +34,7 @@ class ActiveSession:
     machine_id: str | None = None
     launch: str | None = None
     detached: bool | None = None
+    headless: bool | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -161,6 +163,7 @@ register(
         Field("machine_id", "machineId", opt(STR)),
         Field("launch", "launch", opt(STR)),
         Field("detached", "detached", opt(BOOL)),
+        Field("headless", "headless", opt(BOOL)),
     ),
 )
 

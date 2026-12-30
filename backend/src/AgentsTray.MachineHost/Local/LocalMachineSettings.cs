@@ -17,4 +17,9 @@ public sealed class LocalMachineSettings(ISettingsService settings) : IMachineSe
     {
         return BackendErrors.Now(() => settings.SetVersionPref(agent, pref));
     }
+
+    public Task SetAgentSessionsAsync(AgentSessions allowed)
+    {
+        return BackendErrors.Now(() => settings.SetAgentSessions(allowed));
+    }
 }

@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
@@ -36,6 +37,9 @@ public sealed class ServerConnection : IAsyncDisposable
     ///     installed or signed in), which a client then reads with its next scan.
     /// </summary>
     public event Action<ServerConnection>? DataChanged;
+
+    /// <summary>A prompt that did not get into its session's input there, stamped with the server.</summary>
+    public event Action<UntypedPrompt>? PromptNotTyped;
 
     /// <summary>How long one scan of the server may take before its part is left as it was.</summary>
     public static readonly TimeSpan ScanTimeout = TimeSpan.FromSeconds(15);
@@ -232,6 +236,8 @@ public sealed class ServerConnection : IAsyncDisposable
     private async Task AttachAsync(ServerLink link)
     {
         void OnPublished(object? sender, EventArgs args) => Publish(link);
+        void OnNotTyped(object? sender, UntypedPrompt untyped) =>
+            PromptNotTyped?.Invoke(untyped with { MachineId = _server.Id });
 
         lock (_gate)
         {
@@ -239,6 +245,7 @@ public sealed class ServerConnection : IAsyncDisposable
         }
 
         link.Host.State.Changed += OnPublished;
+        link.Host.Launches.PromptNotTyped += OnNotTyped;
         Publish(link);
         SetState(new MachineConnection(MachineConnectionState.Connected, _time.GetUtcNow()));
         _logger.LogInformation("server {Id}: connected", _server.Id);
@@ -249,6 +256,7 @@ public sealed class ServerConnection : IAsyncDisposable
         finally
         {
             link.Host.State.Changed -= OnPublished;
+            link.Host.Launches.PromptNotTyped -= OnNotTyped;
             lock (_gate)
             {
                 _link = null;

@@ -11,7 +11,7 @@ using AgentsTray.Domain.Processes;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.Logging;
 
-namespace AgentsTray.Backend.Launch;
+namespace AgentsTray.MachineHost.Launch;
 
 /// <summary>
 ///     The agents run without a terminal for other agents (docs/open-session/PLAN.md, step 5). A run is the subscription's
@@ -21,7 +21,7 @@ namespace AgentsTray.Backend.Launch;
 /// </summary>
 /// <param name="plan">The interactive launch of a request, as <c>run</c> would start it.</param>
 /// <param name="parentOf">A process's parent; null when it is gone.</param>
-internal sealed class HeadlessRuns(
+public sealed class HeadlessRuns(
     IAgentsService agents,
     Func<LaunchRequest, ProcessStartSpec> plan,
     Func<int, int?> parentOf,
@@ -41,8 +41,12 @@ internal sealed class HeadlessRuns(
     public DateTime? IdleSince => _runs.Values.Any(entry => entry.IsRunning) ? null : _idleSince;
 
     /// <summary>The agents' processes of the runs that go on.</summary>
-    internal IReadOnlyList<int> Processes =>
-        _runs.Values.Where(entry => entry.IsRunning).Select(entry => entry.Pid).OfType<int>().ToList();
+    internal IReadOnlyList<int> Processes => Going.Select(run => run.Pid).ToList();
+
+    /// <summary>The runs that go on and whose agent has started.</summary>
+    public IReadOnlyList<GoingRun> Going =>
+        _runs.Values.Where(entry => entry is { IsRunning: true, Pid: not null })
+            .Select(entry => new GoingRun(entry.Run, entry.Pid!.Value, entry.Prompt)).ToList();
 
     public async ValueTask DisposeAsync()
     {
@@ -56,7 +60,7 @@ internal sealed class HeadlessRuns(
     public HeadlessRun Start(LaunchRequest request, string prompt, int caller)
     {
         Validate(request, prompt);
-        if (IsInsideRun(caller))
+        if (RunOf(caller) is not null)
             throw new BackendException(BackendErrorCode.InvalidArgument,
                 "A headless run cannot start another one. Do the work in this run.");
 
@@ -68,7 +72,7 @@ internal sealed class HeadlessRuns(
         {
             CheckLimits();
             entry = new Entry(new HeadlessRun(IdeLaunchPasses.NewId(), request.Agent, request.AccountId, request.Folder,
-                clock.GetUtcNow(), HeadlessState.Running), new CancellationTokenSource(_limits.Time, clock));
+                clock.GetUtcNow(), HeadlessState.Running), prompt, new CancellationTokenSource(_limits.Time, clock));
             _runs[entry.Run.Id] = entry;
         }
 
@@ -140,18 +144,19 @@ internal sealed class HeadlessRuns(
                 $"Agents have started {_limits.InWindow} headless runs within {_limits.Window.TotalMinutes:0} minutes, the most allowed. Ask the user before starting more.");
     }
 
-    private bool IsInsideRun(int pid)
+    /// <summary>The run whose agent is <paramref name="pid" /> or started it; null when none did.</summary>
+    public string? RunOf(int pid)
     {
-        var own = Processes;
+        var going = Going;
         int? current = pid;
-        for (var depth = 0; own.Count > 0 && depth < MaxDepth && current is > 0; depth++)
+        for (var depth = 0; going.Count > 0 && depth < MaxDepth && current is > 0; depth++)
         {
-            if (own.Contains(current.Value)) return true;
+            if (going.FirstOrDefault(run => run.Pid == current.Value) is { } run) return run.Run.Id;
 
             current = parentOf(current.Value);
         }
 
-        return false;
+        return null;
     }
 
     private async Task RunAsync(Entry entry, IAgentHeadless headless, ProcessStartSpec spec, string input)
@@ -197,8 +202,10 @@ internal sealed class HeadlessRuns(
         return run with { State = HeadlessState.Failed, SessionId = answer.SessionId, Error = error };
     }
 
-    private sealed class Entry(HeadlessRun run, CancellationTokenSource stop)
+    private sealed class Entry(HeadlessRun run, string prompt, CancellationTokenSource stop)
     {
+        public string Prompt => prompt;
+
         public HeadlessRun Run { get => Volatile.Read(ref _run); set => Volatile.Write(ref _run, value); }
 
         public bool IsRunning => Run.State == HeadlessState.Running;

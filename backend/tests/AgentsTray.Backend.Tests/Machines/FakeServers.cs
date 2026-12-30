@@ -30,6 +30,12 @@ internal sealed class FakeServers : IServerConnector
     /// </summary>
     public Dictionary<string, string> SessionLaunches { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>What agents may do on a server, played; a server without one is the made-up machine's own.</summary>
+    public Dictionary<string, PlayedLaunches> Launches { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>A server's settings, recorded; a server without them is the made-up machine's own.</summary>
+    public Dictionary<string, RecordingSettings> Settings { get; } = new(StringComparer.Ordinal);
+
     private readonly List<string> _attempts = [];
     private readonly Dictionary<string, TaskCompletionSource> _open = new(StringComparer.Ordinal);
     private readonly Lock _gate = new();
@@ -50,6 +56,8 @@ internal sealed class FakeServers : IServerConnector
             var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _open[server.Id] = closed;
             var machine = (LocalMachineHost)Demo().LocalMachine;
+            if (Launches.TryGetValue(server.Id, out var played)) machine = machine with { Launches = played };
+            if (Settings.TryGetValue(server.Id, out var settings)) machine = machine with { Settings = settings };
             IMachineHost host = Hanging.Contains(server.Id) ? machine with { Scans = new NeverScans() }
                 : SessionLaunches.TryGetValue(server.Id, out var launch) ? ServerLike.Of(machine, launch)
                 : machine;

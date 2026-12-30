@@ -31,4 +31,6 @@ public interface IMachineHost
     IMachineMemory Memory { get; }
 
     IMachineToolkit Toolkit { get; }
+
+    IMachineLaunches Launches { get; }
 }

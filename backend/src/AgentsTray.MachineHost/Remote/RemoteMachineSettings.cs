@@ -17,4 +17,9 @@ internal sealed class RemoteMachineSettings(RpcConnection machine) : IMachineSet
     {
         return machine.CallAsync(MachineProtocol.SettingsSetVersionPref, RpcArgs.Of("agent", agent, "pref", pref));
     }
+
+    public Task SetAgentSessionsAsync(AgentSessions allowed)
+    {
+        return machine.CallAsync(MachineProtocol.SettingsSetAgentSessions, RpcArgs.Of("allowed", allowed));
+    }
 }

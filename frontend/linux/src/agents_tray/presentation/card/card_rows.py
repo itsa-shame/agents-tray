@@ -71,6 +71,8 @@ def session(
     # Last: "detached" says what a click does (U19), also after a subscription's name.
     if sessions.is_detached(active):
         parts.append(texts.detached)
+    if sessions.is_headless(active):
+        parts.append(texts.headless)
 
     percent = active.context_percent
     return SessionRow(
@@ -91,6 +93,7 @@ def session(
         tip=tooltips.active(active, texts, accounts, now if now is not None else datetime.now(UTC)),
         machine_id=active.machine_id,
         detached=sessions.is_detached(active),
+        headless=sessions.is_headless(active),
         machine_name=machine_name,
         local_folder=mapping.local_folder if mapping is not None else None,
         has_conflicts=folders.needs_resolving(mapping),

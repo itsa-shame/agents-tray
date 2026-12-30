@@ -53,6 +53,19 @@ public sealed class AttachCommandsTests
     }
 
     [Fact]
+    public void An_agent_s_session_is_made_detached_and_its_run_carries_the_launch_as_its_ticket()
+    {
+        var plain = Codex with { ResumeId = null };
+        var made = AttachCommands.Detached("/cli", Launch, plain);
+        var run = AttachCommands.ServerRun("/cli", Launch, plain.Folder, plain, true);
+
+        Assert.Equal(
+            $"attach {Launch} --new --detached --cwd /home/user/Projects/site --agent codex --account team --config review",
+            string.Join(' ', made.Arguments));
+        Assert.Equal(["--server-launch", Launch, "--ticket", Launch], run.Skip(run.Count - 4));
+    }
+
+    [Fact]
     public void The_session_s_program_is_the_server_s_run_naming_its_launch()
     {
         var run = AttachCommands.ServerRun("/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli", Launch,

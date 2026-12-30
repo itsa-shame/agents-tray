@@ -89,7 +89,10 @@ and [`memory.import`](methods.md#memoryimport), whose groups name their agent si
 [`memory.clear`](methods.md#memoryclear), which empties the store. Added to 5 without a version change (the memory's
 browser, `docs/memory-browser/PLAN.md`): [`memory.pages`](methods.md#memorypages),
 [`memory.page`](methods.md#memorypage), [`memory.pageDiff`](methods.md#memorypagediff) and
-[`memory.savePage`](methods.md#memorysavepage).
+[`memory.savePage`](methods.md#memorysavepage). Added to 5 without a version change (sessions agents open,
+`docs/open-session/PLAN.md`): [`launch.openSession`](methods.md#launchopensession),
+[`launch.runHeadless`](methods.md#launchrunheadless), `launch.headlessRun`, `launch.stopHeadless`, the notification
+`launch.promptNotTyped` and [ActiveSession](types.md#activesession)'s `headless`.
 Taken out of 4 without a version change: the calls only a
 server answered (`launch.*Command`, `launch.prepareFolder`, the copies' `folders.prepareCopy`, `copyRefs`,
 `moveCopyRefs`, `setAsideInCopy`, `removeCopy`) and the backend's server mode. No client ever called them; a server
@@ -266,6 +269,7 @@ Messages without an `id`, from the backend to every client. `params` is the valu
 | `launch.scriptFailed` | [ScriptFailure](types.md#scriptfailure) | macOS: the terminal could not be opened (osascript) for a launch already answered as started |
 | `launch.helperSilent` | [HelperSilence](types.md#helpersilence) | An IDE launch no helper picked up within 3 minutes: the request was withdrawn, the agent did not start |
 | `launch.settled` | [LaunchSettled](types.md#launchsettled) | A `launch.launch` answered `started` came out: its agent's runner attached (`opened`), its IDE launch was withdrawn (`dropped`, after or with `launch.helperSilent`), or no runner came in time (`timedOut`: 1 minute for a terminal, 3½ for an IDE). The clients show the launch as going on until then |
+| `launch.promptNotTyped` | [UntypedPrompt](types.md#untypedprompt) | The prompt of a session an agent asked for did not get into its input, here or on a server: the session never opened, ended first, or its question stayed open for 10 minutes. The clients offer the prompt to copy |
 | `machines.progress` | [MachineProgress](types.md#machineprogress) | A step of a setup, update or clean run as it goes (to every client): started, a line of its output, done, unavailable, failed |
 | `machines.changed` | [MachinesChange](types.md#machineschange) | The stored servers changed (a setup, a clean, a remove), or a server's connection did: the machines as `machines.list` gives them; they are not on `state.changed` |
 | `folders.changed` | [FoldersChange](types.md#folderschange) | A mapping's state changed: made, its preparation or pass went on (at most a few a second), in step, a conflict or problem came or went, paused with its server, removed; every mapping as `folders.list` gives them |

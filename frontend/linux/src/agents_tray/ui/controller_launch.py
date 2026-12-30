@@ -13,6 +13,8 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 
+from gi.repository import Gdk
+
 from agents_tray.presentation.card.pending_launches import MAX_AGE
 from agents_tray.presentation.card.view_model import CardViewModel
 from agents_tray.presentation.settings.page_ids import SettingsPageId
@@ -31,6 +33,12 @@ _EXPIRY_MARGIN_SECONDS = 1.0
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+def _copy(text: str) -> None:
+    display = Gdk.Display.get_default()
+    if display is not None:
+        display.get_clipboard().set(text)
 
 
 class LaunchMethodsLink:
@@ -54,6 +62,8 @@ class LaunchMethodsLink:
         self._last = last
         backend.helper_silent.connect(self._tell_silent)
         backend.launch_settled.connect(self._settled)
+        backend.prompt_not_typed.connect(actions.tell_prompt_not_typed)
+        actions.copy_text = _copy
         backend.reconnected.connect(model.reset_launches)
         actions.launch_started.connect(self._started)
         actions.launch_call_returned.connect(self._returned)

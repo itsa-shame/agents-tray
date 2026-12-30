@@ -489,6 +489,17 @@ a change to a sample changes them by hand, in the same change.
       "machineId": "build-server",
       "launch": "0123456789abcdef0123456789abcdef",
       "detached": true
+    },
+    {
+      "pid": 41006,
+      "sessionId": "00112233445566778899aabbccddeeff",
+      "title": "Review the cache",
+      "status": "busy",
+      "cwd": "/home/user/Projects/site",
+      "accountId": "codex",
+      "startedAt": "2026-11-17T12:01:20+00:00",
+      "agent": "codex",
+      "headless": true
     }
   ],
   "error": "one agent could not be read",
@@ -761,6 +772,19 @@ a change to a sample changes them by hand, in the same change.
     }
   }
 ]
+```
+
+## `untyped`: [UntypedPrompt](types.md#untypedprompt)
+
+```json
+{
+  "agent": "codex",
+  "accountId": "codex",
+  "folder": "/home/user/Projects/site",
+  "outcome": "notTyped",
+  "prompt": "Fix the\nlogin page",
+  "machineId": "build-server"
+}
 ```
 
 ## `silence`: [HelperSilence](types.md#helpersilence)

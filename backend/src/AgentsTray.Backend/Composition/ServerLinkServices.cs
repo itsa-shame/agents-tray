@@ -83,6 +83,7 @@ internal static class ServerLinkServices
             new MemoryWriteJournal(sp.GetRequiredService<AppState>().Paths.MemoryDir),
             sp.GetRequiredService<ISessionsService>(), sp.GetRequiredService<MemoryServersFile>(),
             sp.GetRequiredService<ILogger<MemoryPages>>()));
+        services.AddSingleton<ServerAgentSessions>();
         services.AddSingleton(sp => new ServerLaunches(sp.GetRequiredService<MachineRouter>(),
             sp.GetRequiredService<MachineLinks>(), sp.GetRequiredService<AppState>(),
             sp.GetRequiredService<ILaunchService>(), sp.GetRequiredService<IdeLaunchPasses>(),

@@ -23,6 +23,7 @@ public sealed class MachineProtocolTests : IAsyncLifetime
     private const string Socket = "machine.sock";
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "at-machine-" + Guid.NewGuid().ToString("N")[..8]);
+    private readonly PlayedLaunches _launches = new();
     private IMachineHost _local = null!;
     private RemoteMachineHost _remote = null!;
     private MachineServer _server = null!;
@@ -31,7 +32,7 @@ public sealed class MachineProtocolTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         var backend = FakeServers.Demo();
-        _local = (LocalMachineHost)backend.LocalMachine with { Commands = new NoCommands() };
+        _local = (LocalMachineHost)backend.LocalMachine with { Commands = new NoCommands(), Launches = _launches };
         _server = new MachineServer(_local, backend.Runners, backend.RunnerActions,
             LocalTransports.For(_folder, Socket).Listen(), NullLogger<MachineServer>.Instance);
         _serving = _server.RunAsync();
@@ -61,7 +62,7 @@ public sealed class MachineProtocolTests : IAsyncLifetime
         var declared = typeof(MachineProtocol).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field.IsLiteral && field.FieldType == typeof(string))
             .Select(field => (string)field.GetRawConstantValue()!)
-            .Except([MachineProtocol.Hello, MachineProtocol.StateChanged])
+            .Except([MachineProtocol.Hello, MachineProtocol.StateChanged, MachineProtocol.PromptNotTyped])
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(declared, MachineEndpoints.Of(_local).Names.Order(StringComparer.Ordinal));
@@ -141,6 +142,26 @@ public sealed class MachineProtocolTests : IAsyncLifetime
         Assert.Equal(BackendErrorCode.Unsupported, refused.Code);
         Assert.DoesNotContain("aim_", refused.Message);
         Assert.Equal(BackendErrorCode.Unsupported, routes.Code);
+    }
+
+    [Fact]
+    public async Task What_agents_may_do_goes_through_the_channel()
+    {
+        var told = new TaskCompletionSource<UntypedPrompt>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _remote.Launches.PromptNotTyped += (_, untyped) => told.TrySetResult(untyped);
+        var untyped = new UntypedPrompt(AgentKind.Codex, "codex", "/p", PromptOutcome.NotOpened, "Fix\nit");
+
+        var opened = await _remote.Launches.OpenSessionAsync(new LaunchRequest("/p", "main", null), "Fix it");
+        var prompt = await _remote.Launches.PromptAsync(opened.Ticket!);
+        var run = await _remote.Launches.RunHeadlessAsync(new LaunchRequest("/p", "main", null), "PING", 7);
+        var ended = await _remote.Launches.HeadlessRunAsync(run.Id, 5);
+        await _remote.Launches.StopHeadlessAsync(run.Id);
+        _launches.Tell(untyped);
+
+        Assert.Equal((PlayedLaunches.Ticket, PromptOutcome.Typed), (opened.Ticket, prompt));
+        Assert.Equal("42", ended.Answer);
+        Assert.Equal(["prompt " + PlayedLaunches.Ticket, "run for 7", $"result {run.Id} 5", $"stop {run.Id}"], _launches.Asked);
+        Assert.Equal(untyped, await told.Task.WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
     [Fact]

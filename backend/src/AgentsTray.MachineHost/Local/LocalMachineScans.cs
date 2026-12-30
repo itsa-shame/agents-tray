@@ -1,5 +1,6 @@
 using AgentsTray.Domain.Sessions;
 using AgentsTray.MachineHost.Errors;
+using AgentsTray.MachineHost.Launch;
 using AgentsTray.MachineHost.Runners;
 using AgentsTray.MachineHost.Sessions;
 
@@ -7,11 +8,17 @@ namespace AgentsTray.MachineHost.Local;
 
 /// <summary>This machine's sessions from their source, read on a thread-pool thread.</summary>
 /// <param name="registry">The attached runners: one that serves a session of the tray's tmux names its launch.</param>
-public sealed class LocalMachineScans(ISessionSource source, RunnerRegistry registry) : IMachineScans
+/// <param name="headless">The agents run without a terminal, shown among the sessions; null: none can be.</param>
+public sealed class LocalMachineScans(ISessionSource source, RunnerRegistry registry, HeadlessRuns? headless = null)
+    : IMachineScans
 {
     public Task<SessionsSnapshot> ScanAsync(SessionsQuery query, CancellationToken cancel)
     {
-        return BackendErrors.OffThread(() => WithServerLaunches(source.Scan(query)), cancel);
+        return BackendErrors.OffThread(() =>
+        {
+            var scan = WithServerLaunches(source.Scan(query));
+            return headless is null ? scan : HeadlessSessions.In(scan, headless);
+        }, cancel);
     }
 
     public Task<IReadOnlyList<RecentSession>> HistoryAsync(IReadOnlyCollection<string> excludeIds, int max,

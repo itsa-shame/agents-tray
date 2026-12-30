@@ -5,6 +5,7 @@ using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.MachineHost;
 using AgentsTray.MachineHost.Hosting;
+using AgentsTray.MachineHost.Launch;
 using AgentsTray.MachineHost.Rpc;
 using AgentsTray.MachineHost.Runners;
 using AgentsTray.Protocol;
@@ -76,15 +77,25 @@ services.GetRequiredService<ServerPart>().Start();
 
 using var signals = new StopSignals();
 var server = new MachineServer(machine, services.GetRequiredService<RunnerRegistry>(),
-    services.GetRequiredService<RunnerActions>(), listener, loggers.CreateLogger<MachineServer>());
+    services.GetRequiredService<RunnerActions>(), listener, loggers.CreateLogger<MachineServer>(),
+    services.GetRequiredService<OpenedSessions>());
+var headless = services.GetRequiredService<HeadlessRuns>();
 var serving = server.RunAsync();
 var never = new TaskCompletionSource().Task;
-var reason = await IdleLifetime.WaitAsync(() => server.IdleSince, () => server.HadCompany, never,
+var reason = await IdleLifetime.WaitAsync(IdleSince, () => server.HadCompany, never,
     "no backend and no runner", signals.Token);
 logger.LogInformation("server: exiting ({Reason})", reason);
 await server.DisposeAsync();
 await serving;
 return 0;
+
+// Idle once the company went and the last headless run ended.
+DateTime? IdleSince()
+{
+    if (server.IdleSince is not { } company || headless.IdleSince is not { } work) return null;
+
+    return work > company ? work : company;
+}
 
 // The CLI by the path that survives an update (current), which status lines and terminals name; else the one beside.
 static string InstalledCli()

@@ -16,29 +16,33 @@ internal sealed class McpCommand(AppPaths paths) : Command
 
     public override string Usage =>
         """
-        mcp [--open-session] [--headless]
+        mcp [--server] [--open-session] [--headless]
             The tray's MCP server (stdio) in an agent's settings: lets the agent open sessions of other agents through the
             running tray app, with a prompt typed into their input and not sent (--open-session), and run them without a
-            terminal (--headless).
+            terminal (--headless). --server: the entry of an agent on a server; it works on that server only, through
+            the tray's part there.
         """;
 
     public override CommandWindow Window => CommandWindow.None;
 
-    protected override IReadOnlyCollection<string> Flags => [ToolsServer.OpenSessionFlag, ToolsServer.HeadlessFlag];
+    protected override IReadOnlyCollection<string> Flags =>
+        [ToolsServer.ServerFlag, ToolsServer.OpenSessionFlag, ToolsServer.HeadlessFlag];
 
     protected override async Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
-        var tray = new TrayConnection(Path.Combine(paths.DataDir, BackendProtocol.InstanceFolder), logger);
-        var server = new McpServer(ToolsFor(arguments, tray), BackendBuild.Current ?? "0",
-            logger);
+        var onServer = arguments.Has(ToolsServer.ServerFlag);
+        var folder = Path.Combine(paths.DataDir, BackendProtocol.InstanceFolder);
+        ITray tray = onServer ? new ServerTray(folder, logger) : new DesktopTray(folder, logger);
+        var server = new McpServer(ToolsFor(arguments, tray, onServer), BackendBuild.Current ?? "0", logger,
+            onServer ? "on this server" : "on the user's computer and the servers it is linked with");
         await server.RunAsync(new StandardStreams(Console.OpenStandardInput(), Console.OpenStandardOutput()));
         return ExitCodes.Ok;
     }
 
     /// <summary>The tools the entry in the agent's settings allows; the backend checks the settings again.</summary>
-    private static IReadOnlyList<IMcpTool> ToolsFor(Arguments arguments, TrayConnection tray)
+    private static IReadOnlyList<IMcpTool> ToolsFor(Arguments arguments, ITray tray, bool onServer)
     {
-        IReadOnlyList<IMcpTool> open = arguments.Has(ToolsServer.OpenSessionFlag) ? [new OpenSessionTool(tray)] : [];
+        IReadOnlyList<IMcpTool> open = arguments.Has(ToolsServer.OpenSessionFlag) ? [new OpenSessionTool(tray, onServer)] : [];
         IReadOnlyList<IMcpTool> headless = arguments.Has(ToolsServer.HeadlessFlag)
             ? [new RunHeadlessTool(tray), new HeadlessResultTool(tray), new StopHeadlessTool(tray)]
             : [];

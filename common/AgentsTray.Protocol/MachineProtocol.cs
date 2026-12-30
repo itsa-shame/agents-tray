@@ -17,6 +17,9 @@ public static class MachineProtocol
     /// <summary>Notification, to every backend that said hello: the machine's published state, after it changed.</summary>
     public const string StateChanged = "machine.state.changed";
 
+    /// <summary>Notification, to every backend that said hello: a prompt that did not get into its session's input.</summary>
+    public const string PromptNotTyped = "machine.launches.promptNotTyped";
+
     public const string ScansScan = "machine.scans.scan";
     public const string ScansHistory = "machine.scans.history";
 
@@ -45,6 +48,15 @@ public static class MachineProtocol
 
     public const string SettingsSetSubscriptionConfig = "machine.settings.setSubscriptionConfig";
     public const string SettingsSetVersionPref = "machine.settings.setVersionPref";
+
+    public const string SettingsSetAgentSessions = "machine.settings.setAgentSessions";
+
+    // What agents may do with other agents on the machine (docs/open-session/PLAN.md, step 8).
+    public const string LaunchesOpenSession = "machine.launches.openSession";
+    public const string LaunchesPrompt = "machine.launches.prompt";
+    public const string LaunchesRunHeadless = "machine.launches.runHeadless";
+    public const string LaunchesHeadlessRun = "machine.launches.headlessRun";
+    public const string LaunchesStopHeadless = "machine.launches.stopHeadless";
 
     public const string CommandsSignIn = "machine.commands.signIn";
     public const string CommandsInstall = "machine.commands.install";

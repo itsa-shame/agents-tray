@@ -220,7 +220,8 @@ public sealed class BackendProtocolTests : IAsyncLifetime
         var notifications = new[]
         {
             BackendProtocol.StateChanged, BackendProtocol.ScriptFailed, BackendProtocol.HelperSilent,
-            BackendProtocol.LaunchSettled, BackendProtocol.MachinesProgress, BackendProtocol.MachinesChanged,
+            BackendProtocol.LaunchSettled, BackendProtocol.PromptNotTyped, BackendProtocol.MachinesProgress,
+            BackendProtocol.MachinesChanged,
             BackendProtocol.FoldersChanged, BackendProtocol.MemoryChanged, BackendProtocol.ToolkitChanged
         };
         var methods = typeof(BackendProtocol).GetFields(BindingFlags.Public | BindingFlags.Static)

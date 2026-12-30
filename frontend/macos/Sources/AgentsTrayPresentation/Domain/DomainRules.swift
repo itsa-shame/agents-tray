@@ -65,6 +65,9 @@ extension ActiveSession {
     /// A server's session in the tray's tmux that waits for a terminal here to attach again (`detached`).
     public var isDetached: Bool { detached == true }
 
+    /// An agent another one runs without a terminal: nothing to bring forward, only the run to stop.
+    public var isHeadless: Bool { headless == true }
+
     public var folderName: String { AgentsTrayPresentation.folderName(of: cwd) }
 }
 

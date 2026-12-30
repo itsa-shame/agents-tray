@@ -12,6 +12,7 @@ using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Launch;
 using AgentsTray.MachineHost;
+using AgentsTray.MachineHost.Launch;
 using AgentsTray.MachineHost.Runners;
 using AgentsTray.MachineHost.Sessions;
 using AgentsTray.MachineHost.State;
@@ -93,6 +94,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     private readonly Memory.MemoryHost? _memory;
     private readonly Memory.MemoryServers? _memoryServers;
     private readonly Toolkit.ToolkitHost? _toolkit;
+    private readonly ServerAgentSessions? _serverSessions;
     private readonly ToolsConnections? _tools;
     private int _memoryServersStarted;
     private readonly ServiceProvider _services;
@@ -138,6 +140,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _memoryServers = services.GetService<Memory.MemoryServers>();
         _toolkit = services.GetService<Toolkit.ToolkitHost>();
         _tools = services.GetService<ToolsConnections>();
+        _serverSessions = services.GetService<ServerAgentSessions>();
     }
 
     /// <summary>
@@ -160,6 +163,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _memory?.Start();
         _toolkit?.Start();
         _tools?.Start();
+        _serverSessions?.Start();
         if (Interlocked.Exchange(ref _memoryServersStarted, 1) == 0) _memoryServers?.Start();
     }
 

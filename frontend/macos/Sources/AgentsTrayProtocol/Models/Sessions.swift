@@ -68,8 +68,10 @@ public struct ActiveSession: WireModel {
     /// True for a server's session in the tray's tmux that no local terminal shows now (`sessions.attach` opens one
     /// again); nil otherwise, never false.
     public let detached: Bool?
+    /// True for an agent another one runs without a terminal (`launch.runHeadless`); nil otherwise, never false.
+    public let headless: Bool?
 
-    public init(pid: Int, sessionId: String, title: String, status: SessionStatus, cwd: String, accountId: String, contextPercent: Int? = nil, usedTokens: Int? = nil, windowTokens: Int? = nil, model: String? = nil, startedAt: Date, procStart: Int? = nil, agent: AgentKind, machineId: String? = nil, launch: String? = nil, detached: Bool? = nil) {
+    public init(pid: Int, sessionId: String, title: String, status: SessionStatus, cwd: String, accountId: String, contextPercent: Int? = nil, usedTokens: Int? = nil, windowTokens: Int? = nil, model: String? = nil, startedAt: Date, procStart: Int? = nil, agent: AgentKind, machineId: String? = nil, launch: String? = nil, detached: Bool? = nil, headless: Bool? = nil) {
         self.pid = pid
         self.sessionId = sessionId
         self.title = title
@@ -86,6 +88,7 @@ public struct ActiveSession: WireModel {
         self.machineId = machineId
         self.launch = launch
         self.detached = detached
+        self.headless = headless
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -105,6 +108,7 @@ public struct ActiveSession: WireModel {
         case machineId
         case launch
         case detached
+        case headless
     }
 
     public init(from decoder: any Decoder) throws {
@@ -125,6 +129,7 @@ public struct ActiveSession: WireModel {
         machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
         launch = try container.decodeIfPresent(String.self, forKey: .launch)
         detached = try container.decodeIfPresent(Bool.self, forKey: .detached)
+        headless = try container.decodeIfPresent(Bool.self, forKey: .headless)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -145,6 +150,7 @@ public struct ActiveSession: WireModel {
         try container.encodeIfPresent(machineId, forKey: .machineId)
         try container.encodeIfPresent(launch, forKey: .launch)
         try container.encodeIfPresent(detached, forKey: .detached)
+        try container.encodeIfPresent(headless, forKey: .headless)
     }
 }
 

@@ -466,6 +466,7 @@ card. There is no Terminal page and no Keyboard shortcuts page.
   size.
 
 ### SET-58 · The settings database is encrypted
+`P2` · `config`
 
 **Before:** the data folder of 0.13.0 with some settings (its `agents-tray.db`), the app quit.
 

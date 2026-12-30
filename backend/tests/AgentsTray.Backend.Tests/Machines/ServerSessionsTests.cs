@@ -45,6 +45,8 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     private readonly RunnerRegistry _registry = new(_ => null);
     private readonly string _root = Path.Combine(Path.GetTempPath(), "at-r5-sessions-" + Guid.NewGuid().ToString("N"));
     private readonly FakeServers _servers = new();
+    private readonly PlayedLaunches _played = new();
+    private readonly RecordingSettings _settings = new();
     private readonly SessionsApi _sessions;
     private readonly AppState _state;
     private readonly ServerLaunches _serverLaunches;
@@ -69,6 +71,8 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     public async Task InitializeAsync()
     {
         _servers.SessionLaunches[Build.Id] = Launch;
+        _servers.Launches[Build.Id] = _played;
+        _servers.Settings[Build.Id] = _settings;
         _state.UpdateConfig(_state.Config with { Machines = _state.Config.Machines.With(Build) });
         _links.Start();
         var deadline = DateTime.UtcNow.AddSeconds(10);
@@ -146,6 +150,107 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
         Assert.Equal(first.LaunchId, _launches.OnServer[0].Server.LaunchId);
         Assert.NotEqual(first.LaunchId, second.LaunchId);
         Assert.True(File.Exists(Path.Combine(_paths.IdeLaunchesDir, first.LaunchId!)));
+    }
+
+    [Fact]
+    public async Task An_agent_s_session_is_made_on_the_server_in_the_copy_and_a_terminal_here_attaches_to_it()
+    {
+        var (folder, copy) = MappedFolder();
+        var request = new LaunchRequest(folder, AccountsState.MainId, null) { MachineId = Build.Id };
+
+        var opened = await _serverLaunches.OpenSessionAsync(request, "Fix it");
+
+        Assert.Equal((new LaunchOutcome.Started(PlayedLaunches.Ticket), PromptOutcome.Typed),
+            ((LaunchOutcome.Started)opened.Launch, opened.Prompt));
+        Assert.Null(opened.Ticket);
+        var (asked, prompt) = Assert.Single(_played.Opened);
+        Assert.Equal((copy, null, "Fix it"), (asked.Folder, asked.MachineId, prompt));
+        var (here, server) = Assert.Single(_launches.OnServer);
+        Assert.Equal((folder, PlayedLaunches.Ticket, false), (here.Folder, server.LaunchId, server.IsNew));
+    }
+
+    [Fact]
+    public async Task A_session_whose_terminal_does_not_open_here_stays_on_the_server_with_its_prompt()
+    {
+        _launches.Answer = new LaunchOutcome.AppMissing("rider");
+        var request = new LaunchRequest(MappedFolder().Folder, AccountsState.MainId, null) { MachineId = Build.Id };
+
+        var opened = await _serverLaunches.OpenSessionAsync(request, "Fix it");
+
+        Assert.Equal((new LaunchOutcome.Started(PlayedLaunches.Ticket), PromptOutcome.Typed),
+            ((LaunchOutcome.Started)opened.Launch, opened.Prompt));
+    }
+
+    [Fact]
+    public async Task A_folder_without_a_copy_gets_no_session_and_no_run()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "New Site")).FullName;
+        var request = new LaunchRequest(folder, AccountsState.MainId, null) { MachineId = Build.Id };
+
+        Assert.IsType<LaunchOutcome.FolderNotMapped>((await _serverLaunches.OpenSessionAsync(request, "Fix it")).Launch);
+        var error = await Assert.ThrowsAsync<BackendException>(() => _serverLaunches.RunHeadlessAsync(request, "PING"));
+
+        Assert.Contains("no copy on that server yet", error.Message, StringComparison.Ordinal);
+        Assert.Empty(_played.Opened);
+    }
+
+    [Fact]
+    public async Task A_headless_run_goes_to_the_copy_and_no_process_of_this_computer_is_named()
+    {
+        var (folder, copy) = MappedFolder();
+
+        var run = await _serverLaunches.RunHeadlessAsync(
+            new LaunchRequest(folder, AccountsState.MainId, null) { MachineId = Build.Id }, "PING");
+
+        Assert.Equal(PlayedLaunches.RunId, run.Id);
+        Assert.Equal(copy, Assert.Single(_played.Opened).Request.Folder);
+        Assert.Equal(["run for 0"], _played.Asked);
+    }
+
+    [Fact]
+    public async Task A_prompt_not_typed_on_the_server_is_told_here_with_the_server_s_name()
+    {
+        var told = new TaskCompletionSource<UntypedPrompt>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _links.PromptNotTyped += (_, untyped) => told.TrySetResult(untyped);
+
+        _played.Tell(new UntypedPrompt(AgentKind.Claude, "main", "/p", PromptOutcome.NotTyped, "Fix it"));
+
+        Assert.Equal(Build.Id, (await told.Task.WaitAsync(TimeSpan.FromSeconds(10))).MachineId);
+    }
+
+    [Fact]
+    public async Task A_server_follows_this_computer_s_setting_of_what_agents_may_do()
+    {
+        var follow = new ServerAgentSessions(_links, _state, NullLogger<ServerAgentSessions>.Instance);
+
+        _state.UpdateConfig(_state.Config with { AgentSessions = new AgentSessions(true, false) });
+        follow.Start();
+        _state.UpdateConfig(_state.Config with { TerminalApp = "kitty" });
+        await ToldAsync(1);
+        _state.UpdateConfig(_state.Config with { AgentSessions = AgentSessions.None });
+        await ToldAsync(2);
+        _servers.Drop(Build.Id);
+        await ToldAsync(3);
+
+        Assert.Equal([new AgentSessions(true, false), AgentSessions.None, AgentSessions.None], _settings.Allowed);
+    }
+
+    private async Task ToldAsync(int times)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (_settings.Allowed.Count < times && DateTime.UtcNow < deadline) await Task.Delay(20);
+    }
+
+    /// <summary>A folder here with its copy on the server.</summary>
+    private (string Folder, string Copy) MappedFolder()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "My Site")).FullName;
+        var copy = ServerLike.Projects + ServerFolders.NameFor(folder, !OperatingSystem.IsLinux());
+        _state.UpdateConfig(_state.Config with
+        {
+            FolderMappings = _state.Config.FolderMappings.With(new FolderMapping(Build.Id, folder, copy))
+        });
+        return (folder, copy);
     }
 
     [Fact]

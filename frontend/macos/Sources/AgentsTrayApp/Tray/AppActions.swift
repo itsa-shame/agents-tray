@@ -402,6 +402,21 @@ final class AppActions: CardActions {
         Task { await Dialogs.shared.alert(texts.launchError, Texts.format(texts.helperSilentText, name)) }
     }
 
+    /// The prompt of a session an agent asked for did not get into its input (`launch.promptNotTyped`): offered to copy.
+    func tellPromptNotTyped(_ untyped: UntypedPrompt) {
+        let texts = texts
+        let pattern = untyped.outcome == .notOpened ? texts.promptNotOpenedText : texts.promptNotTypedText
+        let message = Texts.format(pattern, untyped.agent.displayName, untyped.folder)
+        ClientLog.shared.warning("launch: a prompt was not typed (\(untyped.outcome.rawValue)) in \(untyped.folder)")
+        Task {
+            guard await Dialogs.shared.confirm(texts.promptNotTypedTitle, message, accept: texts.copyPrompt,
+                                               cancel: texts.cancel)
+            else { return }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(untyped.prompt, forType: .string)
+        }
+    }
+
     /// A launch method gone, or an IDE without the plugin: said, with the way to the Method page.
     private func tellMethod(_ message: String) async {
         let texts = texts

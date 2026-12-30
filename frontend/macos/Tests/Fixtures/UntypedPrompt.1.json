@@ -1,0 +1,8 @@
+{
+  "agent": "codex",
+  "accountId": "codex",
+  "folder": "/home/user/Projects/site",
+  "outcome": "notTyped",
+  "prompt": "Fix the\nlogin page",
+  "machineId": "build-server"
+}

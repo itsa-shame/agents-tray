@@ -179,8 +179,9 @@ public final class CardModel {
     public func resume(_ row: RecentRow) { actions?.resume(row) }
 
     /// A click on a session: a detached server's session gets a terminal attached (the row looks busy until one shows
-    /// it); any other is brought forward.
+    /// it); any other is brought forward, except a headless run, which has no window.
     public func focus(_ row: SessionRow) {
+        guard !row.headless else { return }
         if row.isServer && row.detached {
             guard !row.attaching else { return }
             markAttaching(row)

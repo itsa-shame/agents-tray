@@ -112,6 +112,8 @@ public enum WireTypes {
         "LaunchMethods": LaunchMethods.self,
         "HelperInstallOutcome": HelperInstallOutcome.self,
         "HelperSilence": HelperSilence.self,
+        "PromptOutcome": PromptOutcome.self,
+        "UntypedPrompt": UntypedPrompt.self,
         "Machine": Machine.self,
         "SshEndpoint": SshEndpoint.self,
         "MachineConnection": MachineConnection.self,

@@ -1015,6 +1015,7 @@ public enum BackendNotification: Sendable {
     case scriptFailed(ScriptFailure)
     case helperSilent(HelperSilence)
     case launchSettled(LaunchSettled)
+    case promptNotTyped(UntypedPrompt)
     case machinesProgress(MachineProgress)
     case machinesChanged(MachinesChange)
     case foldersChanged(FoldersChange)
@@ -1032,6 +1033,8 @@ public enum BackendNotification: Sendable {
             return .helperSilent(try decoder.decode(RpcParamsEnvelope<HelperSilence>.self, from: line).params)
         case BackendMethod.launchSettled:
             return .launchSettled(try decoder.decode(RpcParamsEnvelope<LaunchSettled>.self, from: line).params)
+        case BackendMethod.promptNotTyped:
+            return .promptNotTyped(try decoder.decode(RpcParamsEnvelope<UntypedPrompt>.self, from: line).params)
         case BackendMethod.machinesProgress:
             return .machinesProgress(try decoder.decode(RpcParamsEnvelope<MachineProgress>.self, from: line).params)
         case BackendMethod.machinesChanged:

@@ -31,6 +31,15 @@ public sealed class TrayTmuxTests
     }
 
     [Fact]
+    public void A_detached_session_has_a_size_of_its_own()
+    {
+        Assert.Equal(
+            ["-u", "-S", Tmux.Socket, "-f", Tmux.ConfigFile, "new-session", "-d", "-x", "160", "-y", "50", "-s", Launch,
+                "-c", "/p", "--", "/cli"],
+            Tmux.NewDetachedSession(Launch, "/p", ["/cli"]).Arguments);
+    }
+
+    [Fact]
     public void Attaching_and_asking_name_the_session_exactly()
     {
         Assert.Equal(["-u", "-S", Tmux.Socket, "attach-session", "-t", "=" + Launch], Tmux.Attach(Launch).Arguments);

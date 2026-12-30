@@ -29,7 +29,7 @@ struct FixtureTests {
     @Test func aSnapshotKeepsItsValues() throws {
         let snapshot = try read(SessionsSnapshot.self, "SessionsSnapshot.1.json")
 
-        #expect(snapshot.sessions.count == 2)
+        #expect(snapshot.sessions.count == 3)
         #expect(snapshot.sessions[0].status == .busy)
         #expect(snapshot.sessions[0].startedAt.timeIntervalSince1970 == 1_794_916_400)
         #expect(snapshot.sessions[1].contextPercent == nil)

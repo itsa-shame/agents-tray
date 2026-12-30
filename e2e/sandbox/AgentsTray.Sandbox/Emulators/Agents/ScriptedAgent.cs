@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json.Nodes;
 using AgentsTray.Sandbox.Clients.Hub;
+using AgentsTray.Sandbox.Services.Terminal;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Sandbox.Emulators.Agents;
@@ -23,8 +24,10 @@ public abstract class ScriptedAgent(HubClient hub, ILogger logger)
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
 
     /// <summary>Registers <paramref name="description" /> and follows the script; returns the exit code asked for.</summary>
-    protected async Task<int> FollowScriptAsync(JsonObject description)
+    /// <param name="typed">A session in a terminal: what is typed there goes into its input (<see cref="AgentInput" />).</param>
+    protected async Task<int> FollowScriptAsync(JsonObject description, bool typed = true)
     {
+        if (typed) new AgentInput(hub, logger).Start();
         var registration = await hub.RegisterAsync(description);
         if (!hub.Connected)
         {

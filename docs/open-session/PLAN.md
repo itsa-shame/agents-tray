@@ -27,6 +27,7 @@ the user. A second, headless mode (step 5) runs the agent with the prompt at onc
 | 8 | The feature is off until turned on in the settings. | It writes an MCP server into the agents' settings and lets agents open windows. |
 | 9 | Headless is a tool and a backend method of its own, not a flag of `open_session`. | It differs in what matters: the prompt is sent without the user, no tab opens, the answer goes to the caller. The user can allow one and not the other. |
 | 10 | A ticket names the launch to its runner; the IDE launches' `--launch` is not reused. | Agent, subscription and folder do not tell two launches in one folder apart, and `--launch` makes focus ask an IDE. |
+| 11 | An agent on a server opens sessions and runs agents on that server only. | A server is trusted less than the user's computer: what runs there must not open windows or start agents here. The machine protocol has no call in that direction. |
 
 ## Steps
 
@@ -70,13 +71,20 @@ Each step ends with its tests and a check on the target system.
    file without any configuration. The settings' help and the tool say so.
 6. **When and how to use the tools** (done). In the tools' descriptions and the server's instructions, which every
    agent reads with the server; no separate skill, so nothing more to install or keep in step.
-7. **Settings.** Done: `agentSessions` (schema 13), two boxes on Launch > Method in the three clients, off until ticked;
-   the backend refuses what is not allowed and keeps the MCP server in every local subscription's settings
-   (`ToolsConnections`). Left: the prompt offered in the tray to copy when it could not be typed, headless runs shown in
-   the tray, an IDE's terminal, the e2e emulators and specs. The macOS page has not been compiled: the Mac has no Xcode
-   now (its model and protocol layers are built and tested).
-8. **Servers.** Not begun. The session there runs in the tray's tmux: `load-buffer` and `paste-buffer -p`, or the local
-   runner's paste through ssh.
+7. **Settings and the tray** (done). `agentSessions` (schema 13), two boxes on Launch > Method in the three clients, off
+   until ticked; the backend refuses what is not allowed and keeps the MCP server in every local subscription's settings
+   (`ToolsConnections`). A prompt that did not get in is offered to copy (`launch.promptNotTyped`). A headless run is a
+   row among the sessions, marked "no terminal": a click does nothing, Stop ends the run and its caller is told.
+8. **Servers** (done). One way serves both callers: the server's part makes the session in the tray's tmux with no
+   terminal (`attach --new --detached`) and types the prompt through the session's runner there.
+   - *An agent here, a server's subscription*: the folder must have its copy on the server; a terminal here attaches at
+     once, because the agent may ask something before its input. `list_targets` names a server's subscriptions
+     `<server>/<id>`; a plain name means this computer's first.
+   - *An agent on the server*: its entry runs `mcp --server`, which asks the server's part. Its sessions wait on the
+     card as detached, and no window opens here.
+   - Headless runs work both ways, in the server's part, within its own limits.
+   - The server follows the setting of the computer that links it.
+   Checked by `RemoteOpenSessionsTests` against a real sshd and tmux (Ubuntu 26.04) with a stand-in for Claude Code.
 9. **macOS and Linux: the study** (done). A pseudo terminal of the runner's own, below.
 10. **macOS and Linux: the build** (done). `Runner/Unix/Pty`: `PtySession` (the pass-through and the paste),
     `ScreenModel` (what the terminal shows), `pty-child` (takes the terminal and becomes the agent). Only a launch with a
@@ -110,16 +118,11 @@ Terminal's own AppleScript always presses Enter.
 
 ## What is left
 
-- Compile and look at the macOS settings page (needs Xcode); look at the Linux settings page on a screen.
-- Run the e2e suite: its settings helper reads the encrypted database through `settings-export` now and was only type
-  checked. The emulators do not show a pasted prompt yet.
+- Real agents on a server: the check there used a stand-in.
 - A prompt in an IDE's terminal; Antigravity on macOS and Linux; focus by the session's tty on macOS.
-- The prompt offered in the tray to copy when it was not typed; headless runs shown in the tray.
-- Servers (step 8).
 
 ## Open
 
-- Whether an agent on a server may open sessions here or only on its own server.
 - Whether the new session tells the caller anything back. Not in the first version.
 
 ## Spike results

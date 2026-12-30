@@ -37,6 +37,8 @@ internal sealed class ServerMachineHost(ServerLink link)
 
     public IMachineSessions Sessions => new ServerMachineSessions(this);
 
+    public IMachineLaunches Launches => new ServerMachineLaunches(this);
+
     public ServerMachineCommands Commands => new(this);
 
     public ServerMachineCopies Copies => new(this, CallTimeout);

@@ -117,9 +117,14 @@ public sealed partial class CardViewModel
         return $"{machineId}:{pid}";
     }
 
-    /// <summary>A click on a detached row attaches a terminal: the row looks busy until one shows the session.</summary>
+    /// <summary>
+    ///     A click on a detached row attaches a terminal: the row looks busy until one shows the session. A headless run has
+    ///     no window to go to.
+    /// </summary>
     private async Task FocusAsync(ICardActions actions, SessionRow row)
     {
+        if (row.Headless) return;
+
         if (row is { IsServer: true, Detached: true })
         {
             if (row.Attaching) return;

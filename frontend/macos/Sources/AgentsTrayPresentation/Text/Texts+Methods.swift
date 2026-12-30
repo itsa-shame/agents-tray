@@ -42,6 +42,10 @@ extension Texts {
     public var appMissingText: String { text("AppMissingText") }
     public var helperMissingText: String { text("HelperMissingText") }
     public var helperSilentText: String { text("HelperSilentText") }
+    public var promptNotTypedTitle: String { text("PromptNotTypedTitle") }
+    public var promptNotTypedText: String { text("PromptNotTypedText") }
+    public var promptNotOpenedText: String { text("PromptNotOpenedText") }
+    public var copyPrompt: String { text("CopyPrompt") }
     public var openMethodSettings: String { text("OpenMethodSettings") }
     public var searchWordsMethod: String { text("SearchWordsMethod") }
 

@@ -36,6 +36,7 @@ public enum CardRows {
         }
         // "detached" stays last (U19), after the subscription's name too.
         if session.isDetached { parts.append(texts.detached) }
+        if session.isHeadless { parts.append(texts.headless) }
 
         let percent = session.contextPercent
         var row = SessionRow(
@@ -48,6 +49,7 @@ public enum CardRows {
         row.machineId = session.machineId
         row.waiting = session.status == .waiting
         row.detached = session.isDetached
+        row.headless = session.isHeadless
         row.machineName = machineName
         row.localFolder = mapping?.localFolder
         row.hasConflicts = FolderMark.needsResolving(mapping)

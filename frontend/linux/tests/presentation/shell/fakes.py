@@ -42,6 +42,7 @@ from agents_tray.protocol.models import (
     ScriptFailure,
     SessionFocusOutcome,
     SessionStopOutcomeStopped,
+    UntypedPrompt,
 )
 from agents_tray.protocol.rpc import BackendError, BackendErrorCode
 
@@ -116,6 +117,7 @@ class ScriptedBackend(RemoteBackend):
         self.script_failed = Event[ScriptFailure]()
         self.helper_silent = Event[HelperSilence]()
         self.launch_settled = Event[LaunchSettled]()
+        self.prompt_not_typed = Event[UntypedPrompt]()
         self.machines_progress = Event[MachineProgress]()
         self.machines_changed = Event[MachinesChange]()
         self.folders_changed = Event[FoldersChange]()

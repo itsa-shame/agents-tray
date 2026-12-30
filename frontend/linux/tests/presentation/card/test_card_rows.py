@@ -421,6 +421,18 @@ def test_a_limit_past_one_hundred_percent_is_clamped_but_says_so() -> None:
     assert row.five_hour.level is LimitLevel.CRITICAL
 
 
+def test_a_run_without_a_terminal_says_so_last_and_offers_no_window() -> None:
+    run = dataclasses.replace(active_session(), headless=True)
+
+    row = card_rows.session(run, EN, accounts.initial(NOW))
+
+    assert row.details == "412k of 1M · working · site · no terminal"
+    assert card_rows.session(run, RU, accounts.initial(NOW)).details.endswith("· без терминала")
+    assert row.headless
+    assert not row.show_focus
+    assert row.can_open_folder
+
+
 def test_a_detached_server_session_says_so_after_its_folder() -> None:
     detached = dataclasses.replace(
         active_session(), machine_id="build-server", launch="0123456789abcdef0123456789abcdef", detached=True

@@ -749,6 +749,7 @@ A running agent session as the card shows it.
 | `machineId` | string | yes | The machine the session runs on; left out for this computer. With `pid` it names the session. |
 | `launch` | string | yes | A server's session that runs in the tray's tmux: the launch that started it (32 hex digits), which names its tmux session and the local terminal that shows it (a server's backend sets it from the session's runner, [runner.md](runner.md#a-servers-session)) |
 | `detached` | boolean | yes | `true` for a server's session in the tray's tmux that no terminal here shows (closed, its connection lost, this computer restarted): a click attaches one again ([`sessions.attach`](methods.md#sessionsattach)); left out otherwise, never `false` |
+| `headless` | boolean | yes | `true` for an agent another one runs without a terminal ([`launch.runHeadless`](methods.md#launchrunheadless)): no window to bring forward; [`sessions.stop`](methods.md#sessionsstop) ends the run. A run the agent's own files do not tell of has the run's id as its `sessionId` and the prompt's first line as its title. Left out otherwise, never `false` |
 
 ### AgentFeed
 
@@ -1348,8 +1349,23 @@ A session opened for an agent with a prompt ([`launch.openSession`](methods.md#l
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `launch` | [LaunchOutcome](#launchoutcome) |  | What the launch came to. |
-| `prompt` | string | yes | `typed`: the input shows it; `folded`: the input holds it behind the agent's placeholder; `waiting`: not typed yet, the tray goes on trying; `notTyped`: the session opened, the prompt did not get in; `notOpened`: no session opened in time; `unsupported`: the tray cannot type there (macOS, Linux). Left out when nothing was started. |
-| `promptFile` | string | yes | The file that holds a prompt too long for the input. |
+| `prompt` | string | yes | `typed`: the input shows it; `folded`: the input holds it behind the agent's placeholder; `waiting`: not typed yet, the tray goes on trying; `notTyped`: the session opened, the prompt did not get in; `notOpened`: no session opened in time; `unsupported`: the session's runner cannot type (no pseudo terminal could be made). Left out when nothing was started. |
+| `promptFile` | string | yes | The file that holds a prompt too long for the input (on the session's machine). |
+| `ticket` | string | yes | The machine protocol's: names the session to `machine.launches.prompt`, on a server its tmux session too ([relay.md](relay.md#the-machine-protocol)). Left out in what a client is answered. |
+
+### UntypedPrompt
+
+A prompt that did not get into the input of the session opened for it (`launch.promptNotTyped`): the clients offer it to
+copy.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `accountId` | string |  | The subscription. |
+| `folder` | string |  | The session's folder, on its machine. |
+| `outcome` | string |  | `notTyped`, `notOpened` or `unsupported`, as [OpenedSession](#openedsession) `prompt`. |
+| `prompt` | string |  | The whole prompt, also when the input was to name its file. |
+| `machineId` | string | yes | The session's machine; left out for this computer. |
 
 ### HeadlessRun
 

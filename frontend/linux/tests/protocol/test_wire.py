@@ -124,7 +124,7 @@ def test_a_machine_id_is_written_only_for_another_machine() -> None:
     assert cast(dict[str, object], to_json(obj(models.AccountUsage), remote))["machineId"] == "build-server"
     assert from_json(obj(models.AgentLaunchConfigs), to_json(obj(models.AgentLaunchConfigs), configs)) == configs
     sessions = from_json(obj(models.SessionsSnapshot), FIXTURES["sessions"]["value"]).sessions
-    assert [session.machine_id for session in sessions] == [None, "build-server"]
+    assert [session.machine_id for session in sessions] == [None, "build-server", None]
 
 
 def test_this_computer_is_the_machine_whose_id_is_local() -> None:

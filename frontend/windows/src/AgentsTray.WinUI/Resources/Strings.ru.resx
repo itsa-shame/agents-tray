@@ -297,6 +297,21 @@
     <data name="Detached" xml:space="preserve">
     <value>отключена</value>
   </data>
+    <data name="Headless" xml:space="preserve">
+    <value>без терминала</value>
+  </data>
+    <data name="PromptNotTypedTitle" xml:space="preserve">
+    <value>Промпт не попал в сессию</value>
+  </data>
+    <data name="PromptNotTypedText" xml:space="preserve">
+    <value>Агент открыл {0} в папке {1}, но промпт не попал в поле ввода. Скопируйте его и вставьте сами.</value>
+  </data>
+    <data name="PromptNotOpenedText" xml:space="preserve">
+    <value>Агент попросил открыть {0} в папке {1}, но сессия не открылась. Промпт можно скопировать.</value>
+  </data>
+    <data name="CopyPrompt" xml:space="preserve">
+    <value>Скопировать промпт</value>
+  </data>
     <data name="FilesPaused" xml:space="preserve">
     <value>файлы: пауза</value>
   </data>
@@ -1369,7 +1384,7 @@
     <value>Запускать их без терминала; промпт уходит сразу</value>
   </data>
     <data name="AgentSessionsHelp" xml:space="preserve">
-    <value>Агенты получат MCP-сервер трея в настройках каждой подписки на этом компьютере и увидят его в следующей сессии. Запуск без терминала тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска.</value>
+    <value>Агенты получат MCP-сервер трея в настройках каждой подписки, в том числе на подключённых серверах, и увидят его в следующей сессии. Агент на сервере может открывать и запускать других только на этом сервере. Запуск без терминала тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска.</value>
   </data>
     <data name="MethodPluginNeeded" xml:space="preserve">
     <value>{0} (нужен плагин)</value>

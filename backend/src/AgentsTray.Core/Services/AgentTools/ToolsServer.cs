@@ -15,6 +15,9 @@ public sealed record ToolsServer(string Command, IReadOnlyList<string> Arguments
     public const string OpenSessionFlag = "--open-session";
     public const string HeadlessFlag = "--headless";
 
+    /// <summary>The entry on a server: its tools ask the server's part, and reach that server only.</summary>
+    public const string ServerFlag = "--server";
+
     /// <summary>
     ///     How long an agent waits for a tool: longer than the 45 s a tool of the server may take (Codex waits 60 s by
     ///     itself, the Antigravity CLI less).
@@ -25,13 +28,15 @@ public sealed record ToolsServer(string Command, IReadOnlyList<string> Arguments
     private const string Cli = "agents-tray-cli";
 
     /// <summary>Null when nothing is allowed: no entry.</summary>
-    public static ToolsServer? For(string cli, AgentSessions allowed)
+    /// <param name="onServer">The entry of an agent on a server.</param>
+    public static ToolsServer? For(string cli, AgentSessions allowed, bool onServer = false)
     {
         if (!allowed.Any) return null;
 
+        string[] server = onServer ? [ServerFlag] : [];
         string[] open = allowed.Open ? [OpenSessionFlag] : [];
         string[] headless = allowed.Headless ? [HeadlessFlag] : [];
-        return new ToolsServer(cli, [CommandName, .. open, .. headless]);
+        return new ToolsServer(cli, [CommandName, .. server, .. open, .. headless]);
     }
 
     /// <summary>Whether an entry's command runs the tray's CLI.</summary>

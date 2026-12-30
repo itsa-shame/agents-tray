@@ -21,6 +21,12 @@ public interface ILaunchApi
     /// <summary>A launch answered as started came out: its agent opened, or not (raised off the UI thread).</summary>
     event EventHandler<LaunchSettled>? LaunchSettled;
 
+    /// <summary>
+    ///     The prompt of a session an agent asked for did not get into its input: the client offers it to copy (raised off
+    ///     the UI thread).
+    /// </summary>
+    event EventHandler<UntypedPrompt>? PromptNotTyped;
+
     Task<LaunchOutcome> LaunchAsync(LaunchRequest request);
 
     /// <summary>

@@ -1,19 +1,24 @@
 using System.Text.Json.Nodes;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Launch;
-using AgentsTray.Protocol.Api;
 using AgentsTray.Protocol.Rpc;
 
 namespace AgentsTray.Cli.Mcp;
 
-/// <summary><c>open_session</c>: <see cref="ILaunchApi.OpenSessionAsync" /> for the agent that calls it.</summary>
-internal sealed class OpenSessionTool(TrayConnection tray) : IMcpTool
+/// <summary><c>open_session</c>: <see cref="ITrayLink.OpenSessionAsync" /> for the agent that calls it.</summary>
+/// <param name="onServer">The agent that calls runs on a server: the session opens there, with no window.</param>
+internal sealed class OpenSessionTool(ITray tray, bool onServer = false) : IMcpTool
 {
     public string Name => "open_session";
 
+    private const string Here = "in a terminal on the user's computer";
+
+    private const string OnServer =
+        "on this server; the user finds it in the Agents tray's list of sessions and opens a terminal on it from there";
+
     public string Description =>
-        """
-        Opens a new full session of a coding agent in a terminal on the user's computer, with a prompt typed into its input. The prompt is NOT sent: the user reads it, may change it, and sends it. Nothing comes back from the new session.
+        $"""
+        Opens a new full session of a coding agent {(onServer ? OnServer : Here)}, with a prompt typed into its input. The prompt is NOT sent: the user reads it, may change it, and sends it. Nothing comes back from the new session.
         Use it when the user asks for a separate session or to hand work over to another agent. Do not use it for work you can do yourself or give to a subagent, and open one session per task.
         The new agent sees nothing of this conversation. Write the prompt so that it stands alone: the goal, the full paths, what is decided and already tried, what must not be touched, and what the result should be. Keep secrets out of it.
         Afterwards tell the user which session you opened and that the prompt waits there for them to send.
@@ -27,13 +32,18 @@ internal sealed class OpenSessionTool(TrayConnection tray) : IMcpTool
     {
         var asked = SessionArguments.Read(arguments);
         await using var backend = await tray.OpenAsync(cancel).ConfigureAwait(false);
-        var (request, account) = asked.Resolve(backend.State);
-        var opened = await backend.Launch.OpenSessionAsync(request, asked.Prompt).WaitAsync(cancel).ConfigureAwait(false);
-        var session = $"{AgentKinds.DisplayName(asked.Agent)} (subscription {account.Name}) in {asked.Folder}";
+        var targets = backend.Targets;
+        var (request, account) = asked.Resolve(targets);
+        var opened = await backend.OpenSessionAsync(request, asked.Prompt).WaitAsync(cancel).ConfigureAwait(false);
+        var server = account.IsLocal ? "" : $" on the server {targets.ServerName(account.MachineId!)}";
+        var session = $"{AgentKinds.DisplayName(asked.Agent)} (subscription {account.Name}){server} in {asked.Folder}";
         return opened.Launch is LaunchOutcome.Started
-            ? $"Opened {session}. {PromptText(opened)}"
+            ? $"Opened {session}. {PromptText(opened)}{(onServer ? Detached : "")}"
             : throw new McpToolException($"Did not open {session}: {Reason(opened.Launch)}");
     }
+
+    private const string Detached =
+        " No terminal shows it yet: tell the user to open it from the Agents tray's list of sessions.";
 
     private static string PromptText(OpenedSession opened)
     {
@@ -64,6 +74,8 @@ internal sealed class OpenSessionTool(TrayConnection tray) : IMcpTool
             LaunchOutcome.AppMissing app => $"the terminal or IDE chosen in the tray's settings ({app.AppId}) is gone.",
             LaunchOutcome.HelperMissing helper => $"{helper.Name} lacks the tray's plugin (the tray's settings install it).",
             LaunchOutcome.CliMissing => "the tray's command line tool is missing; the tray needs to be installed again.",
+            LaunchOutcome.FolderNotMapped =>
+                "the folder has no copy on that server yet. Ask the user to start an agent there in this folder once from the tray, which copies it.",
             LaunchOutcome.Failed failed => failed.Error,
             _ => "the tray refused."
         };

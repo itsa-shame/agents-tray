@@ -16,6 +16,7 @@ public enum BackendMethod {
     public static let scriptFailed = "launch.scriptFailed"
     public static let helperSilent = "launch.helperSilent"
     public static let launchSettled = "launch.settled"
+    public static let promptNotTyped = "launch.promptNotTyped"
     public static let machinesProgress = "machines.progress"
     public static let machinesChanged = "machines.changed"
     public static let machinesList = "machines.list"

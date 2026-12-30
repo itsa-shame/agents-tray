@@ -106,7 +106,10 @@ internal static class Samples
                 133_000_000_000),
             new ActiveSession(41_004, "11111111-2222-4333-8444-555555555554", "Port the importer", SessionStatus.Waiting,
                 "/home/user/Projects/importer", "codex", null, null, null, null, Now.AddMinutes(-18), null)
-                { Agent = AgentKind.Codex, MachineId = Server, Launch = "0123456789abcdef0123456789abcdef", Detached = true }
+                { Agent = AgentKind.Codex, MachineId = Server, Launch = "0123456789abcdef0123456789abcdef", Detached = true },
+            new ActiveSession(41_006, "00112233445566778899aabbccddeeff", "Review the cache", SessionStatus.Busy,
+                "/home/user/Projects/site", "codex", null, null, null, null, Now.AddMinutes(-2), null)
+                { Agent = AgentKind.Codex, Headless = true }
         ],
         "one agent could not be read",
         new Dictionary<string, AccountUsage>
@@ -195,6 +198,9 @@ internal static class Samples
         new(LaunchHelperState.Installed, true, null);
 
     public static HelperSilence Silence { get; } = new("rider", "/home/user/Projects/site", "0123456789abcdef0123456789abcdef");
+
+    public static UntypedPrompt Untyped { get; } = new(AgentKind.Codex, "codex", "/home/user/Projects/site",
+        PromptOutcome.NotTyped, "Fix the\nlogin page") { MachineId = Server };
 
     public static LaunchSettled Settled { get; } = new("0123456789abcdef0123456789abcdef", LaunchSettlement.Opened);
 

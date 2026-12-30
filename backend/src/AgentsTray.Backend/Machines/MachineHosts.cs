@@ -32,6 +32,11 @@ internal sealed class MachineHosts(IMachineHost local, MachineRouter router)
         return MachineRouter.IsLocal(machineId) ? local.Settings : router.Server(machineId!).Settings;
     }
 
+    public IMachineLaunches Launches(string? machineId)
+    {
+        return MachineRouter.IsLocal(machineId) ? local.Launches : router.Server(machineId!).Launches;
+    }
+
     public IMachineSessions Sessions(string? machineId)
     {
         return MachineRouter.IsLocal(machineId) ? local.Sessions : router.Server(machineId!).Sessions;

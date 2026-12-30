@@ -713,9 +713,14 @@ prompt is pasted into the agent's input by the session's runner ([`runner.type`]
 call answers once the prompt's fate is known, or after 45 s with `waiting`; the backend then goes on trying for 10
 minutes from the session's start. A prompt longer than the agent's input shows is written to `<data>/prompts/<id>.md`,
 kept a week, and the input names the file. Errors: `invalidArgument` for an empty prompt, one above 100,000 characters or
-a sign-in; `failed` when agents have opened 5 sessions within 10 minutes; `unsupported` for a server's `machineId` and
-while the user does not allow it ([AppConfig](types.md#appconfig) `agentSessions`);
-`storage` when the prompt's file cannot be written.
+a sign-in; `failed` when agents have opened 5 sessions within 10 minutes; `unsupported` while the user does not allow it
+([AppConfig](types.md#appconfig) `agentSessions`); `storage` when the prompt's file cannot be written. A prompt that does
+not get in is told to every client too (`launch.promptNotTyped`).
+
+With a server's `machineId` the folder is this computer's, as for `launch.launch`, and must have its copy there
+(`folderNotMapped` otherwise, nothing opened). The server's part makes the session in the tray's tmux and types the
+prompt ([`machine.launches.openSession`](relay.md#the-machine-protocol)); a terminal here attaches at once. When that
+terminal cannot open, the session stays on the card, detached. The limit of 5 is the server's own.
 
 | Parameter | Type |
 |---|---|
@@ -730,7 +735,8 @@ An agent run without a terminal for another one, as the subscription's launch wi
 `codex exec`, `agy -p`, the prompt through standard input. Answered at once with the run started. The backend stays while a
 run goes on, and ends its runs when it exits. Errors: as for [`launch.openSession`](#launchopensession), and `failed` when
 3 runs go on already or 20 were started within an hour; `invalidArgument` when the caller is itself inside a run;
-`unsupported` while the user does not allow it ([AppConfig](types.md#appconfig) `agentSessions`).
+`unsupported` while the user does not allow it ([AppConfig](types.md#appconfig) `agentSessions`). With a server's
+`machineId` the run goes on there, in the folder's copy (`failed` without one), within the server's own limits.
 
 | Parameter | Type |
 |---|---|

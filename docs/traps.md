@@ -134,6 +134,10 @@ entry here; the few that bite while changing the code are also named in `AGENTS.
 - **A Debug build** copies the CLI, the backend and `mutagen-ssh\ssh.exe` + `scp.exe` beside the app; a stale CLI
   there answered "Unexpected argument". The build, the CLI's publish and `publish-windows.ps1` fail when a shim is
   missing.
+- **A library copied beside the app only when missing goes stale.** SQLite's package was replaced by another whose
+  `SQLitePCLRaw.batteries_v2.dll` has the same name; the old file stayed beside the Debug app and the backend died at its
+  start (`provider.e_sqlite3` not found, only in the Windows event log). The copy now follows every build for all
+  libraries the app does not bring itself.
 - **The test engine's `text` of a Button is its string content, not its `AutomationProperties.Name`**: a row button
   with text blocks inside has no `text`; a spec reads its `texts` (the shown text blocks in visual order).
 - **`--screenshots` and a page's own reads**: a page that reads the demo backend when it comes up can answer after the

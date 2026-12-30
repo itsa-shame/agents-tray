@@ -21,6 +21,6 @@ public enum PromptOutcome
     /// <summary>No session of the launch opened in time.</summary>
     NotOpened,
 
-    /// <summary>The session opened where the tray cannot type (macOS and Linux for now).</summary>
+    /// <summary>The session opened where the tray cannot type (no pseudo terminal could be made).</summary>
     Unsupported
 }

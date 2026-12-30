@@ -3,6 +3,7 @@ using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Protocol;
+using AgentsTray.WinUI.Common.Platform;
 using AgentsTray.WinUI.Resources;
 using Microsoft.Extensions.Logging;
 
@@ -37,6 +38,24 @@ public sealed partial class AgentActions
         var name = apps is null ? silence.AppId : T.AppName(apps, silence.AppId);
         if (!host.Dispatcher.TryEnqueue(() => _ = InfoAsync(T.LaunchError, Texts.Fill(T.HelperSilentText, name))))
             _logger.LogError("launch: the UI thread is gone, the silent helper stays untold");
+    }
+
+    /// <summary>
+    ///     The prompt of a session an agent asked for did not get into its input (<c>launch.promptNotTyped</c>): told on the
+    ///     UI thread, with the prompt to copy.
+    /// </summary>
+    public void TellPromptNotTyped(UntypedPrompt untyped)
+    {
+        if (!host.Dispatcher.TryEnqueue(() => _ = OfferPromptAsync(untyped)))
+            _logger.LogError("launch: the UI thread is gone, a prompt that was not typed stays untold");
+    }
+
+    private async Task OfferPromptAsync(UntypedPrompt untyped)
+    {
+        var text = untyped.Outcome == PromptOutcome.NotOpened ? T.PromptNotOpenedText : T.PromptNotTypedText;
+        var message = Texts.Fill(text, AgentKinds.DisplayName(untyped.Agent), untyped.Folder);
+        if (await ConfirmAsync(T.PromptNotTypedTitle, message, T.CopyPrompt) && !ClipboardText.TrySet(untyped.Prompt))
+            await InfoAsync(T.ActionError);
     }
 
     /// <summary>A launch method gone, or an IDE without the plugin: said, with the way to the Method page.</summary>

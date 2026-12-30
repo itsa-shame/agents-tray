@@ -34,7 +34,15 @@ public sealed record ActiveSession(
     /// </summary>
     public bool? Detached { get; init; }
 
+    /// <summary>
+    ///     True for an agent another one runs without a terminal (<c>launch.runHeadless</c>): there is no window to bring
+    ///     forward, only the run to stop. Null otherwise, never false.
+    /// </summary>
+    public bool? Headless { get; init; }
+
     public bool Working => Status == SessionStatus.Busy;
+
+    public bool IsHeadless => Headless == true;
 
     /// <summary>Whether the session waits on its server for a terminal to attach (<see cref="Detached" />).</summary>
     public bool IsDetached => Detached == true;

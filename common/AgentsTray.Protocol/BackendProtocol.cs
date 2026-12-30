@@ -28,6 +28,7 @@ public static class BackendProtocol
     public const string ScriptFailed = "launch.scriptFailed";
     public const string HelperSilent = "launch.helperSilent";
     public const string LaunchSettled = "launch.settled";
+    public const string PromptNotTyped = "launch.promptNotTyped";
     public const string MachinesProgress = "machines.progress";
     public const string MachinesChanged = "machines.changed";
     public const string FoldersChanged = "folders.changed";

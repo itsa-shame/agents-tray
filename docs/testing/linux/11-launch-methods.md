@@ -164,6 +164,7 @@ its own exit (`/exit`) before the next case.
 - Step 3: only the agent's tab closes; the window stays.
 
 ### LCH-17 · An agent opens a session of another agent
+`P2` · `agent` `config`
 
 **Before:** Claude Code and Codex signed in; a project folder both have been started in.
 
@@ -177,3 +178,31 @@ its own exit (`/exit`) before the next case.
 4. Tick **Run them without a terminal; the prompt is sent at once**, **OK**, start a new Claude Code session and ask for a
    second opinion by Codex. Allow `run_headless`: no window opens and the answer comes back into the conversation.
 5. Untick both, **OK**. A new session has no tools of `agents-tray`, and the entry is gone from the agents' settings.
+
+### LCH-18 · A run without a terminal on the card
+`P2` · `agent` `config`
+
+**Before:** LCH-17's step 4 done.
+
+1. Ask Claude Code for something longer by Codex ("review this repository") and allow `run_headless`. Open the card.
+2. Click the row's text.
+3. Click **Stop** on the row, confirm.
+
+**Expect:**
+- Step 1: a row with the prompt's first line as its title, busy, its details ending in **no terminal**; it has no
+  **Go to window** button.
+- Step 2: nothing happens.
+- Step 3: the row goes and Claude Code says that the run was stopped.
+
+### LCH-19 · A prompt that did not get into the input
+`P2` · `agent`
+
+**Before:** LCH-17's step 1 done; a folder Claude Code has never been started in.
+
+1. Ask an agent to open a Claude Code session in that folder. When it asks whether to trust the folder, close the
+   terminal.
+2. In the dialog that comes click **Copy prompt** and paste into an editor.
+
+**Expect:**
+- The dialog **The prompt is not in the session** names the agent and the folder.
+- The whole prompt is pasted, line breaks included. **Cancel** leaves the clipboard alone.

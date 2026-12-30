@@ -188,6 +188,9 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
                 case BackendProtocol.LaunchSettled:
                     _launch.OnLaunchSettled(parameters.As<LaunchSettled>());
                     break;
+                case BackendProtocol.PromptNotTyped:
+                    _launch.OnPromptNotTyped(parameters.As<UntypedPrompt>());
+                    break;
                 case BackendProtocol.MachinesProgress:
                     _machines.OnProgress(parameters.As<MachineProgress>());
                     break;

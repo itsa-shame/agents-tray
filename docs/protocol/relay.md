@@ -130,7 +130,7 @@ agents-tray-cli relay
 ## `agents-tray-cli attach`
 
 ```
-agents-tray-cli attach <launch id> [--new --cwd <folder>] [--agent claude|codex|antigravity] [--account <id>]
+agents-tray-cli attach <launch id> [--new [--detached] --cwd <folder>] [--agent claude|codex|antigravity] [--account <id>]
     [--config <id>] [--resume <id>]
 ```
 
@@ -150,6 +150,9 @@ agents-tray-cli attach <launch id> [--new --cwd <folder>] [--agent claude|codex|
   (with the linger setup enables, the one start that outlives the last logout even with `KillUserProcesses=yes`),
   plainly otherwise. Not running, without `--new`: `The session <id> is not running on this server any more.` on stderr
   and exit 4.
+- `--detached` (with `--new`): the server's part makes the session for an agent and leaves it, so no terminal is needed.
+  The session is 160 by 50 until the first terminal attaches, and its `run` gets the launch id as `--ticket` too, so a
+  prompt can be typed into it.
 - The tmux client runs without `TMUX` and, where the login has no UTF-8 locale, with `LANG=C.UTF-8` (a server tmux
   starts takes its environment from this client); a `TERM` the server has no terminfo description of becomes
   `xterm-256color`.
@@ -170,13 +173,14 @@ the runners of the sessions in the tray's tmux.
 
 | | |
 |---|---|
-| Ends | 3 s after its last company went, 30 s after the start when none came; company is a backend that said hello, or a runner (the agents' sessions outlive the backends' connections) |
+| Ends | 3 s after its last company went, 30 s after the start when none came; company is a backend that said hello, or a runner (the agents' sessions outlive the backends' connections). A headless run keeps it too |
 | SIGTERM, SIGINT | a clean stop: connections let go, the socket removed, `server: exiting (stopped)`, exit 0 |
 | Start | the database, then the channel: a backend never meets a server part that cannot answer yet |
 | Data folder | 0700 before the log is opened (made, or narrowed) |
 | OpenSSL missing (no `libssl.so.3`) | an error in the log at the start; downloads refuse as `unsupported` instead of aborting the process |
 | PATH | `~/.local/bin` first (the agents the tray installed win over a machine's own copies); the CLI named by its path through `current` |
 | The agents' status lines | written at its start (Claude Code always, the Antigravity CLI when it is there), naming the CLI through `current`, where the block is free or the tray's already |
+| The agents' MCP entry | `agents-tray` in the subscriptions' settings while `machine.settings.setAgentSessions` allows something: `agents-tray-cli mcp --server …`, whose tools ask this part and reach this server only |
 | Refused calls | each answered `BackendException` leaves a warning in `server-*.log` (method, kind, message; never a secret) |
 | Lock and channel | `<data>/backend/backend.lock` and `<data>/backend/backend.sock`, as a desktop's backend: the server's runners attach there |
 
@@ -191,7 +195,8 @@ server's id on what it merges and takes it off what it sends.
   first; a call before it is refused as `invalidArgument`. A machine welcomes a backend of another protocol too, so the
   backend reads the machine's version and build and decides.
 - `machine.state.changed` (notification, to every backend that said hello): `MachineState`, after a change was saved.
-  `MachineState` is `{"accounts": Account[], "launchConfigs": LaunchConfigs, "versions": AgentVersionPrefs}`: the
+- `machine.launches.promptNotTyped` (notification, to every backend that said hello): [UntypedPrompt](types.md#untypedprompt).
+- `MachineState` is `{"accounts": Account[], "launchConfigs": LaunchConfigs, "versions": AgentVersionPrefs}`: the
   machine's subscriptions without their tokens, its launch configurations and its version choices. The rest of a
   machine's settings stays with it.
 
@@ -220,6 +225,12 @@ server's id on what it merges and takes it off what it sends.
 | `machine.installations.setFreeze` | `agent`, `frozen` | `AgentInstalls` as they stand with the freeze |
 | `machine.settings.setSubscriptionConfig` | `agent`, `accountId`, `choice` | — |
 | `machine.settings.setVersionPref` | `agent`, `pref` | — |
+| `machine.settings.setAgentSessions` | `allowed` (`{"open": boolean, "headless": boolean}`) | —; told by the backend that links the server, at every link and change |
+| `machine.launches.openSession` | `request` (its folder is the server's), `prompt` | [OpenedSession](types.md#openedsession) at once, its prompt `waiting`, its `ticket` naming the tmux session |
+| `machine.launches.prompt` | `ticket` | string: what became of the prompt, `waiting` after 45 s |
+| `machine.launches.runHeadless` | `request`, `prompt`, `caller` (optional) | [HeadlessRun](types.md#headlessrun) |
+| `machine.launches.headlessRun` | `id`, `waitSeconds` (optional) | [HeadlessRun](types.md#headlessrun) |
+| `machine.launches.stopHeadless` | `id` | [HeadlessRun](types.md#headlessrun) |
 | `machine.commands.signIn` | `agent`, `accountId` | `LaunchCommand` |
 | `machine.commands.install` | `agent`, `method` | `LaunchCommand` |
 | `machine.commands.switch` | `install`, `version` | `LaunchCommand` |

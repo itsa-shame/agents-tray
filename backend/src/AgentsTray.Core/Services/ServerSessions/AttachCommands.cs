@@ -1,6 +1,8 @@
 using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.Launch.Terminals;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Processes;
 
 namespace AgentsTray.Core.Services.ServerSessions;
 
@@ -21,6 +23,12 @@ public static class AttachCommands
     ///     (<see cref="Tmux.StyledUnderlines" />).
     /// </summary>
     public const string StyledUnderlinesFlag = "--styled-underlines";
+
+    /// <summary>
+    ///     <c>attach --new</c>: make the session and leave it, with no terminal. Its run gets the launch as its ticket, so a
+    ///     prompt can be typed into it (<see cref="Detached" />).
+    /// </summary>
+    public const string DetachedFlag = "--detached";
 
     /// <summary><c>run</c> on a server, started by <c>attach</c>: the launch of the tmux session it serves.</summary>
     public const string ServerLaunchOption = "--server-launch";
@@ -45,10 +53,21 @@ public static class AttachCommands
         return RemoteCommand.Exec([.. words]);
     }
 
-    /// <summary>The server's <c>run</c> in the new session: <paramref name="cli" /> by its full path.</summary>
-    public static IReadOnlyList<string> ServerRun(string cli, string launch, string folder, RunRequest request)
+    /// <summary>What a server's part runs for an agent's session: <c>attach</c>, making the session of <paramref name="launch" /> detached.</summary>
+    public static ProcessStartSpec Detached(string cli, string launch, RunRequest request)
     {
-        return [cli, "run", "--cwd", folder, .. AgentWords(request), ServerLaunchOption, launch];
+        return new ProcessStartSpec(cli,
+            [Attach, launch, NewFlag, DetachedFlag, "--cwd", request.Folder, .. AgentWords(request)],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
+    /// <summary>The server's <c>run</c> in the new session: <paramref name="cli" /> by its full path.</summary>
+    /// <param name="ticketed">The launch is the run's ticket too: a prompt may be typed into its session.</param>
+    public static IReadOnlyList<string> ServerRun(string cli, string launch, string folder, RunRequest request,
+        bool ticketed = false)
+    {
+        string[] ticket = ticketed ? [TerminalCommands.TicketOption, launch] : [];
+        return [cli, "run", "--cwd", folder, .. AgentWords(request), ServerLaunchOption, launch, .. ticket];
     }
 
     /// <summary>The agent, the subscription and what the launch adds (a configuration, a session to resume).</summary>

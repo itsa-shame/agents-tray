@@ -31,12 +31,13 @@ internal sealed class AttachCommand(AppPaths paths) : Command
 
     public override string Usage =>
         """
-        attach <launch id> [--styled-underlines] [--new --cwd <folder>] [--agent claude|codex|antigravity]
+        attach <launch id> [--styled-underlines] [--new [--detached] --cwd <folder>] [--agent claude|codex|antigravity]
             [--account <id>] [--config <id>] [--resume <id>]
             On a server, run through ssh -t by the tray: attaches this terminal to the tmux session of the launch; with
             --new, creates it first when it does not run, its agent started by run in the folder. Exits 4 when the
             session does not run and --new was not given. --styled-underlines: the terminal draws curly and coloured
-            underlines (tmux's client gets -T usstyle).
+            underlines (tmux's client gets -T usstyle). --detached: only makes the session, with no terminal; a prompt
+            may then be typed into it.
         """;
 
     public override CommandWindow Window => CommandWindow.None;
@@ -45,7 +46,8 @@ internal sealed class AttachCommand(AppPaths paths) : Command
 
     protected override IReadOnlyCollection<string> Options => ["--cwd", "--agent", "--account", "--config", "--resume"];
 
-    protected override IReadOnlyCollection<string> Flags => [AttachCommands.NewFlag, AttachCommands.StyledUnderlinesFlag];
+    protected override IReadOnlyCollection<string> Flags =>
+        [AttachCommands.NewFlag, AttachCommands.StyledUnderlinesFlag, AttachCommands.DetachedFlag];
 
     protected override int MaxPositionals => 1;
 
@@ -58,11 +60,14 @@ internal sealed class AttachCommand(AppPaths paths) : Command
             : throw Told(new CommandFailure("attach needs a launch id.", ExitCodes.Usage));
         var create = arguments.Has(AttachCommands.NewFlag) ? ReadRequest(arguments) : null;
         var styled = arguments.Has(AttachCommands.StyledUnderlinesFlag);
-        RequireTerminal();
+        var detached = create is not null && arguments.Has(AttachCommands.DetachedFlag);
+        if (!detached) RequireTerminal();
 
         var tmux = TrayTmux.For(paths);
         var commands = new ProcessCommandRunner(ProbeTimeout);
         PrepareConfiguration(tmux, commands, logger);
+        if (detached) return Task.FromResult(MakeDetached(tmux, commands, launch, create!, logger));
+
         var running = commands.Run(tmux.HasSession(launch));
         if (running.ExitCode is not (0 or 1)) throw Told(new CommandFailure(TmuxProblem(running)));
 
@@ -128,6 +133,25 @@ internal sealed class AttachCommand(AppPaths paths) : Command
     }
 
     /// <summary>
+    ///     The new session with no terminal (an agent asked for it): the launch is its run's ticket, so the server's part
+    ///     can type the prompt.
+    /// </summary>
+    private static int MakeDetached(TrayTmux tmux, ICommandRunner commands, string launch, RunRequest request,
+        ILogger logger)
+    {
+        var program = AttachCommands.ServerRun(ServerCli(), launch, request.Folder, request, true);
+        var spec = InScope(tmux.NewDetachedSession(launch, request.Folder, program), tmux, commands, request, logger);
+        var made = commands.Run(spec with
+        {
+            Environment = AttachEnvironment.Changes(Environment.GetEnvironmentVariable, File.Exists)
+        });
+        if (!made.Succeeded) throw Told(new CommandFailure(TmuxProblem(made)));
+
+        logger.LogInformation("attach: made session {Launch}, detached", launch);
+        return ExitCodes.Ok;
+    }
+
+    /// <summary>
     ///     The new session, attached to this terminal; the first one starts the tmux server, in a scope of the user's
     ///     manager where that can be made.
     /// </summary>
@@ -135,7 +159,13 @@ internal sealed class AttachCommand(AppPaths paths) : Command
         bool styledUnderlines, ILogger logger)
     {
         var program = AttachCommands.ServerRun(ServerCli(), launch, request.Folder, request);
-        var spec = tmux.NewSession(launch, request.Folder, program, styledUnderlines);
+        return InScope(tmux.NewSession(launch, request.Folder, program, styledUnderlines), tmux, commands, request, logger);
+    }
+
+    /// <summary>A new session's command, in a scope of the user's manager when it starts the tmux server.</summary>
+    private static ProcessStartSpec InScope(ProcessStartSpec spec, TrayTmux tmux, ICommandRunner commands,
+        RunRequest request, ILogger logger)
+    {
         if (commands.Run(tmux.ListSessions()).Succeeded) return spec;
 
         var scoped = UserScope.IsAvailable(commands, Environment.GetEnvironmentVariable(UserScope.RuntimeDirVariable));

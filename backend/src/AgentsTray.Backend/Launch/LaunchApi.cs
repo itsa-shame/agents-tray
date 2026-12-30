@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using AgentsTray.MachineHost.Errors;
+using AgentsTray.MachineHost.Launch;
+using AgentsTray.MachineHost.Local;
 using AgentsTray.Backend.Machines;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch;
@@ -35,20 +37,22 @@ public sealed class LaunchApi : ILaunchApi
     private readonly ServerTerminals _servers;
     private readonly ServerLaunches? _serverLaunches;
     private readonly LaunchWatch _watch;
-    private readonly OpenedSessions _opened;
-    private readonly HeadlessRuns _headless;
-
-    private const int MaxHeadlessWaitSeconds = 60;
+    private readonly MachineHosts _hosts;
+    private readonly SessionOpener _open;
     private readonly Func<AgentSessions> _allowed;
 
+    /// <summary>The servers' headless runs by id, so a later call finds the machine; the others are this computer's.</summary>
+    private readonly ConcurrentDictionary<string, string> _serverRuns = new(StringComparer.Ordinal);
+
+    /// <param name="open">How a launch opens a terminal here (<see cref="SessionOpener" />): every launch, an agent's too.</param>
     /// <param name="passes">The launches' passes, taken back when a launch is cancelled; null: none are written.</param>
     internal LaunchApi(ILaunchService launches, string dataDir, LaunchWatch watch, MachineRouter router,
-        ServerTerminals servers, ServerLaunches? serverLaunches, IdeLaunchPasses? passes, OpenedSessions opened,
-        HeadlessRuns headless, Func<AgentSessions> allowed)
+        ServerTerminals servers, ServerLaunches? serverLaunches, IdeLaunchPasses? passes, MachineHosts hosts,
+        SessionOpener open, Func<AgentSessions> allowed, MachineLinks? links)
     {
         _allowed = allowed;
-        _headless = headless;
-        _opened = opened;
+        _hosts = hosts;
+        _open = open;
         _serverLaunches = serverLaunches;
         _passes = passes;
         _launches = launches;
@@ -59,6 +63,8 @@ public sealed class LaunchApi : ILaunchApi
         _launches.ScriptFailed += OnScriptFailed;
         _launches.HelperSilent += OnHelperSilent;
         _watch.Settled += settled => LaunchSettled?.Invoke(this, settled);
+        _hosts.Local.Launches.PromptNotTyped += (_, untyped) => PromptNotTyped?.Invoke(this, untyped);
+        if (links is not null) links.PromptNotTyped += (_, untyped) => PromptNotTyped?.Invoke(this, untyped);
     }
 
     public event EventHandler<ScriptFailure>? ScriptFailed;
@@ -67,42 +73,65 @@ public sealed class LaunchApi : ILaunchApi
 
     public event EventHandler<LaunchSettled>? LaunchSettled;
 
-    /// <summary>A started launch comes with its id, and the watch tells when its agent opened.</summary>
-    public async Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
-    {
-        if (!MachineRouter.IsLocal(request.MachineId)) return await OnServerAsync(request).ConfigureAwait(false);
+    public event EventHandler<UntypedPrompt>? PromptNotTyped;
 
-        var outcome = await BackendErrors.Now(() => _launches.Launch(request)).ConfigureAwait(false);
+    /// <summary>A started launch comes with its id, and the watch tells when its agent opened.</summary>
+    public Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
+    {
+        return MachineRouter.IsLocal(request.MachineId) ? _open(request) : OnServerAsync(request);
+    }
+
+    /// <summary>A terminal here for a request of this computer, watched until its agent opened.</summary>
+    internal static async Task<LaunchOutcome> OpenHereAsync(ILaunchService launches, LaunchWatch watch,
+        LaunchRequest request)
+    {
+        var outcome = await BackendErrors.Now(() => launches.Launch(request)).ConfigureAwait(false);
         return outcome is LaunchOutcome.Started started
-            ? started with { LaunchId = _watch.Watch(request, started.LaunchId) }
+            ? started with { LaunchId = watch.Watch(request, started.LaunchId) }
             : outcome;
     }
 
-    public Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
+    public async Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)
     {
-        Require(_allowed().Open, "open sessions of other agents");
-        return MachineRouter.IsLocal(request.MachineId)
-            ? _opened.OpenAsync(request, prompt, LaunchAsync)
-            : throw new BackendException(BackendErrorCode.Unsupported,
-                "Sessions with a prompt are opened on this computer only.");
+        if (!MachineRouter.IsLocal(request.MachineId))
+        {
+            // The server follows this setting, but it may not have heard of a change yet.
+            LocalMachineLaunches.RequireOpen(_allowed());
+            return await Servers().OpenSessionAsync(request, prompt).ConfigureAwait(false);
+        }
+
+        var here = _hosts.Local.Launches;
+        var opened = await here.OpenSessionAsync(request, prompt).ConfigureAwait(false);
+        return opened.Ticket is { } ticket
+            ? opened with { Prompt = await here.PromptAsync(ticket).ConfigureAwait(false), Ticket = null }
+            : opened;
     }
 
-    public Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, int caller)
+    public async Task<HeadlessRun> RunHeadlessAsync(LaunchRequest request, string prompt, int caller)
     {
-        Require(_allowed().Headless, "run other agents without a terminal");
-        return MachineRouter.IsLocal(request.MachineId)
-            ? BackendErrors.Now(() => _headless.Start(request, prompt, caller))
-            : throw new BackendException(BackendErrorCode.Unsupported, "Headless runs start on this computer only.");
+        if (MachineRouter.IsLocal(request.MachineId))
+            return await _hosts.Local.Launches.RunHeadlessAsync(request, prompt, caller).ConfigureAwait(false);
+
+        LocalMachineLaunches.RequireHeadless(_allowed());
+        var run = await Servers().RunHeadlessAsync(request, prompt).ConfigureAwait(false);
+        _serverRuns[run.Id] = request.MachineId!;
+        return run;
     }
 
     public Task<HeadlessRun> HeadlessRunAsync(string id, int waitSeconds)
     {
-        return _headless.GetAsync(id, TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 0, MaxHeadlessWaitSeconds)));
+        return _hosts.Launches(_serverRuns.GetValueOrDefault(id)).HeadlessRunAsync(id, waitSeconds);
     }
 
     public Task<HeadlessRun> StopHeadlessAsync(string id)
     {
-        return _headless.StopAsync(id);
+        return _hosts.Launches(_serverRuns.GetValueOrDefault(id)).StopHeadlessAsync(id);
+    }
+
+    private ServerLaunches Servers()
+    {
+        return _serverLaunches ??
+               throw new BackendException(BackendErrorCode.Unsupported, "This backend starts no agents on servers.");
     }
 
     public Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method)
@@ -177,17 +206,15 @@ public sealed class LaunchApi : ILaunchApi
                 server => server.SignInAsync(request.Agent, request.AccountId),
                 SubscriptionKeys.Of(request.MachineId, request.AccountId)).ConfigureAwait(false);
 
-        if (_serverLaunches is null)
-            throw new BackendException(BackendErrorCode.Unsupported, "This backend starts no agents on servers.");
-
-        if (request.CallId is not { } callId) return await _serverLaunches.LaunchAsync(request).ConfigureAwait(false);
+        var servers = Servers();
+        if (request.CallId is not { } callId) return await servers.LaunchAsync(request).ConfigureAwait(false);
 
         using var cancel = new CancellationTokenSource();
         if (!_calls.TryAdd(callId, cancel))
             throw new BackendException(BackendErrorCode.InvalidArgument, $"A launch with the call id {callId} waits already.");
         try
         {
-            return await _serverLaunches.LaunchAsync(request, cancel.Token).ConfigureAwait(false);
+            return await servers.LaunchAsync(request, cancel.Token).ConfigureAwait(false);
         }
         finally
         {
@@ -214,14 +241,6 @@ public sealed class LaunchApi : ILaunchApi
 
         _passes?.DropPass(id);
         return Task.FromResult(true);
-    }
-
-    /// <summary>An agent's entry may still name a tool the user has turned off.</summary>
-    private static void Require(bool allowed, string what)
-    {
-        if (!allowed)
-            throw new BackendException(BackendErrorCode.Unsupported,
-                $"The user has not allowed agents to {what} (the tray's settings, Launch > Method).");
     }
 
     private void OnHelperSilent(HelperSilence silence)

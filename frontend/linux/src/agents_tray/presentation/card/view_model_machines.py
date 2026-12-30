@@ -131,7 +131,10 @@ class MachinesMixin(TilesMixin):
         return next((machine for machine in self._machines if machine.id == machine_id), None)
 
     def _focus(self, row: SessionRow) -> None:
-        """A click on a detached row attaches a terminal: the row looks busy until one shows the session."""
+        """A click on a detached row attaches a terminal: the row looks busy until one shows the session. A headless
+        run has no window to go to."""
+        if row.headless:
+            return
         if row.is_server and row.detached:
             if row.attaching:
                 return

@@ -125,6 +125,14 @@ public sealed class SettingsService(AppState state, ILogger<SettingsService> log
             $"{AgentKinds.Code(agent)} version choices changed");
     }
 
+    public void SetAgentSessions(AgentSessions allowed)
+    {
+        if (state.Config.AgentSessions == allowed) return;
+
+        Update(config => config with { AgentSessions = allowed },
+            $"agents may open sessions: {allowed.Open}, run headless: {allowed.Headless}");
+    }
+
     /// <summary>Saves the changed settings, then publishes them; logs either way.</summary>
     private void Update(Func<AppConfig, AppConfig> change, string done)
     {

@@ -595,6 +595,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
   size.
 
 ### SET-58 · The settings database is encrypted
+`P2` · `config`
 
 **Before:** the data folder of 0.13.0 with some settings (its `agents-tray.db`), the app quit.
 

@@ -204,6 +204,69 @@ public struct HelperInstallOutcome: WireModel {
     }
 }
 
+/// AgentsTray.Domain.Launch.PromptOutcome
+public enum PromptOutcome: String, WireEnum {
+    case typed
+    case folded
+    case waiting
+    case notTyped
+    case notOpened
+    case unsupported
+}
+
+/// AgentsTray.Domain.Launch.UntypedPrompt: a prompt that did not get into the input of the session an agent asked for
+/// (`launch.promptNotTyped`); the user can copy it.
+public struct UntypedPrompt: WireModel {
+    public let agent: AgentKind
+    public let accountId: String
+    public let folder: String
+    public let outcome: PromptOutcome
+    /// The whole prompt.
+    public let prompt: String
+    /// The machine of the session; nil = this computer.
+    public let machineId: String?
+
+    public init(agent: AgentKind, accountId: String, folder: String, outcome: PromptOutcome, prompt: String,
+                machineId: String? = nil)
+    {
+        self.agent = agent
+        self.accountId = accountId
+        self.folder = folder
+        self.outcome = outcome
+        self.prompt = prompt
+        self.machineId = machineId
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case agent
+        case accountId
+        case folder
+        case outcome
+        case prompt
+        case machineId
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        agent = try container.decode(AgentKind.self, forKey: .agent)
+        accountId = try container.decode(String.self, forKey: .accountId)
+        folder = try container.decode(String.self, forKey: .folder)
+        outcome = try container.decode(PromptOutcome.self, forKey: .outcome)
+        prompt = try container.decode(String.self, forKey: .prompt)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(agent, forKey: .agent)
+        try container.encode(accountId, forKey: .accountId)
+        try container.encode(folder, forKey: .folder)
+        try container.encode(outcome, forKey: .outcome)
+        try container.encode(prompt, forKey: .prompt)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
+    }
+}
+
 /// AgentsTray.Domain.Launch.Methods.HelperSilence
 public struct HelperSilence: WireModel {
     public let appId: String

@@ -70,6 +70,17 @@ struct ServerSessionTests {
         #expect(SessionFocusPlan.after(nil, row: local) == .findTerminal(pid: 41))
     }
 
+    @Test func aRunWithoutATerminalSaysSoLastAndOffersNoWindow() {
+        let run = ActiveSession(pid: 7, sessionId: "r", title: "Review the cache", status: .busy, cwd: "/p", accountId: "main",
+                                startedAt: Date(timeIntervalSince1970: 0), agent: .claude, headless: true)
+        let row = CardRows.session(run, texts: .english, accounts: RemoteSamples.state().accounts, showAgent: false)
+
+        #expect(row.details.hasSuffix(" · no terminal"))
+        #expect(row.headless)
+        #expect(!row.showFocus)
+        #expect(row.canOpenFolder)
+    }
+
     private func session(machineId: String?, detached: Bool?) -> ActiveSession {
         ActiveSession(pid: 41, sessionId: "s1", title: "Remote", status: .busy, cwd: "/home/agents-tray/p",
                       accountId: "main", startedAt: RemoteSamples.now, agent: .claude, machineId: machineId,

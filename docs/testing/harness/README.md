@@ -123,7 +123,7 @@ through `AGENTS_TRAY_HUB`. It keeps every request in `records` (secret headers l
 | `POST /control/agents` | an emulator as it starts | registers it (kind, pid, session id, folder, arguments, subscription, whether a token was given, its executable, its environment with variables named like secrets — `TOKEN`, `KEY`, `SECRET`, `PASSWORD`, `CREDENTIAL`, `COOKIE` — read as `<set>`; never a token); answers its id and the steps queued for its kind |
 | `GET /control/agents/<id>/commands` | the emulator, in a loop | the next steps (held up to 15 s; 204 when none) |
 | `POST /control/agents/<id>/events` | the emulator | `done` for each step, with its result |
-| `POST /sink/<kind>` | a stand-in | something sent outward: `terminal` (the command line the app gave `wt.exe`) |
+| `POST /sink/<kind>` | a stand-in | something sent outward: `terminal` (the command line the app gave `wt.exe`), `input` (what was typed into an emulated agent's session: a paste's text, or an Enter) |
 | `/net/<host>/<path>` | the app, the stand-ins, npm, the install scripts | the hub's copy of the internet: `https://H/P` goes to `/net/H/P` (the sandbox's URL rewrite for the app, `Cloud` in the stand-ins, `~/.npmrc` for npm). `services/hub/net/sources`: the install sources — the agents' installers and downloads (`installs.ts`, `installScripts.ts`), the npm registry (`npm.ts`), WinGet's source (`winget.ts`), GitHub (`github.ts`: Codex's tags and assets, winget-pkgs); `services/hub/net/backends`: the agents' backends (`anthropic.ts`, `openai.ts`, `google.ts`); anything else is a recorded 404 |
 
 What each agent installs from and sends, and what of it is reproduced: [agents.md](agents.md).
@@ -301,6 +301,13 @@ joins the user's `Path` (Codex's and agy's installers add it, Claude's tells the
 because Playwright reads an option array whose second item is an object as a `[value, options]` pair. After the
 install each agent is set up as a person leaves it: Codex and agy signed in, Claude and agy with the app's status line;
 `test.use({ signedOut: ['codex', 'agy'] })` leaves them installed but signed out, for the sign-in cases.
+
+A session in a terminal has an input (`AgentInput`): a bracketed paste shows on the terminal's screen, as the CLI's
+runner looks for it, and goes into the hub's `input` sink with its text; an Enter goes there too, so a spec can tell that
+nothing was sent. While the session's folder holds a file `.sandbox-question`, the agent asks a question first and
+swallows what is typed. `claude --print` is a run without a terminal: it registers with its prompt (`info.headless`),
+and at `exit` prints the text of an `answer` step as Claude Code's JSON result. `services/agents/tray-tools.ts` is the
+agent's side of the tray's MCP server.
 
 | Name | Installed by | Plays |
 |---|---|---|

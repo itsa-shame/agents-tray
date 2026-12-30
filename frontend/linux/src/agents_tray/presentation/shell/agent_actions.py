@@ -29,6 +29,7 @@ from agents_tray.protocol.models import (
     Language,
     LaunchAppsSnapshot,
     LaunchRequest,
+    PromptOutcome,
     ScriptFailure,
     SeedItem,
     SessionFocusOutcome,
@@ -38,6 +39,7 @@ from agents_tray.protocol.models import (
     TerminalTarget,
     TileLook,
     TileMode,
+    UntypedPrompt,
     is_local_machine,
 )
 from agents_tray.protocol.rpc import BackendError
@@ -427,6 +429,22 @@ class AgentActions(BrowserActions):
             _log,
             "launch: tell the silent helper",
         )
+
+    def tell_prompt_not_typed(self, untyped: UntypedPrompt) -> None:
+        """The prompt of a session an agent asked for did not get into its input (the backend's launch.promptNotTyped
+        notification): told, with the prompt to copy."""
+        spawn(self._offer_prompt(untyped), _log, "launch: offer the prompt that was not typed")
+
+    async def _offer_prompt(self, untyped: UntypedPrompt) -> None:
+        texts = self._texts
+        opened = untyped.outcome != PromptOutcome.NOT_OPENED
+        message = texts.format_with(
+            texts.prompt_not_typed_text if opened else texts.prompt_not_opened_text,
+            agents.display_name(untyped.agent),
+            untyped.folder,
+        )
+        if await self._confirm(texts.prompt_not_typed_title, message, texts.copy_prompt):
+            self.copy_text(untyped.prompt)
 
     async def _remove_folder_account(self, row: AccountRow) -> None:
         """Remove and keep the folder, remove and delete it, or cancel; a folder that cannot go is reported, the

@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from .._wire import BOOL, STR, Codec, Field, dict_of, enum_of, list_of, obj, opt, register, union_of
-from .enums import AgentKind, AutomationPermission, LaunchAppKind, LaunchHelperState, LaunchSettlement
+from .enums import AgentKind, AutomationPermission, LaunchAppKind, LaunchHelperState, LaunchSettlement, PromptOutcome
 from .folders import FolderReview
 
 
@@ -36,6 +36,19 @@ class HelperSilence:
     app_id: str
     folder: str
     launch: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UntypedPrompt:
+    """A prompt that did not get into the input of the session an agent asked for (launch.promptNotTyped): the user can
+    copy it."""
+
+    agent: AgentKind
+    account_id: str
+    folder: str
+    outcome: PromptOutcome
+    prompt: str
+    machine_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -223,6 +236,19 @@ register(
         Field("app_id", "appId", STR),
         Field("folder", "folder", STR),
         Field("launch", "launch", opt(STR)),
+    ),
+)
+
+
+register(
+    UntypedPrompt,
+    (
+        Field("agent", "agent", enum_of(AgentKind)),
+        Field("account_id", "accountId", STR),
+        Field("folder", "folder", STR),
+        Field("outcome", "outcome", enum_of(PromptOutcome)),
+        Field("prompt", "prompt", STR),
+        Field("machine_id", "machineId", opt(STR)),
     ),
 )
 
