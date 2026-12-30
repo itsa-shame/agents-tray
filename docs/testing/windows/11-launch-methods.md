@@ -166,7 +166,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 ### LCH-12 · A method that is gone
 `P2` · `config`
 
-1. Quit the app. `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "update general_settings set launch_app = 'alacritty'"`
+1. Quit the app. `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "update general_settings set launch_app = 'alacritty'"`
    on a machine without Alacritty. Start the app; click **New agent**.
 
 **Expect:**

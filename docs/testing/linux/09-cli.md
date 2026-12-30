@@ -139,7 +139,7 @@ and a second freeze place.
 ### CLI-04 · AGENTS_TRAY_ACCOUNT picks the subscription
 `P2` · `config`
 
-**Needs:** the **second Claude subscription** fixture; its id from `sqlite3 <data>/agents-tray.db "select account_id, name from accounts"` (`<id>`).
+**Needs:** the **second Claude subscription** fixture; its id from `sqlite3 <data>/settings.db "select account_id, name from accounts"` (`<id>`).
 
 1. `AGENTS_TRAY_ACCOUNT=<id> send_claude_status 10 62 259200 33333333-4444-4555-8666-777777777777`
 2. `AGENTS_TRAY_ACCOUNT='Not An Id!' send_claude_status 20 62 259200 44444444-5555-4666-8777-888888888888`
@@ -504,11 +504,11 @@ These steps use a test home through `HOME`, so the real `~/.gemini` stays untouc
 ### CLI-37 · Commands that need the settings fail on an unreadable database
 `P2` · `config`
 
-**Needs:** the app quit; a copy of `<data>/agents-tray.db` in the backup folder (`$B`).
+**Needs:** the app quit; a copy of `<data>/settings.db` in the backup folder (`$B`).
 
-1. `chmod 000 <data>/agents-tray.db`
+1. `chmod 000 <data>/settings.db`
 2. `"$cli" run --agent claude; echo $?`; `"$cli" versions; echo $?`
-3. `chmod 600 <data>/agents-tray.db`; `"$cli" versions; echo $?`
+3. `chmod 600 <data>/settings.db`; `"$cli" versions; echo $?`
 
 **Expect:**
 - Step 2: each prints `The tray app's settings could not be read: …` on stderr and exits non-zero; no agent starts.
@@ -522,9 +522,9 @@ These steps use a test home through `HOME`, so the real `~/.gemini` stays untouc
 ordinary user (root ignores `chmod 000`). Change no setting in the app until step 3 is done: a save fails while the
 file is unreadable.
 
-1. `chmod 000 "$data/agents-tray.db"`
+1. `chmod 000 "$data/settings.db"`
 2. `"$cli" run --account <id> --config plan`; `pgrep -af claude`; `/exit`.
-3. `chmod 600 "$data/agents-tray.db"`; quit the app (menu → **Exit**); `"$cli" run --account <id> --config plan`;
+3. `chmod 600 "$data/settings.db"`; quit the app (menu → **Exit**); `"$cli" run --account <id> --config plan`;
    `/exit`.
 
 **Expect:**

@@ -34,7 +34,7 @@ public class AppPathsTests
         Assert.Equal(Path.Combine(paths.DataDir, "launches"), paths.LaunchDir);
         Assert.Equal(Path.Combine(paths.DataDir, "config.json"), paths.ConfigFile);
         Assert.Equal(Path.Combine(paths.DataDir, "accounts.json"), paths.AccountsFile);
-        Assert.Equal(Path.Combine(paths.DataDir, "agents-tray.db"), paths.DatabaseFile);
+        Assert.Equal(Path.Combine(paths.DataDir, "settings.db"), paths.DatabaseFile);
         Assert.Equal(Path.Combine(paths.DataDir, "logs"), paths.LogDir);
     }
 }

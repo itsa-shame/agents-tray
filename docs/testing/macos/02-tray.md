@@ -149,7 +149,7 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
   separator; **Choose folder…**; a separator; **Default folder ▸** with **Last used** (checked while nothing is
   pinned), a separator, the folders to pin, a separator and **Choose folder…**.
 - The click starts the default agent in that folder; `general_settings.last_folder` becomes it
-  (`sqlite3 "<data>/agents-tray.db" "select last_folder from general_settings"`).
+  (`sqlite3 "<data>/settings.db" "select last_folder from general_settings"`).
 
 ### TRAY-13 · Add subscription ▸ opens the Add subscription window
 `P2` · `safe`
@@ -181,7 +181,7 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 **Expect:**
 - The submenu lists **English** and **Русский**, the current one checked.
 - After step 1 the card, the menu and the tooltip are in Russian (the menu starts with **Новый агент**);
-  `general_settings.language` is `ru` (`sqlite3 "<data>/agents-tray.db" "select language from general_settings"`).
+  `general_settings.language` is `ru` (`sqlite3 "<data>/settings.db" "select language from general_settings"`).
   Step 2 brings English back (`en`).
 
 ### TRAY-16 · Open data folder

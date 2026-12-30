@@ -341,7 +341,7 @@ children and grandchildren; note their process ids.
 
 **Expect:**
 - Step 1: it moves to the top, its glyph becomes an accent pin, the list keeps 5 rows; `pinned_sessions`
-  (`sqlite3 <data>/agents-tray.db "select * from pinned_sessions order by position"`) holds its row: `session_id`, `position` 0,
+  (`sqlite3 <data>/settings.db "select * from pinned_sessions order by position"`) holds its row: `session_id`, `position` 0,
   `agent`, `account_id`, `title`, `folder` and `last_activity`.
 - Step 2: it goes back among the others by time; its row leaves `pinned_sessions`.
 

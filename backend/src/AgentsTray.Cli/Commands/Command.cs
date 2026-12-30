@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using AgentsTray.Core.Paths;
+using AgentsTray.Core.Services.Settings.Keys;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
@@ -130,7 +131,8 @@ internal abstract class Command
     {
         try
         {
-            return AppStorage.Open(paths, AppConfig.Defaults(Host.HomeDirectory()), DateTimeOffset.UtcNow, logger);
+            return AppStorage.Open(paths, AppConfig.Defaults(Host.HomeDirectory()), DateTimeOffset.UtcNow, logger,
+                DatabaseKeys.For(paths));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

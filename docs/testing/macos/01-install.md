@@ -60,14 +60,14 @@ installed; INS-01 done in a folder of the user's.
 3. `/usr/libexec/PlistBuddy -c 'Print :LSUIElement' "<bundle>/Contents/Info.plist"`;
    `codesign --verify --deep --strict "<bundle>" && echo verified`
 4. `"<cli>" versions | head -3`
-5. `ls -A "<data>/bin"`; `ls -l "<data>/agents-tray.db"`
+5. `ls -A "<data>/bin"`; `ls -l "<data>/settings.db"`
 
 **Expect:**
 - `<bundle>` is in `/Applications` and belongs to the user. `<cli>` is `-rwxr-xr-x`, belongs to the user and is the
   bundled file byte for byte (`same`). Nothing is left in `~/Applications`.
 - Step 5: `<data>/bin` holds `agents-tray-cli` only (one file; it carries the native SQLite library inside, no library
-  beside it); `<data>/agents-tray.db` exists from the first start (empty tables, no `general_settings` row until a
-  setting changes: `sqlite3 "<data>/agents-tray.db" "select count(*) from general_settings"` prints `0`).
+  beside it); `<data>/settings.db` exists from the first start (empty tables, no `general_settings` row until a
+  setting changes: `sqlite3 "<data>/settings.db" "select count(*) from general_settings"` prints `0`).
 - Step 2: no `com.apple.quarantine` on `<cli>`; both files show the same modification time.
 - Step 3 prints `true` and `verified` (the app's start changed nothing inside the bundle).
 - Step 4 runs without a Gatekeeper prompt and prints the agents' installs.
@@ -185,9 +185,9 @@ settings database (for the 0.8.0 JSON files see INS-30); some settings in it (ch
 Tiles → **Icons** → **OK**) and a changed subscription (rename one in the settings), so `general_settings` and `accounts`
 have rows. The newer archive unpacked.
 
-1. `sqlite3 "<data>/agents-tray.db" "select * from general_settings; select account_id, name from accounts"` and keep
+1. `sqlite3 "<data>/settings.db" "select * from general_settings; select account_id, name from accounts"` and keep
    the output; note `ls -i "<cli>"`.
-2. Quit the app (its menu › Exit) and copy `<data>/agents-tray.db` aside (the quit folds `-wal` into it); move the
+2. Quit the app (its menu › Exit) and copy `<data>/settings.db` aside (the quit folds `-wal` into it); move the
    new `Agents Tray.app` into `/Applications` (Finder: **Replace**; or `rm -rf "<bundle>"` and `mv`); open it.
 
 **Expect:**
@@ -222,12 +222,12 @@ rebuilt) archive unpacked.
 
 **Needs:** 0.8.0 installed and used: `<data>/config.json` with some settings (language Русский, **Icons** view, a pinned
 default folder, a hidden tile with a colour, a pinned session) and `<data>/accounts.json` (a renamed subscription or a
-second one); no `<data>/agents-tray.db` yet (0.8.0 never made one; otherwise rename it away); the new archive unpacked.
+second one); no `<data>/settings.db` yet (0.8.0 never made one; otherwise rename it away); the new archive unpacked.
 Note the pinned folder, the tile id and the subscription names.
 
 1. Quit 0.8.0. Copy `config.json` and `accounts.json` aside. Replace the bundle as in INS-14; open the new app. Wait 10 s.
 2. `ls -A "<data>"`; `grep 'settings:' "<data>"/logs/app-*.log`
-3. `sqlite3 "<data>/agents-tray.db" "select language, terminal, default_agent, pinned_folder, subscription_view from
+3. `sqlite3 "<data>/settings.db" "select language, terminal, default_agent, pinned_folder, subscription_view from
    general_settings; select * from tile_looks; select account_id, name, is_main from accounts; select * from
    history_folders; select session_id, title from pinned_sessions"`
 4. Open the card and the settings.
@@ -237,7 +237,7 @@ Note the pinned folder, the tile id and the subscription names.
 
 **Expect:**
 - Step 2: `config.json.imported` and `accounts.json.imported` exist (renamed, content as copied in step 1; `accounts.json`
-  only if there was one), the originals are gone, `agents-tray.db` is there. `app-*.log` has
+  only if there was one), the originals are gone, `settings.db` is there. `app-*.log` has
   `settings: imported config.json into the database` and `settings: imported accounts.json into the database`.
 - Step 3: the rows hold the values noted before (`language` `ru`, `subscription_view` `icons`, `pinned_folder`, the
   tile's `hidden` and `color`, the subscriptions with their names (a Claude setup-token entry is a folder subscription
@@ -266,7 +266,7 @@ Note the pinned folder, the tile id and the subscription names.
 **Expect:**
 - The first two print `Status line removed from …`; each file gets a backup and has no `statusLine` any more.
 - `--exit` removes the menu-bar icon; no `agents-tray` process is left.
-- `<data>` stays with `agents-tray.db` (settings and subscriptions) and the logs (its `bin/` is now empty); delete it
+- `<data>` stays with `settings.db` (settings and subscriptions) and the logs (its `bin/` is now empty); delete it
   by hand only when wanted.
 
 ## The source installer (`deploy-macos.sh`)
@@ -340,7 +340,7 @@ the person has open).
 - The app quits (icon gone, no `agents-tray` process). The script prints `Status line removed from …` for both files,
   `Removed /Applications/Agents Tray.app` and `Agents tray is uninstalled. Its settings and logs stay in <data>; …`.
 - Neither `settings.json` has a `statusLine` any more; each got a `settings.json.bak-agents-tray-*` backup.
-- `<bundle>`, `<cli>` and the LaunchAgent are gone; `<data>` is still there with `agents-tray.db`
+- `<bundle>`, `<cli>` and the LaunchAgent are gone; `<data>` is still there with `settings.db`
   unchanged (`shasum -a 256` before and after, the app quit).
 - No password prompt (the bundle was the user's; a root-owned one: INS-32).
 - The same works for an app installed from the archive (moved into `/Applications` by hand).
@@ -474,7 +474,7 @@ running; this version's archive unpacked in `<folder>`.
   `Autostart: …` (the login item is written again although `--autostart` was not given).
 - `~/Applications` no longer holds `Agents Tray.app`; the LaunchAgent's `ProgramArguments` now name
   `/Applications/Agents Tray.app`.
-- One app runs, from `/Applications`; one menu-bar icon; `agents-tray.db` is unchanged (the settings and subscriptions are as before).
+- One app runs, from `/Applications`; one menu-bar icon; `settings.db` is unchanged (the settings and subscriptions are as before).
 
 ### INS-34 · The installer refuses to run as root
 `P3` · `safe`
@@ -540,7 +540,7 @@ running; this version's archive unpacked in `<folder>`.
 - The folder gets `tray-icons.png`, `card-dark.png`, `card-light.png`, `card-tip-*.png`, `card-antigravity-*.png`,
   `history-*.png` (the history window), `settings-*.png`, `add-subscription-*.png` and `card-ru.png`, or, if
   the capture fails, `app-*.log` says `screenshots failed` with the reason (record it).
-- The images show made-up data only; the process quits by itself; `<data>/agents-tray.db` is unchanged (`shasum -a 256` before and after); it installs no
+- The images show made-up data only; the process quits by itself; `<data>/settings.db` is unchanged (`shasum -a 256` before and after); it installs no
   helper and writes no status line.
 - The card images show it as it opens from the menu bar: the gear at the top, **New agent** at the bottom (CARD-38).
 

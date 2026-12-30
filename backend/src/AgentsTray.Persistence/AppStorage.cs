@@ -1,10 +1,10 @@
 using AgentsTray.Core.Paths;
+using AgentsTray.Core.Services.Settings.Keys;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Config;
 using AgentsTray.Persistence.Legacy;
 using AgentsTray.Persistence.Mapping;
 using AgentsTray.Persistence.Repositories;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Persistence;
@@ -16,21 +16,27 @@ namespace AgentsTray.Persistence;
 /// </summary>
 public static class AppStorage
 {
-    private const int SqliteCorrupt = 11;
-    private const int SqliteNotADatabase = 26;
-
+    /// <param name="key">The database's key (<see cref="DatabaseKeys.For(AppPaths)" />).</param>
     /// <param name="defaults">What the import fills in for a value config.json does not have.</param>
     /// <exception cref="IOException">
     ///     The database cannot be opened or migrated (<see cref="StorageException" />), or accounts.json
     ///     cannot be read.
     /// </exception>
-    public static IUnitOfWorkFactory Open(AppPaths paths, AppConfig defaults, DateTimeOffset now, ILogger logger)
+    public static IUnitOfWorkFactory Open(AppPaths paths, AppConfig defaults, DateTimeOffset now, ILogger logger,
+        IDatabaseKey key)
     {
-        var database = new AppDatabase(paths.DatabaseFile);
+        var database = SecureDatabase.Open(paths, key, logger);
         MigrateOrRenew(database, logger);
         JsonImport.Run(database, paths, defaults, now, logger);
         LegacyTokenScrub.Run(paths, logger);
         return new UnitOfWorkFactory(database);
+    }
+
+    /// <summary>A plain copy of the database in a new file.</summary>
+    /// <exception cref="StorageException">The database or its key cannot be read, or the copy not written.</exception>
+    public static void Export(AppPaths paths, IDatabaseKey key, string target)
+    {
+        SecureDatabase.Export(paths, key, target);
     }
 
     /// <summary>The settings; the defaults while none are saved.</summary>
@@ -54,10 +60,13 @@ public static class AppStorage
         {
             database.Migrate(logger);
         }
-        catch (StorageException error) when (error.InnerException is SqliteException
-                                             {
-                                                 SqliteErrorCode: SqliteNotADatabase or SqliteCorrupt
-                                             })
+        catch (StorageException error) when (database.IsUnreadable(error))
+        {
+            throw new StorageException(
+                "The settings database does not open with its key. It is left as it is; to start over, move it away.",
+                error.InnerException);
+        }
+        catch (StorageException error) when (AppDatabase.IsDamaged(error))
         {
             var aside = database.MoveAside();
             logger.LogWarning(error, "settings: the database was damaged, moved it to {File} and started over",

@@ -69,7 +69,8 @@ installers: 1.1 GB of downloads and about 8 minutes more.
   packages (`plugins/` beside the backend; in the macOS bundle `Contents/Resources/plugins`). The VS Code integration
   tests download VS Code into `.vscode-test/`; the JetBrains build compiles with JDK 21 and downloads the IDE
   platform (about 1 GB) into `~/.gradle` once; `sh scripts/ci-linux.sh` in `plugins/nvim` downloads a Neovim on Linux.
-- **The settings database**: `sqlite3 <data>/agents-tray.db`; quit the app before editing rows.
+- **The settings database** is encrypted: `agents-tray-cli settings-export <file>` writes a plain copy for `sqlite3`.
+  Delete the copy afterwards.
 - **A status line by hand**: pipe a JSON with `session_id` into `agents-tray-cli statusline` (the record appears in
   `status/`), or the documented Antigravity payload into `agents-tray-cli statusline --agent antigravity` (it lands in
   `antigravity/`). Both print nothing and exit 0.

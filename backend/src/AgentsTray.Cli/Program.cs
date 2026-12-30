@@ -28,6 +28,7 @@ Command[] commands =
     new MemoryBridgeCommand(paths),
     new McpCommand(paths),
     new PtyChildCommand(),
+    new SettingsExportCommand(paths),
     askpass
 ];
 

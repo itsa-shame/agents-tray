@@ -1,28 +1,38 @@
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { CLIENT } from '../services/clients';
+import { processEnv } from '../services/sandbox/environment';
 import type { Sandbox } from '../services/sandbox/sandbox';
 
-const BUSY_TIMEOUT_MS = 5_000;
+const EXPORT_TIMEOUT_MS = 30_000;
+let copies = 0;
 
 /** The settings database's file in the sandbox's data folder. */
 export function settingsDatabase(sandbox: Sandbox): string {
-  return path.join(sandbox.dataDir, 'agents-tray.db');
+  return path.join(sandbox.dataDir, 'settings.db');
 }
 
 /**
- * The sandbox's settings database (<data>/agents-tray.db), opened read-only for one query; while the app writes, the
- * query waits for it (SQLite's busy timeout) instead of failing with "database is locked".
+ * One query on the sandbox's settings database (<data>/settings.db). It is encrypted, so the CLI writes a plain copy
+ * (agents-tray-cli settings-export) for the query; the copy goes right after.
  */
 export function querySettings<T>(sandbox: Sandbox, sql: string, ...params: (string | number | null)[]): T[] {
-  const file = settingsDatabase(sandbox);
-  if (!fs.existsSync(file)) return [];
+  if (!fs.existsSync(settingsDatabase(sandbox))) return [];
 
-  const db = new DatabaseSync(file, { readOnly: true, timeout: BUSY_TIMEOUT_MS });
+  const copy = path.join(sandbox.temp, `settings-${process.pid}-${copies++}.db`);
   try {
-    return db.prepare(sql).all(...params) as T[];
+    execFileSync(CLIENT.cli(sandbox.dataDir), ['settings-export', copy],
+      { env: processEnv(sandbox), cwd: sandbox.home, timeout: EXPORT_TIMEOUT_MS, stdio: 'pipe' });
+    const db = new DatabaseSync(copy, { readOnly: true });
+    try {
+      return db.prepare(sql).all(...params) as T[];
+    } finally {
+      db.close();
+    }
   } finally {
-    db.close();
+    fs.rmSync(copy, { force: true });
   }
 }
 

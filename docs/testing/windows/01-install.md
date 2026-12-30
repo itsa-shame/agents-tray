@@ -51,7 +51,7 @@ person's OK, after the backup in the [Preparation](README.md#preparation).
   Windows App SDK).
 - No file carries a `Zone.Identifier` stream (the installer unblocks what came from the download).
 - Nothing was written to `Program Files` and no administrator prompt appeared.
-- `<data>` exists; until a setting changes it holds `agents-tray.db` (empty tables, no `general_settings` row), `logs`,
+- `<data>` exists; until a setting changes it holds `settings.db` (empty tables, no `general_settings` row), `logs`,
   `instance` and `versions` (`probes.json` from the startup scan of the agents' installs).
 
 ### INS-04 · Claude Code's status line is set, with a backup
@@ -175,13 +175,13 @@ put them back afterwards.
 `P1` · `system`
 
 **Needs:** an older version installed and running (for a same-version check, the current archive works too);
-some settings in `<data>\agents-tray.db` (`general_settings`: language, a pinned folder: the card's arrow →
+some settings in `<data>\settings.db` (`general_settings`: language, a pinned folder: the card's arrow →
 **Default folder ▸**); and rows in `accounts`, which exist only once a subscription changed (rename one in Settings →
 Agents → Subscriptions, or add one). Without them, check `general_settings` alone. `sqlite3` is needed
 (`winget install SQLite.SQLite` once, then a new terminal).
 
 1. Save the query output aside (reading while the app runs is fine):
-   `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" ".dump general_settings" ".dump accounts" > <work>\db-before.sql`
+   `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" ".dump general_settings" ".dump accounts" > <work>\db-before.sql`
 2. Run the newer archive's `install.ps1`.
 
 **Expect:**
@@ -227,7 +227,7 @@ Agents → Subscriptions, or add one). Without them, check `general_settings` al
 - The app quits (icon gone). The script prints `Status line removed from …` for both files,
   `Removed …\Startup\Agents tray.lnk` and `Removed <install>`.
 - Neither `settings.json` has a `statusLine` any more; each got a `settings.json.bak-agents-tray-*` backup.
-- `<install>` and the Startup shortcut are gone; `<data>` is still there with `agents-tray.db`
+- `<install>` and the Startup shortcut are gone; `<data>` is still there with `settings.db`
   (settings and subscriptions as before; `sqlite3 <db> ".dump general_settings"` is unchanged).
 
 ### INS-19 · Uninstall while agents run
@@ -361,12 +361,12 @@ as administrator).
 `P1` · `system`
 
 **Needs:** 0.8.0 installed with `<data>\config.json` (language `ru`, a pinned folder, `terminal` `newTab`) and
-`<data>\accounts.json` (a renamed or added subscription); no `agents-tray.db` yet; the new archive; `sqlite3`
+`<data>\accounts.json` (a renamed or added subscription); no `settings.db` yet; the new archive; `sqlite3`
 (`winget install SQLite.SQLite`).
 
 1. Quit the app. Run the new archive's `install.ps1`; let it start the app.
 2. Read the files in `<data>` and `<data>\logs\app-*.log`; run
-   `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select language, terminal, pinned_folder from general_settings" "select account_id, name, is_main from accounts"`.
+   `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select language, terminal, pinned_folder from general_settings" "select account_id, name, is_main from accounts"`.
 3. Quit the app. Write `{ "language": "en" }` to a new `<data>\config.json`. Start the app again.
 
 **Expect:**

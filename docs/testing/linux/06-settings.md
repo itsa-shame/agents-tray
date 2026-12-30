@@ -119,7 +119,7 @@ no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field 
 2. Open the settings again.
 
 **Expect:**
-- The change is not saved: `.dump general_settings` of `<data>/agents-tray.db` (`sqlite3`) is as before, the page shows the saved choice.
+- The change is not saved: `.dump general_settings` of `<data>/settings.db` (`sqlite3`) is as before, the page shows the saved choice.
 
 ## Pages, breadcrumbs, back and forward
 
@@ -263,7 +263,7 @@ no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field 
 **Expect:**
 - The settings close; the card shows the subscriptions as icons and a pin on the launch line.
 - `general_settings.subscription_view` is `icons` and `general_settings.pinned_folder` is the folder the radio named
-  (`sqlite3 <data>/agents-tray.db "select subscription_view, pinned_folder from general_settings"`).
+  (`sqlite3 <data>/settings.db "select subscription_view, pinned_folder from general_settings"`).
 
 ### SET-24 · Apply saves and stays open
 `P2` · `config`
@@ -276,7 +276,7 @@ no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field 
 ### SET-25 · Cancel drops every drafted page
 `P1` · `config`
 
-1. Save `sqlite3 <data>/agents-tray.db ".dump general_settings"` and `".dump history_folders"` aside (a text file). On **Tiles** check another view; on **Session history** tick a folder's **Pinned**.
+1. Save `sqlite3 <data>/settings.db ".dump general_settings"` and `".dump history_folders"` aside (a text file). On **Tiles** check another view; on **Session history** tick a folder's **Pinned**.
 2. Click **Cancel**. Open the settings again.
 
 **Expect:**
@@ -291,7 +291,7 @@ no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field 
 2. On **Tiles** check another view (Apply enabled). Click **Cancel**.
 
 **Expect:**
-- The new name is kept after Cancel (`accounts.name` in `<data>/agents-tray.db` and the card show it): adding, renaming, removing and signing in
+- The new name is kept after Cancel (`accounts.name` in `<data>/settings.db` and the card show it): adding, renaming, removing and signing in
   act at once, like **Switch version…**, **Switch back** and **Keep** on Installations.
 - The view change is gone. Drafted are: language, the default subscription, the folder,
   the view, the tiles, the history folders, the Installations choices (install, freeze) and the configurations.
@@ -306,7 +306,7 @@ no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field 
 3. In the settings click **Apply**.
 
 **Expect:**
-- Tile A has its background and tile B stays hidden: `tile_looks` holds both (`sqlite3 <data>/agents-tray.db "select * from tile_looks"`): a background row for A, `hidden` 1 for B.
+- Tile A has its background and tile B stays hidden: `tile_looks` holds both (`sqlite3 <data>/settings.db "select * from tile_looks"`): a background row for A, `hidden` 1 for B.
 
 ## Language
 
@@ -453,7 +453,7 @@ no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field 
 `P1` · `config` `agent`
 
 **Needs:** `sqlite3` (`sudo apt install sqlite3`); `kitty` and `foot` installed (the README's recipe), and a terminal
-that automatic would pick (CARD-22); `general_settings.terminal_app` empty (`sqlite3 <data>/agents-tray.db "select terminal_app from general_settings"`
+that automatic would pick (CARD-22); `general_settings.terminal_app` empty (`sqlite3 <data>/settings.db "select terminal_app from general_settings"`
 prints an empty line or nothing).
 
 1. Open the settings, go to **Launch › Terminal**. Read the page and the field's hint.
@@ -503,3 +503,16 @@ prints an empty line or nothing).
   opened.
 - In step 2 it opens at the dragged size and fits the smaller window. After the app restarts it opens at its first
   size.
+
+### SET-58 · The settings database is encrypted
+
+**Before:** the data folder of 0.13.0 with some settings (its `agents-tray.db`), the app quit.
+
+1. Install this version and start it.
+   - Language, subscriptions, launch configurations and pinned folders are as before.
+   - `<data>` holds `settings.db`, and `agents-tray.db` with its `-wal` and `-shm` is gone.
+2. Open `<data>/settings.db` with `sqlite3`: "file is not a database".
+3. `agents-tray-cli settings-export <new file>`: the copy opens with `sqlite3` and holds the settings. Delete it.
+4. Quit the app, rename the key away (`settings.key`; the item `AgentsTray` in Keychain or the key ring), start it.
+   - The app starts on defaults, the backend's log says that the key is not available, `settings.db` is unchanged.
+5. Quit, put the key back, start: the settings are there again.

@@ -31,7 +31,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-02 · Ready-made configurations, none of them the default
 `P1` · `safe`
 
-**Needs:** clean data (or no rows in `launch_agents`: `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select * from launch_agents"`; `winget install SQLite.SQLite` once).
+**Needs:** clean data (or no rows in `launch_agents`: `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select * from launch_agents"`; `winget install SQLite.SQLite` once).
 
 1. Read the table for each agent.
 
@@ -377,7 +377,7 @@ sessions of Claude and Codex.
 **Needs:** CFG-21's configuration (`--model a&b`) made Claude's default.
 
 1. Click **New agent** on a Claude tile.
-2. Quit the app. In `<data>\agents-tray.db` replace that configuration's rows in `launch_arguments` (`agent` `claude`, its `config_id`) with
+2. Quit the app. In `<data>\settings.db` replace that configuration's rows in `launch_arguments` (`agent` `claude`, its `config_id`) with
    the flags `--verbose` = `x` and `--permission-mode` = `yolo`
    (`delete from launch_arguments where agent = 'claude' and config_id = '<id>'`, then two `insert into launch_arguments (agent, config_id, position, flag, value) values ('claude', '<id>', 0, '--verbose', 'x'), ('claude', '<id>', 1, '--permission-mode', 'yolo')`). Start the app and a new agent again.
 
@@ -390,7 +390,7 @@ sessions of Claude and Codex.
 ### CFG-32 · The saved shape of the launch configurations
 `P3` · `config`
 
-1. After CFG-22 and CFG-27, read `launch_agents`, `launch_configs`, `launch_arguments`, `launch_variables` and `launch_choices` in `<data>\agents-tray.db`
+1. After CFG-22 and CFG-27, read `launch_agents`, `launch_configs`, `launch_arguments`, `launch_variables` and `launch_choices` in `<data>\settings.db`
    (`select * from <table>` for each).
 
 **Expect:**
@@ -410,7 +410,7 @@ sessions of Claude and Codex.
 - Claude Code: two ticked rows, **Usage telemetry…** (`DISABLE_TELEMETRY=1`) and **Error reports**
   (`DISABLE_ERROR_REPORTING=1`). Codex: one ticked row, **Analytics…** (`-c analytics.enabled=false`). Antigravity: no
   table, a note that the CLI keeps the choice with the account and that `/config` › Enable Telemetry turns it off.
-- After step 2 the agent has `DISABLE_TELEMETRY=1` and no `DISABLE_ERROR_REPORTING`; `<data>\agents-tray.db` table
+- After step 2 the agent has `DISABLE_TELEMETRY=1` and no `DISABLE_ERROR_REPORTING`; `<data>\settings.db` table
   `telemetry_allowed` holds one row, `claude-error-reports`. After step 3 the table is empty.
 - A Codex agent started from a tile runs `codex -c analytics.enabled=false …` (the terminal's process command line).
 - Searching the settings for `telemetry` (`телеметрия` in Russian) finds the Configurations page.

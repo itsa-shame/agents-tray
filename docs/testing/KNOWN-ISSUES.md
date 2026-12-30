@@ -61,6 +61,7 @@ its UI code; each row needs a run on the new client before it is closed or kept.
 | A8 | VER-09, VER-13 | The Antigravity switch help says older builds come from winget-pkgs on every OS; on macOS and Linux only the manifest's latest and builds already seen are offered. | `SwitchAgyHelp` text vs `VersionFeeds` | low |
 | A9 | TRAY-12, CARD-17 | The tray menu's recent folders come only from Claude's prompt history, the card's arrow adds every agent's recent sessions: the two lists differ. | `TrayController.ShowTrayMenu` vs `CardData` | low |
 | A11 | INS-31 | macOS `install.sh --uninstall --apps <folder>` without a scratch HOME also removes the real install's helper, status lines and login item (they are per user, not per folder). | `scripts/deploy-macos.sh` | low |
+| A12 | — | macOS and Linux: agents that write to the shared memory at the same moment lose a line of the authors' journal, so a page shows "author not recorded". The test `Writers_at_the_same_time_lose_no_line` fails there. | Likely `MemoryWriteJournal.Append`: .NET takes `FileShare.Read` as a shared lock on Unix, so several writers get in and write at the same place. | low |
 
 Documentation mismatches found on the way (fixed in the plans, README still to check): Claude sessions never show
 "needs approval" (only the Antigravity CLI reports it). Since 68832e6 every command reports a bad argument by name

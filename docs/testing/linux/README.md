@@ -10,6 +10,10 @@ has run on Ubuntu 26.04 with GNOME on Wayland (its AppIndicator extension as the
 desktop (KDE Plasma, Hyprland with Waybar) is a **Full** run, and a failure early on (the app does not start, no tray
 icon) blocks most later cases — record it and stop.
 
+> The settings database is encrypted. Wherever a case looks into `settings.db`, look into a plain copy:
+> `agents-tray-cli settings-export /tmp/settings-copy.db`, then `sqlite3 /tmp/settings-copy.db "…"`.
+> Make a new copy for each look and delete it afterwards.
+
 ## Files
 
 [01-install](01-install.md) · [02-tray](02-tray.md) · [03-card](03-card.md) · [04-subscriptions](04-subscriptions.md) ·
@@ -76,7 +80,7 @@ Shell for the steps: bash.
 Once per run, before any `config` case:
 
 1. Quit the app: tray menu → **Exit**, or `~/.local/lib/agents-tray/current/agents-tray --exit`.
-2. Back up the app's data (the settings database `agents-tray.db` is in it; the app is quit, so its `-wal` is folded in) and the agents' settings:
+2. Back up the app's data (the settings database `settings.db` is in it; the app is quit, so its `-wal` is folded in) and the agents' settings:
 
    ```bash
    d="${XDG_DATA_HOME:-$HOME/.local/share}/AgentsTray"
@@ -98,7 +102,7 @@ Once per run, before any `config` case:
    ```
 
    and, on GNOME `command -v xprop xwininfo` (package `x11-utils`, for CARD-01), `command -v sqlite3` (`sudo apt install sqlite3`; the cases read
-   the settings database `<data>/agents-tray.db` with it, also while the app runs, but edit it only with the app quit), and that the panel shows tray icons of other apps.
+   the settings database `<data>/settings.db` with it, also while the app runs, but edit it only with the app quit), and that the panel shows tray icons of other apps.
 6. Start the app: from the app menu (Agents tray) or `~/.local/lib/agents-tray/current/agents-tray &` in a terminal of
    the desktop session.
 
@@ -160,7 +164,7 @@ with `sudo mv /usr/bin/xdg-terminal-exec /usr/bin/xdg-terminal-exec.off` (if it 
 
 | Fixture | How to reach it |
 |---|---|
-| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (`agents-tray.db` with empty tables, no `general_settings` row until a setting changes, no `accounts` rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
+| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (`settings.db` with empty tables, no `general_settings` row until a setting changes, no `accounts` rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
 | **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes, each main login signed in and past its first-run screens; the card shows three main tiles |
 | **claude only** | only Claude Code found: rename the other executables and data folders (`~/.codex`, `~/.gemini`) away for the case |
 | **second Claude subscription** | a Claude subscription added with "+" in a folder of its own (SUB-43), signed in with a second account |

@@ -1,5 +1,6 @@
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Settings.Keys;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Config;
@@ -22,7 +23,7 @@ public sealed record OpenedState(AppState State, bool Saved)
         var now = DateTimeOffset.UtcNow;
         try
         {
-            var store = AppStorage.Open(paths, configDefaults, now, logger);
+            var store = AppStorage.Open(paths, configDefaults, now, logger, DatabaseKeys.For(paths));
             return new OpenedState(new AppState(paths, AppStorage.ReadConfig(store, configDefaults),
                 AppStorage.ReadAccounts(store, now), new DatabaseSettingsStore(store)), true);
         }

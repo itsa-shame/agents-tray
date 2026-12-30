@@ -218,7 +218,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 
 **Needs:** REM-07 done.
 
-1. Search `<data>\logs\*.log`, `<data>\agents-tray.db` (`sqlite3 … .dump`) and `<data>\ssh\*` for `<password>`.
+1. Search `<data>\logs\*.log`, `<data>\settings.db` (`sqlite3 … .dump`) and `<data>\ssh\*` for `<password>`.
 
 **Expect:**
 - No match anywhere; the machine's row in `machines` holds address, port, `agents-tray`, the identity file path, no

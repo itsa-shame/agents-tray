@@ -9,7 +9,7 @@ the README's **Terminal control**.
 
 ## Data files
 
-Settings and subscriptions are in one SQLite database, `$D/agents-tray.db` (`-wal` and `-shm` beside it while the app
+Settings and subscriptions are in one SQLite database, `$D/settings.db` (`-wal` and `-shm` beside it while the app
 runs). Read it with the built-in `sqlite3` (reading while the app runs is fine); edit rows only with the app quit.
 
 ### ROB-01 · A damaged database is moved aside and the defaults are used
@@ -18,18 +18,18 @@ runs). Read it with the built-in `sqlite3` (reading while the app runs is fine);
 **Needs:** the app running with some settings changed (language Русский, a pinned default folder) and the second
 Claude subscription.
 
-1. Quit the app. Copy `$D/agents-tray.db` to the backup folder. `printf 'this is not a database' > "$D/agents-tray.db"`;
-   `rm -f "$D/agents-tray.db-wal" "$D/agents-tray.db-shm"`.
+1. Quit the app. Copy `$D/settings.db` to the backup folder. `printf 'this is not a database' > "$D/settings.db"`;
+   `rm -f "$D/settings.db-wal" "$D/settings.db-shm"`.
 2. Start the app. Open the card. `ls "$D"`; `grep 'settings:' "$D"/logs/app-*.log`
-3. Change any setting (menu → **Language** → **English**); `sqlite3 "$D/agents-tray.db" "select language from general_settings"`
+3. Change any setting (menu → **Language** → **English**); `sqlite3 "$D/settings.db" "select language from general_settings"`
 
 **Expect:**
 - The app starts without an alert; the card is in English with the main subscriptions only, and the default folder is
   the home folder (the defaults).
-- `$D/agents-tray.db.corrupt-<UTC yyyyMMddHHmmss>` holds the text of step 1; a new `agents-tray.db` is there. `app-*.log`
-  has the warning `settings: the database was damaged, moved it to agents-tray.db.corrupt-<time> and started over`.
+- `$D/settings.db.corrupt-<UTC yyyyMMddHHmmss>` holds the text of step 1; a new `settings.db` is there. `app-*.log`
+  has the warning `settings: the database was damaged, moved it to settings.db.corrupt-<time> and started over`.
 - After step 3 the new database holds `en`.
-- Restore: quit the app, put the backed-up `agents-tray.db` back (remove the new one and its `-wal`/`-shm`), start the
+- Restore: quit the app, put the backed-up `settings.db` back (remove the new one and its `-wal`/`-shm`), start the
   app; the settings and the second subscription are back.
 
 ### ROB-02 · A bad value falls back on its own, the others stay
@@ -37,11 +37,11 @@ Claude subscription.
 
 **Needs:** a row in `general_settings` (change any setting first), `language` `ru`.
 
-1. Quit the app. `sqlite3 "$D/agents-tray.db" "update general_settings set subscription_view = 'grid', terminal =
+1. Quit the app. `sqlite3 "$D/settings.db" "update general_settings set subscription_view = 'grid', terminal =
    'split', default_agent = 'gemini'; insert into tile_looks (account_id, hidden, color) values ('Bad Id', 0, 'teal');
    insert into hotkeys (action, hotkey) values ('toggleCard', 'Banana+Q')"`.
 2. Start the app. Open the card.
-3. Quit the app. `sqlite3 "$D/agents-tray.db" "update general_settings set language = 'xx'"`. Start the app.
+3. Quit the app. `sqlite3 "$D/settings.db" "update general_settings set language = 'xx'"`. Start the app.
 
 **Expect:**
 - Step 2: the interface is Russian (the good value is kept); the subscriptions use the view by their number; new
@@ -54,7 +54,7 @@ Claude subscription.
 `P2` · `config`
 
 **Needs:** 0.8.0's data as in INS-30 (`$D/accounts.json` with a second Claude subscription, `config.json`, no
-`agents-tray.db`); the new version not started on it yet.
+`settings.db`); the new version not started on it yet.
 
 1. Quit the app. Copy `$D/accounts.json` to the backup folder. `printf '[[[' > "$D/accounts.json"`.
 2. Start the app. Open the card. `ls "$D"`
@@ -62,7 +62,7 @@ Claude subscription.
 **Expect:**
 - The card shows only the main subscriptions; no alert; the main subscriptions are stored in `accounts`.
 - `$D/accounts.json.corrupt-<UTC yyyyMMddHHmmss>` holds the broken text.
-- Restore: quit the app, put the backed-up `accounts.json` back and remove `agents-tray.db` (with `-wal`/`-shm`), start
+- Restore: quit the app, put the backed-up `accounts.json` back and remove `settings.db` (with `-wal`/`-shm`), start
   the app; the import runs again and the second subscription is back.
 
 ### ROB-04 · An unreadable database is never wiped
@@ -70,10 +70,10 @@ Claude subscription.
 
 **Needs:** second Claude subscription. The app quit.
 
-1. `shasum -a 256 "$D/agents-tray.db"`; `chmod 000 "$D/agents-tray.db"`.
+1. `shasum -a 256 "$D/settings.db"`; `chmod 000 "$D/settings.db"`.
 2. Start the app, open the card, wait 15 s. Change a setting (menu → **Language**). Open **Settings** → **Agents ›
    Subscriptions**. `grep 'settings:' "$D"/logs/app-*.log`
-3. Quit the app. `chmod 600 "$D/agents-tray.db"`; `shasum -a 256 "$D/agents-tray.db"`. Start the app again.
+3. Quit the app. `chmod 600 "$D/settings.db"`; `shasum -a 256 "$D/settings.db"`. Start the app again.
 
 **Expect:**
 - While the file is unreadable the app starts with the defaults and the main subscriptions and keeps its changes in
@@ -118,10 +118,10 @@ Claude subscription.
 
 **Needs:** the app running with a row in `general_settings` (change any setting first).
 
-1. In a second Terminal window hold the database's write lock: `sqlite3 "$D/agents-tray.db" "begin exclusive;" ".shell
+1. In a second Terminal window hold the database's write lock: `sqlite3 "$D/settings.db" "begin exclusive;" ".shell
    sleep 120"`.
 2. In the app change a setting that saves at once (menu → **Language** → **Русский**), within those 120 s.
-3. After the lock is released (the command ends), look at the setting and `sqlite3 "$D/agents-tray.db" "select language
+3. After the lock is released (the command ends), look at the setting and `sqlite3 "$D/settings.db" "select language
    from general_settings"`.
 
 **Expect:**
@@ -166,7 +166,7 @@ Claude subscription.
 1. `grep -rl 'sk-ant-' "$D"`
 
 **Expect:**
-- No hit: not in `agents-tray.db` (nor its `-wal`/`-shm`), `logs/`, `status/`, `launches/`, nor in a
+- No hit: not in `settings.db` (nor its `-wal`/`-shm`), `logs/`, `status/`, `launches/`, nor in a
   `config.json.imported` / `accounts.json.imported` kept from the upgrade.
 
 ## Folders and names
@@ -271,7 +271,7 @@ Claude subscription.
 - Every text switches at once, without a restart: the menu reads **Новый агент**, **Настройки…**, **Язык**, **Выход**;
   the card **Подписки**, **Активные сессии** / **Нет активных сессий**, **Недавние**, **История**.
 - No English text is left (product names and flag names stay); no text is cut off or overlaps.
-- `general_settings.language` is `ru`, then `en` (`sqlite3 "$D/agents-tray.db" "select language from general_settings"`).
+- `general_settings.language` is `ru`, then `en` (`sqlite3 "$D/settings.db" "select language from general_settings"`).
 
 ### ROB-19 · Russian plurals and durations
 `P3` · `agent` `config`

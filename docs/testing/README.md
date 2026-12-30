@@ -67,7 +67,7 @@ case retires its number; a new case takes the next free one.
 
 **Expect:**
 - A terminal opens in the default folder running `codex`.
-- `general_settings.last_folder` in `<data>/agents-tray.db` is that folder.
+- `general_settings.last_folder` in `<data>/settings.db` is that folder.
 ```
 
 - **Priority**: `P1` smoke — every release, on every OS released; `P2` regression — when the area changed; `P3` edge
@@ -77,7 +77,7 @@ case retires its number; a new case takes the next free one.
 | Tag | Changes | Who may run it |
 |---|---|---|
 | `safe` | nothing outside the app's own window state | anyone |
-| `config` | the data folder (the settings database `agents-tray.db`, `status/`…) | anyone, after the backup in the plan's Preparation |
+| `config` | the data folder (the settings database `settings.db`, `status/`…) | anyone, after the backup in the plan's Preparation |
 | `agent` | starts an agent or a terminal; an agent may spend a little quota (send no prompt unless a step says so, then a one-word prompt) | anyone |
 | `net` | reads public feeds (npm registry, GitHub, agy manifest, winget-pkgs) or downloads a build | anyone with network |
 | `system` | outside the data folder: agent installs and versions, `~/.claude/settings.json`, user environment variables, autostart, Codex `config.toml`, the installed app's files | a person, or an agent with the person's OK for this run; free on a disposable test machine |
@@ -139,11 +139,10 @@ Results: `pass`, `fail` (with what was seen), `blocked` (a need could not be met
   "working", open the card right after sending and screenshot at once; agy shows it longer while it runs a command.
 - Prefer files as evidence (the settings database, `status/`, `logs/app-*.log`, `logs/backend-*.log`, `logs/cli-*.log`) over
   pixels.
-- The settings and subscriptions are in `<data>/agents-tray.db` (SQLite; tables in README.md, Settings). Read it with
-  `sqlite3` (macOS has it; Windows: `winget install SQLite.SQLite`; Linux: `sudo apt install sqlite3`), e.g.
-  `sqlite3 <data>/agents-tray.db "select language, last_folder from general_settings"`; reading while the app runs is
-  fine, quit the app before editing rows. A backup of the settings is a copy of `agents-tray.db` taken with the app
-  quit. `config.json` and `accounts.json` appear only in the import cases (an update from 0.8.0, renamed `*.imported`).
+- The settings and subscriptions are in `<data>/settings.db` (encrypted SQLite; tables in README.md, Settings). Read a
+  plain copy: `agents-tray-cli settings-export <new file>`, then `sqlite3 <new file> "select language, last_folder from
+  general_settings"`; delete the copy. A backup of the settings is the whole data folder taken with the app quit; on
+  another computer or account its key does not open it.
 - Logs: the app writes `<data>/logs/app-yyyyMMdd.log` (its own UI: the card, the menus, shortcuts, focus), its backend
   `<data>/logs/backend-yyyyMMdd.log` (the process the app starts: settings, subscriptions, scans, launches, installs), the
   CLI `<data>/logs/cli-yyyyMMdd.log` (`app-20261202.log`).

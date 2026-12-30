@@ -218,7 +218,7 @@ R10's last part. What stays for a person is what only a real server, a real term
 
 **Needs:** REM-07 done.
 
-1. `grep -rF -- '<password>' <data>/logs <data>/ssh`; `sqlite3 <data>/agents-tray.db .dump | grep -F -- '<password>'`.
+1. `grep -rF -- '<password>' <data>/logs <data>/ssh`; `sqlite3 <data>/settings.db .dump | grep -F -- '<password>'`.
 
 **Expect:**
 - No match anywhere; the machine's row in `machines` holds address, port, `agents-tray`, the identity file path, no

@@ -15,8 +15,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- The bundled e_sqlite3 has a native build for every head's RID. -->
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15"/>
+        <!-- SQLite with encryption (SQLite3 Multiple Ciphers) in place of the plain build; native for every head's RID. -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.Core" Version="10.0.15"/>
+        <PackageReference Include="SQLite3MC.PCLRaw.bundle" Version="2.8.0"/>
         <!-- dotnet ef (migrations) only: kept out of the projects that reference this one. -->
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
             <PrivateAssets>all</PrivateAssets>

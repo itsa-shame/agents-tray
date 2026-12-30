@@ -153,7 +153,7 @@ and a second freeze place.
 ### CLI-04 · AGENTS_TRAY_ACCOUNT picks the subscription
 `P2` · `config`
 
-**Needs:** the **second Claude subscription** fixture; its id from `accounts.account_id` in `<data>\agents-tray.db` (`<id>`; `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select account_id, name from accounts"`).
+**Needs:** the **second Claude subscription** fixture; its id from `accounts.account_id` in `<data>\settings.db` (`<id>`; `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select account_id, name from accounts"`).
 
 1. `$env:AGENTS_TRAY_ACCOUNT = '<id>'; Send-ClaudeStatus -Session 33333333-4444-4555-8666-777777777777 -FiveHour 10; Remove-Item Env:AGENTS_TRAY_ACCOUNT`
 2. `$env:AGENTS_TRAY_ACCOUNT = 'Not An Id!'; Send-ClaudeStatus -Session 44444444-5555-4666-8777-888888888888 -FiveHour 20; Remove-Item Env:AGENTS_TRAY_ACCOUNT`
@@ -550,9 +550,9 @@ These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`
 **Needs:** the app running; Claude's configurations include `plan`; the second Claude subscription (`<id>`). Change no
 setting in the app until step 3 is done: a save fails while the file is denied.
 
-1. Deny yourself reading the database: `icacls "$data\agents-tray.db" /deny "${env:USERNAME}:(R)"`.
+1. Deny yourself reading the database: `icacls "$data\settings.db" /deny "${env:USERNAME}:(R)"`.
 2. `& $cli run --account <id> --config plan`; check the claude command line; `/exit`.
-3. `icacls "$data\agents-tray.db" /remove:d $env:USERNAME`; quit the app (tray menu → **Exit**);
+3. `icacls "$data\settings.db" /remove:d $env:USERNAME`; quit the app (tray menu → **Exit**);
    `& $cli run --account <id> --config plan`; `/exit`.
 
 **Expect:**

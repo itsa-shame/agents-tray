@@ -242,7 +242,7 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 
 1. Search the logs, the tray's SSH folder and the database for `<password>`:
    `grep -rlF -- '<password>' "<data>/logs" "<data>/ssh"`;
-   `sqlite3 "<data>/agents-tray.db" .dump | grep -cF -- '<password>'`.
+   `sqlite3 "<data>/settings.db" .dump | grep -cF -- '<password>'`.
 2. Look for a login Keychain item naming the server: `security dump-keychain | grep -c -- '<server>'` (attributes only,
    no secrets), compared with the count before REM-03.
 

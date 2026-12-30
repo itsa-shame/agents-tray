@@ -66,8 +66,15 @@ is `~/.codex` (or the user's own) and `<data>/codex/<id>`; `--gemini_dir` is agy
 
 - A change (card, menus, settings OK / Apply) is one unit of work: the mappers write the differences from the stored
   rows in one transaction, then the state changes and is published. A failed save leaves the state as it was.
-- At start the database is migrated only when `user_version` is below the schema version; a file that is not a
-  database is moved to `agents-tray.db.corrupt-<time>`. The 0.8.0 JSON files are imported once and renamed.
+- The database is encrypted as a whole (SQLite3 Multiple Ciphers, ChaCha20-Poly1305, a random 256-bit key). The first
+  start makes it and its key; the plain `agents-tray.db` of 0.13.0 and before is copied into it, checked and deleted.
+  The key is kept by Windows for the user (DPAPI, `settings.key`), in macOS's Keychain or Linux's Secret Service (item
+  `AgentsTray` / `settings-key`), and in `settings.key` (0600) where there is no such store: a server, a session over ssh.
+- Without its key the database is refused and left as it is: the backend runs on the defaults and saves nothing.
+  `agents-tray-cli settings-export <file>` writes a plain copy.
+- At start the database is migrated only when `user_version` is below the schema version; a damaged file is moved to
+  `settings.db.corrupt-<time>` (a damaged plain one to `agents-tray.db.corrupt-<time>`). The 0.8.0 JSON files are
+  imported once and renamed.
 
 ## Rules the scans follow
 
@@ -91,7 +98,8 @@ Never commit them and never reset them without asking. `<data>` is `%LOCALAPPDAT
 
 | Path | Holds |
 |---|---|
-| `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite, `user_version` = the schema version). Rows about a server's subscriptions carry its `machine_id`; this computer's carry `local`. Servers keep name, address, port, user and identity file path, never a key or a password |
+| `<data>/settings.key` | the database's key where a file keeps it (Windows: encrypted by DPAPI) |
+| `<data>/settings.db` (+ `-wal`, `-shm`) | the settings and subscriptions (encrypted SQLite, `user_version` = the schema version). Rows about a server's subscriptions carry its `machine_id`; this computer's carry `local`. Servers keep name, address, port, user and identity file path, never a key or a password |
 | `<data>/claude/<id>/`, `<data>/codex/<id>/`, `<data>/agy/<id>/` | a subscription's own agent folder: its sign-in, sessions, history and copied settings; deleted only when the subscription is removed with "delete folder" |
 | `<data>/sync-backups/` | what a sync with the master replaced or removed; `toolkit-<yyyyMMdd-HHmmss>/<folder>/`: what a pass of the shared toolkit replaced or removed in each folder, kept 30 days |
 | `<data>/status/`, `<data>/antigravity/`, `<data>/launches/` | status-line records (pruned after 14 days), launch markers |

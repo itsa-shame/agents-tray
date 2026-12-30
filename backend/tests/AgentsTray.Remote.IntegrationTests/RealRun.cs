@@ -221,7 +221,7 @@ internal sealed partial class RealRun
         var traces = await CompareAsync("after the partial clean");
         Assert.All(traces, line => Assert.True(SetupFlowTests.IsKeptPart(line), $"not kept on purpose: {line}"));
         Assert.Contains("\"state\": \"cleaned\"", await _server.RunAsync("cat /var/lib/agents-tray-remote/install.json"));
-        Assert.True(await _server.HoldsAsync($"test -f {Home}/.claude/.credentials.json && test -f {Home}/.local/share/AgentsTray/agents-tray.db"));
+        Assert.True(await _server.HoldsAsync($"test -f {Home}/.claude/.credentials.json && test -f {Home}/.local/share/AgentsTray/settings.db"));
         Assert.False(await _server.HoldsAsync($"test -e {Home}/.claude/projects || test -e {Home}/projects || test -e {Home}/.local/share/AgentsTray/status"));
         Assert.False(await _server.HoldsAsync(
             $"test -e /var/lib/systemd/linger/agents-tray || test -e {RealServerChecks.Helper} || test -e {Home}/.local/bin || test -e {Home}/.local/state/claude"));

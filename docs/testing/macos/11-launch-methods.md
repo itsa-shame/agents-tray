@@ -141,7 +141,7 @@ The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applic
 ### LCH-12 · A method that is gone
 `P2` · `config`
 
-1. Quit the app. `sqlite3 ~/Library/Application\ Support/AgentsTray/agents-tray.db "update general_settings set launch_app = 'alacritty'"`
+1. Quit the app. `sqlite3 ~/Library/Application\ Support/AgentsTray/settings.db "update general_settings set launch_app = 'alacritty'"`
    on a Mac without Alacritty. Start the app; **New agent**.
 
 **Expect:**

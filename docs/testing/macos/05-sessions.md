@@ -342,7 +342,7 @@ children and grandchildren; note their process ids.
 **Expect:**
 - Step 1: it moves to the top, its glyph becomes an accent pin, the list keeps 5 rows; `pinned_sessions`
   has its row with `session_id`, `position` 0, `agent`, `account_id`, `title`, `folder` and `last_activity`
-  (`sqlite3 "<data>/agents-tray.db" "select * from pinned_sessions order by position"`).
+  (`sqlite3 "<data>/settings.db" "select * from pinned_sessions order by position"`).
 - Step 2: it goes back among the others by time; its row leaves `pinned_sessions`.
 
 ### SES-28 · Pins outlive newer sessions
@@ -453,7 +453,7 @@ children and grandchildren; note their process ids.
 
 **Expect:**
 - The tab moves right after "All" with a pin; `history_folders` has the row `<work>/site-b|pinned`
-  (`sqlite3 "<data>/agents-tray.db" "select folder, kind, position from history_folders order by kind, position"`).
+  (`sqlite3 "<data>/settings.db" "select folder, kind, position from history_folders order by kind, position"`).
 - It stays with "0" when nothing matches, and after reopening.
 - Its menu now offers **Unpin tab**, which puts it back among the others.
 

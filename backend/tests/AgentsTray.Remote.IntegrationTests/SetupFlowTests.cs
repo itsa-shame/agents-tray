@@ -114,7 +114,7 @@ public sealed class SetupFlowTests(ServerPackage package, ITestOutputHelper outp
         await server.RunAsync(
             $"runuser -u agents-tray -- sh -c 'cd {Home} && mkdir -p .claude/projects/p projects/site .local/share/AgentsTray/status && " +
             "echo s > .claude/.credentials.json && echo t > .claude/projects/p/1.jsonl && echo p > projects/site/a.txt && " +
-            "echo d > .local/share/AgentsTray/agents-tray.db && echo r > .local/share/AgentsTray/status/1.json'");
+            "echo d > .local/share/AgentsTray/settings.db && echo r > .local/share/AgentsTray/status/1.json'");
 
         var cleaned = await driver.CleanAsync(machine.Id, null, new CleanData(false, true, true));
         Assert.Null(cleaned.Failure);
@@ -125,7 +125,7 @@ public sealed class SetupFlowTests(ServerPackage package, ITestOutputHelper outp
         output.WriteLine("after the partial clean:\n" + string.Join("\n", left));
         Assert.All(left, line => Assert.True(IsKeptPart(line), $"not kept on purpose: {line}"));
         Assert.Contains("\"state\": \"cleaned\"", await server.RunAsync("cat /var/lib/agents-tray-remote/install.json"));
-        Assert.True(await server.HoldsAsync($"test -f {Home}/.claude/.credentials.json && test -f {Home}/.local/share/AgentsTray/agents-tray.db"));
+        Assert.True(await server.HoldsAsync($"test -f {Home}/.claude/.credentials.json && test -f {Home}/.local/share/AgentsTray/settings.db"));
         Assert.False(await server.HoldsAsync($"test -e {Home}/.claude/projects || test -e {Home}/projects || test -e {Home}/.local/share/AgentsTray/status"));
     }
 

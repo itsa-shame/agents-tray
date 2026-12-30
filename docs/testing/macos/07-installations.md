@@ -81,7 +81,7 @@ README's **Terminal control**.
 
 **Expect:**
 - The radio drafts the choice (Apply enabled); checking the saved one again clears it.
-- `agent_versions` has a row `claude|<that path>|…` (`sqlite3 "<data>/agents-tray.db" "select agent, install, pinned from
+- `agent_versions` has a row `claude|<that path>|…` (`sqlite3 "<data>/settings.db" "select agent, install, pinned from
   agent_versions"`).
 - The new agent runs from that path (`ps -o args= -p <pid>`).
 

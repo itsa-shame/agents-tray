@@ -7,7 +7,7 @@ are [04-subscriptions.md](04-subscriptions.md); the session rows, Recent and the
 
 How the default folder is chosen: the pinned folder (`general_settings.pinned_folder`), else the folder the last new
 agent started in (`general_settings.last_folder`), else `<home>`. Read them with
-`sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select pinned_folder, last_folder from general_settings"`
+`sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select pinned_folder, last_folder from general_settings"`
 (`winget install SQLite.SQLite` once). The card's menus (the arrow next to **New agent**, "+", the view
 button, a tile's right click, the configuration button in a tile's details) are drawn by the app inside the card, the
 same on every OS (CARD-34); a submenu is written **Default folder ▸**. The tray icon's own menu stays a native Win32

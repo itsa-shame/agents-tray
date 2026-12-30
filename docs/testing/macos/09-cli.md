@@ -1,7 +1,7 @@
 # agents-tray-cli
 
 The helper the app copies from its bundle into `<data>/bin` at its start (one file; it carries the native SQLite library inside and reads the tray's settings from
-`<data>/agents-tray.db`): `statusline` (what Claude Code and the Antigravity CLI run), `run`
+`<data>/settings.db`): `statusline` (what Claude Code and the Antigravity CLI run), `run`
 (what every Terminal window the tray opens runs), `switch`, `install`, `uninstall`, `versions`, `install-statusline`
 and `uninstall-statusline`. This file starts with status-line payloads that other files use to feed limits and states
 without spending quota. The tray's use of `run` is checked in [03-card.md](03-card.md) and
@@ -143,7 +143,7 @@ and a second freeze place.
 ### CLI-04 · AGENTS_TRAY_ACCOUNT picks the subscription
 `P2` · `config`
 
-**Needs:** the **second Claude subscription** fixture; its id from `<data>/agents-tray.db` (`sqlite3 "<data>/agents-tray.db" "select account_id, name from accounts"`;
+**Needs:** the **second Claude subscription** fixture; its id from `<data>/settings.db` (`sqlite3 "<data>/settings.db" "select account_id, name from accounts"`;
 `<id>`).
 
 1. `AGENTS_TRAY_ACCOUNT=<id> send_claude_status 10 62 259200 33333333-4444-4555-8666-777777777777`
@@ -508,11 +508,11 @@ These steps use a test home through `HOME`, so the real `~/.gemini` stays untouc
 ### CLI-37 · Commands that need the settings fail on an unreadable database
 `P2` · `config`
 
-**Needs:** the app quit; `<data>/agents-tray.db` with settings (a changed setting) and the second Claude subscription.
+**Needs:** the app quit; `<data>/settings.db` with settings (a changed setting) and the second Claude subscription.
 
-1. `shasum -a 256 "$data/agents-tray.db"`; `chmod 000 "$data/agents-tray.db"`.
+1. `shasum -a 256 "$data/settings.db"`; `chmod 000 "$data/settings.db"`.
 2. `"$cli" run --config plan; echo $?`; press Enter at the prompt. Then `"$cli" versions; echo $?`.
-3. `chmod 600 "$data/agents-tray.db"`; `shasum -a 256 "$data/agents-tray.db"`; `"$cli" versions | head -3`.
+3. `chmod 600 "$data/settings.db"`; `shasum -a 256 "$data/settings.db"`; `"$cli" versions | head -3`.
 
 **Expect:**
 - Step 2: each command prints `The tray app's settings could not be read: …` (with the reason) on stderr and fails
@@ -525,9 +525,9 @@ These steps use a test home through `HOME`, so the real `~/.gemini` stays untouc
 **Needs:** the app running; Claude's configurations include `plan`; the second Claude subscription (`<id>`). Change no
 setting in the app until step 3 is done: a save fails while the file is unreadable.
 
-1. `chmod 000 "$data/agents-tray.db"`
+1. `chmod 000 "$data/settings.db"`
 2. `"$cli" run --account <id> --config plan`; `pgrep -lf claude`; `/exit`.
-3. `chmod 600 "$data/agents-tray.db"`; quit the app (menu → **Exit**); `"$cli" run --account <id> --config plan`;
+3. `chmod 600 "$data/settings.db"`; quit the app (menu → **Exit**); `"$cli" run --account <id> --config plan`;
    `/exit`.
 
 **Expect:**

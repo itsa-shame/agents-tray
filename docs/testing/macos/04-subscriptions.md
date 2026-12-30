@@ -23,7 +23,7 @@ Every case that starts an agent or a sign-in from the app opens Terminal through
 ### SUB-01 · Tiles while four or fewer subscriptions
 `P1` · `safe`
 
-**Needs:** **three agents**; `general_settings.subscription_view` NULL or no `general_settings` row (`sqlite3 "<data>/agents-tray.db" "select
+**Needs:** **three agents**; `general_settings.subscription_view` NULL or no `general_settings` row (`sqlite3 "<data>/settings.db" "select
 subscription_view from general_settings"`); nothing hidden. For the last bullet,
 a subscription with a 32-character name (rename one in the settings, SUB-35, and put the name back afterwards).
 
@@ -59,11 +59,11 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 `P2` · `config`
 
 **Needs:** 5 subscriptions, one of them hidden (SUB-19), so the card shows 4; `subscription_view` set to NULL before
-the app started (app quit: `sqlite3 "<data>/agents-tray.db" "update general_settings set subscription_view = null"`);
+the app started (app quit: `sqlite3 "<data>/settings.db" "update general_settings set subscription_view = null"`);
 the card shows tiles.
 
 1. View menu → **Show hidden tiles (1)** (or add a fifth subscription, SUB-43). Open the card.
-2. `sqlite3 "<data>/agents-tray.db" "select subscription_view from general_settings"`.
+2. `sqlite3 "<data>/settings.db" "select subscription_view from general_settings"`.
 3. Open the view menu, choose **Tiles**.
 4. Wait 15 s, close and reopen the card.
 
@@ -298,7 +298,7 @@ the card shows tiles.
 
 **Expect:**
 - The Codex tile leaves the card at once; the others close up.
-- `tile_looks` has the row `codex|1|teal` (`sqlite3 "<data>/agents-tray.db" "select account_id, hidden, color from
+- `tile_looks` has the row `codex|1|teal` (`sqlite3 "<data>/settings.db" "select account_id, hidden, color from
   tile_looks"`).
 - The view menu offers **Show hidden tiles (1)**.
 - The settings still list the Codex subscription; Codex sessions still show under **Active sessions**; the tray menu
@@ -401,15 +401,15 @@ installed with its native installer.
 default, with a tile colour and a launch method), and the app of this version installed over it. The app is not
 running.
 
-1. Start the app. Read `sqlite3 "<data>/agents-tray.db" "select account_id, name, is_master from accounts"` and `sqlite3 "<data>/agents-tray.db" "pragma table_info(accounts)"`.
+1. Start the app. Read `sqlite3 "<data>/settings.db" "select account_id, name, is_master from accounts"` and `sqlite3 "<data>/settings.db" "pragma table_info(accounts)"`.
 2. Look at the folder `<data>/claude/work` and its `settings.json`.
 3. Open the card: select "Work", click **New agent**; sign in with Claude Code's own login. Open the card again.
 
 **Expect:**
 - The database is at schema 8: `accounts` has no column `protected_token`; the row `work` keeps its name "Work", is
   still the default, and keeps its tile colour and launch method. The token is dropped, and no copy of it stays: the
-  database file is compacted after the migration (a byte search for the old `protected_token` value in `agents-tray.db`
-  and `agents-tray.db-wal` finds nothing), and an `accounts.json.imported` left by 0.8.0 has no `protectedToken`.
+  database file is compacted after the migration (a byte search for the old `protected_token` value in `settings.db`
+  and `settings.db-wal` finds nothing), and an `accounts.json.imported` left by 0.8.0 has no `protectedToken`.
 - At the backend's start `<data>/claude/work` is made, with `settings.json` holding the tray's status line (and the update
   freeze when one is on).
 - Before the sign-in the "Work" tile reads "Not signed in"; **New agent** on it starts Claude Code in that folder
@@ -516,7 +516,7 @@ claude.ai, one with a `.bucket-…` file inside).
 1. "+" → **Claude…**, **Next**. Read the form; leave the ticks as they are; Name `Team`, **Add and sign in**.
 2. In the terminal that opens, sign in (the browser opens claude.com; the terminal ends with "Login successful.").
 3. Open the card; select "Team", **New agent**; in the session run `/status`. Then `/exit`.
-4. Read `<data>/claude/team` and `<data>/agents-tray.db` (`select account_id, name, is_master from accounts`).
+4. Read `<data>/claude/team` and `<data>/settings.db` (`select account_id, name, is_master from accounts`).
 
 **Expect:**
 - The form: "Copy from Main, the master Claude subscription:" with only what `~/.claude` has; **Skills** and **Rules**
@@ -662,7 +662,7 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 **Expect:**
 - Step 1: the radio moves, **Apply** becomes enabled, the card's default dot stays on "Main".
 - Step 2: "Main" is still the default.
-- Step 3, after **Apply**: `default_accounts` has the row `claude|work` (`sqlite3 "<data>/agents-tray.db" "select
+- Step 3, after **Apply**: `default_accounts` has the row `claude|work` (`sqlite3 "<data>/settings.db" "select
   agent, account_id from default_accounts; select default_agent from general_settings"`); the dot moves to "Work".
 - After **OK**: `general_settings.default_agent` is `codex` and `default_accounts` has `codex|codex`; the dot
   moves to Codex's "Main"; the settings close.

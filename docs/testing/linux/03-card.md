@@ -71,7 +71,7 @@ Other desktops: steps 2 and 4 only (the last bullet).
 **Expect:**
 - Step 2: a terminal window opens (CARD-22 says which) running `<install>/agents-tray-cli run --cwd <folder> --agent codex …`
   directly, without a shell in between; `codex` starts in the default folder; `general_settings.last_folder` is
-  that folder (`sqlite3 <data>/agents-tray.db "select last_folder from general_settings"`).
+  that folder (`sqlite3 <data>/settings.db "select last_folder from general_settings"`).
 - Step 3: another terminal runs Claude Code on the selected Claude subscription.
 
 ### CARD-05 · The card stays open under its menu and the folder dialog
@@ -183,7 +183,7 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 3. Open the card again.
 
 **Expect:**
-- After step 1 `general_settings.pinned_folder` is `<work>/site-b` (`sqlite3 <data>/agents-tray.db "select pinned_folder from general_settings"`); the launch line shows it with a pin.
+- After step 1 `general_settings.pinned_folder` is `<work>/site-b` (`sqlite3 <data>/settings.db "select pinned_folder from general_settings"`); the launch line shows it with a pin.
 - After step 2 `general_settings.last_folder` is `<work>/site-a`, yet the launch line keeps the pinned `<work>/site-b` and **New agent**
   starts there.
 

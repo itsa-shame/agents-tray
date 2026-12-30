@@ -21,8 +21,14 @@ public sealed record AppPaths(string DataDir)
     /// <summary>The subscriptions file of 0.8.0 and before: imported once into <see cref="DatabaseFile" />, then renamed.</summary>
     public string AccountsFile => Path.Combine(DataDir, "accounts.json");
 
-    /// <summary>The SQLite database of the settings and subscriptions (AgentsTray.Persistence: AppDatabase).</summary>
-    public string DatabaseFile => Path.Combine(DataDir, "agents-tray.db");
+    /// <summary>The encrypted SQLite database of the settings and subscriptions (AgentsTray.Persistence: AppDatabase).</summary>
+    public string DatabaseFile => Path.Combine(DataDir, "settings.db");
+
+    /// <summary>The key of <see cref="DatabaseFile" /> where it is kept in a file (Services/Settings/Keys).</summary>
+    public string DatabaseKeyFile => Path.Combine(DataDir, "settings.key");
+
+    /// <summary>The unencrypted database of 0.13.0 and before: turned into <see cref="DatabaseFile" /> once, then deleted.</summary>
+    public string PlainDatabaseFile => Path.Combine(DataDir, "agents-tray.db");
 
     public string LogDir => Path.Combine(DataDir, "logs");
 

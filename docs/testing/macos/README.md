@@ -7,6 +7,10 @@ The macOS build is made and installed in CI; on a Mac so far only the install ca
 The first run past them is a **Full** run, and a failure early on (the app does not start, no menu-bar icon, no card)
 blocks most later cases — record it and stop.
 
+> The settings database is encrypted. Wherever a case looks into `settings.db`, look into a plain copy:
+> `~/Library/Application\ Support/AgentsTray/bin/agents-tray-cli settings-export /tmp/settings-copy.db`, then `sqlite3 /tmp/settings-copy.db "…"`.
+> Make a new copy for each look and delete it afterwards.
+
 ## Files
 
 [01-install](01-install.md) · [02-tray](02-tray.md) · [03-card](03-card.md) · [04-subscriptions](04-subscriptions.md) ·
@@ -53,9 +57,9 @@ Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Libra
 - On a Mac where Claude Code never ran in Terminal, its first start shows first-run screens: theme, security notes, an
   offer to change Terminal.app's Option-as-Meta setting (decline it with Esc, so Terminal's profile stays as it is),
   and folder trust.
-- Settings and subscriptions are one SQLite database, `<data>/agents-tray.db` (with `-wal` / `-shm` beside it while
+- Settings and subscriptions are one SQLite database, `<data>/settings.db` (with `-wal` / `-shm` beside it while
   the app runs), written by the app and read by `agents-tray-cli`; the cases name the table and column. `sqlite3` is
-  built in (`/usr/bin/sqlite3`), e.g. `sqlite3 ~/Library/Application\ Support/AgentsTray/agents-tray.db "select * from
+  built in (`/usr/bin/sqlite3`), e.g. `sqlite3 ~/Library/Application\ Support/AgentsTray/settings.db "select * from
   tile_looks"`; reading while the app runs is fine, editing rows only with the app quit. An unreadable database is made
   with `chmod 000` (restore with `chmod 600`). The app imports 0.8.0's `config.json` and `accounts.json` once and keeps
   them as `*.imported` (INS-30).
@@ -79,7 +83,7 @@ Once per run, before any `config` case:
 
 1. Quit the app: menu-bar icon → right click → **Exit**, or `"/Applications/Agents Tray.app/Contents/MacOS/agents-tray" --exit`
    (0.7.0 lived in `~/Applications`).
-2. Back up the app's data (it holds `agents-tray.db`; with the app quit its `-wal` is folded in) and the agents' settings:
+2. Back up the app's data (it holds `settings.db`; with the app quit its `-wal` is folded in) and the agents' settings:
 
    ```bash
    b="$HOME/agents-tray-backup-$(date +%Y%m%d-%H%M)"; mkdir -p "$b"
@@ -146,7 +150,7 @@ light).
 
 | Fixture | How to reach it |
 |---|---|
-| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (`agents-tray.db` is created at once with empty tables: no `general_settings` row until a setting changes, no `accounts` rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts. The app puts `<cli>` into `<data>/bin` again at that start (and the status lines, already set, stay) |
+| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (`settings.db` is created at once with empty tables: no `general_settings` row until a setting changes, no `accounts` rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts. The app puts `<cli>` into `<data>/bin` again at that start (and the status lines, already set, stay) |
 | **Terminal control** | Agents Tray may control Terminal: the person answers **Allow** when the source installer (run in Terminal) has macOS ask (INS-35); after an install from the archive (and after each update of one) or over SSH, start one agent from the card (**New agent**) and let the person answer macOS's consent "“Agents Tray” wants access to control “Terminal”" with Allow (System Settings → Privacy & Security → Automation → Agents Tray → Terminal shows it). Unanswered, the prompt times out after about 2 minutes and no Terminal window opens |
 | **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes (native installer / Homebrew / npm), each main login signed in and past its first-run screens; the card shows three main tiles |
 | **claude only** | only Claude Code found: rename the other executables and data folders (`~/.codex`, `~/.gemini`) away for the case |

@@ -31,7 +31,7 @@ through AppleScript: they need the README's **Terminal control**.
 ### CFG-02 · Ready-made configurations, none of them the default
 `P1` · `safe`
 
-**Needs:** clean data (or no rows in `launch_agents` of `<data>/agents-tray.db`: `sqlite3 "<data>/agents-tray.db" "select * from
+**Needs:** clean data (or no rows in `launch_agents` of `<data>/settings.db`: `sqlite3 "<data>/settings.db" "select * from
 launch_agents"` prints nothing).
 
 1. Read the table for each agent.
@@ -381,8 +381,8 @@ sessions of Claude and Codex.
 **Needs:** CFG-21's configuration (`--model a&b`) made Claude's default.
 
 1. Click **New agent** on a Claude tile.
-2. Quit the app. In `<data>/agents-tray.db` replace that configuration's arguments with `--verbose x` and
-   `--permission-mode yolo`: `sqlite3 "<data>/agents-tray.db" "delete from launch_arguments where agent = 'claude' and
+2. Quit the app. In `<data>/settings.db` replace that configuration's arguments with `--verbose x` and
+   `--permission-mode yolo`: `sqlite3 "<data>/settings.db" "delete from launch_arguments where agent = 'claude' and
    config_id = '<id>'; insert into launch_arguments (agent, config_id, position, flag, value) values ('claude', '<id>',
    0, '--verbose', 'x'), ('claude', '<id>', 1, '--permission-mode', 'yolo')"`. Start the app and a new agent again.
 
@@ -396,7 +396,7 @@ sessions of Claude and Codex.
 ### CFG-32 · The saved shape of the launch configurations
 `P3` · `config`
 
-1. After CFG-22 and CFG-27, read the tables: `sqlite3 "<data>/agents-tray.db" "select * from launch_agents; select *
+1. After CFG-22 and CFG-27, read the tables: `sqlite3 "<data>/settings.db" "select * from launch_agents; select *
    from launch_configs; select * from launch_arguments; select * from launch_variables; select * from launch_choices"`.
 
 **Expect:**

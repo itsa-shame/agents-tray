@@ -6,6 +6,10 @@ The plan for Windows 10/11 (x64). Case format, effect tags, runs and the rules f
 Windows is the platform the app has been run on most; a release run is usually **Smoke**, a run after changes in
 several areas **Regression**.
 
+> The settings database is encrypted. Wherever a case looks into `settings.db`, look into a plain copy:
+> `agents-tray-cli settings-export $env:TEMP\settings-copy.db`, then `sqlite3 $env:TEMP\settings-copy.db "…"`.
+> Make a new copy for each look and delete it afterwards.
+
 ## Files
 
 [01-install](01-install.md) · [02-tray](02-tray.md) · [03-card](03-card.md) · [04-subscriptions](04-subscriptions.md) ·
@@ -47,9 +51,9 @@ Shell for the steps: Windows PowerShell 5.1 (`powershell -NoProfile`) unless a s
 Once per run, before any `config` case:
 
 1. Quit the app: tray menu → **Exit**, or `& "$env:LOCALAPPDATA\Programs\AgentsTray\agents-tray.exe" --exit`.
-2. Back up the app's data (it holds the settings database `agents-tray.db`; copy it with the app quit, so its `-wal` is
+2. Back up the app's data (it holds the settings database `settings.db`; copy it with the app quit, so its `-wal` is
    folded in) and the agents' settings. Reading the database needs `sqlite3` (`winget install SQLite.SQLite` once, then a
-   new terminal), e.g. `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select language, terminal from general_settings"`:
+   new terminal), e.g. `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select language, terminal from general_settings"`:
 
    ```powershell
    $b = "$env:USERPROFILE\agents-tray-backup-$(Get-Date -Format yyyyMMdd-HHmm)"
@@ -135,7 +139,7 @@ autologon signs in only at boot. Use a reboot instead: autologon signs in and th
 
 | Fixture | How to reach it |
 |---|---|
-| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (a new `agents-tray.db` with empty tables: no `general_settings` row until a setting changes, no subscription rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
+| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (a new `settings.db` with empty tables: no `general_settings` row until a setting changes, no subscription rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
 | **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes, each main login signed in (`claude`, `codex login`, `agy`) and past its first-run screens; the card shows three main tiles, and Settings → Agents → Subscriptions lists each agent's main row (Codex's only once it is signed in) |
 | **claude only** | only Claude Code found: on a test machine uninstall the others, or rename their executables and data folders (`~\.codex`, `~\.gemini`) away for the case |
 | **second Claude subscription** | a Claude subscription added with "+" in a folder of its own (SUB-43), signed in with a second account |

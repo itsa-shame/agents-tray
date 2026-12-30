@@ -194,7 +194,7 @@ folders), nothing pinned (arrow → **Default folder ▸** → **Last used**).
 - After step 2 the card, the tray menu and the tooltip are in Russian (the menu starts with **Новый агент**);
   `general_settings.language` is `ru`; an open settings window renames itself.
 - Step 3 brings English back; `general_settings.language` is `en`.
-  (Read it with `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select language from general_settings"`.)
+  (Read it with `sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select language from general_settings"`.)
 
 ### TRAY-16 · Open data folder
 `P2` · `safe`

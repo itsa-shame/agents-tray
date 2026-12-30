@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using AgentsTray.Core.Paths;
+using AgentsTray.Core.Services.Settings.Keys;
 using AgentsTray.Domain.Config;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -92,6 +93,6 @@ public class LegacyTokenScrubTests
 
     private static void Open(AppPaths paths, ILogger logger)
     {
-        AppStorage.Open(paths, AppConfig.Defaults(paths.DataDir), Now, logger);
+        AppStorage.Open(paths, AppConfig.Defaults(paths.DataDir), Now, logger, new FileDatabaseKey(paths.DatabaseKeyFile));
     }
 }

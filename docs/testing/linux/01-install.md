@@ -160,11 +160,11 @@ the project README); no `~/.config/autostart/agents-tray.desktop`.
 ### INS-14 · Updating while the app runs
 `P1` · `system`
 
-**Needs:** an older version installed and running (or the same version for a same-version check); `<data>/agents-tray.db`
+**Needs:** an older version installed and running (or the same version for a same-version check); `<data>/settings.db`
 with some settings (change one first, for example Settings → Tiles → **Icons** → **OK**) and, once a subscription
 changed (rename one in the settings), some `accounts` rows. `sqlite3` installed (`sudo apt install sqlite3`).
 
-1. `sqlite3 ~/.local/share/AgentsTray/agents-tray.db ".dump general_settings" > /tmp/before.sql` (read-only
+1. `sqlite3 ~/.local/share/AgentsTray/settings.db ".dump general_settings" > /tmp/before.sql` (read-only
    while the app runs); also `".dump accounts"` into `/tmp/before-accounts.sql`.
 2. Run the newer archive's `install.sh`.
 
@@ -295,7 +295,7 @@ without its single-instance lock. Do not run the step; record the case as not ru
 1. `<app> --screenshots ~/agents-tray-test/shots` (a card window shows while it runs).
 
 **Expect:**
-- `tray-icons.png` and the card PNGs are written; the process quits by itself within a minute; `<data>/agents-tray.db`
+- `tray-icons.png` and the card PNGs are written; the process quits by itself within a minute; `<data>/settings.db`
   is unchanged (`.dump general_settings` and `.dump accounts` print the same as before).
 
 ### INS-28 · The startup log names the OS and every agent install
@@ -312,17 +312,17 @@ without its single-instance lock. Do not run the step; record the case as not ru
 `P1` · `system`
 
 **Needs:** a 0.8.0 data folder: `<data>/config.json` with some settings (language, a pinned folder, a hidden tile, a
-hotkey) and `<data>/accounts.json` with a second subscription; no `<data>/agents-tray.db`. Back up `<data>` first.
+hotkey) and `<data>/accounts.json` with a second subscription; no `<data>/settings.db`. Back up `<data>` first.
 `sqlite3` installed (`sudo apt install sqlite3`).
 
 1. Start the new version (the app, or `agents-tray-cli` first: whichever starts first imports).
-2. `ls <data>`; `sqlite3 <data>/agents-tray.db "select language, pinned_folder from general_settings"`;
-   `sqlite3 <data>/agents-tray.db "select account_id, name from accounts"`; read the newest `<data>/logs/app-*.log`.
+2. `ls <data>`; `sqlite3 <data>/settings.db "select language, pinned_folder from general_settings"`;
+   `sqlite3 <data>/settings.db "select account_id, name from accounts"`; read the newest `<data>/logs/app-*.log`.
 3. Quit the app. Write a new `<data>/config.json` by hand (`{ "language": "en" }`), start the app again.
 4. To go back to 0.8.0: quit the app, rename `config.json.imported` and `accounts.json.imported` back.
 
 **Expect:**
-- Step 2: `agents-tray.db` exists; `config.json` and `accounts.json` are renamed to `config.json.imported` and
+- Step 2: `settings.db` exists; `config.json` and `accounts.json` are renamed to `config.json.imported` and
   `accounts.json.imported` (kept); the queries show the old settings and subscriptions; the log has
   `settings: imported config.json into the database` and `settings: imported accounts.json into the database`.
   The card looks as it did with 0.8.0.

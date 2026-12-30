@@ -15,7 +15,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 **Needs:** the app running with some settings changed (language Русский, a pinned default folder); `sqlite3`
 (`sudo apt install sqlite3`).
 
-1. Quit the app. `printf 'this is not a database' > "$D/agents-tray.db"` (remove `$D/agents-tray.db-wal` and `-shm` first if
+1. Quit the app. `printf 'this is not a database' > "$D/settings.db"` (remove `$D/settings.db-wal` and `-shm` first if
    they exist, after copying all of them to the backup folder).
 2. Start the app. Open the card.
 3. Change any setting (tray menu → **Language** → **Русский**, then **English**).
@@ -23,10 +23,10 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 **Expect:**
 - The app starts without an alert; the card is in English with the default settings, the default folder is the home
   folder and the subscriptions are the main ones.
-- `$D/agents-tray.db.corrupt-<UTC yyyyMMddHHmmss>` holds the text from step 1 (with its `-wal` / `-shm` if there were
-  any); a new `agents-tray.db` exists; `$D/logs/app-*.log` has the warning `settings: the database was damaged, moved
-  it to agents-tray.db.corrupt-<time> and started over`.
-- After step 3, `sqlite3 "$D/agents-tray.db" "select language from general_settings"` prints `en`.
+- `$D/settings.db.corrupt-<UTC yyyyMMddHHmmss>` holds the text from step 1 (with its `-wal` / `-shm` if there were
+  any); a new `settings.db` exists; `$D/logs/app-*.log` has the warning `settings: the database was damaged, moved
+  it to settings.db.corrupt-<time> and started over`.
+- After step 3, `sqlite3 "$D/settings.db" "select language from general_settings"` prints `en`.
 - Restore: quit the app, put the backed-up database files back (remove the new ones), start the app; the old settings
   and the second subscription are back.
 
@@ -35,7 +35,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Needs:** `sqlite3`; the database has a `general_settings` row (change any setting first).
 
-1. Quit the app. `sqlite3 "$D/agents-tray.db"` with
+1. Quit the app. `sqlite3 "$D/settings.db"` with
    `update general_settings set language = 'ru', subscription_view = 'grid', terminal = 'split', default_agent = 'gemini', terminal_app = '';`
    `insert into tile_looks (account_id, hidden, color) values ('<a subscription id>', 0, 'magenta'), ('Bad Id', 1, 'teal');`
    `insert into hotkeys (action, hotkey) values ('toggleCard', 'Ctrl+Nonsense');`
@@ -54,15 +54,15 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Needs:** second Claude subscription; the 0.8.0 JSON state to import, so the database must not exist yet; `sqlite3`.
 
-1. Quit the app. Move `$D/agents-tray.db` (and `-wal`, `-shm`) to the backup folder. Write a 0.8.0-style
+1. Quit the app. Move `$D/settings.db` (and `-wal`, `-shm`) to the backup folder. Write a 0.8.0-style
    `$D/accounts.json` with the text `[[[`.
 2. Start the app. Open the card.
 
 **Expect:**
 - The card shows only the main subscriptions; no alert.
 - `$D/accounts.json.corrupt-<UTC yyyyMMddHHmmss>` holds the broken text; the main subscriptions are stored
-  (`sqlite3 "$D/agents-tray.db" "select account_id, name from accounts"`).
-- Restore: quit the app, remove the new `agents-tray.db` files and the `.corrupt` file, put the backed-up database
+  (`sqlite3 "$D/settings.db" "select account_id, name from accounts"`).
+- Restore: quit the app, remove the new `settings.db` files and the `.corrupt` file, put the backed-up database
   files back, start the app; the second subscription is back.
 
 ### ROB-04 · An unreadable settings database is never wiped
@@ -70,10 +70,10 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Needs:** second Claude subscription. The app quit.
 
-1. `sha256sum "$D/agents-tray.db"`; `chmod 000 "$D/agents-tray.db"` (an ordinary user: root ignores it).
+1. `sha256sum "$D/settings.db"`; `chmod 000 "$D/settings.db"` (an ordinary user: root ignores it).
 2. Start the app, open the card, wait 15 s. Open **Settings** → **Agents › Subscriptions**. Change a setting (for
    example the language) and click **OK**.
-3. Quit the app. `chmod 600 "$D/agents-tray.db"`; `sha256sum "$D/agents-tray.db"`. Start the app again.
+3. Quit the app. `chmod 600 "$D/settings.db"`; `sha256sum "$D/settings.db"`. Start the app again.
 
 **Expect:**
 - While the file is unreadable the app starts with the default settings and the main subscriptions and keeps changes in
@@ -148,7 +148,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 1. `grep -rl 'sk-ant-' "$D"`
 
 **Expect:**
-- No hit: not in `agents-tray.db` (`grep -c sk-ant- "$D/agents-tray.db"` prints 0), `config.json.imported`, `logs/`, `status/`,
+- No hit: not in `settings.db` (`grep -c sk-ant- "$D/settings.db"` prints 0), `config.json.imported`, `logs/`, `status/`,
   `launches/`.
 
 ## Folders and names
@@ -253,7 +253,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
   **Выход** (the panel may redraw the menu only on its next opening); the card **Подписки**, **Активные сессии** /
   **Нет активных сессий**, **Недавние**, **История**.
 - No English text is left (product names and flag names stay); no text is cut off or overlaps.
-- `general_settings.language` is `ru`, then `en` (`sqlite3 "$D/agents-tray.db" "select language from general_settings"`).
+- `general_settings.language` is `ru`, then `en` (`sqlite3 "$D/settings.db" "select language from general_settings"`).
 
 ### ROB-19 · Russian plurals and durations
 `P3` · `agent` `config`
@@ -335,9 +335,9 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Needs:** `sqlite3`; a made-up failure: a trigger that refuses writes to the settings row.
 
-1. Quit the app. `sqlite3 "$D/agents-tray.db" "create trigger block_upd before update on general_settings begin select raise(abort, 'blocked'); end; create trigger block_ins before insert on general_settings begin select raise(abort, 'blocked'); end;"`
+1. Quit the app. `sqlite3 "$D/settings.db" "create trigger block_upd before update on general_settings begin select raise(abort, 'blocked'); end; create trigger block_ins before insert on general_settings begin select raise(abort, 'blocked'); end;"`
 2. Start the app. In **Settings** → **Language** pick **Русский**, click **OK**.
-3. Quit the app. `sqlite3 "$D/agents-tray.db" "drop trigger block_upd; drop trigger block_ins;"`. Start the app.
+3. Quit the app. `sqlite3 "$D/settings.db" "drop trigger block_upd; drop trigger block_ins;"`. Start the app.
 
 **Expect:**
 - Step 2: an error dialog `The settings database could not be read or written: SQLite Error …`; the language stays as it

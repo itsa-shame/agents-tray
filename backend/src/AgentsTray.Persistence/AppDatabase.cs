@@ -13,7 +13,8 @@ namespace AgentsTray.Persistence;
 ///     for <see cref="BusyTimeoutSeconds" />. No connection pooling: a context's connection closes with it, so no
 ///     process keeps the file open between uses.
 /// </summary>
-public sealed class AppDatabase(string file)
+/// <param name="key">The file's key (<see cref="Core.Services.Settings.Keys.IDatabaseKey" />); null: it is not encrypted.</param>
+public sealed class AppDatabase(string file, string? key = null)
 {
     public string FilePath { get; } = file;
 
@@ -29,8 +30,11 @@ public sealed class AppDatabase(string file)
     /// </summary>
     public const int SchemaVersion = 13;
 
-    private readonly string _connectionString = ConnectionString(file);
-    private readonly DbContextOptions<AppDbContext> _options = Options(ConnectionString(file));
+    private const int SqliteCorrupt = 11;
+    private const int SqliteNotADatabase = 26;
+
+    private readonly string _connectionString = ConnectionString(file, key);
+    private readonly DbContextOptions<AppDbContext> _options = Options(ConnectionString(file, key));
 
     /// <summary><see cref="Migrate(ILogger)" /> without a log.</summary>
     /// <exception cref="StorageException">The file cannot be opened, is not a database, or a migration failed.</exception>
@@ -72,6 +76,21 @@ public sealed class AppDatabase(string file)
         });
     }
 
+    /// <summary>
+    ///     Whether the file is damaged past reading. An encrypted one whose key is wrong looks as if it were no database:
+    ///     that is told apart (<see cref="IsUnreadable" />), or the settings would be thrown away with it.
+    /// </summary>
+    internal static bool IsDamaged(StorageException error)
+    {
+        return error.InnerException is SqliteException { SqliteErrorCode: SqliteCorrupt or SqliteNotADatabase };
+    }
+
+    /// <summary>Whether the error may mean a wrong key of this file.</summary>
+    internal bool IsUnreadable(StorageException error)
+    {
+        return key is not null && error.InnerException is SqliteException { SqliteErrorCode: SqliteNotADatabase };
+    }
+
     internal AppDbContext CreateContext()
     {
         return new AppDbContext(_options);
@@ -95,7 +114,7 @@ public sealed class AppDatabase(string file)
     /// <summary>The options of a context on the file (the design-time factory's too).</summary>
     internal static DbContextOptions<AppDbContext> OptionsFor(string file)
     {
-        return Options(ConnectionString(file));
+        return Options(ConnectionString(file, null));
     }
 
     /// <param name="from">The file's schema before; null: the file was made now.</param>
@@ -154,10 +173,25 @@ public sealed class AppDatabase(string file)
         return new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connectionString).Options;
     }
 
-    private static string ConnectionString(string file)
+    /// <summary>An open connection past EF Core.</summary>
+    internal static SqliteConnection Connect(string file, string? key)
+    {
+        var connection = new SqliteConnection(ConnectionString(file, key));
+        connection.Open();
+        return connection;
+    }
+
+    /// <summary>The key as SQLite takes it: the 256 bits themselves, so no connection spends time deriving them.</summary>
+    internal static string Password(string key)
+    {
+        return "raw:" + key;
+    }
+
+    private static string ConnectionString(string file, string? key)
     {
         return new SqliteConnectionStringBuilder
         {
+            Password = key is null ? "" : Password(key),
             DataSource = file,
             Mode = SqliteOpenMode.ReadWriteCreate,
             ForeignKeys = true,

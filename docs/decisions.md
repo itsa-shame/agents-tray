@@ -56,6 +56,12 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
 - **Settings and subscriptions in SQLite through EF Core 10 with migrations, behind repositories.** One store for the
   backend and the CLI, all-or-nothing saves, a schema that evolves by migrations. Cost: about 5.5 MB plus a native
   SQLite, and EF Core's start in a CLI process (next entries).
+- **The settings database is encrypted as a whole, its key in the system's key store.** It holds no sign-in of an agent
+  (those are the agents' own files), but a launch configuration's variables may be keys. It protects a copy of the
+  file, a backup or a lost disk, not from a program that runs as the user. SQLite3 Multiple Ciphers (MIT) in place of
+  the plain SQLite build: the SQLCipher bundle for .NET is deprecated. The key itself is random, so nothing is derived
+  at each opening (0.7 ms, as before). The file has a new name, because an older version takes an encrypted file for a
+  damaged one and starts over; after a downgrade that version starts with empty settings of its own.
 - **The CLI skips EF Core's migration step when `user_version` equals `SchemaVersion`.** An unconditional migrate
   cost about 360 ms on every agent start.
 - **`run` asks the running backend for the launch's settings (`launch.settings`)** and reads the database only when

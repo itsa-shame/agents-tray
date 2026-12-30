@@ -133,7 +133,7 @@ A Node HTTP server per test (the `hub` fixture):
 
 ### 5. Playwright project — `e2e`
 
-pnpm, `@playwright/test`, Node 24 (its built-in `node:sqlite` reads `agents-tray.db`; its npm is copied into sandboxes).
+pnpm, `@playwright/test`, Node 24 (its built-in `node:sqlite` reads a plain copy of the settings database; its npm is copied into sandboxes).
 Global setup builds the test build and the stand-ins; fixtures give each test its own hub, a fresh sandbox with the
 tools and agents it asks for, the app started in it with a connected engine client, and the hub's view of that
 sandbox. Specs follow the manual plans' areas and IDs: `specs/NN-<area>/` holds the tests of

@@ -108,6 +108,15 @@ Ubuntu 26.04 (GNOME, Wayland, kernel 7.0), 2026-12-29. A script ran the agent be
 Not pursued on macOS, since the pseudo terminal serves there too: iTerm2's `write text … newline NO`, `TIOCSTI`.
 Terminal's own AppleScript always presses Enter.
 
+## What is left
+
+- Compile and look at the macOS settings page (needs Xcode); look at the Linux settings page on a screen.
+- Run the e2e suite: its settings helper reads the encrypted database through `settings-export` now and was only type
+  checked. The emulators do not show a pasted prompt yet.
+- A prompt in an IDE's terminal; Antigravity on macOS and Linux; focus by the session's tty on macOS.
+- The prompt offered in the tray to copy when it was not typed; headless runs shown in the tray.
+- Servers (step 8).
+
 ## Open
 
 - Whether an agent on a server may open sessions here or only on its own server.

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text;
 using AgentsTray.Core.Instance;
 using AgentsTray.Core.Paths;
+using AgentsTray.Core.Services.Settings.Keys;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Core.Services.Launch.Ide;
@@ -137,7 +138,8 @@ public sealed class CliProcessTests : IDisposable
         var agent = FakeAgent();
         var defaults = AppConfig.Defaults(_home.Path);
         var initial = AccountsState.Initial(DateTimeOffset.UnixEpoch);
-        var store = AppStorage.Open(_paths, defaults, DateTimeOffset.UnixEpoch, NullLogger.Instance);
+        var store = AppStorage.Open(_paths, defaults, DateTimeOffset.UnixEpoch, NullLogger.Instance,
+            DatabaseKeys.For(_paths));
         var state = new AppState(_paths, defaults, initial, new DatabaseSettingsStore(store));
         state.UpdateConfig(defaults with
         {

@@ -216,7 +216,7 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 
 **Expect:**
 - After step 1 `general_settings.pinned_folder` is `<work>/site-b`
-  (`sqlite3 "<data>/agents-tray.db" "select pinned_folder, last_folder from general_settings"`); the launch line shows
+  (`sqlite3 "<data>/settings.db" "select pinned_folder, last_folder from general_settings"`); the launch line shows
   it with a pin.
 - After step 2 `last_folder` is `<work>/site-a`, yet the launch line keeps the pinned `<work>/site-b` and **New agent**
   starts there.
@@ -248,7 +248,7 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 `P3` · `config`
 
 **Needs:** nothing pinned; `last_folder` = `<work>/gone` (set it with the app quit:
-`sqlite3 "<data>/agents-tray.db" "update general_settings set last_folder = '<work>/gone'"`; the row exists once a
+`sqlite3 "<data>/settings.db" "update general_settings set last_folder = '<work>/gone'"`; the row exists once a
 setting has changed).
 
 1. Quit the app; `rm -r <work>/gone`; start the app; open the card.

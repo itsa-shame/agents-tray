@@ -285,7 +285,7 @@ if [ -d "$data" ]; then
   for e in "$data"/* "$data"/.[!.]*; do
     [ -e "$e" ] || continue
     case "${e#"$data"/}" in
-      agents-tray.db | agents-tray.db-wal | agents-tray.db-shm | token.key | codex | agy) [ "$s" = yes ] && rm -rf "$e" ;;
+      settings.db | settings.db-wal | settings.db-shm | settings.key | settings.lock | agents-tray.db | agents-tray.db-wal | agents-tray.db-shm | token.key | codex | agy) [ "$s" = yes ] && rm -rf "$e" ;;
       status | launches | antigravity) [ "$t" = yes ] && rm -rf "$e" ;;
       *) rm -rf "$e" ;;
     esac

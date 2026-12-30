@@ -80,7 +80,7 @@ end.
 
 **Expect:**
 - The radio drafts the choice (Apply enabled); checking the saved one again clears it.
-- `agent_versions` has a row `claude` with `install` = that path (`sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select * from agent_versions"`;
+- `agent_versions` has a row `claude` with `install` = that path (`sqlite3 "$env:LOCALAPPDATA\AgentsTray\settings.db" "select * from agent_versions"`;
   `winget install SQLite.SQLite` once).
 - The new agent runs from that path (Task Manager › Details, column **Command line**).
 

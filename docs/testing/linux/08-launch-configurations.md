@@ -30,7 +30,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-02 · Ready-made configurations, none of them the default
 `P1` · `safe`
 
-**Needs:** clean data (or no `launch_agents` rows in `<data>/agents-tray.db`: `sqlite3 <data>/agents-tray.db "select * from launch_agents"` prints nothing).
+**Needs:** clean data (or no `launch_agents` rows in `<data>/settings.db`: `sqlite3 <data>/settings.db "select * from launch_agents"` prints nothing).
 
 1. Read the table for each agent.
 
@@ -375,7 +375,7 @@ sessions of Claude and Codex.
 **Needs:** CFG-21's configuration (`--model a&b`) made Claude's default.
 
 1. Click **New agent** on a Claude tile.
-2. Quit the app. In `<data>/agents-tray.db` replace that configuration's `launch_arguments` rows (`sqlite3 <data>/agents-tray.db`:
+2. Quit the app. In `<data>/settings.db` replace that configuration's `launch_arguments` rows (`sqlite3 <data>/settings.db`:
    `delete from launch_arguments where agent = 'claude' and config_id = '<id>';` then `insert into launch_arguments (agent, config_id, position, flag, value) values ('claude', '<id>', 0, '--verbose', 'x'), ('claude', '<id>', 1, '--permission-mode', 'yolo');`;
    `<id>` from `select config_id, name from launch_configs where agent = 'claude'`). Start the app and a new agent again.
 
@@ -389,7 +389,7 @@ sessions of Claude and Codex.
 ### CFG-32 · The saved shape of the launch configurations
 `P3` · `config`
 
-1. After CFG-22 and CFG-27, read the tables with `sqlite3 <data>/agents-tray.db`: `select * from launch_agents;`
+1. After CFG-22 and CFG-27, read the tables with `sqlite3 <data>/settings.db`: `select * from launch_agents;`
    `select * from launch_configs;` `select * from launch_arguments;` `select * from launch_variables;` `select * from launch_choices;`.
 
 **Expect:**
