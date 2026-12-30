@@ -56,10 +56,10 @@ Shell for the steps: bash.
   (or the folder picker) is up.
 - The session history and the settings open in **windows of their own**, centred on the screen by GNOME; the card
   hides when one opens. The history (opened only by **History** in the card's **Recent** header: no tray entry, no
-  shortcut) is titled "Search sessions", 720 × 600 (HIS-01); the settings "Settings", 800 × 560 (SET-54); each size
-  is also the window's minimum size. Both have libadwaita's frame, drawn by GTK itself (client-side): a header bar
-  in the page's colour with the title and the buttons of the desktop's button layout (Ubuntu: minimize, maximize,
-  close; plain GNOME: close only), all four corners rounded, a shadow.
+  shortcut) is titled "Search sessions", 720 × 600 (HIS-01); the settings "Settings", 1040 × 700 (SET-54); they can
+  be made as small as 720 × 560 and 860 × 560. Both have libadwaita's frame, drawn by GTK itself (client-side): a
+  header bar in the page's colour with the title and the buttons of the desktop's button layout (Ubuntu: minimize,
+  maximize, close; plain GNOME: close only), all four corners rounded, a shadow.
 - The close button and Esc close either window. Esc first closes what is open inside: in the history an open tab menu
   (HIS-06); in the settings an open select list, then a rename or an add (SET-07). **OK** and **Cancel** close the
   settings too.

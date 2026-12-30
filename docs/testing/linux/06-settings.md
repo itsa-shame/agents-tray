@@ -21,7 +21,7 @@ no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field 
 1. Right-click the tray icon (on GNOME a single click opens the same menu), choose **Settings…**.
 
 **Expect:**
-- A window titled **Settings** opens, about 800 × 560, centred on the screen (SET-54).
+- A window titled **Settings** opens, about 1040 × 700, centred on the screen (SET-54).
 - The card is hidden; the caret is in the **Search settings** box.
 - On the left the search box and the tree, on the right the page under its breadcrumbs, at the bottom **OK**, **Cancel**,
   **Apply** (Apply greyed out).
@@ -48,13 +48,13 @@ no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field 
    closing them with **OK**, then with the close button in the window's header bar.
 
 **Expect:**
-- Step 1: the card hides and a window titled **Settings** opens, centred on the screen by GNOME, about 800 × 560.
+- Step 1: the card hides and a window titled **Settings** opens, centred on the screen by GNOME, about 1040 × 700.
 - Its frame is drawn by GTK in GNOME's style (client-side), the same as the history window's (HIS-01): a header bar in
   the page's colour (no line between it and the page) with the title **Settings** and the buttons of the desktop's
   button layout (Ubuntu: minimize, maximize, close; plain GNOME: close only); all four corners rounded (12 px), the
   bottom ones as well as the top ones, the page clipped to them; a shadow around the window. The app draws no header
   of its own inside the window (no second **Settings** title, no × with the tooltip **Back**).
-- Step 2: the corner stops at 800 × 560: the window cannot be made smaller than it opened (its minimum size).
+- Step 2: the corner stops at 860 × 560, the window's minimum size.
 - The card stays hidden while the settings are open, until the tray icon opens it.
 - Steps 3 and 4: Esc, **Cancel**, **OK** and the close button each close the window completely: the overview shows no
   window of the app left behind (none hidden or minimized), `pgrep -a agents-toolkit` still lists the one app process,

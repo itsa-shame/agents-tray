@@ -34,7 +34,8 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - Launch › Method: what Stop closes is a list over the table.
 - Configurations: a list picks the subscription, and the table's radio sets its configuration.
 - Tiles: the view is a list, the colours stand over the table. Shared toolkit: conflicts come first, the history last.
-- The window opens taller, so the tree shows every page; on a small screen it stays within the screen.
+- The window opens wider and taller, so the tree shows every page and a table's texts fit their columns; on a small
+  screen it stays within the screen.
 
 ### Agents work with other agents
 

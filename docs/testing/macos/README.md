@@ -44,7 +44,7 @@ Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Libra
   closed (Cmd+W) or minimised (Cmd+M); it hides when the app loses the focus, on Esc and on a second click on the
   icon. Esc closes an open form first, then hides the card. The menu bar is at the top, so the card opens downward:
   the gear first, **New agent** last (CARD-38).
-- The settings and the session history open in **windows of their own** (as on Windows): 860 × 620 and 720 × 600,
+- The settings and the session history open in **windows of their own** (as on Windows): 1040 × 700 and 720 × 600,
   centred on the screen, a normal macOS title bar ("Settings", "Search sessions") with only the close button; Cmd+W,
   Esc or the close button closes them; the card hides when one opens (SET-54, HIS-01).
 - The menu-bar icon's menu is a native NSMenu. The card's menus ("+", the folder arrow, tiles, view, the configuration

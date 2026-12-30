@@ -31,7 +31,7 @@ _log = logging.getLogger(__name__)
 
 HISTORY_SESSIONS = 500
 HISTORY_SIZE = (720, 600)
-SETTINGS_SIZE = (800, 700)
+SETTINGS_SIZE = (1040, 700)
 
 
 class Panels:

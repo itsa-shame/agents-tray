@@ -298,7 +298,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Expect:**
 - The card fits the screen height and scrolls inside.
-- At 1366 × 768 the settings (800 × 560) and history (720 × 600) windows fit inside the work area, their header bars
+- At 1366 × 768 the settings (1040 × 700) and history (720 × 600) windows fit inside the work area, their header bars
   reachable; on a smaller screen write down how they open.
 
 ## Long runs

@@ -16,7 +16,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 1. Right-click the tray icon, choose **Settings…**.
 
 **Expect:**
-- A window titled **Settings** opens, about 800 × 720, centred in the work area of the monitor that holds the tray.
+- A window titled **Settings** opens, about 1040 × 720, centred in the work area of the monitor that holds the tray.
 - The card is hidden; the caret is in the **Search settings** box.
 - On the left the search box and the tree, on the right the page under its breadcrumbs, at the bottom **OK**, **Cancel**,
   **Apply** (Apply greyed out).

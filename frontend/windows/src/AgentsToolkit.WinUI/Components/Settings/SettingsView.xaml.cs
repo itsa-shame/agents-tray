@@ -10,7 +10,7 @@ namespace AgentsToolkit.WinUI.Components.Settings;
 public sealed partial class SettingsView : UserControl
 {
     /// <summary>The window's size in device-independent units: the whole tree beside a page that fits without scrolling.</summary>
-    public static readonly Size WindowSize = new(800, 720);
+    public static readonly Size WindowSize = new(1040, 720);
 
     public SettingsView(SettingsViewModel viewModel)
     {

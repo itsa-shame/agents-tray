@@ -9,7 +9,7 @@ import SwiftUI
 /// into `macos-remote-*.png` (the Windows client's TrayController.Screenshots.Machines).
 extension Screenshots {
     /// The settings window tall enough for the whole Machines page with a folder's details.
-    private static let tallSettings = NSSize(width: 860, height: 1420)
+    private static let tallSettings = NSSize(width: AppWindows.settingsSize.width, height: 1420)
 
     /// - Parameter full: every screen (the dark run); else only the card, the page and the run (light) or the check, the
     ///   clean and the review (Russian), where the texts are longest.
