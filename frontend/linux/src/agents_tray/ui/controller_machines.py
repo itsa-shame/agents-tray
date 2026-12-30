@@ -21,6 +21,7 @@ from agents_tray.presentation.folders.review_view_model import FolderReviewViewM
 from agents_tray.presentation.machines.add_machine_view_model import AddMachineViewModel
 from agents_tray.presentation.machines.clean_view_model import CleanMachineViewModel
 from agents_tray.presentation.machines.models import AddMachineEmbedding
+from agents_tray.presentation.machines.server_access_view_model import ServerAccessViewModel
 from agents_tray.presentation.settings.page_ids import SettingsPageId
 from agents_tray.presentation.subscriptions.models import MachineFacts
 from agents_tray.presentation.subscriptions.view_model import AddSubscriptionViewModel
@@ -34,9 +35,12 @@ from agents_tray.protocol.models import (
     FolderState,
     LaunchRequest,
     Machine,
+    ServerAccessAnswer,
+    ServerAccessOffer,
 )
 from agents_tray.protocol.rpc import BackendError
 from agents_tray.ui.folders.review_view import REVIEW_WINDOW_SIZE, FolderReviewView
+from agents_tray.ui.machines.access_view import ACCESS_WINDOW_SIZE, ServerAccessView
 from agents_tray.ui.machines.add_machine_view import WINDOW_SIZE, AddMachineView
 from agents_tray.ui.machines.clean_view import CLEAN_WINDOW_SIZE, CleanView
 from agents_tray.ui.panel_window import PanelWindow
@@ -59,6 +63,7 @@ class MachinesLink:
         self._add_model: AddMachineViewModel | None = None
         self._clean_window: PanelWindow | None = None
         self._review_window: PanelWindow | None = None
+        self._access_window: PanelWindow | None = None
         self.subscription_window: PanelWindow | None = None
         self._subscription_model: AddSubscriptionViewModel | None = None
 
@@ -81,6 +86,7 @@ class MachinesLink:
         actions.open_add_subscription_window = self.open_add_subscription
         actions.open_clean_window = self.open_clean
         actions.review_folder = self.review_folder
+        actions.ask_access = self.ask_access
         actions.name_of_machine = self._name_of
         actions.launch_waiting.connect(self._launch_waiting)
         model.folder_requested.connect(self._show_folder)
@@ -268,6 +274,38 @@ class MachinesLink:
         window.dismissed.connect(window.close)
         window.connect("close-request", closed)
         self._review_window = window
+        view.focus_first()
+        return await answer
+
+    async def ask_access(self, offer: ServerAccessOffer) -> ServerAccessAnswer | None:
+        """What a server may have, asked in its window: the answer, or None when it was cancelled or closed."""
+        if self._access_window is not None:
+            self._access_window.close()
+        texts = self._texts()
+        if texts is None:
+            return None
+        model = ServerAccessViewModel(offer, self._name_of(offer.machine_id), texts)
+        view = ServerAccessView(model)
+        window = self._panel("server-access", model.title, ACCESS_WINDOW_SIZE, view)
+        answer: asyncio.Future[ServerAccessAnswer | None] = asyncio.get_running_loop().create_future()
+
+        def confirmed(given: ServerAccessAnswer) -> None:
+            if not answer.done():
+                answer.set_result(given)
+            window.close()
+
+        def closed(_window: Adw.Window) -> bool:
+            if not answer.done():
+                answer.set_result(None)
+            if self._access_window is window:
+                self._access_window = None
+            return False
+
+        model.confirmed.connect(confirmed)
+        model.cancelled.connect(window.close)
+        window.dismissed.connect(window.close)
+        window.connect("close-request", closed)
+        self._access_window = window
         view.focus_first()
         return await answer
 

@@ -7,7 +7,8 @@ Two changes that meet in Settings › Subscriptions.
 Antigravity CLI has rules and a manual `/learn` but no memory across conversations. This plan gives all of them one
 store on the local computer, [ai-memory](https://github.com/akitaonrails/ai-memory) (MIT): Markdown pages in a
 git-versioned wiki, a SQLite index with FTS5, an MCP server and lifecycle hooks for the three agents. An agent on a
-server reaches the same store through the tray's SSH link and only while that link is up.
+server reaches the same store through the tray's SSH link and only while that link is up; since 2026-12-30 also only
+while a session runs there that the user let have the memory ([server-access](../server-access/PLAN.md)).
 
 **Skills and rules across agent kinds.** The sync with a master copies items between subscriptions of one agent.
 This plan adds a copy between agents of different kinds (Claude Code, Codex, Antigravity), with the conversions

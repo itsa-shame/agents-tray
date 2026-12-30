@@ -187,6 +187,7 @@ public enum LaunchOutcome: WireModel {
     case helperMissing(HelperMissing)
     case failed(Failed)
     case folderNotMapped(FolderNotMapped)
+    case accessNotGiven(AccessNotGiven)
 
     private enum KindKey: String, CodingKey {
         case kind = "kind"
@@ -204,6 +205,7 @@ public enum LaunchOutcome: WireModel {
         case "helperMissing": self = .helperMissing(try HelperMissing(from: decoder))
         case "failed": self = .failed(try Failed(from: decoder))
         case "folderNotMapped": self = .folderNotMapped(try FolderNotMapped(from: decoder))
+        case "accessNotGiven": self = .accessNotGiven(try AccessNotGiven(from: decoder))
         default:
             throw DecodingError.dataCorruptedError(
                 forKey: .kind, in: container, debugDescription: "LaunchOutcome: unknown kind \(kind)")
@@ -236,6 +238,9 @@ public enum LaunchOutcome: WireModel {
             try value.encode(to: encoder)
         case .folderNotMapped(let value):
             try container.encode("folderNotMapped", forKey: .kind)
+            try value.encode(to: encoder)
+        case .accessNotGiven(let value):
+            try container.encode("accessNotGiven", forKey: .kind)
             try value.encode(to: encoder)
         }
     }
@@ -431,6 +436,16 @@ extension LaunchOutcome {
             try container.encode(review, forKey: .review)
         }
     }
+
+    /// A launch on a server without the user's word on what the server may have of this computer's: nothing was started.
+    /// The client asks and launches again with the answer (`LaunchRequest.access`).
+    public struct AccessNotGiven: WireModel {
+        public let offer: ServerAccessOffer
+
+        public init(offer: ServerAccessOffer) {
+            self.offer = offer
+        }
+    }
 }
 
 /// AgentsTray.Domain.Launch.LaunchRequest
@@ -444,8 +459,10 @@ public struct LaunchRequest: WireModel {
     public let machineId: String?
     /// Names the call for launch.cancel while it waits (a server's first copy).
     public let callId: String?
+    /// A launch on a server: what the user lets the server have; nil = not asked yet (`accessNotGiven`).
+    public let access: ServerAccessAnswer?
 
-    public init(folder: String, accountId: String, resumeSessionId: String? = nil, agent: AgentKind = .claude, signIn: Bool = false, configId: String? = nil, machineId: String? = nil, callId: String? = nil) {
+    public init(folder: String, accountId: String, resumeSessionId: String? = nil, agent: AgentKind = .claude, signIn: Bool = false, configId: String? = nil, machineId: String? = nil, callId: String? = nil, access: ServerAccessAnswer? = nil) {
         self.folder = folder
         self.accountId = accountId
         self.resumeSessionId = resumeSessionId
@@ -454,12 +471,19 @@ public struct LaunchRequest: WireModel {
         self.configId = configId
         self.machineId = machineId
         self.callId = callId
+        self.access = access
     }
 
     /// The same request named by `callId` (the client's mark of a server's call, for launch.cancel).
     public func with(callId: String) -> LaunchRequest {
         LaunchRequest(folder: folder, accountId: accountId, resumeSessionId: resumeSessionId, agent: agent,
-                      signIn: signIn, configId: configId, machineId: machineId, callId: callId)
+                      signIn: signIn, configId: configId, machineId: machineId, callId: callId, access: access)
+    }
+
+    /// The same request with the user's answer on what the server may have.
+    public func with(access: ServerAccessAnswer) -> LaunchRequest {
+        LaunchRequest(folder: folder, accountId: accountId, resumeSessionId: resumeSessionId, agent: agent,
+                      signIn: signIn, configId: configId, machineId: machineId, callId: callId, access: access)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -471,6 +495,7 @@ public struct LaunchRequest: WireModel {
         case configId
         case machineId
         case callId
+        case access
     }
 
     public init(from decoder: any Decoder) throws {
@@ -483,6 +508,7 @@ public struct LaunchRequest: WireModel {
         configId = try container.decodeIfPresent(String.self, forKey: .configId)
         machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
         callId = try container.decodeIfPresent(String.self, forKey: .callId)
+        access = try container.decodeIfPresent(ServerAccessAnswer.self, forKey: .access)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -495,6 +521,7 @@ public struct LaunchRequest: WireModel {
         try container.encodeIfPresent(configId, forKey: .configId)
         try container.encodeIfPresent(machineId, forKey: .machineId)
         try container.encodeIfPresent(callId, forKey: .callId)
+        try container.encodeIfPresent(access, forKey: .access)
     }
 }
 

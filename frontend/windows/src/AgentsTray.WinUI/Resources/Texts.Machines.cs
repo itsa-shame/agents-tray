@@ -10,6 +10,20 @@ namespace AgentsTray.WinUI.Resources;
 /// </summary>
 public sealed partial class Texts
 {
+    // The question before an agent starts on a server.
+    public string AccessTitle => Get();
+    public string AccessIntro => Get();
+    public string AccessShared => Get();
+    public string AccessServersField => Get();
+    public string AccessSecret => Get();
+    public string AccessOtherField => Get();
+    public string AccessGuides => Get();
+    public string AccessMemory => Get();
+    public string AccessMemoryDetail => Get();
+    public string AccessSessions => Get();
+    public string AccessSessionsDetail => Get();
+    public string AccessConfirm => Get();
+
     // Settings › Machines: the page, the table, the selected machine.
     public string SettingsMachines => Get();
     public string MachinesField => Get();

@@ -532,7 +532,8 @@ REM-09).
 ### REM-31 · Agents open sessions on a server
 `P2` · `agent` `config`
 
-**Needs:** a connected server with Claude Code signed in, a folder with its copy there (REM-15), LCH-17's boxes ticked.
+**Needs:** a connected server with Claude Code signed in, a folder with its copy there (REM-15), LCH-17's boxes ticked,
+**Opening and running other agents** ticked when the agent starts on the server (REM-32).
 
 1. In a Claude Code session on this computer, in that folder, ask: "Open a Claude Code session on the server <its name>
    in this folder with the prompt 'List the largest files, change nothing'." Allow `open_session`.
@@ -546,6 +547,30 @@ REM-09).
   the prompt in the input.
 - Step 3: the row on the card carries the server's mark and **no terminal**; the answer comes back into the session.
 - Step 4: the entry `agents-tray` is gone there within seconds.
+
+### REM-32 · What a server may have
+`P1` · `config` `agent`
+
+**Needs:** a connected server with Claude Code signed in, a folder with its copy there (REM-15); the shared toolkit on
+(KIT-02) with a skill `review`, an MCP server `docs` without variables and one `tracker` whose `env` has a made-up key.
+
+1. On the server look at `~/.claude.json` and `~/.claude/skills`.
+2. Choose the server's tile, **New agent** in the folder. Read the window, then **Cancel**.
+3. **New agent** again: tick `tracker` only, **Start**. On the server look at the same two places.
+4. With LCH-17's box ticked here and **Opening and running other agents** ticked at the start, ask the agent there to
+   open another session.
+5. **New agent** once more, read the boxes, **Cancel**. Change the skill `review` on the server's side if it is there.
+6. Stop every session of that server. A minute later, on the server: `grep -r <the made-up key> ~`.
+
+**Expect:**
+- Step 1: neither MCP server and no skill of this computer's.
+- Step 2: **What <server> may have**; nothing is ticked; `tracker` says it holds a key, `docs` does not; under **Also**
+  the skills, rules and subagents with their number, and the shared memory and the sessions while they are on here.
+  Cancel starts nothing.
+- Step 3: `tracker` is in `~/.claude.json` when the agent starts; `docs` and the skill are not there.
+- Step 4: no question; the new session has what the server has already.
+- Step 5: `tracker` is ticked, nothing else. Nothing changed on the server comes to this computer.
+- Step 6: `tracker` is gone and the key is in no file, backups included.
 
 ## Look
 

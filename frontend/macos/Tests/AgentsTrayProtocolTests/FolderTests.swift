@@ -135,6 +135,20 @@ struct FolderTests {
         #expect(written == "folderNotMapped")
     }
 
+    @Test func aLaunchNobodyWasAskedAboutCarriesWhatTheServerCouldHave() throws {
+        let outcome = try read(LaunchOutcome.self, "LaunchOutcome.9.json")
+        let written = try kind(of: outcome)
+
+        guard case .accessNotGiven(let missing) = outcome else {
+            Issue.record("not accessNotGiven: \(outcome)")
+            return
+        }
+        #expect(missing.offer.servers == [OfferedServer(name: "docs", hasSecrets: false),
+                                          OfferedServer(name: "tracker", hasSecrets: true)])
+        #expect(missing.offer.last == ServerAccessAnswer(servers: ["docs"], guides: true, agentSessions: true))
+        #expect(written == "accessNotGiven")
+    }
+
     @Test func theAnswersAndResolutionsWriteWhatTheyHold() throws {
         let answers = try read(FolderAnswers.self, "FolderAnswers.1.json")
         let file = try read(FolderResolution.self, "FolderResolution.1.json")

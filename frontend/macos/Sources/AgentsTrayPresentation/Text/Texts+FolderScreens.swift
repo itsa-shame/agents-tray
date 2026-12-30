@@ -108,6 +108,18 @@ extension Texts {
     public var unmapText: String { text("UnmapText") }
     public var unmapKeepCopy: String { text("UnmapKeepCopy") }
     public var unmapDeleteCopy: String { text("UnmapDeleteCopy") }
+    public var accessTitle: String { text("AccessTitle") }
+    public var accessIntro: String { text("AccessIntro") }
+    public var accessShared: String { text("AccessShared") }
+    public var accessServersField: String { text("AccessServersField") }
+    public var accessSecret: String { text("AccessSecret") }
+    public var accessOtherField: String { text("AccessOtherField") }
+    public var accessGuides: String { text("AccessGuides") }
+    public var accessMemory: String { text("AccessMemory") }
+    public var accessMemoryDetail: String { text("AccessMemoryDetail") }
+    public var accessSessions: String { text("AccessSessions") }
+    public var accessSessionsDetail: String { text("AccessSessionsDetail") }
+    public var accessConfirm: String { text("AccessConfirm") }
     public var reviewTitle: String { text("ReviewTitle") }
     public var reviewIntro: String { text("ReviewIntro") }
     public var reviewRepository: String { text("ReviewRepository") }

@@ -32,6 +32,12 @@ public sealed record LaunchRequest(
     public string? CallId { get; init; }
 
     /// <summary>
+    ///     A launch on a server: what the user lets the server have of this computer's; null = not asked yet
+    ///     (<see cref="LaunchOutcome.AccessNotGiven" />).
+    /// </summary>
+    public Machines.ServerAccessAnswer? Access { get; init; }
+
+    /// <summary>
     ///     Names the launch to its own runner (<c>run --ticket</c>), so a prompt waiting for the session reaches this one and
     ///     no other in the same folder. The backend's own: a client leaves it out.
     /// </summary>

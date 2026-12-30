@@ -41,7 +41,7 @@ export interface WindowInfo {
 
 export type WindowName =
   'card' | 'history' | 'settings' | 'add-machine' | 'add-subscription' | 'clean-machine' | 'folder-review'
-  | 'memory-browser';
+  | 'memory-browser' | 'server-access';
 
 /** A global shortcut's action (HotkeyAction). */
 export type HotkeyAction = 'toggleCard' | 'newAgent' | 'history';

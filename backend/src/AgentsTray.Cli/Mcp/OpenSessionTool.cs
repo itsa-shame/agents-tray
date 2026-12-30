@@ -76,6 +76,8 @@ internal sealed class OpenSessionTool(ITray tray, bool onServer = false) : IMcpT
             LaunchOutcome.CliMissing => "the tray's command line tool is missing; the tray needs to be installed again.",
             LaunchOutcome.FolderNotMapped =>
                 "the folder has no copy on that server yet. Ask the user to start an agent there in this folder once from the tray, which copies it.",
+            LaunchOutcome.AccessNotGiven =>
+                "the user has not said what that server may have of this computer's. Ask them to start the agent there from the tray.",
             LaunchOutcome.Failed failed => failed.Error,
             _ => "the tray refused."
         };

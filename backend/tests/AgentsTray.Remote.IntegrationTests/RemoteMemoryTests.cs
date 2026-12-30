@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using AgentsTray.Backend.Machines;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Cli.Tests;
 using AgentsTray.Domain.Memory;
 using Xunit.Abstractions;
@@ -76,6 +78,7 @@ public sealed class RemoteMemoryTests(ServerPackage package, ITestOutputHelper o
         Directory.CreateDirectory(codex);
 
         var watch = Stopwatch.StartNew();
+        backend.Access.Give(machine.Id, "test", ServerAccessAnswer.Nothing with { Memory = true });
         await backend.Client.Memory.SetEnabledAsync(true);
         var linked = await LinkedAsync(backend, machine.Id);
         output.WriteLine($"linked {watch.Elapsed.TotalSeconds:0} s after enabling: {linked}");

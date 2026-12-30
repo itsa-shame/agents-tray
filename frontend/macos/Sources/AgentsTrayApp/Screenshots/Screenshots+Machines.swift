@@ -55,6 +55,10 @@ extension Screenshots {
             try await renderClean(build: build, texts: Texts.for(state.config.language), appearance: appearance, file: file)
             try render(FolderReviewView(model: reviewModel(Texts.for(state.config.language))), appearance: appearance,
                        size: FolderReviewView.size, to: file("review"))
+            let access = ServerAccessModel(offer: DemoMachines.access, machineName: "build box",
+                                           texts: Texts.for(state.config.language))
+            try render(ServerAccessView(model: access), appearance: appearance, size: ServerAccessView.size,
+                       to: file("access"))
         }
     }
 

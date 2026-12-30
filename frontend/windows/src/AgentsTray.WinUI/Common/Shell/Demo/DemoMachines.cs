@@ -153,6 +153,14 @@ public static class DemoMachines
         };
     }
 
+    /// <summary>What a server could have: two MCP servers with a key among three, and everything else this computer has on.</summary>
+    public static ServerAccessOffer Access()
+    {
+        return new ServerAccessOffer(BuildId,
+            [new OfferedServer("docs", false), new OfferedServer("issue-tracker", true), new OfferedServer("search", true)],
+            7, true, true, new ServerAccessAnswer(["docs"], true, false, false));
+    }
+
     /// <summary>What the review asks before the first copy of a repository with a CRLF tree.</summary>
     public static FolderReview Review()
     {

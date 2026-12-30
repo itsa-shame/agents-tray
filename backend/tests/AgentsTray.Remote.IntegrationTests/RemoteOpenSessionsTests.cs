@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text.Json.Nodes;
+using AgentsTray.Backend.Machines;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Cli.Tests;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
@@ -78,6 +80,10 @@ public sealed class RemoteOpenSessionsTests(ServerPackage package, ITestOutputHe
 
         await NothingIsAllowedYetAsync(backend, sessions);
         await backend.Client.Settings.ApplyAsync(Allow(backend, new AgentSessions(true, true)));
+        // The setting alone does not reach the server: the user lets it have that first.
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain("agents-tray", await EntryAsync(server), StringComparison.Ordinal);
+        backend.Access.Give(machine.Id, "test", ServerAccessAnswer.Nothing with { AgentSessions = true });
         await UntilAsync(async () => (await EntryAsync(server)).Contains("--server", StringComparison.Ordinal));
         var copy = await MapAsync(backend, sessions);
 

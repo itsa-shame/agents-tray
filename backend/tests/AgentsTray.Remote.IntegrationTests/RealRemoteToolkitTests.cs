@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text.Json.Nodes;
+using AgentsTray.Backend.Machines;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Cli.Tests;
 using AgentsTray.Domain.Agents;
 using Microsoft.Extensions.Logging;
@@ -69,6 +71,7 @@ public sealed class RealRemoteToolkitTests(ServerPackage package, ITestOutputHel
 
             await log.StageAsync("enabled: each side's skill on the other, the Windows-only server left here", async () =>
             {
+                backend.Access.Give(machine.Id, "test", new ServerAccessAnswer(["docs"], true, false, false));
                 var merged = await backend.Client.Toolkit.EnableAsync(new Dictionary<string, string>());
                 Assert.True(merged.Done);
                 Assert.Contains(serverFolder, merged.Info!.Folders.Select(folder => folder.Folder));

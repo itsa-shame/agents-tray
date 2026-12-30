@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json.Nodes;
+using AgentsTray.Backend.Machines;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Cli.Tests;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Folders;
@@ -84,6 +86,7 @@ public sealed class RealRemoteMemoryTests(ServerPackage package, ITestOutputHelp
             var first = await log.StageAsync("shared memory enabled, the server linked", async () =>
             {
                 var watch = Stopwatch.StartNew();
+                backend.Access.Give(machine.Id, "test", ServerAccessAnswer.Nothing with { Memory = true });
                 await backend.Client.Memory.SetEnabledAsync(true);
                 var linked = await LinkedAsync(backend, machine.Id);
                 log.Line($"linked {watch.Elapsed.TotalSeconds:0} s after enabling: {linked}");

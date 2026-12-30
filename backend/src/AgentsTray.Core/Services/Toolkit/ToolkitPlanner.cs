@@ -32,7 +32,7 @@ public static class ToolkitPlanner
 
         Dictionary<string, string>? natives = null;
         foreach (var look in looks)
-            if (look.Entry is { } entry && entry.NeutralHash == value.NeutralHash && look.Format is { } format &&
+            if (!look.Folder.ReceivesOnly && look.Entry is { } entry && entry.NeutralHash == value.NeutralHash && look.Format is { } format &&
                 !value.Natives.ContainsKey(format) && entry.Item.NativeIn(format) is { } text)
             {
                 natives ??= new Dictionary<string, string>(value.Natives, StringComparer.Ordinal);
@@ -47,7 +47,7 @@ public static class ToolkitPlanner
         var keys = new SortedSet<ToolkitKey>(state.Set.Keys);
         foreach (var folder in folders)
         {
-            keys.UnionWith(folder.Entries.Keys);
+            if (!folder.ReceivesOnly) keys.UnionWith(folder.Entries.Keys);
             if (state.Ledger.TryGetValue(folder.FolderId, out var marks)) keys.UnionWith(marks.Keys);
         }
 

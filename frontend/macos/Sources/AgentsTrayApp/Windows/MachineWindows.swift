@@ -21,6 +21,8 @@ final class MachineWindows {
     private var addModel: AddMachineModel?
     private var cleanWindow: PanelWindow?
     private var cleanModel: CleanMachineModel?
+    private var accessWindow: PanelWindow?
+    private var accessAnswer: CheckedContinuation<ServerAccessAnswer?, Never>?
     private var reviewWindow: PanelWindow?
     private var reviewAnswer: CheckedContinuation<FolderAnswers?, Never>?
     private var subscriptionWindow: PanelWindow?
@@ -39,6 +41,7 @@ final class MachineWindows {
         if let addWindow, addWindow.isVisible { windows["add-machine"] = addWindow }
         if let cleanWindow, cleanWindow.isVisible { windows["clean-machine"] = cleanWindow }
         if let reviewWindow, reviewWindow.isVisible { windows["folder-review"] = reviewWindow }
+        if let accessWindow, accessWindow.isVisible { windows["server-access"] = accessWindow }
         if let subscriptionWindow, subscriptionWindow.isVisible { windows["add-subscription"] = subscriptionWindow }
         return windows
     }
@@ -175,6 +178,32 @@ final class MachineWindows {
         }
     }
 
+    /// What a server may have, asked in its window: the answer, or nil when it was cancelled or closed. A question asked
+    /// while another shows replaces it (the earlier one answers nil).
+    func askAccess(_ offer: ServerAccessOffer) async -> ServerAccessAnswer? {
+        accessWindow?.close()
+        let name = actions.machines?().first { $0.id == offer.machineId }?.name ?? offer.machineId
+        let model = ServerAccessModel(offer: offer, machineName: name, texts: texts)
+        let instance = UUID().uuidString
+        let window = PanelWindow(name: "server-access", instance: instance, title: model.title,
+                                 size: ServerAccessView.size,
+                                 content: ServerAccessView(instance: instance, model: model))
+        return await withCheckedContinuation { continuation in
+            accessAnswer = continuation
+            model.onConfirmed = { [weak self, weak window] answer in
+                self?.answerAccess(answer)
+                window?.close()
+            }
+            model.onCancelled = { [weak window] in window?.close() }
+            window.onClose = { [weak self, weak window] in
+                self?.answerAccess(nil)
+                if self?.accessWindow === window { self?.accessWindow = nil }
+            }
+            accessWindow = window
+            window.present()
+        }
+    }
+
     /// A language change renames the open windows' contents.
     func retext() {
         let texts = texts
@@ -184,6 +213,13 @@ final class MachineWindows {
         if let cleanModel { cleanWindow?.title = cleanModel.title }
         subscriptionModel?.showTexts(texts)
         if let subscriptionModel { subscriptionWindow?.title = subscriptionModel.title }
+    }
+
+    /// The question's answer, given once: the confirmation's, or nil from its close.
+    private func answerAccess(_ answer: ServerAccessAnswer?) {
+        guard let continuation = accessAnswer else { return }
+        accessAnswer = nil
+        continuation.resume(returning: answer)
     }
 
     /// The review's answer, given once: the confirmation's, or nil from its close.

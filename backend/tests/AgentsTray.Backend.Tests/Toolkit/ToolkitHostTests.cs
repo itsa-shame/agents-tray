@@ -1,3 +1,4 @@
+using AgentsTray.Backend.Machines;
 using AgentsTray.Backend.Toolkit;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
@@ -17,6 +18,7 @@ using AgentsTray.Core.Services.Toolkit.Local;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Toolkit;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -96,6 +98,31 @@ public sealed partial class ToolkitHostTests : IDisposable
 
         Write(".claude/rules/style.md", "Пиши очень коротко.\n");
         await Until(() => Read(".codex/AGENTS.md").Contains("Пиши очень коротко.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_server_is_offered_each_mcp_server_with_a_mark_on_those_that_hold_a_key()
+    {
+        Write(".claude/rules/style.md", "Пиши коротко.\n");
+        Write(".claude.json", """
+                              { "mcpServers": {
+                                "docs": { "command": "npx", "args": ["docs"] },
+                                "tracker": { "command": "npx", "env": { "TRACKER": "s3cret" } },
+                                "search": { "type": "http", "url": "https://search.example/mcp?api_key=s3cret" } } }
+                              """);
+        var access = new ServerAccess();
+        access.Give("build", "a", new ServerAccessAnswer(["docs", "gone"], true, true, false));
+        var desk = new ServerAccessDesk(access, _state, _host);
+        Assert.Null(desk.Offer("build"));
+
+        _host.Start();
+        await _host.EnableAsync(new Dictionary<string, string>());
+        var offer = desk.Offer("build")!;
+
+        Assert.Equal([new OfferedServer("docs", false), new OfferedServer("search", true), new OfferedServer("tracker", true)],
+            offer.Servers);
+        Assert.Equal((1, false, false), (offer.Guides, offer.Memory, offer.AgentSessions));
+        Assert.Equal(new ServerAccessAnswer(["docs"], true, false, false), offer.Last);
     }
 
     [Fact]

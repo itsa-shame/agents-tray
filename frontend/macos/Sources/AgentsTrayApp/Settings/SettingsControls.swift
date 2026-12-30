@@ -99,13 +99,23 @@ struct CheckChoice: View {
     let text: String
     let isChecked: Bool
     var enabled = true
+    /// A line under the text; none when empty.
+    var detail = ""
     let toggle: @MainActor () -> Void
 
     var body: some View {
-        Toggle(text, isOn: Binding(get: { isChecked }, set: { _ in toggle() }))
+        Toggle(isOn: Binding(get: { isChecked }, set: { _ in toggle() })) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(text)
+                if !detail.isEmpty {
+                    Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
             .toggleStyle(.checkbox)
             .disabled(!enabled)
-            .control(id, text: text, texts: [text], enabled: enabled, state: ["isChecked": .bool(isChecked)],
+            .control(id, text: text, texts: detail.isEmpty ? [text] : [text, detail], enabled: enabled,
+                     state: ["isChecked": .bool(isChecked)],
                      actions: ControlActions(click: toggle, toggle: { value in if value != isChecked { toggle() } }))
     }
 }

@@ -12,7 +12,9 @@ namespace AgentsTray.Backend.Toolkit;
 ///     and writes it through the link, with the server's own OS and backups. A lost link, a refusal or an answer that
 ///     is not understood is an <see cref="IOException" />, so a pass leaves the folder out and keeps its marks.
 /// </summary>
-internal sealed class RemoteToolkitFolder(ServerMachineHost server, string accountId) : IToolkitFolder
+/// <param name="allowed">Which entries the user has let the server have (<see cref="ServerAccess" />).</param>
+internal sealed class RemoteToolkitFolder(ServerMachineHost server, string accountId, Func<ToolkitKey, bool> allowed)
+    : IToolkitFolder
 {
     public string Id => $"{server.MachineId}/{accountId}";
 
@@ -21,13 +23,15 @@ internal sealed class RemoteToolkitFolder(ServerMachineHost server, string accou
 
     public FolderSnapshot Read()
     {
-        return ToolkitWire.Of(Id, Call((machine, cancel) => machine.Toolkit.ReadAsync(accountId, cancel)));
+        return ToolkitWire.Of(Id, Call((machine, cancel) => machine.Toolkit.ReadAsync(accountId, cancel)))
+            with { ReceivesOnly = true, Allowed = allowed };
     }
 
     public IReadOnlyList<ApplyOutcome> Apply(FolderActions actions, string backupLabel)
     {
         var outcomes = Call((machine, cancel) => machine.Toolkit.ApplyAsync(accountId,
             actions.Writes.Select(ToolkitWire.Of).ToList(), actions.Removes.Select(key => key.ToString()).ToList(),
+            actions.Own.Select(key => key.ToString()).ToList(),
             backupLabel, cancel));
         return outcomes.Select(ToolkitWire.Of).ToList();
     }

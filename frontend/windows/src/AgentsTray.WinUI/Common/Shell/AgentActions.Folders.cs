@@ -1,6 +1,7 @@
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Protocol;
 using AgentsTray.WinUI.Resources;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,13 @@ public sealed partial class AgentActions
     /// </summary>
     public Func<FolderReview, bool, Task<FolderAnswers?>> ReviewFolder { get; set; } =
         (_, _) => Task.FromResult<FolderAnswers?>(null);
+
+    /// <summary>
+    ///     Asks what a server may have of this computer's before an agent starts there and waits for the answer; null when
+    ///     it was cancelled (the shell sets it).
+    /// </summary>
+    public Func<ServerAccessOffer, Task<ServerAccessAnswer?>> AskAccess { get; set; } =
+        _ => Task.FromResult<ServerAccessAnswer?>(null);
 
     /// <summary>
     ///     A launch on a server is on its way (its placeholder id until the call returns): the card shows its folder's
@@ -129,6 +137,20 @@ public sealed partial class AgentActions
         return again is LaunchOutcome.FolderNotMapped
             ? new LaunchOutcome.Failed(Texts.Fill(T.FolderMapRefused, review.LocalFolder))
             : again;
+    }
+
+    /// <summary>
+    ///     A launch on a server the user was not asked about yet (<c>accessNotGiven</c>): the question, then the launch again
+    ///     with the answer; null when it was cancelled (nothing starts, nothing to tell).
+    /// </summary>
+    private async Task<LaunchOutcome?> GiveThenLaunchAsync(LaunchRequest request, ServerAccessOffer offer)
+    {
+        if (await AskAccess(offer) is not { } answer) return null;
+
+        // Cancelled while the question was open: no launch.
+        if (request.CallId is { } call && _cancelledCalls.ContainsKey(call)) return null;
+
+        return await backend.Launch.LaunchAsync(request with { Access = answer });
     }
 
     private async Task FolderCallAsync(Func<Task> call, FolderState folder)

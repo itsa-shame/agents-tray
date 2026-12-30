@@ -13,12 +13,17 @@ public sealed record FolderLook(FolderSnapshot Folder, ToolkitKey Key, LookStatu
     /// <summary>The format of the folder's own texts of this kind; null when its entries have none.</summary>
     public string? Format => Folder.Formats.GetValueOrDefault(Key.Kind);
 
+    /// <summary>The toolkit put the entry there.</summary>
+    public bool IsOwn => Entry is not null && Mark?.Hash is not null;
+
     public static FolderLook Of(FolderSnapshot folder, ToolkitKey key, ToolkitState state)
     {
         var entry = folder.Entries.GetValueOrDefault(key);
         var mark = state.MarkOf(folder.FolderId, key);
         var status = (mark, entry) switch
         {
+            (_, null) when folder.ReceivesOnly => LookStatus.Absent,
+            _ when folder.ReceivesOnly => LookStatus.Same,
             (_, null) when mark?.Hash is not null => LookStatus.Removed,
             (_, null) => LookStatus.Absent,
             ({ Hash: { } hash }, _) when hash == entry!.NativeHash => LookStatus.Same,

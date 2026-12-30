@@ -17,10 +17,10 @@ internal sealed class RemoteMachineToolkit(RpcConnection machine) : IMachineTool
     }
 
     public Task<IReadOnlyList<ToolkitOutcomeData>> ApplyAsync(string accountId, IReadOnlyList<ToolkitWriteData> writes,
-        IReadOnlyList<string> removes, string label, CancellationToken cancel)
+        IReadOnlyList<string> removes, IReadOnlyList<string> own, string label, CancellationToken cancel)
     {
         return machine.CallAsync<IReadOnlyList<ToolkitOutcomeData>>(MachineProtocol.ToolkitApply,
-            RpcArgs.Of("accountId", accountId, "writes", writes, "removes", removes, "label", label), cancel);
+            RpcArgs.Of("accountId", accountId, "writes", writes, "removes", removes, "own", own, "label", label), cancel);
     }
 
     public Task<IReadOnlyList<ToolkitNotesData>> CheckAsync(string accountId, IReadOnlyList<ToolkitWriteData> items,

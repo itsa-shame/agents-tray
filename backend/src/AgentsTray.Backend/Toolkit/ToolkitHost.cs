@@ -119,6 +119,23 @@ internal sealed partial class ToolkitHost(
         });
     }
 
+    /// <summary>The set's entries now.</summary>
+    public IReadOnlyList<ToolkitItem> Entries => sync.Entries();
+
+    /// <summary>A pass now, waited for: what a server was let have is there when its agent starts.</summary>
+    public async Task PassAsync()
+    {
+        await _passes.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await Task.Run(() => Pass(null)).ConfigureAwait(false);
+        }
+        finally
+        {
+            _passes.Release();
+        }
+    }
+
     /// <summary>
     ///     What a merge would do: the first one, or a subscription (<paramref name="machineId" />, <paramref name="joining" />)
     ///     joining the enabled toolkit.
@@ -204,7 +221,9 @@ internal sealed partial class ToolkitHost(
         IReadOnlyDictionary<string, string>? choices, Func<bool, Task<AccountsChange>> setFlag)
     {
         var folderId = FolderId(machineId, id);
-        if (!connected || !settings.Config.SharedToolkit)
+        // A server that may not have the toolkit keeps the switch for later: nothing is merged with it now.
+        var away = !MachineIds.IsLocal(machineId) && servers?.Allows(machineId!) != true;
+        if (!connected || !settings.Config.SharedToolkit || away)
         {
             var change = await setFlag(connected).ConfigureAwait(false);
             if (change.IsOk && !connected) sync.Forget(folderId);

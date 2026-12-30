@@ -24,6 +24,7 @@ extension TrayController {
             guard let self else { return nil }
             return await windows.machines.review(review, forLaunch: forLaunch)
         }
+        actions.askAccess = { [weak self] offer in await self?.windows.machines.askAccess(offer) }
         actions.machines = { [weak self] in self?.machines ?? [] }
         actions.showMachine = { [weak self] id in self?.windows.showSettings(.machines, machineId: id) }
         actions.showFolder = { [weak self] id, folder in self?.windows.showFolder(machineId: id, localFolder: folder) }

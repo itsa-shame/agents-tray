@@ -1,3 +1,4 @@
+using AgentsTray.Backend.Machines;
 using AgentsTray.Core.Services.Memory.Servers;
 using AgentsTray.Core.Services.Memory.Store;
 using AgentsTray.Core.Services.Remote.Models;
@@ -12,7 +13,8 @@ namespace AgentsTray.Backend.Memory;
 ///     made before the store was known, or with a port that changed since, can be told and made again.
 /// </summary>
 /// <param name="files">The store's files on this computer; null where it has no build.</param>
-internal sealed class MemoryForwards(AppState state, MemoryFiles? files, MemoryServersFile servers)
+/// <param name="access">Whether the user has let a server have the memory; without that no port leads to the store.</param>
+internal sealed class MemoryForwards(AppState state, MemoryFiles? files, MemoryServersFile servers, ServerAccess access)
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<string, RelayForward?> _given = new(StringComparer.Ordinal);
@@ -32,7 +34,7 @@ internal sealed class MemoryForwards(AppState state, MemoryFiles? files, MemoryS
     /// <summary>The forward the server's link should carry now.</summary>
     public RelayForward? Wanted(string serverId)
     {
-        return state.Config.SharedMemory && StorePort() is { } port
+        return state.Config.SharedMemory && access.Of(serverId).Memory && StorePort() is { } port
             ? new RelayForward(servers.PortOf(serverId), port)
             : null;
     }

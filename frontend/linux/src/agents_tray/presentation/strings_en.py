@@ -9,6 +9,18 @@ from types import MappingProxyType
 
 STRINGS: Mapping[str, str] = MappingProxyType(
     {
+        "AccessConfirm": "Start",
+        "AccessGuides": "Skills, rules and subagents: {0}",
+        "AccessIntro": "An agent is about to start on {0}. Tick what of this computer it may have. It goes there now and is taken back once the session ends.",
+        "AccessMemory": "Shared memory",
+        "AccessMemoryDetail": "Agents there read and write this computer's store",
+        "AccessOtherField": "Also",
+        "AccessSecret": "Holds a key or a token, which goes there too",
+        "AccessServersField": "MCP servers",
+        "AccessSessions": "Opening and running other agents",
+        "AccessSessionsDetail": "On that server only",
+        "AccessShared": "All agents on a server run as one user: the others there can read it too while it is there.",
+        "AccessTitle": "What {0} may have",
         "ActionError": "That didn't work",
         "ActiveSessions": "Active sessions",
         "AddAntigravitySubscription": "Add Antigravity subscription",
@@ -993,7 +1005,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "ToolkitFolderName": "{0} ({1})",
         "ToolkitFolderOnServer": "{0} ({1}) · {2}",
         "ToolkitForeign": "Follows another computer's toolkit: not kept in step from here",
-        "ToolkitHelp": "One set of skills, rules, agents and MCP servers for every subscription connected to it.",
+        "ToolkitHelp": "One set of skills, rules, agents and MCP servers for every subscription connected to it. A server gets only what you tick when an agent starts there.",
         "ToolkitJoinTitle": "Connect {0}",
         "ToolkitKindAgent": "agent",
         "ToolkitKindRule": "rule",

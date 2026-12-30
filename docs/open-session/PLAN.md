@@ -84,7 +84,8 @@ Each step ends with its tests and a check on the target system.
      card as detached, and no window opens here.
    - Headless runs work both ways, in the server's part, within its own limits.
    - The server follows the setting of the computer that links it.
-   Checked by `RemoteOpenSessionsTests` against a real sshd and tmux (Ubuntu 26.04) with a stand-in for Claude Code.
+   Checked by `RemoteOpenSessionsTests` against a real sshd and tmux (Ubuntu 26.04) with a stand-in for Claude Code, and
+   by `RealRemoteOpenSessionsTests` with the real Codex on an Ubuntu 26.04 machine with systemd (2026-12-30).
 9. **macOS and Linux: the study** (done). A pseudo terminal of the runner's own, below.
 10. **macOS and Linux: the build** (done). `Runner/Unix/Pty`: `PtySession` (the pass-through and the paste),
     `ScreenModel` (what the terminal shows), `pty-child` (takes the terminal and becomes the agent). Only a launch with a
@@ -118,7 +119,7 @@ Terminal's own AppleScript always presses Enter.
 
 ## What is left
 
-- Real agents on a server: the check there used a stand-in.
+- Claude Code and Antigravity on a real server: only Codex was checked there.
 - A prompt in an IDE's terminal; Antigravity on macOS and Linux; focus by the session's tty on macOS.
 
 ## Open

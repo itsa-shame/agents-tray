@@ -17,10 +17,11 @@ public interface IMachineToolkit
 
     /// <summary>
     ///     Writes and removes as a pass asks, what is replaced or removed copied first into the machine's own backup of
-    ///     the pass named by <paramref name="label" /> (<c>yyyyMMdd-HHmmss</c>).
+    ///     the pass named by <paramref name="label" /> (<c>yyyyMMdd-HHmmss</c>); not the entries in <paramref name="own" />,
+    ///     which the toolkit put there: a backup would keep their keys on the machine.
     /// </summary>
     Task<IReadOnlyList<ToolkitOutcomeData>> ApplyAsync(string accountId, IReadOnlyList<ToolkitWriteData> writes,
-        IReadOnlyList<string> removes, string label, CancellationToken cancel);
+        IReadOnlyList<string> removes, IReadOnlyList<string> own, string label, CancellationToken cancel);
 
     /// <summary>What the folder would make of each entry, nothing written.</summary>
     Task<IReadOnlyList<ToolkitNotesData>> CheckAsync(string accountId, IReadOnlyList<ToolkitWriteData> items,

@@ -1,5 +1,9 @@
 using AgentsTray.Backend.Folders;
 using AgentsTray.Backend.Launch;
+using AgentsTray.Backend.Memory;
+using AgentsTray.Backend.Toolkit;
+using AgentsTray.Core.Services.Memory.Servers;
+using AgentsTray.Core.Services.Memory.Store;
 using AgentsTray.Backend.Machines;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Backend.Demo;
@@ -40,7 +44,10 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     private static readonly SessionsQuery Query = new(false, 0, 0);
 
     private readonly RecordingLaunches _launches = new();
+    private readonly MachineHosts _hosts;
     private readonly MachineLinks _links;
+    private readonly MachineRouter _router;
+    private readonly RunnerActions _runnerActions;
     private readonly AppPaths _paths;
     private readonly RunnerRegistry _registry = new(_ => null);
     private readonly string _root = Path.Combine(Path.GetTempPath(), "at-r5-sessions-" + Guid.NewGuid().ToString("N"));
@@ -58,13 +65,13 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
         _state = new AppState(_paths, AppConfig.Defaults("/home/user"), AccountsState.Initial(DateTimeOffset.UnixEpoch),
             new UnsavedSettingsStore());
         _links = new MachineLinks(_state, _servers, TimeProvider.System, NullLoggerFactory.Instance);
-        var router = new MachineRouter(() => _state.Config.Machines, _links);
-        var runners = new RunnerActions(_registry, _launches, () => StopAction.CloseTab, NullLogger<RunnerActions>.Instance);
-        _serverLaunches = new ServerLaunches(router, _links, _state, _launches, new IdeLaunchPasses(_paths), _watch,
+        _router = new MachineRouter(() => _state.Config.Machines, _links);
+        _runnerActions = new RunnerActions(_registry, _launches, () => StopAction.CloseTab, NullLogger<RunnerActions>.Instance);
+        _serverLaunches = new ServerLaunches(_router, _links, _state, _launches, new IdeLaunchPasses(_paths), _watch,
             new NoFolderSync(_state), NullLogger<ServerLaunches>.Instance);
         var local = new DemoData(Host.Current, DateTimeOffset.UtcNow);
-        _sessions = new SessionsApi(local, _registry, runners,
-            new MachineHosts(TestMachines.Scanning(local, _registry), router), router,
+        _hosts = new MachineHosts(TestMachines.Scanning(local, _registry), _router);
+        _sessions = new SessionsApi(local, _registry, _runnerActions, _hosts, _router,
             _links, TimeProvider.System, _serverLaunches);
     }
 
@@ -221,7 +228,9 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task A_server_follows_this_computer_s_setting_of_what_agents_may_do()
     {
-        var follow = new ServerAgentSessions(_links, _state, NullLogger<ServerAgentSessions>.Instance);
+        var access = new ServerAccess();
+        access.Give(Build.Id, "a", ServerAccessAnswer.Nothing with { AgentSessions = true });
+        var follow = new ServerAgentSessions(_links, _state, access, NullLogger<ServerAgentSessions>.Instance);
 
         _state.UpdateConfig(_state.Config with { AgentSessions = new AgentSessions(true, false) });
         follow.Start();
@@ -233,6 +242,111 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
         await ToldAsync(3);
 
         Assert.Equal([new AgentSessions(true, false), AgentSessions.None, AgentSessions.None], _settings.Allowed);
+    }
+
+    [Fact]
+    public async Task A_server_the_user_let_have_nothing_is_told_that_its_agents_may_do_nothing()
+    {
+        var access = new ServerAccess();
+        _state.UpdateConfig(_state.Config with { AgentSessions = new AgentSessions(true, true) });
+
+        new ServerAgentSessions(_links, _state, access, NullLogger<ServerAgentSessions>.Instance).Start();
+        await ToldAsync(1);
+        access.Give(Build.Id, "a", ServerAccessAnswer.Nothing with { AgentSessions = true });
+        await ToldAsync(2);
+        access.TakeBack(Build.Id, "a");
+        await ToldAsync(3);
+
+        Assert.Equal([AgentSessions.None, new AgentSessions(true, true), AgentSessions.None], _settings.Allowed);
+    }
+
+    [Fact]
+    public void The_toolkit_and_the_way_to_the_memory_reach_only_a_server_that_was_let_have_them()
+    {
+        var access = new ServerAccess();
+        var kit = new ServerToolkitFolders(_links, () => "11111111111111111111111111111111", access,
+            NullLogger<ServerToolkitFolders>.Instance);
+        var memory = new MemoryFiles(_paths.MemoryDir, MemoryRelease.ForThisComputer()!);
+        Directory.CreateDirectory(Path.GetDirectoryName(memory.ConfigFile)!);
+        File.WriteAllText(memory.ConfigFile, "bind = \"127.0.0.1:24680\"\n");
+        _state.UpdateConfig(_state.Config with { SharedMemory = true, SharedToolkit = true });
+        var forwards = new MemoryForwards(_state, memory, new MemoryServersFile(Path.Combine(_root, "servers.json")), access);
+
+        Assert.Empty(kit.Connected());
+        Assert.False(kit.Allows(Build.Id));
+        Assert.Null(forwards.For(Build.Id));
+
+        access.Give(Build.Id, "a", new ServerAccessAnswer(["docs"], false, true, false));
+
+        Assert.True(kit.Allows(Build.Id));
+        Assert.NotNull(forwards.For(Build.Id));
+    }
+
+    [Fact]
+    public async Task A_launch_asks_what_the_server_may_have_and_starts_only_with_the_answer()
+    {
+        var access = new ServerAccess();
+        _state.UpdateConfig(_state.Config with { SharedMemory = true, AgentSessions = new AgentSessions(true, false) });
+        using var toolkit = TestToolkits.Empty(_state, _root);
+        var launches = new ServerLaunches(new MachineRouter(() => _state.Config.Machines, _links), _links, _state,
+            _launches, new IdeLaunchPasses(_paths), _watch, new NoFolderSync(_state), NullLogger<ServerLaunches>.Instance,
+            new ServerAccessDesk(access, _state, toolkit));
+        var request = new LaunchRequest(MappedFolder().Folder, AccountsState.MainId, null) { MachineId = Build.Id };
+        var answer = ServerAccessAnswer.Nothing with { Memory = true };
+
+        var asked = Assert.IsType<LaunchOutcome.AccessNotGiven>(await launches.LaunchAsync(request));
+        Assert.Empty(_launches.OnServer);
+        Assert.Equal(ServerAccessAnswer.Nothing, asked.Offer.Last);
+        Assert.Equal((true, true, 0), (asked.Offer.Memory, asked.Offer.AgentSessions, asked.Offer.Guides));
+
+        Assert.IsType<LaunchOutcome.Started>(await launches.LaunchAsync(request with { Access = answer }));
+        Assert.Equal(answer, access.Of(Build.Id));
+        var again = Assert.IsType<LaunchOutcome.AccessNotGiven>(await launches.LaunchAsync(request));
+        Assert.Equal(answer, again.Offer.Last);
+
+        // Another agent's session: nobody is asked, and nothing is added to what the server has.
+        await launches.OpenSessionAsync(request, "Fix it");
+        Assert.Equal(answer, access.Of(Build.Id));
+    }
+
+    [Fact]
+    public async Task A_launch_that_does_not_start_takes_back_what_it_was_given()
+    {
+        var access = new ServerAccess();
+        _state.UpdateConfig(_state.Config with { SharedMemory = true });
+        using var toolkit = TestToolkits.Empty(_state, _root);
+        _launches.Answer = new LaunchOutcome.AppMissing("rider");
+        var launches = new ServerLaunches(new MachineRouter(() => _state.Config.Machines, _links), _links, _state,
+            _launches, new IdeLaunchPasses(_paths), _watch, new NoFolderSync(_state), NullLogger<ServerLaunches>.Instance,
+            new ServerAccessDesk(access, _state, toolkit));
+
+        await launches.LaunchAsync(new LaunchRequest(MappedFolder().Folder, AccountsState.MainId, null)
+            { MachineId = Build.Id, Access = ServerAccessAnswer.Nothing with { Memory = true } });
+
+        Assert.Equal(ServerAccessAnswer.Nothing, access.Of(Build.Id));
+    }
+
+    [Fact]
+    public async Task What_a_session_was_given_goes_when_the_server_does_not_answer_with_it_any_more()
+    {
+        var access = new ServerAccess(settled: TimeSpan.FromSeconds(1));
+        var sessions = new SessionsApi(new DemoData(Host.Current, DateTimeOffset.UtcNow), _registry, _runnerActions,
+            _hosts, _router, _links, TimeProvider.System, _serverLaunches, null, access);
+        access.Give(Build.Id, Launch, ServerAccessAnswer.Nothing with { Memory = true });
+        await ServerSessionAsync();
+        await sessions.ScanAsync(Query);
+        // The next link's server runs another session.
+        _servers.SessionLaunches[Build.Id] = "ffffffffffffffffffffffffffffffff";
+        _servers.Drop(Build.Id);
+
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (access.Of(Build.Id).Memory && DateTime.UtcNow < deadline)
+        {
+            await sessions.ScanAsync(Query);
+            await Task.Delay(200);
+        }
+
+        Assert.Equal(ServerAccessAnswer.Nothing, access.Of(Build.Id));
     }
 
     private async Task ToldAsync(int times)

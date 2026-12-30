@@ -39,13 +39,14 @@ public sealed partial class LocalMachineToolkit(AppState state, IAgentsService a
     }
 
     public Task<IReadOnlyList<ToolkitOutcomeData>> ApplyAsync(string accountId, IReadOnlyList<ToolkitWriteData> writes,
-        IReadOnlyList<string> removes, string label, CancellationToken cancel)
+        IReadOnlyList<string> removes, IReadOnlyList<string> own, string label, CancellationToken cancel)
     {
         return BackendErrors.OffThread(() =>
         {
             if (!Label().IsMatch(label)) throw new ArgumentException($"'{label}' is no pass's label.");
 
-            var actions = new FolderActions(writes.Select(ToolkitWire.Of).ToList(), removes.Select(ToolkitKey.Parse).ToList());
+            var actions = new FolderActions(writes.Select(ToolkitWire.Of).ToList(), removes.Select(ToolkitKey.Parse).ToList())
+                { Own = own.Select(ToolkitKey.Parse).ToList() };
             return (IReadOnlyList<ToolkitOutcomeData>)Folder(accountId).Apply(actions, label).Select(ToolkitWire.Of).ToList();
         }, cancel);
     }

@@ -75,7 +75,7 @@ public sealed class MachineToolkitTests : IAsyncLifetime
         var snapshot = ToolkitWire.Of("build/codex", await _remote.Toolkit.ReadAsync("codex", CancellationToken.None));
         var rule = Value(new PortableRule("style", "Пиши коротко.\n", []));
         var windows = Value(new PortableServer("win", PortableServerKind.Stdio) { Command = @"C:\Tools\srv.exe" });
-        var outcomes = await _remote.Toolkit.ApplyAsync("codex", [ToolkitWire.Of(rule), ToolkitWire.Of(windows)], [],
+        var outcomes = await _remote.Toolkit.ApplyAsync("codex", [ToolkitWire.Of(rule), ToolkitWire.Of(windows)], [], [],
             "20261217-120000", CancellationToken.None);
 
         Assert.Equal(["codex"], folders);
@@ -91,7 +91,7 @@ public sealed class MachineToolkitTests : IAsyncLifetime
     public async Task A_backup_label_that_is_no_time_and_an_unknown_subscription_are_refused()
     {
         var label = await Assert.ThrowsAsync<BackendException>(() =>
-            _remote.Toolkit.ApplyAsync("codex", [], ["rules/x"], "../../out", CancellationToken.None));
+            _remote.Toolkit.ApplyAsync("codex", [], ["rules/x"], [], "../../out", CancellationToken.None));
         var unknown = await Assert.ThrowsAsync<BackendException>(() =>
             _remote.Toolkit.ReadAsync("nobody", CancellationToken.None));
 

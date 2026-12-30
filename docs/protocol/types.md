@@ -655,6 +655,7 @@ What starting a terminal came to: started, or why not (the service has logged it
 | `helperMissing` | [LaunchOutcome.HelperMissing](#launchoutcomehelpermissing) |
 | `failed` | [LaunchOutcome.Failed](#launchoutcomefailed) |
 | `folderNotMapped` | [LaunchOutcome.FolderNotMapped](#launchoutcomefoldernotmapped) |
+| `accessNotGiven` | [LaunchOutcome.AccessNotGiven](#launchoutcomeaccessnotgiven) |
 
 ### `SessionStopOutcome`
 
@@ -1316,6 +1317,15 @@ A launch on a server in a folder that has no copy there yet: nothing was started
 |---|---|---|---|
 | `review` | [FolderReview](#folderreview) |  |  |
 
+### LaunchOutcome.AccessNotGiven
+
+A launch on a server without the user's word on what the server may have of this computer's: nothing was started. The
+client asks and launches again with the answer (`access` of [LaunchRequest](#launchrequest)).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `offer` | [ServerAccessOffer](#serveraccessoffer) |  |  |
+
 ### LaunchOutcome.HelperMissing
 
 The IDE lacks the tray's helper (Settings › Launch › Method installs it).
@@ -1384,6 +1394,37 @@ An agent run without a terminal ([`launch.runHeadless`](methods.md#launchrunhead
 | `answer` | string | yes | The final answer of a run that is `done`. |
 | `error` | string | yes | Why there is none. |
 
+### ServerAccessOffer
+
+What a server could have of this computer's, asked before an agent starts there (`docs/server-access/PLAN.md`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machineId` | string |  | The server. |
+| `servers` | array of [OfferedServer](#offeredserver) |  | The shared toolkit's MCP servers, in alphabetical order. |
+| `guides` | integer |  | How many skills, rules and subagents the shared toolkit holds. |
+| `memory` | boolean |  | The shared memory is on here. |
+| `agentSessions` | boolean |  | Agents may open or run others here. |
+| `last` | [ServerAccessAnswer](#serveraccessanswer) |  | The answer to the server's last question, without what is not offered any more. |
+
+### ServerAccessAnswer
+
+What the user lets a server have for one launch.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `servers` | array of string |  | MCP servers of the shared toolkit, by name. |
+| `guides` | boolean |  | The shared toolkit's skills, rules and subagents. |
+| `memory` | boolean |  | The shared memory. |
+| `agentSessions` | boolean |  | Its agents may open and run others there. |
+
+### OfferedServer
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `name` | string |  |  |
+| `hasSecrets` | boolean |  | It has variables or headers, or its arguments or address look as if they held a key. The values are never told. |
+
 ### LaunchRequest
 
 Start an agent in `Folder`, optionally resuming a session. The subscription (`AccountId`) matters for Claude and Codex; Antigravity uses its own login.
@@ -1399,6 +1440,7 @@ Start an agent in `Folder`, optionally resuming a session. The subscription (`Ac
 | `machineId` | string | yes | The machine the agent runs on (the subscription's); left out for this computer. |
 | `callId` | string | yes | The client's id of this call, which [`launch.cancel`](methods.md#launchcancel) names while the call waits (a server's launch, for its folder's first copy); left out for a call that is not cancelled. |
 | `ticket` | string | yes | The backend's own (`run --ticket`); a client leaves it out. |
+| `access` | [ServerAccessAnswer](#serveraccessanswer) | yes | A launch on a server: what the user lets the server have of this computer's for it; left out while nobody was asked (`accessNotGiven`). |
 
 ### Machine
 

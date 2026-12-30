@@ -110,6 +110,13 @@ enum DemoMachines {
     }
 
     /// What the review asks before the first copy of a repository with a CRLF tree.
+    /// What a server could have: two MCP servers with a key among three, and everything else this computer has on.
+    static let access = ServerAccessOffer(
+        machineId: buildId,
+        servers: [OfferedServer(name: "docs", hasSecrets: false), OfferedServer(name: "issue-tracker", hasSecrets: true),
+                  OfferedServer(name: "search", hasSecrets: true)],
+        guides: 7, memory: true, agentSessions: true, last: ServerAccessAnswer(servers: ["docs"], guides: true))
+
     static func review() -> FolderReview {
         FolderReview(machineId: buildId, localFolder: site, repository: true,
                      gitIgnores: ["/node_modules/", "/.next/", "*.log", "/coverage/", "!/coverage/.keep"],

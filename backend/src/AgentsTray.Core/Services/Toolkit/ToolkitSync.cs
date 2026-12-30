@@ -73,6 +73,23 @@ public sealed partial class ToolkitSync(
         }
     }
 
+    /// <summary>The set's entries; none when it cannot be read.</summary>
+    public IReadOnlyList<ToolkitItem> Entries()
+    {
+        lock (_gate)
+        {
+            try
+            {
+                return [.. files.Load().Set.Values];
+            }
+            catch (IOException error)
+            {
+                logger.LogWarning(error, "toolkit: the set could not be read");
+                return [];
+            }
+        }
+    }
+
     /// <summary>Forgets a folder's marks: its subscription was unticked or removed (docs/shared-toolkit/PLAN.md, K9).</summary>
     public void Forget(string folderId)
     {

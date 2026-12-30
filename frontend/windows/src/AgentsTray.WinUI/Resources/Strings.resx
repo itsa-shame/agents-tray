@@ -2208,6 +2208,42 @@
     <data name="ReviewFirstPassNote" xml:space="preserve">
     <value>The first copy of a large folder takes a while; the tile shows its progress.</value>
   </data>
+    <data name="AccessTitle" xml:space="preserve">
+    <value>What {0} may have</value>
+  </data>
+    <data name="AccessIntro" xml:space="preserve">
+    <value>An agent is about to start on {0}. Tick what of this computer it may have. It goes there now and is taken back once the session ends.</value>
+  </data>
+    <data name="AccessShared" xml:space="preserve">
+    <value>All agents on a server run as one user: the others there can read it too while it is there.</value>
+  </data>
+    <data name="AccessServersField" xml:space="preserve">
+    <value>MCP servers</value>
+  </data>
+    <data name="AccessSecret" xml:space="preserve">
+    <value>Holds a key or a token, which goes there too</value>
+  </data>
+    <data name="AccessOtherField" xml:space="preserve">
+    <value>Also</value>
+  </data>
+    <data name="AccessGuides" xml:space="preserve">
+    <value>Skills, rules and subagents: {0}</value>
+  </data>
+    <data name="AccessMemory" xml:space="preserve">
+    <value>Shared memory</value>
+  </data>
+    <data name="AccessMemoryDetail" xml:space="preserve">
+    <value>Agents there read and write this computer's store</value>
+  </data>
+    <data name="AccessSessions" xml:space="preserve">
+    <value>Opening and running other agents</value>
+  </data>
+    <data name="AccessSessionsDetail" xml:space="preserve">
+    <value>On that server only</value>
+  </data>
+    <data name="AccessConfirm" xml:space="preserve">
+    <value>Start</value>
+  </data>
     <data name="RefusalFolderMissing" xml:space="preserve">
     <value>The folder is not there any more.</value>
   </data>
@@ -2857,7 +2893,7 @@
     <value>Shared toolkit</value>
   </data>
   <data name="ToolkitHelp" xml:space="preserve">
-    <value>One set of skills, rules, agents and MCP servers for every subscription connected to it.</value>
+    <value>One set of skills, rules, agents and MCP servers for every subscription connected to it. A server gets only what you tick when an agent starts there.</value>
   </data>
   <data name="ToolkitEnable" xml:space="preserve">
     <value>Share skills, rules, agents and MCP servers</value>

@@ -770,6 +770,33 @@ a change to a sample changes them by hand, in the same change.
         "uncommitted": false
       }
     }
+  },
+  {
+    "kind": "accessNotGiven",
+    "offer": {
+      "machineId": "build-box",
+      "servers": [
+        {
+          "name": "docs",
+          "hasSecrets": false
+        },
+        {
+          "name": "tracker",
+          "hasSecrets": true
+        }
+      ],
+      "guides": 4,
+      "memory": true,
+      "agentSessions": true,
+      "last": {
+        "servers": [
+          "docs"
+        ],
+        "guides": true,
+        "memory": false,
+        "agentSessions": true
+      }
+    }
   }
 ]
 ```

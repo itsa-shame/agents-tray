@@ -1,4 +1,6 @@
 using AgentsTray.Backend.Machines;
+using AgentsTray.Core.Services.Toolkit.Models;
+using AgentsTray.Domain.Toolkit;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.Logging;
 
@@ -11,7 +13,9 @@ namespace AgentsTray.Backend.Toolkit;
 ///     there, and is told that a toolkit follows it, so its own copies leave the toolkit's kinds alone.
 /// </summary>
 /// <param name="installId">This tray install's id, the owner a server keeps.</param>
-internal sealed class ServerToolkitFolders(MachineLinks links, Func<string> installId, ILogger<ServerToolkitFolders> logger)
+/// <param name="access">Whether the user has let a server have the toolkit; without that it takes no part, as if not linked.</param>
+internal sealed class ServerToolkitFolders(MachineLinks links, Func<string> installId, ServerAccess access,
+    ILogger<ServerToolkitFolders> logger)
 {
     /// <summary>The servers that follow another computer's toolkit, by machine id: left out of every pass.</summary>
     public IReadOnlyCollection<string> Foreign
@@ -25,11 +29,19 @@ internal sealed class ServerToolkitFolders(MachineLinks links, Func<string> inst
         }
     }
 
-    /// <summary>A server's link came up or went.</summary>
+    /// <summary>A server's link came up or went, or what a server may have changed.</summary>
     public event EventHandler? LinksChanged
     {
-        add => links.StateChanged += value;
-        remove => links.StateChanged -= value;
+        add
+        {
+            links.StateChanged += value;
+            access.Changed += value;
+        }
+        remove
+        {
+            links.StateChanged -= value;
+            access.Changed -= value;
+        }
     }
 
     /// <summary>How long a server's short answer (its folders, its owner) may take.</summary>
@@ -54,12 +66,15 @@ internal sealed class ServerToolkitFolders(MachineLinks links, Func<string> inst
         foreach (var server in Linked())
             try
             {
-                if (!(claim ? Claim(server) : IsFree(server))) continue;
+                // One that may have nothing takes part only to give back what it was given before.
+                var takesPart = !Allows(server.MachineId) ? IsOurs(server) : claim ? Claim(server) : IsFree(server);
+                if (!takesPart) continue;
+
                 var ids = server.AskAsync((machine, cancel) => machine.Toolkit.FoldersAsync(cancel), Limit)
                     .GetAwaiter().GetResult().ToList();
                 if (joining is var (machine, account) && machine == server.MachineId && !ids.Contains(account))
                     ids.Add(account);
-                folders.AddRange(ids.Select(id => new RemoteToolkitFolder(server, id)));
+                folders.AddRange(ids.Select(id => new RemoteToolkitFolder(server, id, key => MayHave(server.MachineId, key))));
             }
             catch (BackendException error)
             {
@@ -73,7 +88,7 @@ internal sealed class ServerToolkitFolders(MachineLinks links, Func<string> inst
     /// <summary>The first merge is done: each linked server that follows no other computer's toolkit becomes this one's.</summary>
     public void ClaimAll()
     {
-        foreach (var server in Linked())
+        foreach (var server in Linked().Where(server => Allows(server.MachineId)))
             try
             {
                 Claim(server);
@@ -110,10 +125,22 @@ internal sealed class ServerToolkitFolders(MachineLinks links, Func<string> inst
             }
     }
 
-    /// <summary>Whether any server's link is up.</summary>
+    /// <summary>Whether any server takes part now.</summary>
     public bool Any()
     {
-        return links.All.Any(connection => connection.Link is not null);
+        return Linked().Any();
+    }
+
+    private bool MayHave(string machineId, ToolkitKey key)
+    {
+        var given = access.Of(machineId);
+        return key.Kind == ToolkitKind.Servers ? given.Servers.Contains(key.Name, StringComparer.Ordinal) : given.Guides;
+    }
+
+    /// <summary>Whether the user has let the server have any of the toolkit.</summary>
+    public bool Allows(string machineId)
+    {
+        return access.Of(machineId).Toolkit;
     }
 
     private IEnumerable<ServerMachineHost> Linked()
@@ -139,6 +166,13 @@ internal sealed class ServerToolkitFolders(MachineLinks links, Func<string> inst
         var owner = server.AskAsync((machine, cancel) => machine.Toolkit.OwnerAsync(cancel), Limit)
             .GetAwaiter().GetResult();
         return owner is null || owner == installId();
+    }
+
+    /// <summary>The server follows this computer's toolkit already; nothing written there.</summary>
+    private bool IsOurs(ServerMachineHost server)
+    {
+        return server.AskAsync((machine, cancel) => machine.Toolkit.OwnerAsync(cancel), Limit)
+            .GetAwaiter().GetResult() == installId();
     }
 
     /// <summary>Asked once per link: the owner a server keeps does not change while the link lasts.</summary>

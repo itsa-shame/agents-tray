@@ -12,6 +12,7 @@ internal sealed class MachineToolkitApplyEndpoint(IMachineToolkit toolkit) : Rpc
     protected override Task<IReadOnlyList<ToolkitOutcomeData>> ExecuteAsync(RpcParams parameters, CancellationToken cancel)
     {
         return toolkit.ApplyAsync(parameters.Get<string>("accountId"), parameters.Get<List<ToolkitWriteData>>("writes"),
-            parameters.Get<List<string>>("removes"), parameters.Get<string>("label"), cancel);
+            parameters.Get<List<string>>("removes"), parameters.Optional<List<string>>("own") ?? [],
+            parameters.Get<string>("label"), cancel);
     }
 }

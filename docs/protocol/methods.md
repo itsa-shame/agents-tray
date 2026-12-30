@@ -689,7 +689,9 @@ agent runs on (the subscription's). On a server a sign-in (`signIn`) runs in a t
 ([Terminals on a server](#terminals-on-a-server)). Any other launch on a server starts the agent there
 (`docs/remote-agents/PLAN.md`, Launching): the local folder's mapping to that server is found ([Folders](#folders)); a
 folder without one is answered `folderNotMapped` with its review and nothing starts (the client answers the review with
-`folders.map`, then launches again); the call then waits for the mapping's first pass and its first history exchange
+`folders.map`, then launches again); while this computer has something a server could have (the shared toolkit, the
+shared memory, agents opening others), a request without `access` is answered `accessNotGiven` with the offer and nothing
+starts (the client asks and launches again with the answer, which holds until the session has ended); the call then waits for the mapping's first pass and its first history exchange
 (`folders.changed` carries the progress meanwhile; a large folder takes its time once; a request with a `callId` can be
 given up meanwhile with [`launch.cancel`](#launchcancel)), the server's own launch
 configuration of the subscription is taken when the request names none, and the subscription's launch method here (by its key,

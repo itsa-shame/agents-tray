@@ -35,9 +35,12 @@ from agents_tray.protocol.models import (
     FoldersChange,
     FolderSource,
     FolderState,
+    LaunchOutcomeAccessNotGiven,
     LaunchOutcomeFolderNotMapped,
     LineEndingChoice,
     MutagenInfo,
+    OfferedServer,
+    ServerAccessAnswer,
 )
 from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
 
@@ -145,10 +148,22 @@ def test_each_case_of_a_map_outcome_reads_by_its_kind() -> None:
 
 
 def test_a_launch_in_a_folder_without_a_mapping_carries_its_review() -> None:
-    outcome = _sample(list_of(LAUNCH_OUTCOME_CODEC), "outcomes")[-1]
+    outcome = _sample(list_of(LAUNCH_OUTCOME_CODEC), "outcomes")[-2]
 
     assert outcome == LaunchOutcomeFolderNotMapped(review=_sample(obj(FolderReview), "folder_review"))
     assert cast(dict[str, object], to_json(LAUNCH_OUTCOME_CODEC, outcome))["kind"] == "folderNotMapped"
+
+
+def test_a_launch_nobody_was_asked_about_carries_what_the_server_could_have() -> None:
+    outcome = _sample(list_of(LAUNCH_OUTCOME_CODEC), "outcomes")[-1]
+
+    assert isinstance(outcome, LaunchOutcomeAccessNotGiven)
+    assert outcome.offer.servers == (
+        OfferedServer(name="docs", has_secrets=False),
+        OfferedServer(name="tracker", has_secrets=True),
+    )
+    assert outcome.offer.last == ServerAccessAnswer(servers=("docs",), guides=True, memory=False, agent_sessions=True)
+    assert cast(dict[str, object], to_json(LAUNCH_OUTCOME_CODEC, outcome))["kind"] == "accessNotGiven"
 
 
 def _options() -> BackendClientOptions:

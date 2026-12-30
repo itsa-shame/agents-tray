@@ -27,6 +27,7 @@ internal sealed partial class TrayController
     private AddMachineViewModel? _addMachine;
     private PanelWindow? _cleanWindow;
     private IReadOnlyList<Machine> _machines = [];
+    private PanelWindow? _accessWindow;
     private PanelWindow? _reviewWindow;
 
     /// <summary>Hooks the machines' notifications and windows; called once the card's view model exists.</summary>
@@ -38,6 +39,7 @@ internal sealed partial class TrayController
         _actions.OpenCleanWindow = OpenCleanWindow;
         _actions.OpenAddSubscriptionWindow = (machine, agent) => OpenAddSubscriptionWindow(agent, machine);
         _actions.ReviewFolder = ReviewFolderAsync;
+        _actions.AskAccess = AskAccessAsync;
         _actions.NameOfMachine = id => _machines.FirstOrDefault(machine => machine.Id == id)?.Name ?? id ?? "";
         _viewModel.FolderRequested += (_, folder) =>
         {
@@ -153,6 +155,31 @@ internal sealed partial class TrayController
             if (ReferenceEquals(_reviewWindow, window)) _reviewWindow = null;
         };
         _reviewWindow = window;
+        return answer.Task;
+    }
+
+    /// <summary>What a server may have, asked in its window: the answer, or null when it was cancelled or closed.</summary>
+    private Task<ServerAccessAnswer?> AskAccessAsync(ServerAccessOffer offer)
+    {
+        _accessWindow?.Close();
+        var name = _machines.FirstOrDefault(machine => machine.Id == offer.MachineId)?.Name ?? offer.MachineId;
+        var viewModel = new ServerAccessViewModel(offer, name, _state.Texts);
+        var answer = new TaskCompletionSource<ServerAccessAnswer?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var window = OpenPanel("server-access", new ServerAccessView(viewModel), viewModel.Title,
+            ServerAccessView.WindowSize);
+        viewModel.Confirmed += (_, given) =>
+        {
+            answer.TrySetResult(given);
+            window.Close();
+        };
+        viewModel.Cancelled += (_, _) => window.Close();
+        window.Dismissed += (_, _) => window.Close();
+        window.Closed += (_, _) =>
+        {
+            answer.TrySetResult(null);
+            if (ReferenceEquals(_accessWindow, window)) _accessWindow = null;
+        };
+        _accessWindow = window;
         return answer.Task;
     }
 

@@ -27,9 +27,10 @@ namespace AgentsTray.Backend.Sessions;
 ///     The folder mappings, told of a server's agent ending its turn (a flush and an exchange follow); null where
 ///     there are none.
 /// </param>
+/// <param name="access">What the servers may have, told of the sessions that ended; null where there are none.</param>
 internal sealed class SessionsApi(ISessionSource source, RunnerRegistry registry, RunnerActions runners,
     MachineHosts hosts, MachineRouter router, MachineLinks? links, TimeProvider time,
-    ServerLaunches? serverLaunches = null, FolderSync? folders = null) : ISessionsApi
+    ServerLaunches? serverLaunches = null, FolderSync? folders = null, ServerAccess? access = null) : ISessionsApi
 {
     public async Task<SessionsSnapshot> ScanAsync(SessionsQuery query, CancellationToken cancel = default)
     {
@@ -43,6 +44,10 @@ internal sealed class SessionsApi(ISessionSource source, RunnerRegistry registry
             .OfType<ServerScanPart>();
         var merged = WithDetachedMarks(ScanMerge.Merge(local, parts, query));
         folders?.ObserveSessions(merged.Sessions);
+        foreach (var server in servers.Where(server => server.Link is not null))
+            if (server.Data is { Scan: { Error: null } scan, ScanReadAt: { } readAt })
+                access?.Observe(server.Data.MachineId, readAt, scan.Sessions);
+
         return merged;
     }
 

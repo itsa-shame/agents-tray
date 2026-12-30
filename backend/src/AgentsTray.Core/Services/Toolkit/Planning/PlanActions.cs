@@ -1,4 +1,5 @@
 using AgentsTray.Core.Services.Toolkit.Models;
+using AgentsTray.Domain.Toolkit;
 
 namespace AgentsTray.Core.Services.Toolkit.Planning;
 
@@ -14,6 +15,9 @@ public static class PlanActions
         var conflicts = new List<ToolkitConflict>();
         foreach (var decision in decisions)
         {
+            // Whatever else is open: what a folder may not have goes.
+            foreach (var look in decision.Looks.Where(IsWithheld)) TakeBack(builder, look);
+
             if (decision.IsConflict)
             {
                 conflicts.Add(new ToolkitConflict(decision.Key.ToString(), [decision.Key], decision.Variants!));
@@ -28,25 +32,53 @@ public static class PlanActions
                 if (decision.Value is null && decision.RemovedBy.Count > 0) builder.RemovedBy[decision.Key] = decision.RemovedBy;
             }
 
-            foreach (var look in decision.Looks) Act(builder, look, decision.Value);
+            foreach (var look in decision.Looks.Where(look => !IsWithheld(look))) Act(builder, look, decision.Value);
         }
 
         conflicts.AddRange(massConflicts);
         return builder.Build(conflicts);
     }
 
+    private static bool IsWithheld(FolderLook look)
+    {
+        return look.Folder.ReceivesOnly && !look.Folder.MayHave(look.Key);
+    }
+
+    /// <summary>A text someone changed on the server after it came there: it is backed up there, since it is nowhere else.</summary>
+    private static bool IsEditedGuide(FolderLook look)
+    {
+        return look.Key.Kind != ToolkitKind.Servers && look.Entry!.NativeHash != look.Mark!.Hash;
+    }
+
+    /// <summary>What the toolkit put there goes; an entry of the folder's own stays.</summary>
+    private static void TakeBack(Builder builder, FolderLook look)
+    {
+        if (look.IsOwn) builder.Remove(look);
+        else if (look.Mark is not null) builder.Mark(look.FolderId, look.Key, null);
+    }
+
     private static void Act(Builder builder, FolderLook look, ToolkitItem? value)
     {
+        // An entry of the server's own under that name stays, and is not marked even where it says the same: it would be
+        // removed as the toolkit's later.
+        if (look.Folder.ReceivesOnly && !look.IsOwn && look.Entry is not null) return;
+
+        if (look.Folder.ReceivesOnly && value is null)
+        {
+            TakeBack(builder, look);
+            return;
+        }
+
         if (value is null)
         {
-            if (look.Entry is not null) builder.Remove(look.FolderId, look.Key);
+            if (look.Entry is not null) builder.Remove(look);
             else if (look.Mark is not null) builder.Mark(look.FolderId, look.Key, null);
             return;
         }
 
         if (NeedsWrite(look, value))
         {
-            builder.Write(look.FolderId, value);
+            builder.Write(look, value);
             return;
         }
 
@@ -80,19 +112,19 @@ public static class PlanActions
 
         public Dictionary<ToolkitKey, IReadOnlyList<string>> RemovedBy { get; } = [];
 
-        private readonly Dictionary<string, (List<ToolkitItem> Writes, List<ToolkitKey> Removes)> _actions =
+        private readonly Dictionary<string, (List<ToolkitItem> Writes, List<ToolkitKey> Removes, List<ToolkitKey> Own)> _actions =
             new(StringComparer.Ordinal);
 
         private readonly Dictionary<string, Dictionary<ToolkitKey, LedgerMark?>> _marks = new(StringComparer.Ordinal);
 
-        public void Write(string folder, ToolkitItem value)
+        public void Write(FolderLook look, ToolkitItem value)
         {
-            ActionsOf(folder).Writes.Add(value);
+            ActionsOf(look).Writes.Add(value);
         }
 
-        public void Remove(string folder, ToolkitKey key)
+        public void Remove(FolderLook look)
         {
-            ActionsOf(folder).Removes.Add(key);
+            ActionsOf(look).Removes.Add(look.Key);
         }
 
         public void Mark(string folder, ToolkitKey key, LedgerMark? mark)
@@ -104,16 +136,18 @@ public static class PlanActions
         public ToolkitPlan Build(IReadOnlyList<ToolkitConflict> conflicts)
         {
             return new ToolkitPlan(Set,
-                _actions.ToDictionary(pair => pair.Key, pair => new FolderActions(pair.Value.Writes, pair.Value.Removes),
+                _actions.ToDictionary(pair => pair.Key, pair => new FolderActions(pair.Value.Writes, pair.Value.Removes)
+                        { Own = pair.Value.Own },
                     StringComparer.Ordinal),
                 _marks.ToDictionary(pair => pair.Key, pair => (IReadOnlyDictionary<ToolkitKey, LedgerMark?>)pair.Value,
                     StringComparer.Ordinal),
                 conflicts) { RemovedBy = RemovedBy };
         }
 
-        private (List<ToolkitItem> Writes, List<ToolkitKey> Removes) ActionsOf(string folder)
+        private (List<ToolkitItem> Writes, List<ToolkitKey> Removes, List<ToolkitKey> Own) ActionsOf(FolderLook look)
         {
-            if (!_actions.TryGetValue(folder, out var actions)) _actions[folder] = actions = ([], []);
+            if (!_actions.TryGetValue(look.FolderId, out var actions)) _actions[look.FolderId] = actions = ([], [], []);
+            if (look.Folder.ReceivesOnly && look.IsOwn && !IsEditedGuide(look)) actions.Own.Add(look.Key);
             return actions;
         }
     }

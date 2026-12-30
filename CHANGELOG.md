@@ -17,6 +17,19 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - On a connected server too. An agent here can open and run agents there in a folder that has its copy on the server.
   An agent on a server can open and run others on that server only; its sessions wait on the card.
 
+### Servers get only what you give them
+
+- **Changed:** nothing of this computer's goes to a connected server by itself any more. Until 0.13.0 the shared toolkit
+  wrote every MCP server into the server's subscriptions with its keys, and the shared memory gave each server a key.
+- Starting an agent on a server asks what the server may have: each MCP server on its own, with a word on those that hold
+  a key, the skills and rules, the shared memory, opening other agents. The last answer is ticked.
+- What you gave is removed from the server when the session it was given for has ended, without a backup that would keep
+  the key.
+- What is changed on a server does not come into this computer's subscriptions any more.
+- After the update the entries an older version left on your servers are removed at the next connection. Backups it made
+  there (`~/.local/share/AgentsTray/sync-backups`) and other copies may still hold keys: replace the keys that were on a
+  server you do not trust.
+
 ### Settings
 
 - The settings database is encrypted, its key kept by the system: Windows for your account, macOS's Keychain, Linux's

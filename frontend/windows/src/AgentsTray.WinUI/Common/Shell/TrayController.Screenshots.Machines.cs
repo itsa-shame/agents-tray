@@ -51,6 +51,7 @@ internal sealed partial class TrayController
         {
             await CaptureCleanAsync(folder, name);
             await CaptureReviewAsync(folder, name);
+            await CaptureAccessAsync(folder, name);
         }
 
         ShowDemoMachines([local], [], _last!, _state);
@@ -170,6 +171,14 @@ internal sealed partial class TrayController
         await CapturePanelAsync(() => window.Content, Path.Combine(folder, $"remote-clean-{name}.png"));
         clean.CleanCommand.Execute(null);
         await CapturePanelAsync(() => window.Content, Path.Combine(folder, $"remote-clean-done-{name}.png"));
+        window.Close();
+    }
+
+    private async Task CaptureAccessAsync(string folder, string name)
+    {
+        var access = new ServerAccessViewModel(DemoMachines.Access(), "build box", _state.Texts);
+        var window = OpenPanel("server-access", new ServerAccessView(access), access.Title, ServerAccessView.WindowSize);
+        await CapturePanelAsync(() => window.Content, Path.Combine(folder, $"remote-access-{name}.png"));
         window.Close();
     }
 

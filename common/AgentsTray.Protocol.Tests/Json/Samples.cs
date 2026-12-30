@@ -181,7 +181,8 @@ internal static class Samples
         new LaunchOutcome.Started("0123456789abcdef0123456789abcdef"), new LaunchOutcome.FolderMissing("/gone"), new LaunchOutcome.CliMissing("/cli"),
         new LaunchOutcome.AgentNotFound(AgentKind.Codex, "codex"),
         new LaunchOutcome.AppMissing("wezterm"), new LaunchOutcome.HelperMissing("rider", "Rider 2026.3"),
-        new LaunchOutcome.Failed("wt.exe not found"), new LaunchOutcome.FolderNotMapped(FolderSamples.Review)
+        new LaunchOutcome.Failed("wt.exe not found"), new LaunchOutcome.FolderNotMapped(FolderSamples.Review),
+        new LaunchOutcome.AccessNotGiven(ServerAccessSamples.Offer)
     ];
 
     public static LaunchAppsSnapshot Apps { get; } = new(

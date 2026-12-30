@@ -86,6 +86,9 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
             ? headless > setup ? headless : setup
             : null;
 
+    /// <summary>What the servers may have of this computer's; null where there are no servers.</summary>
+    internal ServerAccess? ServerAccess { get; }
+
     private readonly Folders.FolderSync? _folderSync;
     private readonly HeadlessRuns _headless;
     private readonly IInstallationService _installations;
@@ -141,6 +144,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _toolkit = services.GetService<Toolkit.ToolkitHost>();
         _tools = services.GetService<ToolsConnections>();
         _serverSessions = services.GetService<ServerAgentSessions>();
+        ServerAccess = services.GetService<ServerAccess>();
     }
 
     /// <summary>

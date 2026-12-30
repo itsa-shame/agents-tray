@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from .._wire import BOOL, STR, Codec, Field, dict_of, enum_of, list_of, obj, opt, register, union_of
 from .enums import AgentKind, AutomationPermission, LaunchAppKind, LaunchHelperState, LaunchSettlement, PromptOutcome
 from .folders import FolderReview
+from .server_access import ServerAccessAnswer, ServerAccessOffer
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -97,6 +98,14 @@ class LaunchMethods:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchOutcomeAccessNotGiven:
+    """A launch on a server without the user's word on what the server may have of this computer's: nothing was started.
+    The client asks and launches again with the answer (LaunchRequest.access)."""
+
+    offer: ServerAccessOffer
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchOutcomeAgentNotFound:
     agent: AgentKind
     command: str
@@ -158,6 +167,8 @@ class LaunchRequest:
     machine_id: str | None = None
     call_id: str | None = None
     """Names the call for launch.cancel while it waits (a server's first copy)."""
+    access: ServerAccessAnswer | None = None
+    """A launch on a server: what the user lets the server have; None = not asked yet (LaunchOutcomeAccessNotGiven)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -183,6 +194,7 @@ type LaunchOutcome = (
     | LaunchOutcomeHelperMissing
     | LaunchOutcomeFailed
     | LaunchOutcomeFolderNotMapped
+    | LaunchOutcomeAccessNotGiven
 )
 
 
@@ -196,6 +208,7 @@ LAUNCH_OUTCOME_CODEC: Codec[LaunchOutcome] = union_of(
         "helperMissing": LaunchOutcomeHelperMissing,
         "failed": LaunchOutcomeFailed,
         "folderNotMapped": LaunchOutcomeFolderNotMapped,
+        "accessNotGiven": LaunchOutcomeAccessNotGiven,
     }
 )
 
@@ -326,6 +339,12 @@ register(
 
 
 register(
+    LaunchOutcomeAccessNotGiven,
+    (Field("offer", "offer", obj(ServerAccessOffer)),),
+)
+
+
+register(
     LaunchOutcomeAppMissing,
     (Field("app_id", "appId", STR),),
 )
@@ -390,6 +409,7 @@ register(
         Field("config_id", "configId", opt(STR)),
         Field("machine_id", "machineId", opt(STR)),
         Field("call_id", "callId", opt(STR)),
+        Field("access", "access", opt(obj(ServerAccessAnswer))),
     ),
 )
 

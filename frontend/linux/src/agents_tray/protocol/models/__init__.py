@@ -147,6 +147,7 @@ from .launch import (
     LaunchMethodChoice,
     LaunchMethods,
     LaunchOutcome,
+    LaunchOutcomeAccessNotGiven,
     LaunchOutcomeAgentNotFound,
     LaunchOutcomeAppMissing,
     LaunchOutcomeCliMissing,
@@ -193,6 +194,7 @@ from .memory import (
     MemoryPageVersion,
     MemoryWriter,
 )
+from .server_access import OfferedServer, ServerAccessAnswer, ServerAccessOffer
 from .sessions import (
     SESSION_STOP_OUTCOME_CODEC,
     ActiveSession,
@@ -313,6 +315,7 @@ __all__ = [
     "LaunchMethodChoice",
     "LaunchMethods",
     "LaunchOutcome",
+    "LaunchOutcomeAccessNotGiven",
     "LaunchOutcomeAgentNotFound",
     "LaunchOutcomeAppMissing",
     "LaunchOutcomeCliMissing",
@@ -352,6 +355,7 @@ __all__ = [
     "MutagenSessionInfo",
     "NewBrowserProfile",
     "NotHereReason",
+    "OfferedServer",
     "PinnedSession",
     "ProcessStartSpec",
     "PromptOutcome",
@@ -361,6 +365,8 @@ __all__ = [
     "RootAccess",
     "ScriptFailure",
     "SeedItem",
+    "ServerAccessAnswer",
+    "ServerAccessOffer",
     "ServerArchitecture",
     "ServerProblem",
     "ServerScan",

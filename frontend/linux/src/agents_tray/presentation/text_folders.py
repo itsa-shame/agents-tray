@@ -93,6 +93,18 @@ class FolderTexts(TextsBase):
     unmap_delete_copy = Text("UnmapDeleteCopy")
 
     # The review before a folder's first copy to a server.
+    access_title = Text("AccessTitle")
+    access_intro = Text("AccessIntro")
+    access_shared = Text("AccessShared")
+    access_servers_field = Text("AccessServersField")
+    access_secret = Text("AccessSecret")
+    access_other_field = Text("AccessOtherField")
+    access_guides = Text("AccessGuides")
+    access_memory = Text("AccessMemory")
+    access_memory_detail = Text("AccessMemoryDetail")
+    access_sessions = Text("AccessSessions")
+    access_sessions_detail = Text("AccessSessionsDetail")
+    access_confirm = Text("AccessConfirm")
     review_title = Text("ReviewTitle")
     review_intro = Text("ReviewIntro")
     review_repository = Text("ReviewRepository")

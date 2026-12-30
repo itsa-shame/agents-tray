@@ -28,10 +28,14 @@ from agents_tray.protocol.models import (
     FolderState,
     Language,
     LaunchOutcome,
+    LaunchOutcomeAccessNotGiven,
     LaunchOutcomeFolderNotMapped,
     LaunchOutcomeStarted,
     LaunchRequest,
     LineEndingChoice,
+    OfferedServer,
+    ServerAccessAnswer,
+    ServerAccessOffer,
 )
 from agents_tray.protocol.rpc import BackendErrorCode
 from presentation.shell.fakes import (
@@ -70,6 +74,16 @@ MAPPED = FolderMapOutcomeMapped(
     )
 )
 NOT_MAPPED = LaunchOutcomeFolderNotMapped(review=REVIEW)
+GIVEN = ServerAccessAnswer(servers=("docs",), guides=True, memory=False, agent_sessions=False)
+OFFER = ServerAccessOffer(
+    machine_id=SERVER,
+    servers=(OfferedServer(name="docs", has_secrets=False),),
+    guides=2,
+    memory=False,
+    agent_sessions=False,
+    last=dataclasses.replace(GIVEN, servers=()),
+)
+NOT_ASKED = LaunchOutcomeAccessNotGiven(offer=OFFER)
 STARTED = LaunchOutcomeStarted(launch_id=LAUNCH)
 ANSWERS = FolderAnswers(ignores=("!/.env.example", "*.tmp"), line_endings=LineEndingChoice.LF)
 
@@ -163,6 +177,48 @@ def test_a_folder_without_a_mapping_is_reviewed_mapped_with_the_answers_and_laun
         assert (started, watched.returned) == (LAUNCH, [placeholder])
         assert watched.launches.is_busy  # until launch.settled names the started launch
         assert not watched.launches.settled(LAUNCH, NOW).is_busy
+
+    asyncio.run(scenario())
+
+
+def test_the_user_is_asked_what_the_server_may_have_after_the_folder_and_the_launch_carries_the_answer() -> None:
+    async def scenario() -> None:
+        shell, watched = server_shell()
+        answer_in_turn(shell, NOT_MAPPED, NOT_ASKED, STARTED)
+        shell.backend.answers[api.FOLDERS_MAP] = returns(MAPPED)
+        asked: list[ServerAccessOffer] = []
+
+        async def answer(offer: ServerAccessOffer) -> ServerAccessAnswer | None:
+            asked.append(offer)
+            return GIVEN
+
+        shell.actions.ask_access = answer
+        launch_on_server(shell)
+        await settle()
+
+        assert asked == [OFFER]
+        assert [request.access for request in shell.backend.launched()] == [None, None, GIVEN]
+        assert shell.dialogs.told() == []
+        assert watched.started[-1] == LAUNCH
+
+    asyncio.run(scenario())
+
+
+def test_a_cancelled_question_launches_nothing_and_says_nothing() -> None:
+    async def scenario() -> None:
+        shell, watched = server_shell()
+        answer_in_turn(shell, NOT_ASKED, STARTED)
+
+        async def cancelled(_: ServerAccessOffer) -> ServerAccessAnswer | None:
+            return None
+
+        shell.actions.ask_access = cancelled
+        launch_on_server(shell)
+        await settle()
+
+        assert shell.backend.methods() == [api.LAUNCH_LAUNCH]
+        assert shell.dialogs.told() == []
+        assert not watched.launches.is_busy
 
     asyncio.run(scenario())
 

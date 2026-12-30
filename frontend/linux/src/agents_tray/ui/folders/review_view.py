@@ -25,8 +25,8 @@ REVIEW_WINDOW_SIZE = (640, 640)
 REVIEW_SPACING = 6
 
 
-def _choice(name: str, text: str, detail: str) -> Gtk.CheckButton:
-    """RadioRow with a detail line under its text; both wrap (the details are sentences)."""
+def detailed_button(name: str, text: str, detail: str) -> Gtk.CheckButton:
+    """RadioRow with a detail line under its text (none when empty); both wrap (the details are sentences)."""
     button = check_button(name)
     # The row takes the window's width: its texts ask for none of their own and wrap there.
     button.set_halign(Gtk.Align.FILL)
@@ -35,6 +35,7 @@ def _choice(name: str, text: str, detail: str) -> Gtk.CheckButton:
     title.set_label(text)
     line = wrapped("at-caption")
     line.set_label(detail)
+    line.set_visible(bool(detail))
     button.set_child(vbox(0, title, line))
     tag_state(button, lambda: {"detail": detail})
     return button
@@ -114,9 +115,9 @@ class FolderReviewView(Gtk.Box):
         title = spaced(label(t.review_crlf_title, "at-body", "at-strong"), SECTION_MARGIN)
         text = wrapped("at-body")
         text.set_label(model.crlf_text)
-        lf = _choice("review-crlf:Lf", t.review_crlf_lf, t.review_crlf_lf_detail)
+        lf = detailed_button("review-crlf:Lf", t.review_crlf_lf, t.review_crlf_lf_detail)
         lf.set_sensitive(model.lf_allowed)
-        crlf = _choice("review-crlf:Crlf", t.review_crlf_keep, t.review_crlf_keep_detail)
+        crlf = detailed_button("review-crlf:Crlf", t.review_crlf_keep, t.review_crlf_keep_detail)
         self._group = RadioGroup()
         Check(lf, lambda: model.switch_to_lf, model.choose_lf, self._group)
         Check(crlf, lambda: model.keep_crlf, model.choose_crlf, self._group)

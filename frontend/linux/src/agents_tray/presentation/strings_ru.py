@@ -9,6 +9,18 @@ from types import MappingProxyType
 
 STRINGS: Mapping[str, str] = MappingProxyType(
     {
+        "AccessConfirm": "Запустить",
+        "AccessGuides": "Скиллы, правила и субагенты: {0}",
+        "AccessIntro": "На {0} запустится агент. Отметьте, что ему можно взять с этого компьютера. Отмеченное уйдёт туда сейчас и будет убрано, когда сессия закончится.",
+        "AccessMemory": "Общая память",
+        "AccessMemoryDetail": "Агенты там читают и пополняют хранилище этого компьютера",
+        "AccessOtherField": "Кроме того",
+        "AccessSecret": "Содержит ключ или токен, он тоже уйдёт на сервер",
+        "AccessServersField": "MCP-серверы",
+        "AccessSessions": "Открывать и запускать других агентов",
+        "AccessSessionsDetail": "Только на этом сервере",
+        "AccessShared": "Все агенты на сервере работают под одним пользователем: пока данные там, их могут прочитать и остальные.",
+        "AccessTitle": "К чему получит доступ {0}",
         "ActionError": "Не получилось",
         "ActiveSessions": "Активные сессии",
         "AddAntigravitySubscription": "Добавить подписку Antigravity",
@@ -993,7 +1005,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "ToolkitFolderName": "{0} ({1})",
         "ToolkitFolderOnServer": "{0} ({1}) · {2}",
         "ToolkitForeign": "Следует общему инструментарию другого компьютера: отсюда не синхронизируется",
-        "ToolkitHelp": "Один набор skills, rules, агентов и MCP-серверов для всех подключённых подписок.",
+        "ToolkitHelp": "Один набор skills, rules, агентов и MCP-серверов для всех подключённых подписок. Сервер получает только то, что вы отметите при запуске агента на нём.",
         "ToolkitJoinTitle": "Подключение {0}",
         "ToolkitKindAgent": "агент",
         "ToolkitKindRule": "rule",

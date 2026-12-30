@@ -41,6 +41,7 @@ internal sealed class MemoryServers
     /// <summary>How many other ports are tried for one server before it is left unreachable until the next change.</summary>
     private const int MaxPortTries = 3;
 
+    private readonly ServerAccess _access;
     private readonly MemoryArchiveFetch _archives;
     private readonly MemoryFiles? _files;
     private readonly Func<IReadOnlyList<FolderState>> _folders;
@@ -61,11 +62,13 @@ internal sealed class MemoryServers
 
     /// <param name="files">The store's files on this computer; null where it has no build.</param>
     /// <param name="folders">The folder mappings as they stand.</param>
+    /// <param name="access">Which servers the user has let have the memory.</param>
     /// <param name="archivesFolder">A folder holding the store's archives (tests, offline use); null: the download.</param>
     public MemoryServers(MemoryHost memory, MachineLinks links, MemoryForwards forwards, MemoryServersFile servers,
         MemoryFiles? files, IRemoteService remote, ISshRunner ssh, Func<IReadOnlyList<FolderState>> folders,
-        string? archivesFolder, ILogger<MemoryServers> logger)
+        string? archivesFolder, ServerAccess access, ILogger<MemoryServers> logger)
     {
+        _access = access;
         _memory = memory;
         _links = links;
         _forwards = forwards;
@@ -104,6 +107,7 @@ internal sealed class MemoryServers
     public void Start()
     {
         _links.StateChanged += (_, _) => SyncAll();
+        _access.Changed += (_, _) => SyncAll();
         _memory.Changed += (_, info) =>
         {
             // The store's steps, not every tick of its download.
@@ -200,11 +204,14 @@ internal sealed class MemoryServers
         var part = link.Host.Memory;
         var info = _memory.Info;
         var state = await part.StateAsync(limit.Token).ConfigureAwait(false);
-        if (!info.Enabled)
+        var allowed = _access.Of(id).Memory;
+        if (!info.Enabled || !allowed)
         {
             if (state.Connected) state = await part.DisconnectAsync(limit.Token).ConfigureAwait(false);
             if (info.State == MemoryState.Running) Revoke(id);
             Set(id, state);
+            // A link made while the server might have the memory still leads to the store.
+            if (!allowed && _forwards.Given(id) is not null) connection.Reconnect();
             return;
         }
 

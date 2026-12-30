@@ -70,6 +70,20 @@ extension AppActions: FoldersActions {
         }
     }
 
+    /// `launch.launch`, its folder mapped first where it has no copy (`launchMappingTheFolder`); a server the user was not
+    /// asked about yet (`accessNotGiven`) is asked about, then launched on once more with the answer. Nil when one of the
+    /// two was cancelled.
+    func launchAskingFirst(_ request: LaunchRequest) async throws -> LaunchOutcome? {
+        let outcome = try await launchMappingTheFolder(request)
+        guard case .accessNotGiven(let missing) = outcome else { return outcome }
+
+        guard let answer = await askAccess?(missing.offer), !isCancelled(request) else {
+            ClientLog.shared.information("launch: the question for \(missing.offer.machineId) was cancelled")
+            return nil
+        }
+        return try await backend.api.launch.launch(request: request.with(access: answer))
+    }
+
     /// `launch.launch`; a folder without a copy on the server (`folderNotMapped`) is reviewed first (the review
     /// window), mapped with the answers, then launched again once (that call waits for the first pass). Nil when the
     /// review was cancelled: nothing starts, nothing to tell.

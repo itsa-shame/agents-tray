@@ -180,6 +180,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(LaunchOutcome.HelperMissing))]
 [JsonSerializable(typeof(LaunchOutcome.Failed), TypeInfoPropertyName = "LaunchFailed")]
 [JsonSerializable(typeof(LaunchOutcome.FolderNotMapped))]
+[JsonSerializable(typeof(LaunchOutcome.AccessNotGiven))]
 [JsonSerializable(typeof(FolderMapOutcome.Review))]
 [JsonSerializable(typeof(FolderMapOutcome.Mapped))]
 [JsonSerializable(typeof(FolderMapOutcome.Refused))]

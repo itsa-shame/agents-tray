@@ -2208,6 +2208,42 @@
     <data name="ReviewFirstPassNote" xml:space="preserve">
     <value>Первое копирование большой папки занимает время; плитка показывает ход.</value>
   </data>
+    <data name="AccessTitle" xml:space="preserve">
+    <value>К чему получит доступ {0}</value>
+  </data>
+    <data name="AccessIntro" xml:space="preserve">
+    <value>На {0} запустится агент. Отметьте, что ему можно взять с этого компьютера. Отмеченное уйдёт туда сейчас и будет убрано, когда сессия закончится.</value>
+  </data>
+    <data name="AccessShared" xml:space="preserve">
+    <value>Все агенты на сервере работают под одним пользователем: пока данные там, их могут прочитать и остальные.</value>
+  </data>
+    <data name="AccessServersField" xml:space="preserve">
+    <value>MCP-серверы</value>
+  </data>
+    <data name="AccessSecret" xml:space="preserve">
+    <value>Содержит ключ или токен, он тоже уйдёт на сервер</value>
+  </data>
+    <data name="AccessOtherField" xml:space="preserve">
+    <value>Кроме того</value>
+  </data>
+    <data name="AccessGuides" xml:space="preserve">
+    <value>Скиллы, правила и субагенты: {0}</value>
+  </data>
+    <data name="AccessMemory" xml:space="preserve">
+    <value>Общая память</value>
+  </data>
+    <data name="AccessMemoryDetail" xml:space="preserve">
+    <value>Агенты там читают и пополняют хранилище этого компьютера</value>
+  </data>
+    <data name="AccessSessions" xml:space="preserve">
+    <value>Открывать и запускать других агентов</value>
+  </data>
+    <data name="AccessSessionsDetail" xml:space="preserve">
+    <value>Только на этом сервере</value>
+  </data>
+    <data name="AccessConfirm" xml:space="preserve">
+    <value>Запустить</value>
+  </data>
     <data name="RefusalFolderMissing" xml:space="preserve">
     <value>Папки больше нет.</value>
   </data>
@@ -2857,7 +2893,7 @@
     <value>Общий инструментарий</value>
   </data>
   <data name="ToolkitHelp" xml:space="preserve">
-    <value>Один набор skills, rules, агентов и MCP-серверов для всех подключённых подписок.</value>
+    <value>Один набор skills, rules, агентов и MCP-серверов для всех подключённых подписок. Сервер получает только то, что вы отметите при запуске агента на нём.</value>
   </data>
   <data name="ToolkitEnable" xml:space="preserve">
     <value>Общие skills, rules, агенты и MCP-серверы</value>

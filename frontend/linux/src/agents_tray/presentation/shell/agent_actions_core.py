@@ -28,6 +28,7 @@ from agents_tray.protocol.models import (
     FolderReview,
     LaunchAppsSnapshot,
     LaunchOutcome,
+    LaunchOutcomeAccessNotGiven,
     LaunchOutcomeAgentNotFound,
     LaunchOutcomeAppMissing,
     LaunchOutcomeCliMissing,
@@ -39,6 +40,8 @@ from agents_tray.protocol.models import (
     LaunchRequest,
     Machine,
     MachineProgress,
+    ServerAccessAnswer,
+    ServerAccessOffer,
     is_local_machine,
 )
 from agents_tray.protocol.rpc import BackendError
@@ -55,6 +58,11 @@ PLACEHOLDER_PREFIX = "client-"
 def every_agent() -> Sequence[AgentKind]:
     """InstalledAgents' default: until the card's first snapshot, every agent counts as installed."""
     return agents.ALL
+
+
+async def _no_answer(_offer: ServerAccessOffer) -> ServerAccessAnswer | None:
+    """Until the controller sets the question's window: nothing starts."""
+    return None
 
 
 async def _no_review(_review: FolderReview, _for_launch: bool) -> FolderAnswers | None:
@@ -107,6 +115,9 @@ class AgentActionsCore:
         self.review_folder: Callable[[FolderReview, bool], Awaitable[FolderAnswers | None]] = _no_review
         """Shows a review in its window and waits for the answers; None when it was cancelled (the controller sets it).
         The flag: a launch waits for it ("Copy and start")."""
+        self.ask_access: Callable[[ServerAccessOffer], Awaitable[ServerAccessAnswer | None]] = _no_answer
+        """Asks what a server may have of this computer's before an agent starts there; None when it was cancelled (the
+        controller sets it)."""
         self.name_of_machine: Callable[[str | None], str] = lambda machine_id: machine_id or ""
         """A machine's name by its id, as the machines list has it (the controller sets it); the id while unknown."""
         self.open_add_machine_window: Callable[[], None] = lambda: None
@@ -160,6 +171,9 @@ class AgentActionsCore:
             case LaunchOutcomeFolderNotMapped(review=review):
                 # Still not mapped after folders.map, or from a call that maps nothing: the folder is named.
                 await self.info(error_title, review.local_folder)
+            case LaunchOutcomeAccessNotGiven(offer=offer):
+                # From a call that asks nothing: the server is named.
+                await self.info(error_title, self.name_of_machine(offer.machine_id))
         return False
 
     async def _tell_method(self, message: str) -> None:
@@ -240,11 +254,23 @@ class AgentActionsCore:
         return request.call_id is not None and request.call_id in self._cancelled_calls
 
     async def _launch_mapping_first(self, request: LaunchRequest) -> LaunchOutcome | None:
-        """The launch, and once more after the folder was reviewed and mapped; None when the review was cancelled."""
-        outcome = await self._backend.launch.launch(request)
+        """The launch, once more after the folder was reviewed and mapped, and once more with what the server may have;
+        None when one of the two was cancelled."""
+        outcome: LaunchOutcome | None = await self._backend.launch.launch(request)
         if isinstance(outcome, LaunchOutcomeFolderNotMapped):
-            return await self._map_then_launch(request, outcome.review)
+            outcome = await self._map_then_launch(request, outcome.review)
+        if isinstance(outcome, LaunchOutcomeAccessNotGiven):
+            return await self._give_then_launch(request, outcome.offer)
         return outcome
+
+    async def _give_then_launch(self, request: LaunchRequest, offer: ServerAccessOffer) -> LaunchOutcome | None:
+        """A launch on a server the user was not asked about yet (accessNotGiven): the question, then the launch again
+        with the answer; None when it was cancelled (nothing starts, nothing to tell)."""
+        answer = await self.ask_access(offer)
+        # Cancelled while the question was open: no launch.
+        if answer is None or self._is_cancelled(request):
+            return None
+        return await self._backend.launch.launch(dataclasses.replace(request, access=answer))
 
     async def pick_folder(self) -> str | None:
         """Lets the user pick a folder; None when cancelled (agent_actions)."""

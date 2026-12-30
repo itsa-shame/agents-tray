@@ -40,6 +40,8 @@ final class AppActions: CardActions {
     var openMemoryWindow: (() -> Void)?
     /// Shows a review in its window and waits for the answers; nil when it was cancelled. `forLaunch`: "Copy and start".
     var reviewFolder: ((FolderReview, Bool) async -> FolderAnswers?)?
+    /// Asks what a server may have of this computer's before an agent starts there; nil when it was cancelled.
+    var askAccess: ((ServerAccessOffer) async -> ServerAccessAnswer?)?
     /// The server calls the card gave up while they waited (their call ids), until they return.
     var cancelledCalls = Set<String>()
     /// The machines as the backend last told them (names in questions and messages).
@@ -319,7 +321,7 @@ final class AppActions: CardActions {
         }
         startLaunch(placeholder: placeholder) { [weak self] in
             guard let self else { return nil }
-            return try await launchMappingTheFolder(marked)
+            return try await launchAskingFirst(marked)
         }
     }
 
@@ -448,6 +450,7 @@ final class AppActions: CardActions {
         case .cliMissing(let missing): (errorTitle, missing.path)
         case .failed(let failed): (errorTitle, failed.error)
         case .folderNotMapped(let missing): (errorTitle, missing.review.localFolder)
+        case .accessNotGiven(let missing): (errorTitle, missing.offer.machineId)
         case .appMissing, .helperMissing: ("", "")
         }
         guard !title.isEmpty else { return }

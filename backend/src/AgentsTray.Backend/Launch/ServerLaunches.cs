@@ -29,7 +29,8 @@ internal sealed class ServerLaunches(
     IdeLaunchPasses passes,
     LaunchWatch watch,
     IFolderSync folders,
-    ILogger<ServerLaunches> logger)
+    ILogger<ServerLaunches> logger,
+    ServerAccessDesk? desk = null)
 {
     /// <summary>What a cancelled launch's call ends with (<c>launch.cancel</c>); the client that cancelled it shows nothing.</summary>
     public const string CancelledMessage = "The launch was cancelled.";
@@ -46,14 +47,26 @@ internal sealed class ServerLaunches(
     public async Task<LaunchOutcome> LaunchAsync(LaunchRequest request, CancellationToken cancel = default)
     {
         var place = await PlaceAsync(request, cancel).ConfigureAwait(false);
-        return place.Refusal ?? Open(place.Request,
-            new ServerRun(request.MachineId!, IdeLaunchPasses.NewId(), place.ServerFolder));
+        if (place.Refusal is { } refusal) return refusal;
+
+        var (machine, launch) = (request.MachineId!, IdeLaunchPasses.NewId());
+        if (desk?.Offer(machine) is { } offer)
+        {
+            if (request.Access is not { } answer) return new LaunchOutcome.AccessNotGiven(offer);
+
+            await desk.GiveAsync(machine, launch, answer).ConfigureAwait(false);
+        }
+
+        var outcome = Open(place.Request, new ServerRun(machine, launch, place.ServerFolder));
+        if (outcome is not LaunchOutcome.Started) desk?.TakeBack(machine, launch);
+        return outcome;
     }
 
     /// <summary>
     ///     A session on a server for an agent here (docs/open-session/PLAN.md, step 8): the server's part makes it in the
     ///     folder's copy and types the prompt; a terminal here attaches at once, since the agent may ask something first. A
-    ///     terminal that does not open leaves the session on the card, detached.
+    ///     terminal that does not open leaves the session on the card, detached. Nobody is asked what the server may have,
+    ///     and it gets nothing new (docs/server-access/PLAN.md, decision 3).
     /// </summary>
     /// <exception cref="BackendException">As for <see cref="LaunchAsync" />, or the server refuses the prompt.</exception>
     public async Task<OpenedSession> OpenSessionAsync(LaunchRequest request, string prompt)

@@ -12,4 +12,19 @@ namespace AgentsTray.Core.Services.Toolkit.Models;
 public sealed record FolderSnapshot(
     string FolderId,
     IReadOnlyDictionary<ToolkitKey, FolderEntry> Entries,
-    IReadOnlyDictionary<ToolkitKind, string?> Formats);
+    IReadOnlyDictionary<ToolkitKind, string?> Formats)
+{
+    /// <summary>
+    ///     A server's folder: it is given entries and gives none. What is changed, added or removed there is no edit of the
+    ///     toolkit's (docs/server-access/PLAN.md, decision 5).
+    /// </summary>
+    public bool ReceivesOnly { get; init; }
+
+    /// <summary>For a folder that only receives: which entries it may have; null = every one.</summary>
+    public Func<ToolkitKey, bool>? Allowed { get; init; }
+
+    public bool MayHave(ToolkitKey key)
+    {
+        return Allowed?.Invoke(key) != false;
+    }
+}

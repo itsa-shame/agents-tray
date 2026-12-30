@@ -727,14 +727,19 @@ public sealed partial class AgentActions(
         }
     }
 
-    /// <summary>The launch, and once more after the folder was reviewed and mapped; null when the review was cancelled.</summary>
+    /// <summary>
+    ///     The launch, once more after the folder was reviewed and mapped, and once more with what the server may have; null
+    ///     when one of the two was cancelled.
+    /// </summary>
     private async Task<LaunchOutcome?> LaunchMappingFirstAsync(LaunchRequest request)
     {
         try
         {
-            var outcome = await backend.Launch.LaunchAsync(request);
-            return outcome is LaunchOutcome.FolderNotMapped notMapped
-                ? await MapThenLaunchAsync(request, notMapped.Review)
+            LaunchOutcome? outcome = await backend.Launch.LaunchAsync(request);
+            if (outcome is LaunchOutcome.FolderNotMapped notMapped)
+                outcome = await MapThenLaunchAsync(request, notMapped.Review);
+            return outcome is LaunchOutcome.AccessNotGiven notGiven
+                ? await GiveThenLaunchAsync(request, notGiven.Offer)
                 : outcome;
         }
         catch (BackendException error)

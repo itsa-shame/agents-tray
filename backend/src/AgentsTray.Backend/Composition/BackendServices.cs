@@ -151,7 +151,8 @@ internal static class BackendServices
         services.AddSingleton<ISessionsApi>(sp => new SessionsApi(sp.GetRequiredService<ISessionSource>(),
             sp.GetRequiredService<RunnerRegistry>(), sp.GetRequiredService<RunnerActions>(),
             sp.GetRequiredService<MachineHosts>(), sp.GetRequiredService<MachineRouter>(),
-            sp.GetService<MachineLinks>(), options.Time, sp.GetService<ServerLaunches>(), sp.GetService<FolderSync>()));
+            sp.GetService<MachineLinks>(), options.Time, sp.GetService<ServerLaunches>(), sp.GetService<FolderSync>(),
+            sp.GetService<ServerAccess>()));
         services.AddSingleton<ISubscriptionsApi>(sp =>
         {
             var published = sp.GetRequiredService<MergedState>();

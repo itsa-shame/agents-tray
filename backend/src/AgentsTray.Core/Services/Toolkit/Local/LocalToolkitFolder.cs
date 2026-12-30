@@ -51,8 +51,8 @@ public sealed class LocalToolkitFolder(
     public IReadOnlyList<ApplyOutcome> Apply(FolderActions actions, string backupLabel)
     {
         var backup = backupFolderOf(backupLabel);
-        return actions.Writes.Select(value => Write(value, backup))
-            .Concat(actions.Removes.Select(key => Remove(key, backup)))
+        return actions.Writes.Select(value => Write(value, actions.Own.Contains(value.Key) ? null : backup))
+            .Concat(actions.Removes.Select(key => Remove(key, actions.Own.Contains(key) ? null : backup)))
             .ToList();
     }
 
@@ -74,7 +74,8 @@ public sealed class LocalToolkitFolder(
         return new FolderEntry(item, ToolkitHashes.Native(item), ToolkitHashes.Neutral(item));
     }
 
-    private ApplyOutcome Write(ToolkitItem value, string backup)
+    /// <param name="backup">Where what is replaced goes first; null: nowhere.</param>
+    private ApplyOutcome Write(ToolkitItem value, string? backup)
     {
         if (StoreOf(value.Key.Kind) is not { } store)
             return new ApplyOutcome(value.Key, ApplyResult.NotHere) { NotHere = NotHereReason.Unsupported };
@@ -87,7 +88,7 @@ public sealed class LocalToolkitFolder(
 
             if (!store.Holds(home, item))
             {
-                if (store.Has(home, item.Name)) store.BackUp(home, item.Name, backup);
+                if (backup is not null && store.Has(home, item.Name)) store.BackUp(home, item.Name, backup);
                 store.Write(home, item);
             }
 
@@ -101,7 +102,7 @@ public sealed class LocalToolkitFolder(
         }
     }
 
-    private ApplyOutcome Remove(ToolkitKey key, string backup)
+    private ApplyOutcome Remove(ToolkitKey key, string? backup)
     {
         if (StoreOf(key.Kind) is not { } store) return new ApplyOutcome(key, ApplyResult.Removed);
 
@@ -109,7 +110,7 @@ public sealed class LocalToolkitFolder(
         {
             if (store.Has(home, key.Name))
             {
-                store.BackUp(home, key.Name, backup);
+                if (backup is not null) store.BackUp(home, key.Name, backup);
                 store.Remove(home, key.Name);
             }
 

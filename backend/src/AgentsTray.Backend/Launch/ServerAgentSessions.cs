@@ -8,10 +8,12 @@ namespace AgentsTray.Backend.Launch;
 
 /// <summary>
 ///     Keeps every linked server at this computer's setting of what agents may do with other agents
-///     (<see cref="AppConfig.AgentSessions" />): told when its link comes up and when the setting changes. A server that
+///     (<see cref="AppConfig.AgentSessions" />), or at nothing while the user has not let the server have it
+///     (<see cref="ServerAccess" />): told when its link comes up and when either changes. A server that
 ///     several computers link follows the one that told it last.
 /// </summary>
-internal sealed class ServerAgentSessions(MachineLinks links, AppState state, ILogger<ServerAgentSessions> logger)
+internal sealed class ServerAgentSessions(MachineLinks links, AppState state, ServerAccess access,
+    ILogger<ServerAgentSessions> logger)
 {
     private readonly Lock _gate = new();
 
@@ -26,16 +28,17 @@ internal sealed class ServerAgentSessions(MachineLinks links, AppState state, IL
 
         links.StateChanged += (_, _) => TellAll();
         state.Changed += (_, _) => TellAll();
+        access.Changed += (_, _) => TellAll();
         TellAll();
     }
 
     private void TellAll()
     {
-        var allowed = state.Config.AgentSessions;
         foreach (var connection in links.All)
         {
             if (connection.Link is not { } link) continue;
 
+            var allowed = access.Of(link.Machine.Id).AgentSessions ? state.Config.AgentSessions : AgentSessions.None;
             lock (_gate)
             {
                 if (_told.TryGetValue(link.Machine.Id, out var told) && ReferenceEquals(told.Link, link) &&

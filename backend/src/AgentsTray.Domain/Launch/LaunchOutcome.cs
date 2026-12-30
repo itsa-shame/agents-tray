@@ -34,4 +34,10 @@ public abstract record LaunchOutcome
     ///     review (<c>folders.map</c> with answers) and launches again (docs/remote-agents/PLAN.md, Launching).
     /// </summary>
     public sealed record FolderNotMapped(Folders.FolderReview Review) : LaunchOutcome;
+
+    /// <summary>
+    ///     A launch on a server without the user's word on what the server may have of this computer's: nothing was started.
+    ///     The client asks and launches again with the answer (<see cref="LaunchRequest.Access" />).
+    /// </summary>
+    public sealed record AccessNotGiven(Machines.ServerAccessOffer Offer) : LaunchOutcome;
 }

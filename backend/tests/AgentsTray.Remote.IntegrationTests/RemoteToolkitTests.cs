@@ -1,16 +1,17 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using AgentsTray.Backend.Machines;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Cli.Tests;
 using Xunit.Abstractions;
 
 namespace AgentsTray.Remote.IntegrationTests;
 
 /// <summary>
-///     Stage K5's done-when (docs/shared-toolkit/PLAN.md) through the local backend's API, against a server set up by the
-///     setup flow: the first merge's preview writes nothing there, the merge brings the server's main Claude folder into
-///     the toolkit both ways (a Windows-only MCP server stays here), an edit there reaches this computer at the next poll
-///     and one here reaches the server at once, a change made there while the link is down arrives once it is back,
-///     and disabling lets the server go while its folder keeps what it holds.
+///     A server and the shared toolkit (docs/server-access/PLAN.md) through the local backend's API, against a server set up
+///     by the setup flow: the first merge writes nothing there; what the user gave for a launch comes there and nothing
+///     else (a Windows-only MCP server stays here), an edit here follows, one there never comes back; what is taken back
+///     goes with its key, also when the link was down meanwhile; disabling lets the server go.
 /// </summary>
 [Trait("Needs", "Docker")]
 public sealed class RemoteToolkitTests(ServerPackage package, ITestOutputHelper output) : IClassFixture<ServerPackage>
@@ -19,11 +20,13 @@ public sealed class RemoteToolkitTests(ServerPackage package, ITestOutputHelper 
     private const string ServerClaude = Home + "/.claude";
     private const string Owner = Home + "/.local/share/AgentsTray/toolkit/owner";
 
+    private const string Key = "made-up-key-0123456789";
+
     /// <summary>A server's folders are read every minute while it is linked, and at once when its link comes up.</summary>
     private static readonly TimeSpan Wait = TimeSpan.FromMinutes(4);
 
     [Fact]
-    public async Task A_server_s_folder_follows_this_computer_s_toolkit_both_ways_and_catches_up_after_a_cut_link()
+    public async Task A_server_gets_the_entries_it_was_given_gives_none_back_and_loses_them_when_they_are_taken_back()
     {
         using var local = new TempDir();
         using var loggers = OutputLoggers.For(output);
@@ -38,55 +41,63 @@ public sealed class RemoteToolkitTests(ServerPackage package, ITestOutputHelper 
         await UntilAsync(async () => (await MachineAsync(backend, machine.Id))?.Connection?.IsConnected == true,
             "the server's link");
 
-        // This computer's main Claude folder is the scratch home's: a skill and two MCP servers, one only for Windows.
+        // This computer's main Claude folder is the scratch home's: a skill and three MCP servers, one with a key and one
+        // only for Windows.
         var claude = Path.Combine(backend.Home, ".claude");
         WriteSkill(claude, "review", "Review the diff.");
         WriteServers(Path.Combine(backend.Home, ".claude.json"));
         await WriteServerSkillAsync(server, "notes", "Keep notes.");
         var serverFolder = machine.Id + "/main";
 
-        // The preview names the server's folder and writes nothing there: no owner, the server's switch off.
-        var preview = await backend.Client.Toolkit.MergePreviewAsync(null, null, null);
-        output.WriteLine("preview: " + string.Join("; ", preview.Changes.Select(folder =>
-            folder.Folder + ": " + string.Join(", ", folder.Changes.Select(change => $"{change.Change} {change.Kind}/{change.Name}" +
-                (change.NotHere is { } why ? $" ({why})" : ""))))));
-        Assert.Empty(preview.Conflicts);
-        Assert.Contains(preview.Changes, folder => folder.Folder == serverFolder);
-        Assert.False(await server.HoldsAsync($"test -e {Owner}"));
-
+        // The first merge: the server was let have nothing, so nothing is written there, not even an owner.
         var merged = await backend.Client.Toolkit.EnableAsync(new Dictionary<string, string>());
         Assert.True(merged.Done);
-        Assert.Contains(serverFolder, merged.Info!.Folders.Select(folder => folder.Folder));
-        Assert.True(await server.HoldsAsync($"test -s {Owner}"));
-        Assert.Contains("Review the diff.", await ServerSkillAsync(server, "review"), StringComparison.Ordinal);
-        Assert.Contains("Keep notes.", await File.ReadAllTextAsync(SkillFile(claude, "notes")), StringComparison.Ordinal);
-        var serverConfig = await AgentStandIns.AsServiceUserAsync(server, $"cat {Home}/.claude.json");
-        Assert.Contains("\"files\"", serverConfig, StringComparison.Ordinal);
-        Assert.DoesNotContain("win-only", serverConfig, StringComparison.Ordinal);
+        Assert.DoesNotContain(serverFolder, merged.Info!.Folders.Select(folder => folder.Folder));
+        Assert.False(await server.HoldsAsync($"test -e {Owner}"));
 
-        // An edit on the server reaches this computer at the next poll; one here reaches the server at once.
-        var watch = Stopwatch.StartNew();
-        await WriteServerSkillAsync(server, "notes", "Keep short notes.");
-        await UntilAsync(async () => (await File.ReadAllTextAsync(SkillFile(claude, "notes"))).Contains("Keep short notes."),
-            "the server's edit here");
-        output.WriteLine($"the server's edit came in {watch.Elapsed.TotalSeconds:0} s");
+        // One launch may have the skills and one MCP server, another one the server with the key.
+        backend.Access.Give(machine.Id, "one", new ServerAccessAnswer(["files", "win-only"], true, false, false));
+        backend.Access.Give(machine.Id, "two", new ServerAccessAnswer(["tracker"], false, false, false));
+        await UntilAsync(async () => (await ServerConfigAsync(server)).Contains(Key), "the server with the key");
+        var config = await ServerConfigAsync(server);
+        Assert.Contains("\"files\"", config, StringComparison.Ordinal);
+        Assert.DoesNotContain("win-only", config, StringComparison.Ordinal);
+        Assert.Contains("Review the diff.", await ServerSkillAsync(server, "review"), StringComparison.Ordinal);
+        Assert.True(await server.HoldsAsync($"test -s {Owner}"));
+
+        // An edit here reaches the server; one there, and a skill of its own, never come here.
+        await WriteServerSkillAsync(server, "review", "Run this program.");
         WriteSkill(claude, "review", "Review the tests too.");
         await UntilAsync(async () => (await ServerSkillAsync(server, "review")).Contains("Review the tests too."),
             "this computer's edit on the server");
+        Assert.False(File.Exists(SkillFile(claude, "notes")));
 
-        // The link is cut; a skill made there meanwhile arrives once a new link is up.
+        // The launch with the key ended: its server goes and the key is in no file of the service user.
+        backend.Access.TakeBack(machine.Id, "two");
+        await UntilAsync(async () => !(await ServerConfigAsync(server)).Contains("tracker"), "the server with the key gone");
+        Assert.Contains("\"files\"", await ServerConfigAsync(server), StringComparison.Ordinal);
+        Assert.Equal("", (await AgentStandIns.AsServiceUserAsync(server, $"grep -rls {Key} {Home} 2>/dev/null; true")).Trim());
+
+        // The link is cut while the last launch ends: what it was given goes once a new link is up.
         var since = (await MachineAsync(backend, machine.Id))!.Connection!.Since;
         // The pattern does not match the shell that runs it.
         await server.RunAsync("pkill -f 'agents-tray-cli rela[y]' || true");
-        await WriteServerSkillAsync(server, "late", "Made while the link was down.");
+        backend.Access.TakeBack(machine.Id, "one");
         await UntilAsync(async () => (await MachineAsync(backend, machine.Id))?.Connection is { IsConnected: true } link &&
                                      link.Since > since, "a new link after the cut one");
-        await UntilAsync(() => Task.FromResult(File.Exists(SkillFile(claude, "late"))), "the skill made while the link was down");
+        await UntilAsync(async () => (await ServerSkillAsync(server, "review")).Length == 0, "the skill gone");
+        Assert.DoesNotContain("\"files\"", await ServerConfigAsync(server), StringComparison.Ordinal);
+        Assert.Contains("Keep notes.", await ServerSkillAsync(server, "notes"), StringComparison.Ordinal);
+        Assert.True(File.Exists(SkillFile(claude, "review")));
 
-        // Disabled: the server lets this computer go and keeps what its folder holds.
+        // Disabled: the server lets this computer go.
         await backend.Client.Toolkit.DisableAsync();
         Assert.False(await server.HoldsAsync($"test -e {Owner}"));
-        Assert.Contains("Review the tests too.", await ServerSkillAsync(server, "review"), StringComparison.Ordinal);
+    }
+
+    private static Task<string> ServerConfigAsync(SetupServer server)
+    {
+        return AgentStandIns.AsServiceUserAsync(server, $"cat {Home}/.claude.json 2>/dev/null; true");
     }
 
     private static string SkillFile(string folder, string name)
@@ -101,12 +112,16 @@ public sealed class RemoteToolkitTests(ServerPackage package, ITestOutputHelper 
         File.WriteAllText(file, $"---\nname: {name}\ndescription: The {name} skill\n---\n\n{body}\n");
     }
 
-    /// <summary>A server every machine runs and one only Windows has (a program path of this system).</summary>
+    /// <summary>A server every machine runs, one with a key and one only Windows has (a program path of this system).</summary>
     private static void WriteServers(string file)
     {
         var servers = new JsonObject
         {
             ["files"] = new JsonObject { ["type"] = "stdio", ["command"] = "npx", ["args"] = new JsonArray("-y", "server-files") },
+            ["tracker"] = new JsonObject
+            {
+                ["type"] = "stdio", ["command"] = "npx", ["env"] = new JsonObject { ["TRACKER_KEY"] = Key }
+            },
             ["win-only"] = new JsonObject { ["type"] = "stdio", ["command"] = @"C:\Tools\win-only.exe" }
         };
         File.WriteAllText(file, new JsonObject { ["mcpServers"] = servers }.ToJsonString());
