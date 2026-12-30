@@ -65,7 +65,7 @@ internal sealed class SshServer : IAsyncDisposable
 
     /// <summary>The pids of the server part's processes, read from /proc (there is no ps).</summary>
     private const string BackendPids =
-        "for p in /proc/[0-9]*; do tr '\\0' ' ' < $p/cmdline 2>/dev/null | grep -q '[a]gents-tray-server' && echo ${p#/proc/}; done; true";
+        "for p in /proc/[0-9]*; do tr '\\0' ' ' < $p/cmdline 2>/dev/null | grep -q '[a]gents-toolkit-server' && echo ${p#/proc/}; done; true";
 
     private readonly IContainer _container;
     private readonly string _context;

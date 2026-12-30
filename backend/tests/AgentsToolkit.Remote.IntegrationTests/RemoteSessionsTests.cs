@@ -75,7 +75,7 @@ public sealed class RemoteSessionsTests(ServerPackage package, ITestOutputHelper
     private async Task UnreachableStartsNothingAsync(TestBackend backend, SetupServer server, SessionDriver sessions)
     {
         await server.RunAsync($"mv {Home}/.local/lib/agents-toolkit/current {Home}/.local/lib/agents-toolkit/current.off && " +
-                              "pkill -f '[a]gents-tray-server' || true");
+                              "pkill -f '[a]gents-toolkit-server' || true");
         await UntilAsync(async () => (await backend.Client.Machines.ListAsync())
             .Any(m => m.Id == sessions.Machine.Id && m.Connection?.State == MachineConnectionState.Unreachable));
         var terminals = backend.Terminals.Count;
@@ -119,7 +119,7 @@ public sealed class RemoteSessionsTests(ServerPackage package, ITestOutputHelper
         params LocalTerminal[] terminals)
     {
         var watch = Stopwatch.StartNew();
-        await server.RunAsync("pkill -f '[a]gents-tray-server' || true");
+        await server.RunAsync("pkill -f '[a]gents-toolkit-server' || true");
         await Task.Delay(TimeSpan.FromSeconds(1));
         foreach (var terminal in terminals)
             await sessions.UntilAsync(terminal.Launch, session => !session.IsDetached, Wait);
@@ -153,7 +153,7 @@ public sealed class RemoteSessionsTests(ServerPackage package, ITestOutputHelper
         Assert.False(await sessions.AgentRunsAsync(session.Pid));
         Assert.False(await sessions.TmuxHasAsync(terminal.Launch));
         await sessions.UntilGoneAsync(terminal.Launch);
-        Assert.Equal("", (await server.RunAsync("pgrep -u agents-toolkit -f '[a]gents-tray-cli run' || true")).Trim());
+        Assert.Equal("", (await server.RunAsync("pgrep -u agents-toolkit -f '[a]gents-toolkit-cli run' || true")).Trim());
     }
 
     /// <summary>A server terminal (Claude's sign-in) whose ssh goes: its command on the server ends too.</summary>

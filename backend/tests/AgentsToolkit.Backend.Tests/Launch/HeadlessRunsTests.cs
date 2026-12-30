@@ -29,7 +29,7 @@ public sealed class HeadlessRunsTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await _runs.DisposeAsync();
-        Directory.Delete(_folder, true);
+        await TestFolders.DeleteAsync(_folder);
     }
 
     [Fact]
