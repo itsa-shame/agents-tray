@@ -29,14 +29,24 @@ public static class SessionFileParser
             long.TryParse(root.Str("procStart"), out var procStart) ? procStart : null,
             Cap(root.Str("name")),
             nameSource is not null && nameSource != "derived",
-            root.Str("status") switch
-            {
-                "busy" => SessionStatus.Busy,
-                "idle" => SessionStatus.Idle,
-                _ => SessionStatus.Unknown
-            },
+            StatusOf(root.Str("status")),
             Cap(root.Str("kind")),
             Cap(root.Str("entrypoint")));
+    }
+
+    /// <summary>
+    ///     "waiting": Claude Code asked a question or for a permission; "shell": the turn is over and a command it left in
+    ///     the background still runs.
+    /// </summary>
+    private static SessionStatus StatusOf(string? status)
+    {
+        return status switch
+        {
+            "busy" => SessionStatus.Busy,
+            "idle" or "shell" => SessionStatus.Idle,
+            "waiting" => SessionStatus.Waiting,
+            _ => SessionStatus.Unknown
+        };
     }
 
     internal static string CleanPath(string? path)

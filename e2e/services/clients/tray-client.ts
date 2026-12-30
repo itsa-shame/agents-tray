@@ -36,7 +36,10 @@ export class TrayClient {
     /** What the icon shows now: its badge and tooltip (the engine leaves null values out; they read null here). */
     state: async (): Promise<TrayState> => {
       const state = await this.client.call<Partial<TrayState>>('tray.state');
-      return { tooltip: null, badge: null, sessions: 0, working: 0, drawn: false, ...state };
+      return {
+        tooltip: null, badge: null, sessions: 0, working: 0, waiting: 0, finished: 0, face: 'mark', lamp: null,
+        drawn: false, ...state,
+      };
     },
   };
 

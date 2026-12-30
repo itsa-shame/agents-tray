@@ -11,6 +11,8 @@ from gi.repository import Adw, Gdk, Gtk
 
 from agents_toolkit.events import Signal
 
+_MIN_HEIGHT = 560
+
 
 class PanelWindow(Adw.Window):
     def __init__(
@@ -21,7 +23,8 @@ class PanelWindow(Adw.Window):
         self.add_css_class("at-panel")
         width, height = size
         self.set_default_size(width, height)
-        self.set_size_request(width, height)
+        # As small as a small screen needs: a window taller than the screen would hide its buttons.
+        self.set_size_request(width, min(height, _MIN_HEIGHT))
         toolbar = Adw.ToolbarView()
         header = Adw.HeaderBar()
         self._title = Adw.WindowTitle(title=title)

@@ -5,7 +5,7 @@ namespace AgentsToolkit.Domain.Config;
 
 /// <summary>
 ///     config <c>telemetry</c>: the telemetry switches (<see cref="TelemetrySwitches" />) the person turned back
-///     on in Settings › Configurations; every other one is off, so telemetry is off by default and a switch a later
+///     on in Settings › Telemetry; every other one is off, so telemetry is off by default and a switch a later
 ///     version adds starts off too. Ids the tray does not know are dropped. Immutable, compared by value, order aside.
 /// </summary>
 public sealed class TelemetryChoices : IEquatable<TelemetryChoices>

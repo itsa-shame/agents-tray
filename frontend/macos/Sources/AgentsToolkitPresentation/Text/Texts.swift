@@ -205,6 +205,12 @@ public struct Texts: Sendable {
     public var idle: String { text("Idle") }
 
     public var waiting: String { text("Waiting") }
+    public var trayWaitingOne: String { text("TrayWaitingOne") }
+    public var trayWaitingFew: String { text("TrayWaitingFew") }
+    public var trayWaitingMany: String { text("TrayWaitingMany") }
+    public var trayFinishedOne: String { text("TrayFinishedOne") }
+    public var trayFinishedFew: String { text("TrayFinishedFew") }
+    public var trayFinishedMany: String { text("TrayFinishedMany") }
 
     public var running: String { text("Running") }
 
@@ -411,6 +417,7 @@ public struct Texts: Sendable {
 
     public var settingsTiles: String { text("SettingsTiles") }
 
+    public var tileViewField: String { text("TileViewField") }
     public var tileViewTitle: String { text("TileViewTitle") }
 
     public var viewAuto: String { text("ViewAuto") }
@@ -849,6 +856,9 @@ public struct Texts: Sendable {
     public var launchFoldersTitle: String { text("LaunchFoldersTitle") }
     public var noFolderMatches: String { text("NoFolderMatches") }
     public var searchFolders: String { text("SearchFolders") }
+    public var configColumnChosen: String { text("ConfigColumnChosen") }
+    public var settingsTelemetry: String { text("SettingsTelemetry") }
+    public var searchWordsTelemetry: String { text("SearchWordsTelemetry") }
     public var telemetryField: String { text("TelemetryField") }
     public var telemetryHelp: String { text("TelemetryHelp") }
     public var telemetryAntigravityNote: String { text("TelemetryAntigravityNote") }
@@ -1016,7 +1026,20 @@ private let englishTexts: [String: String] = [
     "NoSessionsShort": "no active sessions",
     "Working": "working",
     "Idle": "idle",
-    "Waiting": "needs approval",
+    "McpHelp": "The tray's own MCP server: through it one agent opens and runs others. Once a box is ticked, it goes into the settings of every subscription on this computer, and agents see it in their next session. A server gets it only if you allow it when you launch an agent there.",
+    "SearchWordsMcp": "mcp server agents other sessions headless token open_session",
+    "SettingsMcp": "MCP server",
+    "TrayFinishedFew": "finished",
+    "TrayFinishedMany": "finished",
+    "TrayFinishedOne": "finished",
+    "TrayWaitingFew": "waiting for you",
+    "TrayWaitingMany": "waiting for you",
+    "TrayWaitingOne": "waiting for you",
+    "ConfigColumnChosen": "Chosen",
+    "SettingsTelemetry": "Telemetry",
+    "SearchWordsTelemetry": "telemetry analytics privacy error reports statistics",
+    "TileViewField": "The card shows subscriptions:",
+    "Waiting": "waiting for you",
     "Running": "running",
     "TokensOf": "{0} of {1}",
     "NoContext": "no context data yet",
@@ -1337,7 +1360,7 @@ private let englishTexts: [String: String] = [
     "AgentDefaultChoice": "Agent default ({0})",
     "NewConfiguration": "New configuration…",
     "EmptyConfiguration": "Empty configuration",
-    "SubscriptionsConfigHelp": "A subscription can start with a configuration of its own; otherwise it follows the agent's default, the radio above. A tile's right-click menu and the arrow next to \"New agent\" change it too.",
+    "SubscriptionsConfigHelp": "A subscription can start with a configuration of its own; otherwise it follows the agent's default. A tile's right-click menu and the arrow next to \"New agent\" change it too.",
     "TrayVariablesField": "Set by the tray:",
     "SessionOnlyTag": "session only, removed after",
     "AgentsRightsField": "Agents' rights",
@@ -1351,7 +1374,7 @@ private let englishTexts: [String: String] = [
     "LaunchFoldersTitle": "Folders in New agent in",
     "NoFolderMatches": "No folder matches",
     "SearchFolders": "Search folders",
-    "TelemetryField": "Telemetry:",
+    "TelemetryField": "What to turn off:",
     "TelemetryHelp": "Ticked: the tray turns this off in every launch of the agent on this computer. All of it is ticked until you untick it; agents on a server always start with it off. The agent's own settings and your environment are not changed.",
     "TelemetryAntigravityNote": "The Antigravity CLI keeps this choice with your account, and the tray cannot pass it at launch: open /config in the CLI and turn off Enable Telemetry.",
     "TelemetryClaudeTelemetry": "Usage telemetry, with feature-flag fetching and the \"How is Claude doing?\" survey",
@@ -1388,7 +1411,7 @@ private let englishTexts: [String: String] = [
     "AgentSessionsField": "What agents may do with other agents:",
     "AgentsOpenSessions": "Open their sessions, with a prompt you read and send",
     "AgentsRunHeadless": "Run them without a terminal; the prompt is sent at once",
-    "AgentSessionsHelp": "Agents get the tray's MCP server in the settings of every subscription, on the connected servers too, and see it in their next session. An agent on a server can open and run others on that server only. A run without a terminal spends the subscription's limit and may do what that agent's own settings and its launch configuration allow.",
+    "AgentSessionsHelp": "An agent on a server can open and run others on that server only. A run without a terminal spends the subscription's limit and may do what that agent's own settings and its launch configuration allow.",
     "MethodDefaultChoice": "Default ({0})",
     "MethodSearching": "Looking for terminals and IDEs…",
     "MethodScopeField": "Subscription:",
@@ -1533,7 +1556,20 @@ private let russianTexts: [String: String] = [
     "NoSessionsShort": "нет активных сессий",
     "Working": "работает",
     "Idle": "ждёт",
-    "Waiting": "ждёт подтверждения",
+    "McpHelp": "Собственный MCP-сервер трея: через него один агент открывает и запускает других. Отметьте хотя бы один пункт, и сервер появится в настройках каждой подписки на этом компьютере; агенты увидят его в следующей сессии. На подключённый сервер он попадёт, только если вы разрешите это при запуске агента там.",
+    "SearchWordsMcp": "mcp сервер агенты другие сессии без терминала токен open_session",
+    "SettingsMcp": "MCP-сервер",
+    "TrayFinishedFew": "закончили",
+    "TrayFinishedMany": "закончили",
+    "TrayFinishedOne": "закончила",
+    "TrayWaitingFew": "ждут ответа",
+    "TrayWaitingMany": "ждут ответа",
+    "TrayWaitingOne": "ждёт ответа",
+    "ConfigColumnChosen": "Выбрана",
+    "SettingsTelemetry": "Телеметрия",
+    "SearchWordsTelemetry": "телеметрия аналитика приватность отчёты ошибки статистика",
+    "TileViewField": "Карточка показывает подписки:",
+    "Waiting": "ждёт вашего ответа",
     "Running": "запущена",
     "TokensOf": "{0} из {1}",
     "NoContext": "данных о контексте пока нет",
@@ -1854,7 +1890,7 @@ private let russianTexts: [String: String] = [
     "AgentDefaultChoice": "Как у агента ({0})",
     "NewConfiguration": "Новая конфигурация…",
     "EmptyConfiguration": "Пустая конфигурация",
-    "SubscriptionsConfigHelp": "Подписка может запускаться со своей конфигурацией, иначе берётся конфигурация агента (радио выше). Её же меняют правый клик по тайлу и стрелка рядом с «Новый агент».",
+    "SubscriptionsConfigHelp": "Подписка может запускаться со своей конфигурацией, иначе берётся конфигурация агента. Её же меняют правый клик по тайлу и стрелка рядом с «Новый агент».",
     "TrayVariablesField": "Задаёт трей:",
     "SessionOnlyTag": "только на время сессии, потом удаляется",
     "AgentsRightsField": "Права агентов",
@@ -1868,7 +1904,7 @@ private let russianTexts: [String: String] = [
     "LaunchFoldersTitle": "Папки в New agent in",
     "NoFolderMatches": "Ни одна папка не подходит",
     "SearchFolders": "Поиск папок",
-    "TelemetryField": "Телеметрия:",
+    "TelemetryField": "Что отключать:",
     "TelemetryHelp": "Отмечено: трей отключает это при каждом запуске агента на этом компьютере. Всё отмечено, пока вы не снимете галочку; агенты на сервере всегда запускаются с отключённой телеметрией. Настройки самого агента и ваше окружение не меняются.",
     "TelemetryAntigravityNote": "Antigravity CLI хранит этот выбор в аккаунте, и трей не может передать его при запуске: откройте /config в CLI и выключите Enable Telemetry.",
     "TelemetryClaudeTelemetry": "Телеметрия использования, вместе с загрузкой feature flags и опросом «How is Claude doing?»",
@@ -1905,7 +1941,7 @@ private let russianTexts: [String: String] = [
     "AgentSessionsField": "Что агентам можно делать с другими агентами:",
     "AgentsOpenSessions": "Открывать их сессии с промптом, который прочтёте и отправите вы",
     "AgentsRunHeadless": "Запускать их без терминала; промпт уходит сразу",
-    "AgentSessionsHelp": "Агенты получат MCP-сервер трея в настройках каждой подписки, в том числе на подключённых серверах, и увидят его в следующей сессии. Агент на сервере может открывать и запускать других только на этом сервере. Запуск без терминала тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска.",
+    "AgentSessionsHelp": "Агент на сервере может открывать и запускать других только на этом сервере. Запуск без терминала тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска.",
     "MethodDefaultChoice": "По умолчанию ({0})",
     "MethodSearching": "Поиск терминалов и IDE…",
     "MethodScopeField": "Подписка:",

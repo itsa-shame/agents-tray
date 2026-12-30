@@ -103,11 +103,13 @@ public sealed partial class SettingsViewModel
     public bool IsSubscriptionsPage => IsShown(SelectedPage == SettingsPageId.Subscriptions);
     public bool IsVersionsPage => IsShown(SelectedPage == SettingsPageId.Versions);
     public bool IsConfigurationsPage => IsShown(SelectedPage == SettingsPageId.Configurations);
+    public bool IsTelemetryPage => IsShown(SelectedPage == SettingsPageId.Telemetry);
     public bool IsMachinesPage => IsShown(SelectedPage == SettingsPageId.Machines);
     public bool IsFolderSyncPage => IsShown(SelectedPage == SettingsPageId.FolderSync);
     public bool IsMutagenPage => IsShown(SelectedPage == SettingsPageId.Mutagen);
     public bool IsMemoryPage => IsShown(SelectedPage == SettingsPageId.Memory);
     public bool IsToolkitPage => IsShown(SelectedPage == SettingsPageId.Toolkit);
+    public bool IsMcpPage => IsShown(SelectedPage == SettingsPageId.Mcp);
     public bool IsMethodPage => IsShown(SelectedPage == SettingsPageId.Method);
     public bool IsFoldersPage => IsShown(SelectedPage == SettingsPageId.Folders);
     public bool IsTerminalPage => IsShown(SelectedPage == SettingsPageId.Terminal);
@@ -198,6 +200,8 @@ public sealed partial class SettingsViewModel
         Raise(nameof(IsMutagenPage));
         Raise(nameof(IsMemoryPage));
         Raise(nameof(IsToolkitPage));
+        Raise(nameof(IsMcpPage));
+        Raise(nameof(IsTelemetryPage));
         Raise(nameof(IsMethodPage));
         Raise(nameof(IsFoldersPage));
         Raise(nameof(IsTerminalPage));

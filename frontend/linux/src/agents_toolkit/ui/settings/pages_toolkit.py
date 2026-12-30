@@ -1,8 +1,8 @@
 """Settings › Agents › Shared toolkit (docs/shared-toolkit/PLAN.md; the Windows client's
 Components/Toolkit/ToolkitPage.xaml): the help, the switch (ticking it opens the first merge in its sheet), what the
-toolkit holds and when it last checked, the newest changes of its history with All changes… and Clear history…
-(docs/toolkit-history/PLAN.md), every subscription with its own box, and the conflicts that wait with Resolve…, which
-opens them in the sheet."""
+toolkit holds and when it last checked, the conflicts that wait with Resolve…, which opens them in the sheet, every
+subscription with its own box, and the newest changes of its history (docs/toolkit-history/PLAN.md), whose All changes…
+and Clear history… stand on top."""
 
 from __future__ import annotations
 
@@ -59,10 +59,10 @@ class ToolkitPage(Gtk.Box):
         self._history_rows.set_name("toolkit-history-list")
         self._history_all = form_button(ButtonKind.STANDARD, model.open_history, "toolkit-history-all")
         self._history_clear = form_button(ButtonKind.STANDARD, model.open_clear, "toolkit-history-clear")
-        history_buttons = spaced(hbox(_HISTORY_BUTTON_SPACING, self._history_all, self._history_clear), EDITOR_MARGIN)
-        self._history = spaced(
-            vbox(0, self._history_title, self._history_empty, self._history_rows, history_buttons), SECTION_MARGIN
+        self._history_buttons = spaced(
+            hbox(_HISTORY_BUTTON_SPACING, self._history_all, self._history_clear), EDITOR_MARGIN
         )
+        self._history = spaced(vbox(0, self._history_title, self._history_empty, self._history_rows), SECTION_MARGIN)
         self._history.set_name("toolkit-history")
         self._subscriptions_title = label("", "at-body-strong")
         self._subscriptions = vbox(0)
@@ -85,9 +85,12 @@ class ToolkitPage(Gtk.Box):
             self._enable,
             self._error,
             self._facts,
-            self._history,
-            self._subscriptions_box,
+            # The history's buttons stand over whatever grows. What waits for a choice comes first, the history's rows
+            # last: a longer list must not push a setting out of sight.
+            self._history_buttons,
             self._conflicts,
+            self._subscriptions_box,
+            self._history,
         ):
             self.append(child)
         binder.watch(model, "t", self._texts)
@@ -150,6 +153,7 @@ class ToolkitPage(Gtk.Box):
             [history_row_button(row, lambda row=row: model.open_history(row.record_id)) for row in model.history_rows],
         )
         self._history.set_visible(model.has_info)
+        self._history_buttons.set_visible(model.has_info)
         self._history_empty.set_visible(model.shows_history_empty)
         self._history_all.set_sensitive(model.has_history)
         self._history_clear.set_sensitive(model.has_history)

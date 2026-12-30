@@ -21,20 +21,47 @@ struct LanguagePage: View {
 }
 
 struct TilesPage: View {
+    /// The view select's "By their number": no view of the three is fixed.
+    private static let auto = "auto"
+    private static let modes: [TileMode] = [.row, .twoRows, .list]
+
     let model: SettingsModel
+
+    private var views: [(value: String, text: String)] {
+        [(Self.auto, model.texts.viewAuto)] + Self.modes.map { (wireName($0.rawValue), model.texts.viewName($0)) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             PageHeading(text: model.texts.tileViewTitle, isMatch: model.isHit(SettingsKey.tileView))
-            RadioChoice(id: "tiles-view:auto", text: model.texts.viewAuto, detail: model.texts.viewAutoDetail,
-                        isChecked: model.shownView == nil) { model.chooseView(nil) }
-            ForEach([TileMode.row, .twoRows, .list], id: \.self) { view in
-                RadioChoice(id: "tiles-view:\(wireName(view.rawValue))", text: model.texts.viewName(view),
-                            isChecked: model.shownView == view) { model.chooseView(view) }
+            ChoiceSelect(id: "tiles-view", options: views, selected: model.shownView.map { wireName($0.rawValue) } ?? Self.auto) { value in
+                model.chooseView(Self.modes.first { wireName($0.rawValue) == value })
             }
-            Divider().padding(.vertical, 4)
+            .help("\(model.texts.viewAuto): \(model.texts.viewAutoDetail)")
             PageHeading(text: model.texts.tilesTitle, isMatch: model.isHit(SettingsKey.tiles))
             HelpText(id: "tiles-help", text: model.texts.tilesHelp)
+            // Over the table: under it, as it grows, the selected row's colours left the window.
+            Button(model.texts.showAllTiles) { model.showAllTiles() }
+                .disabled(!model.canShowAllTiles)
+                .control("tiles-show-all", text: model.texts.showAllTiles, enabled: model.canShowAllTiles, actions: ControlActions(click: { model.showAllTiles() }))
+            if !model.tileBackgroundLabel.isEmpty {
+                HStack(spacing: 6) {
+                    Text(model.tileBackgroundLabel)
+                    ForEach(TileColor.allCases, id: \.self) { color in
+                        Button { model.chooseTileColor(color) } label: {
+                            Circle().fill(CardStyle.tint(color) ?? Color.clear)
+                                .overlay(Circle().stroke(color == model.selectedTileColor ? Color.accentColor : .secondary,
+                                                         lineWidth: color == model.selectedTileColor ? 2 : 1))
+                                .frame(width: 20, height: 20)
+                        }
+                        .buttonStyle(.plain)
+                        .help(model.texts.tileColorName(color))
+                        .control("tile-color:\(wireName(color.rawValue))",
+                                 state: ["isChecked": .bool(color == model.selectedTileColor)],
+                                 actions: ControlActions(click: { model.chooseTileColor(color) }))
+                    }
+                }
+            }
             VStack(spacing: 0) {
                 ForEach(model.tileRows) { row in
                     HStack {
@@ -56,27 +83,6 @@ struct TilesPage: View {
                 }
             }
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
-            if !model.tileBackgroundLabel.isEmpty {
-                Text(model.tileBackgroundLabel)
-                HStack(spacing: 6) {
-                    ForEach(TileColor.allCases, id: \.self) { color in
-                        Button { model.chooseTileColor(color) } label: {
-                            Circle().fill(CardStyle.tint(color) ?? Color.clear)
-                                .overlay(Circle().stroke(color == model.selectedTileColor ? Color.accentColor : .secondary,
-                                                         lineWidth: color == model.selectedTileColor ? 2 : 1))
-                                .frame(width: 20, height: 20)
-                        }
-                        .buttonStyle(.plain)
-                        .help(model.texts.tileColorName(color))
-                        .control("tile-color:\(wireName(color.rawValue))",
-                                 state: ["isChecked": .bool(color == model.selectedTileColor)],
-                                 actions: ControlActions(click: { model.chooseTileColor(color) }))
-                    }
-                }
-            }
-            Button(model.texts.showAllTiles) { model.showAllTiles() }
-                .disabled(!model.canShowAllTiles)
-                .control("tiles-show-all", text: model.texts.showAllTiles, enabled: model.canShowAllTiles, actions: ControlActions(click: { model.showAllTiles() }))
         }
     }
 }

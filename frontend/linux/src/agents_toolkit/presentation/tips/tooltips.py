@@ -72,7 +72,7 @@ def recent(
 
 
 def state_word(status: SessionStatus, agent: AgentKind, texts: Texts) -> str:
-    """What a running session does: working, needs approval, running (an agent that does not say), else idle."""
+    """What a running session does: working, waiting for the user, running (an agent that does not say), else idle."""
     match status:
         case SessionStatus.BUSY:
             return texts.working

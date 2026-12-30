@@ -117,6 +117,8 @@ public final class SettingsModel {
     public internal(set) var launchApps: LaunchAppsSnapshot?
     /// The Method page's select: "All subscriptions" (`MethodsPage.allScope`) or a subscription's key.
     public internal(set) var methodScope = MethodsPage.allScope
+    /// The Configurations page's subscription ("" for all of them).
+    public internal(set) var configScope = MethodsPage.allScope
     var installingApps = Set<String>()
     var installNotes: [String: String] = [:]
     var loadingApps = false
@@ -226,6 +228,7 @@ public final class SettingsModel {
         forgetBrowsers()
         installNotes = [:]
         methodScope = MethodsPage.allScope
+        configScope = MethodsPage.allScope
         query = ""
         showSettings()
     }

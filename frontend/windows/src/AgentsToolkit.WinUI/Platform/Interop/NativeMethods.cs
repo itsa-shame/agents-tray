@@ -27,6 +27,7 @@ internal static class NativeMethods
     public const uint NIF_ICON = 0x02;
     public const uint NIF_TIP = 0x04;
     public const uint NIF_SHOWTIP = 0x80;
+    public const uint SPI_GETCLIENTAREAANIMATION = 0x1042;
     public const uint NOTIFYICON_VERSION_4 = 4;
 
     public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
@@ -76,6 +77,10 @@ internal static class NativeMethods
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern uint RegisterWindowMessageW(string name);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SystemParametersInfoW(uint action, uint parameter, out int value, uint update);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

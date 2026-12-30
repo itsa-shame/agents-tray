@@ -91,6 +91,8 @@ def test_session_counts_follow_each_language() -> None:
 
 def test_tooltip_mentions_working_sessions_only_when_there_are_any() -> None:
     assert EN.tooltip(2, 1) == "Agents · 2 sessions · 1 working"
+    assert EN.tooltip(3, 1, 2) == "Agents · 3 sessions · 1 working · 2 waiting for you"
+    assert EN.tooltip(1, 0, 0, 1) == "Agents · 1 session · 1 finished"
     assert EN.tooltip(2, 0) == "Agents · 2 sessions"
     assert EN.tooltip(0, 0) == "Agents · no active sessions"
 

@@ -116,13 +116,12 @@ extension SettingsModel {
         }
     }
 
-    /// Stop closes the agent's tab (the default).
-    public var stopClosesTab: Bool { shownStopAction == .closeTab }
+    /// What Stop closes besides the agent: its tab (the default), or the whole window (an IDE's).
+    public var stopOptions: [(action: StopAction, text: String)] {
+        [(.closeTab, texts.stopCloseTab), (.closeWindow, texts.stopCloseWindow)]
+    }
 
-    /// Stop closes the whole window that holds the agent (an IDE's).
-    public var stopClosesWindow: Bool { shownStopAction == .closeWindow }
-
-    /// A radio of "When Stop ends an agent": drafted like the other choices.
+    /// The select "When Stop stops an agent": drafted like the other choices.
     public func chooseStopAction(_ action: StopAction) {
         change { $0.with(stop: action) }
     }
@@ -147,7 +146,7 @@ extension SettingsModel {
     private var shownAgentSessions: AgentSessions { draft.agentSessions ?? config?.agentSessions ?? .none }
 
     /// The Stop setting the page shows: the drafted one, else the saved one.
-    private var shownStopAction: StopAction { draft.stop ?? config?.stopAction ?? .closeTab }
+    public var shownStopAction: StopAction { draft.stop ?? config?.stopAction ?? .closeTab }
 
     private func changeMethods(_ methods: LaunchMethods) {
         change { $0.with(methods: methods) }

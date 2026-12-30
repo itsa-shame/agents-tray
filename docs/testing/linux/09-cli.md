@@ -203,7 +203,7 @@ and a second freeze place.
 - Both exit with 0 and write no record; `cli-*.log` has a `The Antigravity status-line input (<n> chars) is not JSON or
   has no conversation, process or folder` line for each.
 
-### CLI-10 · Antigravity states become working, idle or needs approval
+### CLI-10 · Antigravity states become working, idle or waiting for the user
 `P3` · `config`
 
 1. `send_agy_status working`; read the record's `status`.

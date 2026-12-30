@@ -54,8 +54,9 @@ public static class ShellCommands
     }
 
     /// <summary>
-    ///     What the tray icon shows: its tooltip, the sessions and working ones it counts, the badge's label (null without
-    ///     one), and whether the icon handed to the tray is the one drawn for that state.
+    ///     What the tray icon shows: its tooltip, the sessions it counts (the working, the waiting ones, those whose turn
+    ///     ended unseen), the badge's label (null without one), the face, the lamp's colour (null without a lamp), and
+    ///     whether the icon handed to the tray is the one drawn for that state.
     /// </summary>
     private static async Task<object?> TrayStateAsync(Engine engine)
     {
@@ -70,10 +71,26 @@ public static class ShellCommands
                 tooltip = engine.Shell.TrayTooltip,
                 sessions = state.Sessions,
                 working = state.Working,
+                waiting = state.Waiting,
+                finished = state.Finished,
+                face = FaceName(state.Face),
+                lamp = state.Lamp <= 0 ? null : state.Waiting > 0 ? "yellow" : "green",
                 badge = state.Sessions > 0 ? TrayIconRaster.BadgeLabel(state.Sessions) : null,
                 drawn = shown is not null && shown.Rgba.AsSpan().SequenceEqual(TrayIconRaster.Render(state).Rgba)
             };
         });
+    }
+
+    /// <summary>The face's name for a test: the frames of the rolling eyes are one face.</summary>
+    private static string FaceName(RobotFace face)
+    {
+        return face switch
+        {
+            RobotFace.Mark => "mark",
+            RobotFace.Neutral => "neutral",
+            RobotFace.Surprised => "surprised",
+            _ => "rolling"
+        };
     }
 
     /// <summary>Chooses an entry of the tray menu last shown by its texts (<c>{"path": ["Language", "Русский"]}</c>).</summary>

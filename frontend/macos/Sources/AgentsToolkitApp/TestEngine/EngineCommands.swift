@@ -46,9 +46,29 @@ enum EngineCommands {
     private static func windows() -> [[String: Any]] {
         EngineFinder.windows().sorted { $0.key < $1.key }.map { name, window in
             // `number`: the window server's number, for a capture of this window alone (screencapture -l).
-            ["name": name, "title": window.title, "page": name, "width": window.frame.width,
-             "height": window.contentLayoutRect.height, "number": window.windowNumber]
+            var info: [String: Any] = ["name": name, "title": window.title, "page": name, "width": window.frame.width,
+                                       "height": window.contentLayoutRect.height, "number": window.windowNumber]
+            if name == "settings" {
+                let hidden = hiddenHeights(in: window)
+                info["hiddenHeight"] = hidden.page
+                info["hiddenNavHeight"] = hidden.nav
+            }
+            return info
         }
+    }
+
+    /// How much of the settings' open page and of the tree lies outside the window until it is scrolled: 0 by design
+    /// (docs/design.md). The page is the wider of the window's two scroll views.
+    private static func hiddenHeights(in window: NSWindow) -> (page: Double, nav: Double) {
+        func scrollViews(_ view: NSView) -> [NSScrollView] {
+            view.subviews.flatMap { ($0 as? NSScrollView).map { [$0] } ?? scrollViews($0) }
+        }
+        func hidden(_ view: NSScrollView?) -> Double {
+            guard let view, let document = view.documentView else { return 0 }
+            return max(0, (document.frame.height - view.contentView.bounds.height).rounded())
+        }
+        let views = window.contentView.map(scrollViews)?.sorted { $0.frame.width > $1.frame.width } ?? []
+        return (hidden(views.first), views.count > 1 ? hidden(views.last) : 0)
     }
 
     /// What the title bar's close button does: the window may ask first and stay.

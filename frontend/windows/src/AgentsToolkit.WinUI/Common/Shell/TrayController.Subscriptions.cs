@@ -60,12 +60,12 @@ internal sealed partial class TrayController
 
             _addSubscriptionWindow = null;
             _addSubscription = null;
-            if (!_cardVisible) SetRefreshInterval(ClosedRefresh);
+            AdjustRefresh();
         };
         _addSubscriptionWindow = window;
         _addSubscription = viewModel;
         HideCard();
-        SetRefreshInterval(OpenRefresh);
+        AdjustRefresh();
     }
 
     /// <summary>The machines and the last scan, for the Add subscription window.</summary>

@@ -74,7 +74,7 @@ test.describe('Sessions: Claude Code', () => {
         expect(message).toMatchObject({ model: 'claude-sonnet-4-5', stream: true, messages: [{ content: 'Explain the build' }] });
         const events = netBodies<EventBatch>(hub, 'api.anthropic.com', '/api/event_logging/v2/batch')
           .flatMap((batch) => batch.events);
-        // Settings › Configurations turns Claude Code's usage telemetry and error reports off unless unticked.
+        // Settings › Telemetry turns Claude Code's usage telemetry and error reports off unless unticked.
         expect(claude.info.env).toMatchObject({ DISABLE_TELEMETRY: '1', DISABLE_ERROR_REPORTING: '1' });
         expect(events).toEqual([]);
         expect(netCalls(hub, 'http-intake.logs.us5.datadoghq.com')).toHaveLength(0);

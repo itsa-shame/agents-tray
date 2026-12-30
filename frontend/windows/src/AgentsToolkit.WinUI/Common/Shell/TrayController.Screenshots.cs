@@ -3,6 +3,7 @@ using AgentsToolkit.Domain.Sessions;
 using AgentsToolkit.Protocol;
 using AgentsToolkit.WinUI.Common.Platform;
 using AgentsToolkit.WinUI.Common.Shell.Demo;
+using AgentsToolkit.WinUI.Components.Settings;
 using AgentsToolkit.WinUI.Components.Settings.Models;
 using AgentsToolkit.WinUI.Components.Toolkit.ViewModels;
 using AgentsToolkit.WinUI.Design;
@@ -51,6 +52,7 @@ internal sealed partial class TrayController
                 await CaptureSettingsPageAsync(SettingsPageId.History, Path.Combine(folder, $"settings-history-{name}.png"));
                 await CaptureSettingsPageAsync(SettingsPageId.Folders, Path.Combine(folder, $"settings-folders-{name}.png"));
                 await CaptureSettingsPageAsync(SettingsPageId.Method, Path.Combine(folder, $"settings-method-{name}.png"));
+                await CaptureSettingsPageAsync(SettingsPageId.Mcp, Path.Combine(folder, $"settings-mcp-{name}.png"));
                 SelectSettingsPage(SettingsPageId.Versions);
                 await Task.Delay(LayoutDelay);
                 _viewModel.Settings.ChooseTargetVersionCommand.Execute("2.1.330");
@@ -183,6 +185,11 @@ internal sealed partial class TrayController
     {
         await Task.Delay(LayoutDelay * 2);
         var view = content() ?? throw new InvalidOperationException("The panel window did not open.");
+        // A settings page fits its window (docs/design.md): the made-up data is about what a person has.
+        if (view is SettingsView { HiddenHeight: > 0 } settings)
+            _logger.LogWarning("{File}: {Height:F0} px of the page are outside the window", Path.GetFileName(path),
+                settings.HiddenHeight);
+
         await ElementCapture.SaveAsync(view, path);
     }
 }

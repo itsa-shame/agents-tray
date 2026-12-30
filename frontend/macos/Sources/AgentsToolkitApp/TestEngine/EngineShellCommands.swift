@@ -22,8 +22,11 @@ extension EngineCommands {
             return try trayInvoke(p, engine)
         case "tray.state":
             let state = try tray(engine).iconState
-            return ["tooltip": state.tooltip.map { $0 as Any } ?? NSNull(), "sessions": state.sessions, "working": state.working,
-                    "badge": state.sessions > 0 ? BadgeGlyphs.label(state.sessions) as Any : NSNull(), "drawn": true]
+            let look = state.look
+            return ["tooltip": state.tooltip.map { $0 as Any } ?? NSNull(), "sessions": look.sessions, "working": look.working,
+                    "waiting": look.waiting, "finished": look.finished, "face": look.face.name,
+                    "lamp": look.lampName.map { $0 as Any } ?? NSNull(),
+                    "badge": look.sessions > 0 ? BadgeGlyphs.label(look.sessions) as Any : NSNull(), "drawn": true]
         case "hotkey.press", "hotkey.record":
             throw EngineError(code: EngineError.wrongState, message: "The macOS client has no global shortcuts.")
         case "picker.answer":

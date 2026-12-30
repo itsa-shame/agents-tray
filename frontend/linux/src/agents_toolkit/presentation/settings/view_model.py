@@ -17,14 +17,14 @@ marks), `nav` (SettingsNavItem rows of the tree: select_page(page), tap_chevron(
 `can_go_forward`, `can_apply`, `can_save`; go_back(), go_forward(), ok(), apply_draft() (Apply), close() (Cancel,
 Esc, ×). Which page shows: `is_group_page` (a section's page: `links`, SettingsNavItem), `is_language_page`,
 `is_tiles_page`, `is_system_page`, `is_subscriptions_page`, `is_versions_page`, `is_configurations_page`,
-`is_method_page`, `is_folders_page`, `is_terminal_page`, `is_terminal_app_page`, `is_history_page`,
+`is_mcp_page`, `is_method_page`, `is_folders_page`, `is_terminal_page`, `is_terminal_app_page`, `is_history_page`,
 `is_shortcuts_page`. Esc: cancel_editing() first.
 
 Language: `language_options` (SelectOption[Language]), `selected_language`; choose_language(language).
 
-Tiles: `view_options` (ViewOption: choose_view(mode)), `tile_rows` (TileSettingsRow: toggle_tile(id),
-select_tile_row(id)), `has_tile_rows`, `has_no_tile_rows`, `tile_swatches` (TileSwatch: choose_tile_color(color)),
-`tile_background_label`, `has_selected_tile_row`, `can_show_all_tiles`; show_all_tiles().
+Tiles: `view_options`, `selected_view`, `tile_view_tip` (choose_view(view)), `tile_rows` (TileSettingsRow:
+toggle_tile(id), select_tile_row(id)), `has_tile_rows`, `has_no_tile_rows`, `tile_swatches` (TileSwatch:
+choose_tile_color(color)), `tile_background_label`, `has_selected_tile_row`, `can_show_all_tiles`; show_all_tiles().
 
 System: `data_folder`; open_data_folder().
 
@@ -68,15 +68,14 @@ sheet, whose start picks among `new_config_options` (SelectOption[str]: add_conf
 `is_selected`; choose_value(choice), select()), `has_flag_rows`, `flag_options` (add_flag(value)), `can_remove_flag`,
 `env_rows` (EnvRowEditor: `name` and `value` two-way, `is_known`, `is_custom`, `help`, `is_selected`; select()),
 `has_env_rows`, `env_options` (add_variable(value)), `can_remove_variable`, `config_preview`, `config_problems`,
-`has_config_problems`, `subscription_config_rows` (SubscriptionConfigRow: choose_subscription_config(value)),
-`has_subscription_config_rows`, `tray_variable_rows` (TrayVariableRow); choose_launch_agent(agent), remove_config(),
-copy_config(), remove_flag(), move_flag_up(), move_flag_down(), remove_variable().
+`has_config_problems`, `config_scope_options`, `selected_config_scope` (choose_config_scope(id)),
+`config_choice_column`, `config_table_help`, `tray_variable_rows` (TrayVariableRow); choose_launch_agent(agent),
+remove_config(), copy_config(), remove_flag(), move_flag_up(), move_flag_down(), remove_variable().
 
 Method: `method_scope_options` (SelectOption[str]: "All subscriptions", then each subscription's key),
 `selected_method_scope`, `method_rows` (LaunchMethodRow: choose_method(id), install_helper(id)),
 `method_choice_column`, `method_table_help`, `method_notes`, `has_method_notes`, `is_searching_apps`,
-`method_blocked_by`, `is_method_blocked`, `method_blocked_text`, `stop_closes_tab`, `stop_closes_window`,
-`agents_open_sessions`, `agents_run_headless`,
+`method_blocked_by`, `is_method_blocked`, `method_blocked_text`, `stop_options`, `selected_stop`,
 `launch_apps` (and `launch_apps_changed`); choose_method_scope(scope), choose_stop_action(action),
 show_methods_of(agent, id) (a tile's "Edit launch methods…"), show_launch_apps(apps) (the controller's answer).
 
@@ -109,6 +108,7 @@ from agents_toolkit.domain import version_choices
 from agents_toolkit.domain.config import ALL_LANGUAGES, default_folder
 from agents_toolkit.presentation.card.models import AccountRow
 from agents_toolkit.presentation.card.settings_port import PublishedState
+from agents_toolkit.presentation.settings import configurations_page
 from agents_toolkit.presentation.settings.page_ids import TerminalSetting
 from agents_toolkit.presentation.settings.select_option import SelectOption
 from agents_toolkit.presentation.settings.vm_base import NO_SERVER_VERSIONS
@@ -300,6 +300,7 @@ class SettingsViewModel(
         self._forget_history()
         self._forget_version_picks()
         self._forget_methods()
+        self._config_scope = configurations_page.ALL_SCOPE
         self._forget_browsers()
         self._automatic_terminal = None
         self.query = ""

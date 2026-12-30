@@ -99,6 +99,30 @@ public class CodexSessionScannerTests
         Assert.Equal(12, scan.RateLimits["codex"].FiveHour!.UsedPercent);
     }
 
+    [Fact]
+    public void A_session_that_asked_the_user_waits_until_the_answer()
+    {
+        using var home = new TempDir();
+        var cwd = home.Combine("site");
+        var started = DateTime.UtcNow.AddMinutes(-10);
+        var rollout = Path.Combine("sessions", DateTime.Now.ToString("yyyy"), DateTime.Now.ToString("MM"),
+            DateTime.Now.ToString("dd"), $"rollout-2026-11-17T09-12-03-{ThreadId}.jsonl");
+        string[] asked =
+        [
+            Meta(cwd, time: started.AddSeconds(2).ToString("O")), TurnContext, UserMessage("Port the importer"),
+            TaskStarted, Question
+        ];
+        home.Write(rollout, string.Join("\n", asked) + "\n");
+        var processes = new FakeLister("codex", new AgentProcess(4242, started.ToLocalTime(), cwd, []));
+        var scanner = new CodexSessionScanner(new CodexPaths(home.Path), processes, HostOs.Linux);
+
+        Assert.Equal(SessionStatus.Waiting, scanner.Scan(DateTimeOffset.UtcNow).Sessions.Single().Status);
+
+        home.Write(rollout, string.Join("\n", [.. asked, Answer]) + "\n");
+
+        Assert.Equal(SessionStatus.Busy, scanner.Scan(DateTimeOffset.UtcNow).Sessions.Single().Status);
+    }
+
     [Trait("Paths", "Windows")]
     [Fact]
     public void Recent_lists_finished_user_threads_with_a_title_and_skips_live_and_empty_ones()

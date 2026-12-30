@@ -32,7 +32,9 @@ public class SessionFileParserTests
     [Theory]
     [InlineData("idle", SessionStatus.Idle)]
     [InlineData("busy", SessionStatus.Busy)]
-    [InlineData("waiting", SessionStatus.Unknown)]
+    [InlineData("waiting", SessionStatus.Waiting)]
+    [InlineData("shell", SessionStatus.Idle)]
+    [InlineData("dreaming", SessionStatus.Unknown)]
     public void Maps_statuses(string status, SessionStatus expected)
     {
         var json = Sample.Replace("\"busy\"", $"\"{status}\"");

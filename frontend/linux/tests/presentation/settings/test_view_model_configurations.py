@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from agents_toolkit.domain import launch
+from agents_toolkit.presentation.settings import configurations_page as configurations_page_rows
 from agents_toolkit.presentation.settings.page_ids import SettingsPageId
-from agents_toolkit.presentation.settings.vm_configurations import CHOICE_SEPARATOR, EMPTY_OPTION, OTHER_OPTION
+from agents_toolkit.presentation.settings.vm_configurations import EMPTY_OPTION, OTHER_OPTION
 from agents_toolkit.protocol.models import AgentKind, AgentLaunchConfigs, LaunchArgument
 from presentation.settings.settings_fakes import MAIN, WORK, Opened, open_settings, run, saved_config, show
 
@@ -160,17 +161,28 @@ def test_each_subscription_starts_with_the_agent_s_default_or_its_own_choice() -
         opened = configurations_page()
         view_model = opened.view_model
         view_model.add_config_from("plan")
-        assert [row.id for row in view_model.subscription_config_rows] == [MAIN.id, WORK.id]
-        work = view_model.subscription_config_rows[1]
-        assert [option.text for option in work.options] == ["Agent default (none)", "No configuration", "Plan"]
-        assert work.selected == f"work{CHOICE_SEPARATOR}\u0001inherit"
+        assert [option.value for option in view_model.config_scope_options] == ["", MAIN.id, WORK.id]
+        assert view_model.selected_config_scope == configurations_page_rows.ALL_SCOPE
 
-        view_model.choose_subscription_config(f"work{CHOICE_SEPARATOR}plan")
-        assert view_model.subscription_config_rows[1].selected == f"work{CHOICE_SEPARATOR}plan"
-        view_model.choose_subscription_config(f"main{CHOICE_SEPARATOR}{launch.NONE_CHOICE}")
-        view_model.choose_subscription_config("no separator")
+        view_model.choose_config_scope("work")
+        assert [row.name for row in view_model.config_rows] == ["Agent default (none)", "No configuration", "Plan"]
+        assert [row.key for row in view_model.config_rows if row.is_default] == ["inherit"]
+        assert view_model.config_choice_column == "Chosen"
 
+        view_model.choose_config("plan")
+        assert [row.key for row in view_model.config_rows if row.is_default] == ["plan"]
+        view_model.choose_config_scope("main")
+        view_model.choose_config(None)
+        assert [row.key for row in view_model.config_rows if row.is_default] == ["none"]
         assert dict(drafted(opened).subscriptions) == {"work": "plan", "main": ""}
+
+        view_model.choose_config("\u0001inherit")
+        assert dict(drafted(opened).subscriptions) == {"work": "plan"}
+        assert drafted(opened).default_id is None
+
+        # Closed and opened again, the page sets the agent's default, not the subscription picked last time.
+        view_model.closed()
+        assert view_model.selected_config_scope == configurations_page_rows.ALL_SCOPE
 
     run(scenario)
 

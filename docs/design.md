@@ -52,7 +52,10 @@ The look every client follows: Windows 11 on WinUI tokens. The numbers live in t
 - Laid out like a JetBrains IDE: a search box and the pages on the left (selected: a 3×16 accent bar and strong
   text), a divider, the page under its title on the right.
 - Choices are radio rows with a mark drawn like WinUI's; a search marks hits with the accent behind the words.
-- A page holds its tables, their help and single choices; it fits the window's first size without scrolling. A form
+- A page holds its tables, their help and single choices; it fits the window's first size without scrolling, in both
+  languages (`e2e/specs/06-settings/fits.spec.ts` measures every page; `--screenshots` logs one that does not fit the
+  made-up data). **A setting never stands under a table that grows**: single choices, a row's colours and a table's
+  buttons go over it, under it only its help. What does not fit gets a page of its own. A form
   that acts on a row (an edit, a sync, an install, an import) opens in a sheet over the window: the window dims, a
   card (8 px corners, the surface colour, a hairline; at most 640 × 488 when it opens, 24 from the edges) holds the
   title, the path of steps as the Add machine window draws it, the step's page and the buttons (Back on the left; the
@@ -64,6 +67,10 @@ The look every client follows: Windows 11 on WinUI tokens. The numbers live in t
   subscription's sheet (name, browser profile, common memory).
 - Installations: the installs table with the tray's choice and a PATH mark and Install… / Switch version… /
   Uninstall… over it (their sheets say what each runs or why it cannot), and the freeze under it.
+- Launch › Method and Agents › Configurations are laid out alike: selects on top, the last one the subscription ("All
+  subscriptions" first), and one table whose radio marks the picked one's choice. A second table for the subscriptions
+  left the window with a few of them.
+- Agents › MCP server: what agents may do with others through the tray's own MCP server; its tokens will be here.
 - Configurations: the table with the default; a configuration's sheet holds its flags and variables as rows that
   survive refreshes, the command line it adds, its problems, and the tray's own variables read-only.
 
@@ -73,3 +80,17 @@ The look every client follows: Windows 11 on WinUI tokens. The numbers live in t
   tray icon's rasterizer.
 - In the tray icon the session count takes the place of the right antenna's ball, separated by a transparent ring;
   digits are drawn as rounded strokes (no font). Preview every state with `agents-toolkit --render-icons <folder>`.
+- The face tells what the agents do, the colour whether they need you (`RobotFace`, `TrayAnimation`):
+
+  | Sessions | Face | Left antenna | Badge |
+  |---|---|---|---|
+  | none | `>_<`, the mark | its ball | none |
+  | all idle | `-_-` | its ball | grey |
+  | one works | open eyes that roll once in two seconds | its ball | accent |
+  | one waits for the user (a question, a permission) | wide eyes, open mouth, also while another works | a pulsing lamp, yellow (orange on a light panel) | as above |
+  | a turn ended since the card was last open | as above | a steady green lamp, unless one waits | as above |
+
+- A tick is 150 ms, and one that changes nothing sends nothing to the panel: about three updates a second while the icon
+  moves, none while it does not. With the desktop's animations off nothing moves; each state still has its own look.
+- macOS: the head and the badge stay a template image, which the system colours for the menu bar; the lamp is a view of
+  its own over it, the icon's only colour.

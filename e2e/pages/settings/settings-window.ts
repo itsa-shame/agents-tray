@@ -9,7 +9,7 @@ import { Sheet } from './sheet';
 
 /** A page of the settings tree (SettingsPageId). */
 export type SettingsPageId = 'Appearance' | 'Language' | 'Tiles' | 'System' | 'Agents' | 'Subscriptions' | 'Versions' |
-  'Configurations' | 'Memory' | 'Toolkit' | 'Machines' | 'Launch' | 'Method' | 'Folders' | 'Terminal' | 'TerminalApp' | 'History' | 'Shortcuts';
+  'Configurations' | 'Telemetry' | 'Memory' | 'Toolkit' | 'Mcp' | 'Machines' | 'FolderSync' | 'Mutagen' | 'Launch' | 'Method' | 'Folders' | 'Terminal' | 'TerminalApp' | 'History' | 'Shortcuts';
 
 /** A row of the settings tree as shown (`settings-nav:<page>`). */
 export interface NavRow {
@@ -92,6 +92,13 @@ export class SettingsWindow {
 
   byId(id: string): Locator {
     return this.window.byId(id);
+  }
+
+  /** How many pixels of the open page lie outside the window until it is scrolled; 0 when all of it is in sight. */
+  async hiddenHeight(): Promise<number> {
+    const hidden = (await this.info())?.hiddenHeight;
+    if (hidden === undefined) throw new Error('The settings window is not open.');
+    return hidden;
   }
 
   /** Waits until the window is gone (after OK or Cancel). */

@@ -14,10 +14,16 @@ export type TileView = 'auto' | 'Row' | 'TwoRows' | 'List';
 
 /** Settings › Tiles. */
 export class TilesPage {
-  constructor(private readonly window: AppWindow) {}
+  /** The select: a view, or `auto`. */
+  readonly view: Locator;
 
-  view(mode: TileView): Locator {
-    return this.window.byId(`tiles-view:${mode}`);
+  constructor(window: AppWindow) {
+    this.view = window.byId('tiles-view');
+  }
+
+  async choose(view: TileView): Promise<void> {
+    await this.view.waitFor({ state: 'visible' });
+    await this.view.select(view);
   }
 }
 

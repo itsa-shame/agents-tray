@@ -1,5 +1,6 @@
 """Runs the tray app (UI/Common/Shell/TrayController.cs): one card window (hidden until the tray icon is clicked), a
-refresh every 10 s (2 s while the card is open), the tray icon and its menu, theme changes, the exit.
+refresh every 10 s (3 s while an agent works or waits for the user, 2 s while the card is open), the tray icon and its
+menu, theme changes, the exit.
 
 The card's menus are in controller_menus.py, the history and settings windows in controller_panels.py, remote agents'
 machines and windows in controller_machines.py.
@@ -14,7 +15,7 @@ from collections.abc import Sequence
 
 from gi.repository import Gdk, GLib, Gtk
 
-from agents_toolkit.design import palette, tray_icon_raster
+from agents_toolkit.design import palette
 from agents_toolkit.design.tray_icon_state import TrayIconState
 from agents_toolkit.domain import agents
 from agents_toolkit.domain import sessions as session_rules
@@ -25,13 +26,14 @@ from agents_toolkit.presentation.settings.page_ids import TerminalSetting
 from agents_toolkit.presentation.settings.view_model import SettingsViewModel
 from agents_toolkit.presentation.shell import tray_menus
 from agents_toolkit.presentation.shell.agent_actions import AgentActions
+from agents_toolkit.presentation.shell.finished_turns import FinishedTurns
 from agents_toolkit.presentation.shell.folder_mappings import FolderMappings
 from agents_toolkit.presentation.shell.ports import Dialogs, PlatformActions
 from agents_toolkit.presentation.tasks import spawn
 from agents_toolkit.presentation.texts import state_texts
 from agents_toolkit.protocol.backend import RemoteBackend
 from agents_toolkit.protocol.connector import BackendClientOptions
-from agents_toolkit.protocol.models import AgentKind, HotkeyAction, SessionsSnapshot
+from agents_toolkit.protocol.models import AgentKind, HotkeyAction, SessionsSnapshot, SessionStatus
 from agents_toolkit.protocol.rpc import BackendError
 from agents_toolkit.startup import StartupOptions
 from agents_toolkit.ui.card.page import CardPage
@@ -46,11 +48,14 @@ from agents_toolkit.ui.menu_layer import MenuLayer
 from agents_toolkit.ui.shell import LinuxShell
 from agents_toolkit.ui.theme import Theme
 from agents_toolkit.ui.tip_layer import TipLayer
+from agents_toolkit.ui.tray_icon_player import TrayIconPlayer
 
 _log = logging.getLogger(__name__)
 
 OPEN_REFRESH = 2
 CLOSED_REFRESH = 10
+ACTIVE_REFRESH = 3
+"""While an agent works or waits: the tray icon shows a question soon after it was asked."""
 REOPEN_GUARD = 0.4
 """A click on the icon first takes the focus from the card, which hides it; that click must not reopen it."""
 STARTUP_SHOW_DELAY = 500
@@ -105,11 +110,13 @@ class TrayController:
         self.backend: RemoteBackend | None = None
         self.last: SessionsSnapshot | None = None
         self.card_visible = False
-        self._icon_state: TrayIconState | None = None
+        self._icon = TrayIconPlayer(shell.update_tray)
+        self._finished = FinishedTurns()
         self._hidden_at = 0.0
         self._scans = CardScans(self._scan)
         self._exiting = False
         self._timer = 0
+        self._refresh_every = 0
         self._holds = 0
         self.dialogs: Dialogs = dialogs if dialogs is not None else AdwDialogs()
         self.actions: AgentActions | None = None
@@ -171,7 +178,7 @@ class TrayController:
         self.shell.panel_window_dismissed.connect(self.panels.dismissed)
         self.shell.start_tray()
         self._update_tray_icon(force=True)
-        self._set_refresh_interval(CLOSED_REFRESH)
+        self.adjust_refresh()
         spawn(self._refresh(), _log, "refresh")
         self._launch.refresh()
         folders.reload()
@@ -190,7 +197,7 @@ class TrayController:
         self.model.direction = self.shell.card.direction()
         self.page.fit(self.shell.card.max_height())
         self.shell.show_card()
-        self._set_refresh_interval(OPEN_REFRESH)
+        self.adjust_refresh()
         spawn(self._refresh(), _log, "refresh")
         if self._launch is not None:
             self._launch.refresh()
@@ -219,7 +226,7 @@ class TrayController:
     @property
     def icon_state(self) -> TrayIconState | None:
         """What the tray icon shows now; None before it is drawn."""
-        return self._icon_state
+        return self._icon.shown
 
     def on_hotkey(self, action: HotkeyAction) -> None:
         """A global shortcut's action (TrayController.Settings.cs, OnHotkey). Wayland has none of its own; a test
@@ -284,6 +291,7 @@ class TrayController:
         if self._timer:
             GLib.source_remove(self._timer)
             self._timer = 0
+        self._icon.stop()
         self.shell.stop_tray()
         # The backend goes with the tray (it would end by itself a few seconds after its last client).
         if self.backend is not None:
@@ -326,14 +334,21 @@ class TrayController:
 
     def adjust_refresh(self) -> None:
         """Scans every OPEN_REFRESH while the card or the Add subscription window is open (the window waits for an
-        install, a sign-in, a server connecting), else every CLOSED_REFRESH."""
-        waiting = self.card_visible or self.machines.subscription_window is not None
-        self._set_refresh_interval(OPEN_REFRESH if waiting else CLOSED_REFRESH)
+        install, a sign-in, a server connecting), every ACTIVE_REFRESH while an agent works or waits for the user, else
+        every CLOSED_REFRESH. A new interval counts from now."""
+        if self.card_visible or self.machines.subscription_window is not None:
+            seconds = OPEN_REFRESH
+        else:
+            sessions = self.last.sessions if self.last is not None else ()
+            busy = any(active.status in (SessionStatus.BUSY, SessionStatus.WAITING) for active in sessions)
+            seconds = ACTIVE_REFRESH if busy else CLOSED_REFRESH
+        if seconds != self._refresh_every:
+            self._set_refresh_interval(seconds)
 
     def _set_refresh_interval(self, seconds: int) -> None:
-        """A new interval from now: the next tick comes `seconds` after this call."""
         if self._exiting:
             return
+        self._refresh_every = seconds
         if self._timer:
             GLib.source_remove(self._timer)
 
@@ -375,9 +390,11 @@ class TrayController:
         try:
             query = session_rules.sessions_query(self.card_visible, RECENT_SESSION_COUNT, RECENT_FOLDER_COUNT)
             self.last = await self.backend.sessions.scan(query)
+            self._finished = self._finished.next(self.last.sessions, seen=self.card_visible)
             self.model.apply(self.last, self.backend.state)
             self.machines.show_facts()
             self._update_tray_icon(force=False)
+            self.adjust_refresh()
             self.resize_soon()
         except BackendError as error:
             _log.error("refresh failed: %s", error.message)
@@ -388,19 +405,19 @@ class TrayController:
         sessions = self.last.sessions if self.last is not None else ()
         info = self.theme.info
         accent = palette.shade(self.theme.colors.accent_base, -0.10 if info.light_panel else 0.40)
-        state = TrayIconState(
+        facts = TrayIconState(
             self.shell.tray_icon_format.size,
             len(sessions),
             sum(1 for active in sessions if session_rules.working(active)),
             info.light_panel,
             accent,
             self.shell.tray_icon_format.template,
+            waiting=sum(1 for active in sessions if active.status == SessionStatus.WAITING),
+            finished=self._finished.count,
         )
-        if not force and state == self._icon_state:
-            return
         texts = state_texts(self.backend.state)
-        self.shell.update_tray(tray_icon_raster.render(state), texts.tooltip(state.sessions, state.working))
-        self._icon_state = state
+        tooltip = texts.tooltip(facts.sessions, facts.working, facts.waiting, facts.finished)
+        self._icon.show(facts, tooltip, motion=info.animations, force=force)
 
     def _tray_menu_soon(self) -> None:
         spawn(self._show_tray_menu(), _log, "tray menu")

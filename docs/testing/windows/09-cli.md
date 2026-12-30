@@ -224,7 +224,7 @@ and a second freeze place.
   helper); `cli-*.log` has
   `The Antigravity status-line input (<n> chars) is not JSON or has no conversation, process or folder` for each.
 
-### CLI-10 · Antigravity states become working, idle or needs approval
+### CLI-10 · Antigravity states become working, idle or waiting for the user
 `P3` · `config`
 
 1. `Send-AgyStatus -State working`; read the record's `status`.

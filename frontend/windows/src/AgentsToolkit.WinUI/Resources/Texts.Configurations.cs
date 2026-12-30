@@ -68,6 +68,9 @@ public sealed partial class Texts
     public string TrayVariableWhenFrozen => Get();
     public string TrayVariableWhenBrowserProfile => Get();
     public string ConfigurationTip => Get();
+    public string ConfigColumnChosen => Get();
+    public string SettingsTelemetry => Get();
+    public string SearchWordsTelemetry => Get();
     public string TelemetryField => Get();
     public string TelemetryHelp => Get();
     public string TelemetryAntigravityNote => Get();

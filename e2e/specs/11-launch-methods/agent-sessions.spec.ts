@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
-import type { MethodPage } from '../../pages/settings/method-page';
+import type { McpPage } from '../../pages/settings/mcp-page';
 import { TrayTools } from '../../services/agents/tray-tools';
 import type { Hub } from '../../services/hub/hub';
 import type { TypedInput } from '../../services/hub/types';
@@ -24,11 +24,11 @@ function entry(sandbox: Sandbox): string[] | null {
 }
 
 /** Allows agents both, on the page as a person does; the arguments of the entry the tray then wrote. */
-async function allowBoth(method: MethodPage, sandbox: Sandbox): Promise<string[]> {
-  await method.open();
-  await method.settings.byId('agents-open-sessions').click();
-  await method.settings.byId('agents-run-headless').click();
-  await method.ok.click();
+async function allowBoth(mcp: McpPage, sandbox: Sandbox): Promise<string[]> {
+  await mcp.open();
+  await mcp.openSessions.click();
+  await mcp.runHeadless.click();
+  await mcp.ok.click();
   await expect.poll(() => entry(sandbox)).toEqual(['mcp', '--open-session', '--headless']);
   return entry(sandbox)!;
 }
@@ -52,10 +52,10 @@ test.describe('Launch methods: sessions agents open', () => {
   test.afterEach(() => tools?.stop());
 
   test('LCH-17 · an agent opens a session: the prompt stands in its input and is not sent', cases('LCH-17'), async ({
-    method, sandbox, hub,
+    mcp, sandbox, hub,
   }) => {
     expect(entry(sandbox)).toBeNull();
-    tools = TrayTools.start(sandbox, await allowBoth(method, sandbox));
+    tools = TrayTools.start(sandbox, await allowBoth(mcp, sandbox));
     expect(await tools.names()).toEqual(['open_session', 'run_headless', 'headless_result', 'stop_headless', 'list_targets']);
 
     const answer = await tools.call('open_session', { agent: 'claude', folder, prompt: PROMPT });
@@ -68,10 +68,10 @@ test.describe('Launch methods: sessions agents open', () => {
     await claude.send({ type: 'exit' });
 
     await test.step('unticked: the entry goes, and a tool still open is refused', async () => {
-      await method.open();
-      await method.settings.byId('agents-open-sessions').click();
-      await method.settings.byId('agents-run-headless').click();
-      await method.ok.click();
+      await mcp.open();
+      await mcp.openSessions.click();
+      await mcp.runHeadless.click();
+      await mcp.ok.click();
       await expect.poll(() => entry(sandbox)).toBeNull();
       const refused = await tools!.call('open_session', { agent: 'claude', folder, prompt: PROMPT });
       expect(refused).toMatchObject({ isError: true });
@@ -80,8 +80,8 @@ test.describe('Launch methods: sessions agents open', () => {
   });
 
   test('LCH-18 · a run without a terminal is on the card, can be stopped, and answers its caller', cases('LCH-18'),
-    async ({ method, sandbox, hub, app, card }) => {
-      tools = TrayTools.start(sandbox, await allowBoth(method, sandbox));
+    async ({ mcp, sandbox, hub, app, card }) => {
+      tools = TrayTools.start(sandbox, await allowBoth(mcp, sandbox));
 
       await test.step('the answer comes back to the agent that asked', async () => {
         const asked = tools!.call('run_headless', { agent: 'claude', folder, prompt: 'What is wrong here?' });
@@ -112,9 +112,9 @@ test.describe('Launch methods: sessions agents open', () => {
     });
 
   test('LCH-19 · a prompt that did not get into the input is offered to copy', cases('LCH-19'), async ({
-    method, sandbox, hub, app,
+    mcp, sandbox, hub, app,
   }) => {
-    tools = TrayTools.start(sandbox, await allowBoth(method, sandbox));
+    tools = TrayTools.start(sandbox, await allowBoth(mcp, sandbox));
     // The agent asks something before its input, and the user ends it there.
     fs.writeFileSync(path.join(folder, '.sandbox-question'), '');
 

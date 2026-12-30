@@ -10,11 +10,10 @@ from collections.abc import Callable, Mapping
 
 from agents_toolkit.domain import known_flags, launch, launch_presets
 from agents_toolkit.domain.text import fold
+from agents_toolkit.presentation.settings import configurations_page
 from agents_toolkit.presentation.settings.sheets.configuration_sheet import ConfigurationSheet
 from agents_toolkit.presentation.settings.vm_configurations import (
-    CHOICE_SEPARATOR,
     EMPTY_OPTION,
-    INHERIT_OPTION,
     OTHER_OPTION,
     ConfigurationsPart,
 )
@@ -31,9 +30,16 @@ class ConfigCommandsPart(ConfigurationsPart):
         self._update_configurations()
 
     def choose_config(self, config_id: str | None) -> None:
-        """The radio: the configuration "New agent" uses (None = none), drafted."""
+        """The radio: the configuration "New agent" uses for the scope (None = none), drafted."""
         self._selected_config_id = config_id
-        self._change_launch(launch.with_default(self._shown_agent_configs, config_id))
+        self._change_launch(
+            configurations_page.choose(self._shown_agent_configs, self.selected_config_scope, config_id)
+        )
+
+    def choose_config_scope(self, scope: str) -> None:
+        """The subscription select: "All subscriptions" or a subscription; the table shows its configuration."""
+        self._config_scope = scope
+        self._update_configurations()
 
     def select_config(self, config_id: str | None) -> None:
         """A tap on a row: the toolbar acts on its configuration."""
@@ -121,17 +127,6 @@ class ConfigCommandsPart(ConfigurationsPart):
         copy = dataclasses.replace(config, id=launch.new_id(name, (item.id for item in configs.items)), name=name)
         self._selected_config_id = copy.id
         self._change_launch(launch.add(configs, copy))
-
-    def choose_subscription_config(self, value: str) -> None:
-        """A subscription's select: its id and its choice joined; the agent's default clears its own choice."""
-        at = value.find(CHOICE_SEPARATOR)
-        if at <= 0:
-            return
-        choice = value[at + 1 :]
-        configs = launch.with_subscription(
-            self._shown_agent_configs, value[:at], None if choice == INHERIT_OPTION else choice
-        )
-        self._change_launch(configs)
 
     def add_flag(self, choice: str) -> None:
         """The "Add flag…" select: a known flag, or an empty "other" one (OTHER_OPTION)."""

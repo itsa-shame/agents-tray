@@ -38,10 +38,14 @@ def title(t: Texts, page: SettingsPageId) -> str:
             return t.settings_versions
         case SettingsPageId.CONFIGURATIONS:
             return t.settings_configurations
+        case SettingsPageId.TELEMETRY:
+            return t.settings_telemetry
         case SettingsPageId.MEMORY:
             return t.settings_memory
         case SettingsPageId.TOOLKIT:
             return t.settings_toolkit
+        case SettingsPageId.MCP:
+            return t.settings_mcp
         case SettingsPageId.MACHINES:
             return t.settings_machines
         case SettingsPageId.LAUNCH:
@@ -171,6 +175,8 @@ def _entries(page: SettingsPageId, agents: Sequence[tuple[str, str]], hotkeys: H
                     f"{t.environment_field} {t.add_flag} {t.search_words_configurations}"
                 ),
             )
+        case SettingsPageId.TELEMETRY:
+            yield _entry(page, keys.TELEMETRY, lambda t: f"{t.telemetry_field} {t.search_words_telemetry}")
         case SettingsPageId.MEMORY:
             yield _entry(
                 page,
@@ -189,6 +195,14 @@ def _entries(page: SettingsPageId, agents: Sequence[tuple[str, str]], hotkeys: H
                     f"{t.toolkit_conflicts_title} {t.search_words_toolkit}"
                 ),
             )
+        case SettingsPageId.MCP:
+            yield _entry(
+                page,
+                keys.MCP,
+                lambda t: (
+                    f"{t.agent_sessions_field} {t.agents_open_sessions} {t.agents_run_headless} {t.search_words_mcp}"
+                ),
+            )
         case SettingsPageId.MACHINES:
             yield _entry(
                 page,
@@ -204,8 +218,7 @@ def _entries(page: SettingsPageId, agents: Sequence[tuple[str, str]], hotkeys: H
                 keys.METHODS,
                 lambda t: (
                     f"{t.method_scope_field} {t.method_scope_all} {t.methods_field} {t.method_help} "
-                    f"{t.install_plugin} {t.method_subscriptions_help} {t.stop_action_field} "
-                    f"{t.agent_sessions_field} {t.agents_open_sessions} {t.agents_run_headless} {t.search_words_method}"
+                    f"{t.install_plugin} {t.method_subscriptions_help} {t.stop_action_field} {t.search_words_method}"
                 ),
             )
         case SettingsPageId.FOLDERS:

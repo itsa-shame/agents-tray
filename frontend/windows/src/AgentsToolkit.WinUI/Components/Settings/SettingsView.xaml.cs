@@ -9,8 +9,8 @@ namespace AgentsToolkit.WinUI.Components.Settings;
 
 public sealed partial class SettingsView : UserControl
 {
-    /// <summary>The window's size in device-independent units: the tree beside a page that fits without scrolling.</summary>
-    public static readonly Size WindowSize = new(800, 560);
+    /// <summary>The window's size in device-independent units: the whole tree beside a page that fits without scrolling.</summary>
+    public static readonly Size WindowSize = new(800, 720);
 
     public SettingsView(SettingsViewModel viewModel)
     {
@@ -21,12 +21,19 @@ public sealed partial class SettingsView : UserControl
         Mutagen.ViewModel = viewModel.Mutagen;
         Memory.ViewModel = viewModel.Memory;
         Toolkit.ViewModel = viewModel.Toolkit;
+        Mcp.ViewModel = viewModel;
         viewModel.PropertyChanged += OnViewModelChanged;
         Unloaded += (_, _) => viewModel.PropertyChanged -= OnViewModelChanged;
         ShowSheet();
     }
 
     public SettingsViewModel ViewModel { get; }
+
+    /// <summary>How much of the open page lies outside the window until it is scrolled: 0 by design (docs/design.md).</summary>
+    public double HiddenHeight => PageScroll.ScrollableHeight;
+
+    /// <summary>The same of the tree with its sections open.</summary>
+    public double HiddenNavHeight => NavScroll.ScrollableHeight;
 
     /// <summary>Puts the caret in the search box, so typing searches right away.</summary>
     public void FocusQuery()

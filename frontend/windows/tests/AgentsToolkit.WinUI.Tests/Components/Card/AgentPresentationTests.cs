@@ -160,7 +160,7 @@ public class AgentPresentationTests
         var unknown = CardRows.Session(session with { Status = SessionStatus.Unknown, UsedTokens = null }, Ru, accounts,
             true);
 
-        Assert.Equal("Antigravity · 94k of 1M · needs approval · mobile", row.Details);
+        Assert.Equal("Antigravity · 94k of 1M · waiting for you · mobile", row.Details);
         Assert.True(row.Waiting);
         Assert.False(row.Working);
         Assert.Equal(AgentKind.Antigravity, row.Agent);

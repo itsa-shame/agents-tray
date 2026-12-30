@@ -15,7 +15,9 @@ public sealed record SettingsHighlight(
     bool Installs,
     bool Freeze,
     bool Configurations,
-    bool Methods)
+    bool Methods,
+    bool Mcp,
+    bool Telemetry)
 {
     public static SettingsHighlight From(IReadOnlySet<string> keys)
     {
@@ -33,6 +35,8 @@ public sealed record SettingsHighlight(
             keys.Contains(SettingsKeys.Installs),
             keys.Contains(SettingsKeys.Freeze),
             keys.Contains(SettingsKeys.Configurations),
-            keys.Contains(SettingsKeys.Methods));
+            keys.Contains(SettingsKeys.Methods),
+            keys.Contains(SettingsKeys.Mcp),
+            keys.Contains(SettingsKeys.Telemetry));
     }
 }

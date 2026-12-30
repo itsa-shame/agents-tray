@@ -2,8 +2,9 @@ import AgentsToolkitPresentation
 import AgentsToolkitProtocol
 import SwiftUI
 
-/// The Configurations page: the agent, the table of its configurations (+ − ⧉ ✎; a configuration is made and edited in
-/// its sheet, ConfigurationSheetView), the subscriptions' own choices and the telemetry switches.
+/// The Configurations page, laid out like Launch › Method: the agent, the subscription ("All subscriptions" first: the
+/// agent's default), and the table of the agent's configurations with the picked one's checked (+ − ⧉ ✎; a configuration is
+/// made and edited in its sheet, ConfigurationSheetView).
 struct ConfigurationsPage: View {
     @Bindable var model: SettingsModel
 
@@ -19,6 +20,12 @@ struct ConfigurationsPage: View {
                     if let agent = AgentKind(rawValue: value.lowercased()) { model.chooseLaunchAgent(agent) }
                 }
             }
+            HStack {
+                Text(texts.methodScopeField)
+                ChoiceSelect(id: "configurations-scope", options: model.configScopeOptions, selected: model.shownConfigScope) {
+                    model.chooseConfigScope($0)
+                }
+            }
             HStack(spacing: 2) {
                 ToolbarButton(id: "configurations-add", symbol: "plus", tip: texts.addConfiguration) {
                     model.addConfigInSheet()
@@ -31,9 +38,7 @@ struct ConfigurationsPage: View {
                               enabled: model.canEditConfig) { model.editConfig() }
             }
             table
-            HelpText(id: "configurations-help", text: texts.configurationsHelp)
-            subscriptions
-            telemetry
+            HelpText(id: "configurations-help", text: model.configTableHelp)
         }
     }
 
@@ -41,7 +46,7 @@ struct ConfigurationsPage: View {
         let texts = model.texts
         return VStack(spacing: 0) {
             HStack {
-                Text(texts.columnDefault).frame(width: 60, alignment: .leading)
+                Text(model.configChoiceColumn).frame(width: 60, alignment: .leading)
                 Text(texts.columnName).frame(width: 160, alignment: .leading)
                 Text(texts.argumentsField).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -76,43 +81,5 @@ struct ConfigurationsPage: View {
         }
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
         .control("configurations-rows")
-    }
-
-    private var subscriptions: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(model.texts.subscriptionsField).font(.headline)
-            ForEach(model.subscriptionConfigRows, id: \.id) { row in
-                HStack {
-                    Text(row.name).frame(width: 160, alignment: .leading)
-                    ChoiceSelect(id: "choice", options: row.options, selected: row.selected) {
-                        model.chooseSubscriptionConfig(row.id, $0)
-                    }
-                }
-                .control("subscription-config:\(row.id)", text: row.name)
-            }
-        }
-        .control("configurations-subscriptions")
-    }
-
-    /// The agent's telemetry switches, ticked = off at launch; for the Antigravity CLI a note instead.
-    private var telemetry: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(model.texts.telemetryField).font(.headline)
-            if model.telemetryRows.isEmpty {
-                HelpText(id: "configurations-telemetry-note", text: model.telemetryNote)
-            } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(model.telemetryRows, id: \.id) { row in
-                        VStack(alignment: .leading, spacing: 1) {
-                            CheckChoice(id: "off", text: row.label, isChecked: row.isOff) { model.toggleTelemetry(row.id) }
-                            Text(row.setting).font(.caption.monospaced()).foregroundStyle(.tertiary).padding(.leading, 20)
-                        }
-                        .control("telemetry:\(row.id)", text: row.label)
-                    }
-                }
-                .control("configurations-telemetry")
-                HelpText(id: "configurations-telemetry-help", text: model.texts.telemetryHelp)
-            }
-        }
     }
 }

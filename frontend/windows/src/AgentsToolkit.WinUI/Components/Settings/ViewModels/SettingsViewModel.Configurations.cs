@@ -4,6 +4,7 @@ using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Launch;
 using AgentsToolkit.Domain.Launch.Configurations;
 using AgentsToolkit.WinUI.Common.Controls;
+using AgentsToolkit.WinUI.Components.Settings.Helpers;
 using AgentsToolkit.WinUI.Components.Settings.ViewModels.Editors;
 using AgentsToolkit.WinUI.Components.Settings.ViewModels.Rows;
 using AgentsToolkit.WinUI.Components.Settings.ViewModels.Sheets;
@@ -11,8 +12,9 @@ using AgentsToolkit.WinUI.Components.Settings.ViewModels.Sheets;
 namespace AgentsToolkit.WinUI.Components.Settings.ViewModels;
 
 /// <summary>
-///     The launch configurations page, like an IDE's run configurations: a select picks the agent, a table lists its
-///     configurations ("without configuration" first; the radio is the one "New agent" uses; + − ⧉ ✎), and the selected
+///     The launch configurations page, like an IDE's run configurations: a select picks the agent, another one the
+///     subscription ("All subscriptions": the agent's default), a table lists the agent's configurations ("without
+///     configuration" first; the radio is the one "New agent" uses; + − ⧉ ✎), and the selected
 ///     one is edited in its sheet (docs/settings-sheets/PLAN.md): its name, its flags (the agent's known flags from a
 ///     select, "other flag…" for any other; − ↑ ↓) and its environment variables, with the command line it adds and its
 ///     problems. Everything is drafted like the other pages; the sheet's Cancel takes the draft back. The row editors
@@ -23,8 +25,6 @@ public sealed partial class SettingsViewModel
 {
     private const string OtherOption = "\u0001other";
     private const string EmptyOption = "\u0001empty";
-    private const string InheritOption = "\u0001inherit";
-    private const char ChoiceSeparator = '\u0002';
     private ICommand? _addConfig;
     private ICommand? _editConfig;
     private ICommand? _editConfigRow;
@@ -32,7 +32,9 @@ public sealed partial class SettingsViewModel
     private ICommand? _addVariable;
     private ICommand? _chooseConfig;
     private ICommand? _chooseLaunchAgent;
-    private ICommand? _chooseSubscriptionConfig;
+    private ICommand? _chooseConfigScope;
+    private string _configScope = ConfigurationsPage.AllScope;
+    private IReadOnlyList<SelectOption> _configScopeOptions = [];
     private string _configName = "";
     private string _configPreview = "";
     private string _configProblems = "";
@@ -60,17 +62,29 @@ public sealed partial class SettingsViewModel
     private ICommand? _removeVariable;
     private ICommand? _selectConfig;
     private string? _selectedConfigId;
-    private IReadOnlyList<SubscriptionConfigRow> _subscriptionConfigRows = [];
     private IReadOnlyList<TrayVariableRow> _trayVariableRows = [];
 
-    /// <summary>The agent's subscriptions, each with the configuration it starts with.</summary>
-    public IReadOnlyList<SubscriptionConfigRow> SubscriptionConfigRows
+    /// <summary>"All subscriptions" (the agent's default), then the agent's subscriptions of this computer.</summary>
+    public IReadOnlyList<SelectOption> ConfigScopeOptions
     {
-        get => _subscriptionConfigRows;
-        private set => SetList(ref _subscriptionConfigRows, value);
+        get => _configScopeOptions;
+        private set => SetList(ref _configScopeOptions, value);
     }
 
-    public bool HasSubscriptionConfigRows => SubscriptionConfigRows.Count > 0;
+    /// <summary>The picked subscription while it is one of the shown agent's, else all of them.</summary>
+    public object SelectedConfigScope => ShownConfigScope;
+
+    public ICommand ChooseConfigScopeCommand => _chooseConfigScope ??= new RelayCommand<string>(scope =>
+    {
+        _configScope = scope ?? ConfigurationsPage.AllScope;
+        UpdateConfigurations();
+    });
+
+    /// <summary>The radio column's header: the agent's default, or a subscription's own choice.</summary>
+    public string ConfigChoiceColumn => IsAllConfigScope ? T.ColumnDefault : T.ConfigColumnChosen;
+
+    /// <summary>What the radio sets, under the table.</summary>
+    public string ConfigTableHelp => IsAllConfigScope ? T.ConfigurationsHelp : T.SubscriptionsConfigHelp;
 
     /// <summary>The variables the tray itself sets for the agent, read-only.</summary>
     public IReadOnlyList<TrayVariableRow> TrayVariableRows
@@ -91,16 +105,6 @@ public sealed partial class SettingsViewModel
     public ICommand EditConfigCommand => _editConfig ??= new RelayCommand(() => EditConfig(_selectedConfigId));
 
     public bool CanEditConfig => SelectedConfig is not null;
-
-    /// <summary>A subscription's select: its id and its choice joined; the agent's default clears its own choice.</summary>
-    private ICommand ChooseSubscriptionConfigCommand => _chooseSubscriptionConfig ??= new RelayCommand<string>(value =>
-    {
-        var at = value.IndexOf(ChoiceSeparator);
-        if (at <= 0) return;
-
-        var choice = value[(at + 1)..];
-        ChangeLaunch(ShownAgentConfigs.WithSubscription(value[..at], choice == InheritOption ? null : choice));
-    });
 
     public IReadOnlyList<SelectOption> LaunchAgentOptions
     {
@@ -245,11 +249,11 @@ public sealed partial class SettingsViewModel
         PushEditors();
     });
 
-    /// <summary>The radio: the configuration "New agent" uses (null = none), drafted.</summary>
+    /// <summary>The radio: the configuration "New agent" uses for the scope (null = none), drafted.</summary>
     private ICommand ChooseConfigCommand => _chooseConfig ??= new RelayCommand<string?>(id =>
     {
         _selectedConfigId = id;
-        ChangeLaunch(ShownAgentConfigs.WithDefault(id));
+        ChangeLaunch(ConfigurationsPage.Choose(ShownAgentConfigs, ShownConfigScope, id));
     });
 
     private ICommand SelectConfigCommand => _selectConfig ??= new RelayCommand<string?>(id =>
@@ -279,6 +283,13 @@ public sealed partial class SettingsViewModel
     private LaunchConfigs ShownLaunch => _draft.Launch ?? _config?.LaunchConfigs ?? LaunchConfigs.None;
 
     private AgentLaunchConfigs ShownAgentConfigs => ShownLaunch.For(ShownLaunchAgent);
+
+    private string ShownConfigScope =>
+        _tiles.Any(tile => tile.Agent == ShownLaunchAgent && tile.IsLocal && tile.Id == _configScope)
+            ? _configScope
+            : ConfigurationsPage.AllScope;
+
+    private bool IsAllConfigScope => ShownConfigScope == ConfigurationsPage.AllScope;
 
     private LaunchConfig? SelectedConfig => ShownAgentConfigs.Find(_selectedConfigId);
 
@@ -388,15 +399,9 @@ public sealed partial class SettingsViewModel
         var selected = SelectedConfig;
         LaunchAgentOptions = FoundOrAllAgents().Select(kind => new SelectOption(kind, AgentKinds.DisplayName(kind)))
             .ToList();
-        ConfigRows =
-        [
-            new LaunchConfigRow(null, T.NoConfiguration, "", configs.DefaultId is null, _selectedConfigId is null,
-                ChooseConfigCommand, SelectConfigCommand, EditConfigRowCommand),
-            .. configs.Items.Select(item => new LaunchConfigRow(item.Id, item.Name,
-                string.Join(' ', LaunchConfigRules.Arguments(agent, item)),
-                item.Id == configs.DefaultId, item.Id == _selectedConfigId, ChooseConfigCommand, SelectConfigCommand,
-                EditConfigRowCommand))
-        ];
+        ConfigScopeOptions = ConfigurationsPage.ScopeOptions(_tiles, agent, T);
+        ConfigRows = ConfigurationsPage.Rows(agent, configs, ShownConfigScope, _selectedConfigId, T, ChooseConfigCommand,
+            SelectConfigCommand, EditConfigRowCommand);
 
         if (selected is null)
         {
@@ -416,7 +421,6 @@ public sealed partial class SettingsViewModel
                 LaunchConfigRules.Check(agent, selected, configs.Items).Select(T.ProblemText));
         }
 
-        SubscriptionConfigRows = SubscriptionRows(agent, configs);
         TrayVariableRows = TrayVariables.For(agent, Path.Combine(DataFolder, "codex", "<subscription>"))
             .Select(variable =>
                 new TrayVariableRow(variable.Name, variable.Value, T.TrayVariableHelp(variable), T.SessionOnlyTag))
@@ -439,29 +443,6 @@ public sealed partial class SettingsViewModel
         UpdateTelemetry();
         RaiseConfigurations();
         (Sheet as ConfigurationSheetViewModel)?.Refresh();
-    }
-
-    /// <summary>Each subscription of the agent with a select: the agent's default (named), none, or one of its configurations.</summary>
-    private IReadOnlyList<SubscriptionConfigRow> SubscriptionRows(AgentKind agent, AgentLaunchConfigs configs)
-    {
-        var defaultText = T.AgentDefault(configs.Default?.Name);
-        // This computer's configurations: a server's subscriptions choose among the server's own (decision 4).
-        return _tiles.Where(tile => tile.Agent == agent && tile.IsLocal).Select(tile =>
-        {
-            string Value(string choice)
-            {
-                return tile.Id + ChoiceSeparator + choice;
-            }
-
-            IReadOnlyList<SelectOption> options =
-            [
-                new(Value(InheritOption), defaultText),
-                new(Value(AgentLaunchConfigs.NoneChoice), T.NoConfiguration),
-                .. configs.Items.Select(item => new SelectOption(Value(item.Id), item.Name))
-            ];
-            return new SubscriptionConfigRow(tile.Id, tile.Name, options,
-                Value(configs.ChoiceOf(tile.Id) ?? InheritOption), ChooseSubscriptionConfigCommand);
-        }).ToList();
     }
 
     private void RebuildEditors(AgentKind agent, LaunchConfig config)
@@ -543,6 +524,8 @@ public sealed partial class SettingsViewModel
         Raise(nameof(CanRemoveFlag));
         Raise(nameof(CanRemoveVariable));
         Raise(nameof(HasConfigProblems));
-        Raise(nameof(HasSubscriptionConfigRows));
+        Raise(nameof(SelectedConfigScope));
+        Raise(nameof(ConfigChoiceColumn));
+        Raise(nameof(ConfigTableHelp));
     }
 }

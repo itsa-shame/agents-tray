@@ -12,9 +12,8 @@ from datetime import datetime
 
 from agents_toolkit.presentation.settings.models import ShortcutGroup
 from agents_toolkit.presentation.settings.page_ids import SettingsPageId
-from agents_toolkit.presentation.settings.select_option import SelectOption
 from agents_toolkit.presentation.texts import Texts
-from agents_toolkit.protocol.models import AgentKind, HotkeyAction, LaunchApp, TileColor, TileMode
+from agents_toolkit.protocol.models import AgentKind, HotkeyAction, LaunchApp, TileColor
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -96,17 +95,6 @@ class TileSwatch:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewOption:
-    """A choice of how the card shows the subscriptions (choose_view(mode)): by their number (`mode` None) or one
-    view."""
-
-    mode: TileMode | None
-    text: str
-    detail: str
-    is_checked: bool
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class HistoryFolderRow:
     """A row of the history's project folders: pinned (its tab first; toggle_folder_pin(folder)), shown (unticked =
     hidden from the history; toggle_folder_shown(folder)), the folder."""
@@ -147,10 +135,14 @@ class InstallRow:
     on_path_text: str
 
 
+INHERIT_CONFIG_ID = "\u0001inherit"
+"""The id of the row that follows the agent's default in a subscription's table: no configuration's."""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchConfigRow:
-    """A row of the configurations table: the "none" row or a configuration, with the default's radio
-    (choose_config(id)) and the selection (select_config(id))."""
+    """A row of the configurations table: a subscription's "Agent default (…)", the "none" row or a configuration, with
+    the radio of the scope's choice (choose_config(id)) and the selection (select_config(id))."""
 
     id: str | None
     name: str
@@ -160,24 +152,15 @@ class LaunchConfigRow:
 
     @property
     def is_none(self) -> bool:
-        return self.id is None
+        return self.id is None or self.id == INHERIT_CONFIG_ID
 
     @property
     def key(self) -> str:
         """The row's domain key for the test engine (`config:<key>`): the configuration's id, `none` for "No
-        configuration"."""
-        return self.id if self.id is not None else "none"
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class SubscriptionConfigRow:
-    """A subscription of the agent and the configuration it starts with: a select whose options carry the
-    subscription's id (choose_subscription_config(option.value))."""
-
-    id: str
-    name: str
-    options: tuple[SelectOption[str], ...]
-    selected: str
+        configuration", `inherit` for "Agent default (…)"."""
+        if self.id is None:
+            return "none"
+        return "inherit" if self.id == INHERIT_CONFIG_ID else self.id
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

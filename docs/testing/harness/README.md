@@ -362,7 +362,7 @@ shown, that one is meant; otherwise none or several is an error whose `data` hol
 | Method | Params | Result |
 |---|---|---|
 | `hello` | — | protocol, pid, os, version, artifacts, journal file, whether the UI started and whether its first refresh is applied (`loaded`: tiles, the agents in menus, New agent's subscription; the harness waits for both), window names |
-| `windows` | — | `[{name, title, page, width, height}]` (`card`, `history`, `settings`); a panel window the system closed while the UI still lists it is left out, as everywhere the engine looks; the card is listed while the app runs, shown or hidden |
+| `windows` | — | `[{name, title, page, width, height}]` (`card`, `history`, `settings`; the settings also tell `hiddenHeight` and `hiddenNavHeight`, the pixels of the open page and of the tree outside the window until they are scrolled); a panel window the system closed while the UI still lists it is left out, as everywhere the engine looks; the card is listed while the app runs, shown or hidden |
 | `query` / `queryAll` | `target` | the control's properties (null / `[]` when none) |
 | `tree` | `window?` or `target?`, `hidden?` | the visual tree: type, id, text, visible, enabled, bounds, children |
 | `click` | `target`, `button?` (`primary` / `secondary`), `taps?` (1 / 2) | properties after |
@@ -374,7 +374,7 @@ shown, that one is meant; otherwise none or several is an error whose `data` hol
 | `screenshot` | `window` or `target`, `name?` | `{path}` under `<artifacts>/screenshots` |
 | `window.close` | `window` | — (what the title bar's close button does: the window may ask first and stay; not journaled) |
 | `tray.activate` / `tray.menu` / `tray.invoke` | — / — / `path` (entry texts, submenus first) | — / the menu's entries / — |
-| `tray.state` | — | what the icon shows: `tooltip`, the `sessions` and `working` ones it counts, the badge's label (`badge`, null without one; `9+` from ten), and `drawn`: whether the icon handed to the tray is the one drawn for that state |
+| `tray.state` | — | what the icon shows: `tooltip`, the `sessions`, `working`, `waiting` and `finished` ones it counts, the robot's `face` (`mark`, `neutral`, `rolling`, `surprised`), the `lamp` (`yellow`, `green`, null without one), the badge's label (`badge`, null without one; `9+` from ten), and `drawn`: whether the icon handed to the tray is the one drawn for that state |
 | `hotkey.press` / `hotkey.record` | `action` / `modifiers` + `key`, or `cancel` | — / `{delivered}` |
 | `picker.answer` / `dialog.answer` | `folder` (null cancels) / `button` (its text) | `{delivered}` (kept for the next request when none waits) |
 | `pending` | — | the dialog (`{dialog, title, message, buttons}`), folder pick or shortcut recording waiting for an answer |

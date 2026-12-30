@@ -9,6 +9,7 @@ offer none on Linux, so the chord is kept and `delivered` is false).
 from __future__ import annotations
 
 from agents_toolkit.design import tray_icon_raster
+from agents_toolkit.design.robot_face import RobotFace
 from agents_toolkit.domain.hotkeys import KeyChord
 from agents_toolkit.protocol.models import HotkeyAction, HotkeyModifiers
 from agents_toolkit.testengine import menu_data
@@ -60,6 +61,12 @@ def parse_modifiers(text: str) -> HotkeyModifiers:
     return modifiers
 
 
+def _face_name(face: RobotFace) -> str:
+    """The face's name for a test: the frames of the rolling eyes are one face."""
+    still = (RobotFace.MARK, RobotFace.NEUTRAL, RobotFace.SURPRISED)
+    return face.value if face in still else "rolling"
+
+
 class _ShellCommands[N]:
     def __init__(self, engine: Engine[N]) -> None:
         self._engine = engine
@@ -77,8 +84,9 @@ class _ShellCommands[N]:
         return menu_data.of(menu)
 
     async def tray_state(self, _params: RpcParams) -> object:
-        """The icon's tooltip, the sessions and working ones it counts, the badge's label (left out without one), and
-        whether the icon handed to the tray is the one drawn for that state."""
+        """The icon's tooltip, the sessions it counts (the working, the waiting ones, those whose turn ended unseen),
+        the badge's label (left out without one), the face, the lamp's colour (left out without a lamp), and whether the
+        icon handed to the tray is the one drawn for that state."""
         if not self._engine.app.started:
             raise EngineError(RpcErrorCode.WRONG_STATE, "The app has no tray.")
         state = self._engine.app.icon_state()
@@ -89,6 +97,10 @@ class _ShellCommands[N]:
             tooltip=self._shell.tray_tooltip,
             sessions=state.sessions,
             working=state.working,
+            waiting=state.waiting,
+            finished=state.finished,
+            face=_face_name(state.face),
+            lamp=None if state.lamp <= 0 else "yellow" if state.waiting > 0 else "green",
             badge=tray_icon_raster.badge_label(state.sessions) if state.sessions > 0 else None,
             drawn=shown is not None and shown.rgba == tray_icon_raster.render(state).rgba,
         )

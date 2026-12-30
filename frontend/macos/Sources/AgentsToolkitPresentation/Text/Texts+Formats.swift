@@ -16,11 +16,20 @@ extension Texts {
         "\(count) \(Plural.pick(language, count, one: sessionsOne, few: sessionsFew, many: sessionsMany))"
     }
 
-    /// The menu-bar icon's tip: "Agents · 3 sessions · 1 working".
-    public func tooltip(sessions: Int, working: Int) -> String {
-        if sessions == 0 { return "\(appTitle) · \(noSessionsShort)" }
-        let head = "\(appTitle) · \(sessionCount(sessions))"
-        return working > 0 ? "\(head) · \(working) \(self.working)" : head
+    /// The menu-bar icon's tip: "Agents · 3 sessions · 1 working · 1 waiting for you · 1 finished".
+    public func tooltip(_ look: TrayLook) -> String {
+        if look.sessions == 0 { return "\(appTitle) · \(noSessionsShort)" }
+        var parts = [appTitle, sessionCount(look.sessions)]
+        if look.working > 0 { parts.append("\(look.working) \(working)") }
+        if look.waiting > 0 {
+            let words = Plural.pick(language, look.waiting, one: trayWaitingOne, few: trayWaitingFew, many: trayWaitingMany)
+            parts.append("\(look.waiting) \(words)")
+        }
+        if look.finished > 0 {
+            let words = Plural.pick(language, look.finished, one: trayFinishedOne, few: trayFinishedFew, many: trayFinishedMany)
+            parts.append("\(look.finished) \(words)")
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// The card's title strip: "2 working · 1 idle", each part only when there are such sessions.

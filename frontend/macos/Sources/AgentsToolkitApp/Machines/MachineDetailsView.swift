@@ -25,7 +25,6 @@ struct MachineDetailsView: View {
             fact(texts.machineMemoryField, model.memoryText, id: "machine-memory")
             if !model.updateHelp.isEmpty { HelpText(id: "machine-update-help", text: model.updateHelp, color: .orange) }
             buttons
-            HelpText(id: "machine-clean-help", text: texts.cleanHelp)
             links
         }
         .control("machine-details")
@@ -54,6 +53,7 @@ struct MachineDetailsView: View {
                              state: ["kind": .string("Standard")], actions: ControlActions(click: update))
             }
             Button(texts.cleanMachine) { model.clean() }.disabled(!model.canClean)
+                .help(texts.cleanHelp)
                 .control("machine-clean", text: texts.cleanMachine, enabled: model.canClean,
                          actions: ControlActions(click: { model.clean() }))
         }

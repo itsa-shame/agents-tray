@@ -264,11 +264,29 @@
     <data name="Working" xml:space="preserve">
     <value>работает</value>
   </data>
+    <data name="TrayWaitingOne" xml:space="preserve">
+    <value>ждёт ответа</value>
+  </data>
+    <data name="TrayWaitingFew" xml:space="preserve">
+    <value>ждут ответа</value>
+  </data>
+    <data name="TrayWaitingMany" xml:space="preserve">
+    <value>ждут ответа</value>
+  </data>
+    <data name="TrayFinishedOne" xml:space="preserve">
+    <value>закончила</value>
+  </data>
+    <data name="TrayFinishedFew" xml:space="preserve">
+    <value>закончили</value>
+  </data>
+    <data name="TrayFinishedMany" xml:space="preserve">
+    <value>закончили</value>
+  </data>
     <data name="Idle" xml:space="preserve">
     <value>ждёт</value>
   </data>
     <data name="Waiting" xml:space="preserve">
-    <value>ждёт подтверждения</value>
+    <value>ждёт вашего ответа</value>
   </data>
     <data name="Running" xml:space="preserve">
     <value>запущена</value>
@@ -599,6 +617,9 @@
   </data>
     <data name="SettingsTiles" xml:space="preserve">
     <value>Плитки</value>
+  </data>
+    <data name="TileViewField" xml:space="preserve">
+    <value>Карточка показывает подписки:</value>
   </data>
     <data name="TileViewTitle" xml:space="preserve">
     <value>Как карточка показывает подписки</value>
@@ -1051,7 +1072,7 @@
     <value>Изменить конфигурации…</value>
   </data>
     <data name="SearchWordsConfigurations" xml:space="preserve">
-    <value>конфигурация конфигурации флаг флаги аргумент аргументы опция опции переменная переменные окружение профиль телеметрия аналитика приватность отчёты ошибки</value>
+    <value>конфигурация конфигурации флаг флаги аргумент аргументы опция опции переменная переменные окружение профиль</value>
   </data>
     <data name="FlagClaudeModel" xml:space="preserve">
     <value>Модель сессии: псевдоним (fable, opus, sonnet) или полное имя модели.</value>
@@ -1246,7 +1267,7 @@
     <value>Пустая конфигурация</value>
   </data>
     <data name="SubscriptionsConfigHelp" xml:space="preserve">
-    <value>Подписка может запускаться со своей конфигурацией, иначе берётся конфигурация агента (радио выше). Её же меняют правый клик по тайлу и стрелка рядом с «Новый агент».</value>
+    <value>Подписка может запускаться со своей конфигурацией, иначе берётся конфигурация агента. Её же меняют правый клик по тайлу и стрелка рядом с «Новый агент».</value>
   </data>
     <data name="TrayVariablesField" xml:space="preserve">
     <value>Задаёт трей:</value>
@@ -1278,8 +1299,17 @@
     <data name="TrayVariableAgyCliDisableAutoUpdate" xml:space="preserve">
     <value>Не даёт Antigravity CLI обновляться самому.</value>
   </data>
+    <data name="ConfigColumnChosen" xml:space="preserve">
+    <value>Выбрана</value>
+  </data>
+    <data name="SettingsTelemetry" xml:space="preserve">
+    <value>Телеметрия</value>
+  </data>
+    <data name="SearchWordsTelemetry" xml:space="preserve">
+    <value>телеметрия аналитика приватность отчёты ошибки статистика</value>
+  </data>
     <data name="TelemetryField" xml:space="preserve">
-      <value>Телеметрия:</value>
+      <value>Что отключать:</value>
   </data>
     <data name="TelemetryHelp" xml:space="preserve">
       <value>Отмечено: трей отключает это при каждом запуске агента на этом компьютере. Всё отмечено, пока вы не снимете галочку; агенты на сервере всегда запускаются с отключённой телеметрией. Настройки самого агента и ваше окружение не меняются.</value>
@@ -1374,6 +1404,15 @@
     <data name="StopActionHelp" xml:space="preserve">
     <value>Окно целиком — это окно IDE (его закрывает плагин, вместе со всеми агентами и открытыми в нём файлами; нужен плагин 1.2.0 или новее) или окно Windows Terminal со всеми вкладками (он сначала спросит, если открыты другие вкладки). Остальные терминалы дают каждому агенту своё окно, и оно закрывается в любом случае.</value>
   </data>
+    <data name="SettingsMcp" xml:space="preserve">
+    <value>MCP-сервер</value>
+  </data>
+    <data name="McpHelp" xml:space="preserve">
+    <value>Собственный MCP-сервер трея: через него один агент открывает и запускает других. Отметьте хотя бы один пункт, и сервер появится в настройках каждой подписки на этом компьютере; агенты увидят его в следующей сессии. На подключённый сервер он попадёт, только если вы разрешите это при запуске агента там.</value>
+  </data>
+    <data name="SearchWordsMcp" xml:space="preserve">
+    <value>mcp сервер агенты другие сессии без терминала токен open_session</value>
+  </data>
     <data name="AgentSessionsField" xml:space="preserve">
     <value>Что агентам можно делать с другими агентами:</value>
   </data>
@@ -1384,7 +1423,7 @@
     <value>Запускать их без терминала; промпт уходит сразу</value>
   </data>
     <data name="AgentSessionsHelp" xml:space="preserve">
-    <value>Агенты получат MCP-сервер трея в настройках каждой подписки, в том числе на подключённых серверах, и увидят его в следующей сессии. Агент на сервере может открывать и запускать других только на этом сервере. Запуск без терминала тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска.</value>
+    <value>Агент на сервере может открывать и запускать других только на этом сервере. Запуск без терминала тратит лимит подписки и может всё, что разрешают собственные настройки агента и его конфигурация запуска.</value>
   </data>
     <data name="MethodPluginNeeded" xml:space="preserve">
     <value>{0} (нужен плагин)</value>

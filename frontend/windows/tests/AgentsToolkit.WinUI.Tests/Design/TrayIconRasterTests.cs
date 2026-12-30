@@ -80,6 +80,41 @@ public class TrayIconRasterTests
         Assert.Equal("7", TrayIconRaster.BadgeLabel(7));
     }
 
+    [Theory]
+    [InlineData(1, 0, false, 0xFF, 0xB9, 0x00)]
+    [InlineData(1, 1, true, 0xE0, 0x7A, 0x00)]
+    [InlineData(0, 1, false, 0x6C, 0xD9, 0x7E)]
+    [InlineData(0, 1, true, 0x0F, 0x8A, 0x3C)]
+    public void The_lamp_on_the_left_antenna_is_yellow_for_a_waiting_session_and_green_for_a_finished_one(int waiting,
+        int finished, bool light, byte r, byte g, byte b)
+    {
+        var icon = TrayIconRaster.Render(new TrayIconState(32, 3, 0, light, Accent)
+        {
+            Waiting = waiting, Finished = finished, Face = RobotFace.Neutral, Lamp = 0.2
+        });
+
+        Assert.Equal(new Rgba(r, g, b), icon.Pixel(6, 6));
+        Assert.Contains(Enumerable.Range(10, 6), y => icon.Pixel(6, y).A == 0); // the ring under the lamp
+    }
+
+    [Fact]
+    public void Each_face_cuts_its_own_eyes_out_of_the_head()
+    {
+        Assert.False(RobotMark.Contains(5, 10.5, RobotFace.Neutral)); // a flat eye
+        Assert.True(RobotMark.Contains(5, 12, RobotFace.Neutral));
+        Assert.True(RobotMark.Contains(5, 11, RobotFace.Surprised)); // a small pupil
+        Assert.False(RobotMark.Contains(5, 12.6, RobotFace.Surprised)); // in a wide eye
+        Assert.False(RobotMark.Contains(8, 13.6, RobotFace.Surprised)); // over an open mouth
+        Assert.True(RobotMark.Contains(5, 12, RobotFace.EyesDown));
+        Assert.False(RobotMark.Contains(5, 10, RobotFace.EyesDown));
+        Assert.True(RobotMark.Contains(5, 10.4, RobotFace.EyesUp));
+        Assert.False(RobotMark.Contains(5, 12.5, RobotFace.EyesUp));
+        Assert.True(RobotMark.Contains(4, 12, RobotFace.EyesLeft));
+        Assert.False(RobotMark.Contains(6.5, 12, RobotFace.EyesLeft));
+        Assert.True(RobotMark.Contains(12, 12, RobotFace.EyesRight));
+        Assert.True(RobotMark.Contains(2.8, 2.4, RobotFace.EyesUp)); // the antennas stay
+    }
+
     [Fact]
     public void A_template_icon_is_black_with_a_hollow_badge_while_sessions_wait()
     {

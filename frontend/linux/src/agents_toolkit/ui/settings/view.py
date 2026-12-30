@@ -54,10 +54,12 @@ from agents_toolkit.ui.settings.pages_general import (
     TerminalPage,
 )
 from agents_toolkit.ui.settings.pages_machines import MachinesPage
+from agents_toolkit.ui.settings.pages_mcp import McpPage
 from agents_toolkit.ui.settings.pages_memory import MemoryPage
 from agents_toolkit.ui.settings.pages_method import MethodPage
 from agents_toolkit.ui.settings.pages_shortcuts import ShortcutsPage
 from agents_toolkit.ui.settings.pages_subscriptions import SubscriptionsPage
+from agents_toolkit.ui.settings.pages_telemetry import TelemetryPage
 from agents_toolkit.ui.settings.pages_tiles import TilesPage
 from agents_toolkit.ui.settings.pages_toolkit import ToolkitPage
 from agents_toolkit.ui.settings.pages_versions import VersionsPage
@@ -74,8 +76,10 @@ _PAGE_FLAGS = (
     "is_subscriptions_page",
     "is_versions_page",
     "is_configurations_page",
+    "is_telemetry_page",
     "is_memory_page",
     "is_toolkit_page",
+    "is_mcp_page",
     "is_machines_page",
     "is_method_page",
     "is_folders_page",
@@ -163,6 +167,7 @@ class SettingsView(Gtk.Box):
         self._nothing.set_max_width_chars(1)  # wraps at the tree's width instead of widening it
         self._tree = vbox(0)
         tree_scroll = Gtk.ScrolledWindow()
+        self._tree_scroll = tree_scroll
         tree_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         tree_scroll.set_child(self._tree)
         tree_scroll.set_vexpand(True)
@@ -199,8 +204,10 @@ class SettingsView(Gtk.Box):
             (SubscriptionsPage(model, binder), "is_subscriptions_page"),
             (VersionsPage(model, binder), "is_versions_page"),
             (ConfigurationsPage(model, binder), "is_configurations_page"),
+            (TelemetryPage(model, binder), "is_telemetry_page"),
             (MemoryPage(model.memory, binder), "is_memory_page"),
             (ToolkitPage(model.toolkit, binder), "is_toolkit_page"),
+            (McpPage(model, binder), "is_mcp_page"),
             (MachinesPage(theme, model.machines, binder), "is_machines_page"),
             (MethodPage(model, binder), "is_method_page"),
             (FoldersPage(model, binder), "is_folders_page"),
@@ -212,12 +219,23 @@ class SettingsView(Gtk.Box):
         pages = spaced(vbox(0, *(page for page, _ in self._pages)), PAGE_PADDING)
         self._viewport.set_child(pages)
         page_scroll = Gtk.ScrolledWindow()
+        self._page_scroll = page_scroll
         page_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         page_scroll.set_child(self._viewport)
         page_scroll.set_vexpand(True)
         content = spaced(vbox(0, crumbs_bar, page_scroll), CONTENT_PADDING)
         content.set_hexpand(True)
         return content
+
+    @property
+    def hidden_height(self) -> float:
+        """How much of the open page lies outside the window until it is scrolled: 0 by design (docs/design.md)."""
+        return _hidden_height(self._page_scroll)
+
+    @property
+    def hidden_nav_height(self) -> float:
+        """The same of the tree with its sections open."""
+        return _hidden_height(self._tree_scroll)
 
     def _build_footer(self) -> Gtk.Widget:
         """OK / Cancel / Apply, like an IDE's: choices wait in the draft until OK or Apply; Cancel drops them."""
@@ -293,6 +311,11 @@ class SettingsView(Gtk.Box):
         model = self._model
         for page, flag in self._pages:
             page.set_visible(bool(getattr(model, flag)))
+
+
+def _hidden_height(scroll: Gtk.ScrolledWindow) -> float:
+    adjustment = scroll.get_vadjustment()
+    return max(0.0, adjustment.get_upper() - adjustment.get_page_size())
 
 
 def _vertical_line() -> Gtk.Widget:

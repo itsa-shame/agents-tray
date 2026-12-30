@@ -2,9 +2,9 @@
 
 <!--
   Settings › Agents › Shared toolkit (ToolkitViewModel; docs/shared-toolkit/PLAN.md): the help, the switch (on opens
-  the first merge in a sheet), what the toolkit holds and when it last checked, the newest changes of its history
-  (docs/toolkit-history/PLAN.md) with All changes… and Clear history…, every subscription with its own box, and the
-  conflicts that wait for a choice with Resolve…, which opens them in the sheet.
+  the first merge in a sheet), what the toolkit holds and when it last checked, the conflicts that wait for a choice with
+  Resolve…, which opens them in the sheet, every subscription with its own box, and the newest changes of its history
+  (docs/toolkit-history/PLAN.md), whose All changes… and Clear history… stand on top.
 -->
 <UserControl x:Class="AgentsToolkit.WinUI.Components.Toolkit.ToolkitPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -41,7 +41,53 @@
                        Style="{StaticResource TypeWrap}" AutomationProperties.AutomationId="toolkit-last-pass" />
         </Grid>
 
-        <!-- The newest changes of the history (also while the toolkit is off); a row or All changes… opens the sheet. -->
+        <!-- The history's buttons stand here, over whatever grows; its newest changes are the page's last lines. -->
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="{StaticResource SettingsEditorMargin}"
+                    Visibility="{x:Bind ViewModel.HasInfo, Mode=OneWay}">
+            <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="toolkit-history-all"
+                                 Text="{x:Bind ViewModel.T.ToolkitHistoryAll, Mode=OneWay}"
+                                 IsEnabled="{x:Bind ViewModel.HasHistory, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.AllChangesCommand}" MinWidth="{StaticResource FormButtonWidth}" />
+            <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="toolkit-history-clear"
+                                 Text="{x:Bind ViewModel.T.ToolkitHistoryClear, Mode=OneWay}"
+                                 IsEnabled="{x:Bind ViewModel.HasHistory, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.ClearHistoryCommand}" MinWidth="{StaticResource FormButtonWidth}" />
+        </StackPanel>
+
+        <!-- What waits for a choice comes first: it is why the page was opened. -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasConflicts, Mode=OneWay}" Margin="{StaticResource SettingsSectionMargin}"
+                    AutomationProperties.AutomationId="toolkit-conflicts">
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitConflictsTitle, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitConflictsHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Margin="{StaticResource SettingsEditorMargin}" />
+            <TextBlock Text="{x:Bind ViewModel.ConflictsText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       AutomationProperties.AutomationId="toolkit-conflicts-list" />
+            <controls:CardButton Kind="Standard" HorizontalAlignment="Left" Margin="{StaticResource SettingsEditorMargin}"
+                                 AutomationProperties.AutomationId="toolkit-resolve"
+                                 Text="{x:Bind ViewModel.T.ToolkitResolve, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.ResolveCommand}" MinWidth="{StaticResource FormButtonWidth}" />
+        </StackPanel>
+
+        <!-- Every subscription of every machine: connected or not; a tick while the toolkit is on opens its merge. -->
+        <StackPanel Margin="{StaticResource SettingsSectionMargin}" AutomationProperties.AutomationId="toolkit-subscriptions">
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitSubscriptionsField, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
+            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Subscriptions), Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ToolkitSubscriptionRow">
+                        <StackPanel>
+                            <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
+                                               AutomationProperties.AutomationId="{x:Bind Id}"
+                                               IsChecked="{x:Bind IsChecked}" Run="{x:Bind ToggleCommand}" />
+                            <TextBlock Text="{x:Bind Note}" Visibility="{x:Bind HasNote}" Style="{StaticResource TypeWrap}"
+                                       Foreground="{StaticResource CautionBrush}" Margin="{StaticResource TableHelpMargin}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- The newest changes of the history (also while the toolkit is off); a row or All changes… opens the sheet.
+             Last on the page: a longer list must not push a setting out of the window. -->
         <StackPanel Visibility="{x:Bind ViewModel.HasInfo, Mode=OneWay}" Margin="{StaticResource SettingsSectionMargin}"
                     AutomationProperties.AutomationId="toolkit-history">
             <TextBlock Text="{x:Bind ViewModel.T.ToolkitHistoryField, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
@@ -71,47 +117,6 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="{StaticResource SettingsEditorMargin}">
-                <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="toolkit-history-all"
-                                     Text="{x:Bind ViewModel.T.ToolkitHistoryAll, Mode=OneWay}"
-                                     IsEnabled="{x:Bind ViewModel.HasHistory, Mode=OneWay}"
-                                     Command="{x:Bind ViewModel.AllChangesCommand}" MinWidth="{StaticResource FormButtonWidth}" />
-                <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="toolkit-history-clear"
-                                     Text="{x:Bind ViewModel.T.ToolkitHistoryClear, Mode=OneWay}"
-                                     IsEnabled="{x:Bind ViewModel.HasHistory, Mode=OneWay}"
-                                     Command="{x:Bind ViewModel.ClearHistoryCommand}" MinWidth="{StaticResource FormButtonWidth}" />
-            </StackPanel>
-        </StackPanel>
-
-        <!-- Every subscription of every machine: connected or not; a tick while the toolkit is on opens its merge. -->
-        <StackPanel Margin="{StaticResource SettingsSectionMargin}" AutomationProperties.AutomationId="toolkit-subscriptions">
-            <TextBlock Text="{x:Bind ViewModel.T.ToolkitSubscriptionsField, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
-            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Subscriptions), Mode=OneWay}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ToolkitSubscriptionRow">
-                        <StackPanel>
-                            <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
-                                               AutomationProperties.AutomationId="{x:Bind Id}"
-                                               IsChecked="{x:Bind IsChecked}" Run="{x:Bind ToggleCommand}" />
-                            <TextBlock Text="{x:Bind Note}" Visibility="{x:Bind HasNote}" Style="{StaticResource TypeWrap}"
-                                       Foreground="{StaticResource CautionBrush}" Margin="{StaticResource TableHelpMargin}" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-
-        <StackPanel Visibility="{x:Bind ViewModel.HasConflicts, Mode=OneWay}" Margin="{StaticResource SettingsSectionMargin}"
-                    AutomationProperties.AutomationId="toolkit-conflicts">
-            <TextBlock Text="{x:Bind ViewModel.T.ToolkitConflictsTitle, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
-            <TextBlock Text="{x:Bind ViewModel.T.ToolkitConflictsHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                       Margin="{StaticResource SettingsEditorMargin}" />
-            <TextBlock Text="{x:Bind ViewModel.ConflictsText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                       AutomationProperties.AutomationId="toolkit-conflicts-list" />
-            <controls:CardButton Kind="Standard" HorizontalAlignment="Left" Margin="{StaticResource SettingsEditorMargin}"
-                                 AutomationProperties.AutomationId="toolkit-resolve"
-                                 Text="{x:Bind ViewModel.T.ToolkitResolve, Mode=OneWay}"
-                                 Command="{x:Bind ViewModel.ResolveCommand}" MinWidth="{StaticResource FormButtonWidth}" />
         </StackPanel>
     </StackPanel>
 </UserControl>

@@ -24,8 +24,10 @@ public static class SettingsSearch
             SettingsPageId.Subscriptions => t.Subscriptions,
             SettingsPageId.Versions => t.SettingsVersions,
             SettingsPageId.Configurations => t.SettingsConfigurations,
+            SettingsPageId.Telemetry => t.SettingsTelemetry,
             SettingsPageId.Memory => t.SettingsMemory,
             SettingsPageId.Toolkit => t.SettingsToolkit,
+            SettingsPageId.Mcp => t.SettingsMcp,
             SettingsPageId.Machines => t.SettingsMachines,
             SettingsPageId.FolderSync => t.SettingsFolderSync,
             SettingsPageId.Mutagen => t.SettingsMutagen,
@@ -114,6 +116,10 @@ public static class SettingsSearch
                 yield return new SettingsEntry(page, SettingsKeys.Configurations, InEveryLanguage(t =>
                     $"{t.ConfigurationsField} {t.ConfigurationsHelp} {t.ArgumentsField} {t.EnvironmentField} {t.AddFlag} {t.SearchWordsConfigurations}"));
                 break;
+            case SettingsPageId.Telemetry:
+                yield return new SettingsEntry(page, SettingsKeys.Telemetry,
+                    InEveryLanguage(t => $"{t.TelemetryField} {t.SearchWordsTelemetry}"));
+                break;
             case SettingsPageId.Memory:
                 yield return new SettingsEntry(page, SettingsKeys.Memory, InEveryLanguage(t =>
                     $"{t.MemoryHelp} {t.MemoryEnable} {t.MemoryStateField} {t.MemoryDataField} {t.MemoryImportTitle} " +
@@ -122,6 +128,10 @@ public static class SettingsSearch
             case SettingsPageId.Toolkit:
                 yield return new SettingsEntry(page, SettingsKeys.Toolkit, InEveryLanguage(t =>
                     $"{t.ToolkitHelp} {t.ToolkitEnable} {t.ToolkitSubscriptionsField} {t.ToolkitConflictsTitle}"));
+                break;
+            case SettingsPageId.Mcp:
+                yield return new SettingsEntry(page, SettingsKeys.Mcp, InEveryLanguage(t =>
+                    $"{t.AgentSessionsField} {t.AgentsOpenSessions} {t.AgentsRunHeadless} {t.SearchWordsMcp}"));
                 break;
             case SettingsPageId.Machines:
                 yield return new SettingsEntry(page, SettingsKeys.Machines, InEveryLanguage(t =>
@@ -137,7 +147,7 @@ public static class SettingsSearch
                 break;
             case SettingsPageId.Method:
                 yield return new SettingsEntry(page, SettingsKeys.Methods, InEveryLanguage(t =>
-                    $"{t.MethodScopeField} {t.MethodScopeAll} {t.MethodsField} {t.MethodHelp} {t.InstallPlugin} {t.MethodSubscriptionsHelp} {t.StopActionField} {t.AgentSessionsField} {t.AgentsOpenSessions} {t.AgentsRunHeadless} {t.SearchWordsMethod}"));
+                    $"{t.MethodScopeField} {t.MethodScopeAll} {t.MethodsField} {t.MethodHelp} {t.InstallPlugin} {t.MethodSubscriptionsHelp} {t.StopActionField} {t.SearchWordsMethod}"));
                 break;
             case SettingsPageId.Folders:
                 yield return new SettingsEntry(page, SettingsKeys.DefaultFolder, InEveryLanguage(t =>

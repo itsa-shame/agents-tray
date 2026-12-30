@@ -71,7 +71,7 @@ Each step ends with its tests and a check on the target system.
    file without any configuration. The settings' help and the tool say so.
 6. **When and how to use the tools** (done). In the tools' descriptions and the server's instructions, which every
    agent reads with the server; no separate skill, so nothing more to install or keep in step.
-7. **Settings and the tray** (done). `agentSessions` (schema 13), two boxes on Launch > Method in the three clients, off
+7. **Settings and the tray** (done). `agentSessions` (schema 13), two boxes on Agents > MCP server in the three clients (until 2026-12-30 on Launch > Method), off
    until ticked; the backend refuses what is not allowed and keeps the MCP server in every local subscription's settings
    (`ToolsConnections`). A prompt that did not get in is offered to copy (`launch.promptNotTyped`). A headless run is a
    row among the sessions, marked "no terminal": a click does nothing, Stop ends the run and its caller is told.

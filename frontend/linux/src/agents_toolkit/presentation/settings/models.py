@@ -71,6 +71,8 @@ class SettingsHighlight:
     freeze: bool = False
     configurations: bool = False
     methods: bool = False
+    mcp: bool = False
+    telemetry: bool = False
 
 
 def highlight_from(marked: Set[str]) -> SettingsHighlight:
@@ -90,4 +92,6 @@ def highlight_from(marked: Set[str]) -> SettingsHighlight:
         freeze=keys.FREEZE in marked,
         configurations=keys.CONFIGURATIONS in marked,
         methods=keys.METHODS in marked,
+        mcp=keys.MCP in marked,
+        telemetry=keys.TELEMETRY in marked,
     )

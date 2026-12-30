@@ -117,10 +117,12 @@ class StatusNotifierItem:
         self._connection = None
 
     def update(self, pixmap: TrayPixmap, tooltip: str) -> None:
+        # A frame of the icon's motion leaves the tooltip alone.
+        signals = ("NewIcon",) if tooltip == self._tooltip and self._pixmap is not None else ("NewIcon", "NewToolTip")
         self._pixmap = pixmap
         self._tooltip = tooltip
         if self._connection is not None:
-            for signal in ("NewIcon", "NewToolTip"):
+            for signal in signals:
                 self._connection.emit_signal(None, OBJECT_PATH, INTERFACE, signal, None)
 
     def take_activation_token(self) -> str | None:

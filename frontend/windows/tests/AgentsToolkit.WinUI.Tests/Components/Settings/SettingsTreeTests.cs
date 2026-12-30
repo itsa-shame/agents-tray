@@ -15,7 +15,8 @@ public class SettingsTreeTests
             [
                 SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System,
                 SettingsPageId.Agents, SettingsPageId.Subscriptions, SettingsPageId.Versions,
-                SettingsPageId.Configurations, SettingsPageId.Memory, SettingsPageId.Toolkit, SettingsPageId.Machines,
+                SettingsPageId.Configurations, SettingsPageId.Telemetry, SettingsPageId.Memory, SettingsPageId.Toolkit, SettingsPageId.Mcp,
+                SettingsPageId.Machines,
                 SettingsPageId.FolderSync, SettingsPageId.Mutagen,
                 SettingsPageId.Launch, SettingsPageId.Method, SettingsPageId.Folders, SettingsPageId.Terminal,
                 SettingsPageId.History, SettingsPageId.Shortcuts
@@ -25,7 +26,8 @@ public class SettingsTreeTests
             [
                 SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System,
                 SettingsPageId.Agents, SettingsPageId.Subscriptions, SettingsPageId.Versions,
-                SettingsPageId.Configurations, SettingsPageId.Memory, SettingsPageId.Toolkit, SettingsPageId.Machines,
+                SettingsPageId.Configurations, SettingsPageId.Telemetry, SettingsPageId.Memory, SettingsPageId.Toolkit, SettingsPageId.Mcp,
+                SettingsPageId.Machines,
                 SettingsPageId.FolderSync,
                 SettingsPageId.Mutagen, SettingsPageId.Launch, SettingsPageId.Method,
                 SettingsPageId.Folders, SettingsPageId.History
@@ -79,8 +81,8 @@ public class SettingsTreeTests
         Assert.Equal([SettingsPageId.Method, SettingsPageId.Folders], SettingsTree.Children(Plain, SettingsPageId.Launch));
         Assert.Equal(
             [
-                SettingsPageId.Subscriptions, SettingsPageId.Versions, SettingsPageId.Configurations, SettingsPageId.Memory,
-                SettingsPageId.Toolkit
+                SettingsPageId.Subscriptions, SettingsPageId.Versions, SettingsPageId.Configurations, SettingsPageId.Telemetry, SettingsPageId.Memory,
+                SettingsPageId.Toolkit, SettingsPageId.Mcp
             ],
             SettingsTree.Children(Full, SettingsPageId.Agents));
         Assert.Empty(SettingsTree.Children(Full, SettingsPageId.History));

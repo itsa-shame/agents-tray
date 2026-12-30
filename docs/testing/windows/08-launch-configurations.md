@@ -17,13 +17,17 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 **Needs:** three agents.
 
 1. Open the settings, **Agents › Configurations**. Pick each agent in the **Agent:** select.
+2. Pick a subscription in the **Subscription:** select.
 
 **Expect:**
 - **Configurations:** is a table with **Default** (a radio), **Name**, **Arguments**; its first row is **No configuration**.
 - Over it: "+" (**Add a configuration**), − (**Remove the configuration**), the copy button (**Copy the configuration**)
   and ✎ (**Edit the configuration**); the last three are greyed out while **No configuration** is selected.
-- Under it the help ("The radio marks the agent's default… no tokens here."), **Subscriptions:** with a row per subscription
-  of the agent, and **Telemetry:**. Nothing on the page needs scrolling at the window's first size.
+- Under it the help ("The radio marks the agent's default… no tokens here."). Nothing on the page needs scrolling at the
+  window's first size.
+- **Subscription:** holds **All subscriptions** and the agent's subscriptions of this computer. With one picked, the table
+  starts with `Agent default (…)`, its radio column reads **Chosen**, and the help says that the subscription can start
+  with a configuration of its own.
 - A configuration is edited in its sheet over the settings (✎ or a double click on its row): the steps **Name**,
   **Flags**, **Variables**, **Check**, each of them a click away; **Done** closes it, **Cancel** and Esc take back
   what it changed.
@@ -115,7 +119,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 
 **Needs:** Claude presets.
 
-1. Check the radio of **Plan**. Look at **Subscriptions:**. Click **OK**. Look at the card's launch line with the Claude main tile selected.
+1. Check the radio of **Plan**. Pick Claude's main subscription in **Subscription:**, look at the table. Click **OK**. Look at the card's launch line with the Claude main tile selected.
 2. Check the radio of **No configuration**, **OK**.
 
 **Expect:**
@@ -263,11 +267,11 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 
 **Needs:** Claude default = Plan; a second Claude subscription `Work`.
 
-1. In **Subscriptions:** open the select of `Work`, read it, choose **Accept edits**, **Apply**.
-2. Choose **No configuration**, **Apply**. Then choose `Agent default (Plan)`, **Apply**.
+1. Pick `Work` in **Subscription:**, read the table, check the radio of **Accept edits**, **Apply**.
+2. Check **No configuration**, **Apply**. Then check `Agent default (Plan)`, **Apply**.
 
 **Expect:**
-- The select holds `Agent default (Plan)`, **No configuration**, then every configuration of the agent.
+- The table holds `Agent default (Plan)`, **No configuration**, then every configuration of the agent.
 - `launch_choices` for `claude` / `<work id>` has `config_id` `accept-edits`, then `''`, then (`Agent default`) no row.
 
 ### CFG-23 · What the tray sets itself
@@ -401,7 +405,7 @@ sessions of Claude and Codex.
 ### CFG-33 · Telemetry is off by default and each switch can be left on
 `P1` · `config` `agent`
 
-1. Open Settings › Agents › Configurations, pick each agent in turn and scroll to the bottom.
+1. Open Settings › Agents › Telemetry, pick each agent in turn.
 2. With **Claude Code** picked, untick **Error reports**, press **OK**, then click **New agent** on a Claude tile and run
    `set DISABLE` in the agent's shell tool (or read the process environment with Process Explorer).
 3. Tick it again and press **OK**.
@@ -413,4 +417,4 @@ sessions of Claude and Codex.
 - After step 2 the agent has `DISABLE_TELEMETRY=1` and no `DISABLE_ERROR_REPORTING`; `<data>\settings.db` table
   `telemetry_allowed` holds one row, `claude-error-reports`. After step 3 the table is empty.
 - A Codex agent started from a tile runs `codex -c analytics.enabled=false …` (the terminal's process command line).
-- Searching the settings for `telemetry` (`телеметрия` in Russian) finds the Configurations page.
+- Searching the settings for `telemetry` (`телеметрия` in Russian) finds the Telemetry page.

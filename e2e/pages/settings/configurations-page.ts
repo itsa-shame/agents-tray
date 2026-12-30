@@ -16,7 +16,7 @@ export interface ConfigRow {
 
 /**
  * Settings › Agents › Configurations: the agent select, the table (`config:<id>`, `config:none` for No configuration),
- * the toolbar ("+", −, ⧉, ✎), the subscriptions' own choices (`subscription-config:<id>` → `choice`); a configuration
+ * the toolbar ("+", −, ⧉, ✎), the subscription select (`configurations-scope`), whose choice the radio marks; a configuration
  * is edited in its sheet (docs/settings-sheets/PLAN.md): Start (`config-start:<empty | preset id>`, the name),
  * Flags, Variables (`env:<name>`), Check (the command line, what the tray sets itself), then `config-done`.
  */
@@ -80,14 +80,15 @@ export class ConfigurationsPage {
     return this.settings.byId(row.id);
   }
 
-  /** A subscription's row under the table. */
-  subscription(subscription: string): Locator {
-    return this.settings.byId(`subscription-config:${subscription}`);
+  /** The subscription select: '' for all of them (the agent's default), else a subscription's id. */
+  get scope(): Locator {
+    return this.settings.byId('configurations-scope');
   }
 
-  /** A subscription's own choice of configuration (a select). */
-  subscriptionChoice(subscription: string): Locator {
-    return this.subscription(subscription).byId('choice');
+  /** The table for one subscription (its own choice) or, with '', for all of them. */
+  async chooseScope(subscription: string): Promise<void> {
+    await this.scope.select(subscription);
+    await this.config('inherit').waitFor({ state: subscription ? 'visible' : 'detached' });
   }
 
   /** A variable's value box in the selected configuration's editor. */

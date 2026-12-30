@@ -6,6 +6,6 @@ public enum SessionStatus
     Busy,
     Idle,
 
-    /// <summary>The agent waits for the user to approve a tool call.</summary>
+    /// <summary>The agent waits for the user: it asked a question or for the approval of a tool call.</summary>
     Waiting
 }

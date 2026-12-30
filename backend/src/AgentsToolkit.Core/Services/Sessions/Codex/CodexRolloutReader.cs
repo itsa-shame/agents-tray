@@ -13,7 +13,8 @@ namespace AgentsToolkit.Core.Services.Sessions.Codex;
 ///     (the model), <c>event_msg</c> of type <c>task_started</c>/<c>task_complete</c>/<c>turn_aborted</c>
 ///     (a turn running or not), <c>token_count</c> (context and rate limits) and the user's prompts —
 ///     <c>item_completed</c> with a <c>UserMessage</c> item in paginated rollouts (the default since
-///     Codex 0.169), <c>user_message</c> in older ones.
+///     Codex 0.169), <c>user_message</c> in older ones. A question to the user is a <c>function_call</c> of
+///     <c>request_user_input</c> without its output yet; a request to approve a command leaves no line of its own.
 /// </summary>
 public static class CodexRolloutReader
 {
@@ -27,6 +28,7 @@ public static class CodexRolloutReader
     private const int MonthlyFromMinutes = 20 * DayMinutes;
     private const string RequestMarker = "## My request:";
     private const string CodexLimitId = "codex";
+    private const string QuestionTool = "request_user_input";
 
     public static CodexSessionMeta? ReadMeta(string path)
     {
@@ -111,6 +113,8 @@ public static class CodexRolloutReader
         string? model = null;
         CodexRateLimits? limits = null;
         DateTimeOffset? last = null;
+        var asks = false;
+        var answered = new HashSet<string>(StringComparer.Ordinal);
         for (var i = lines.Count - 1; i >= 0; i--)
         {
             if (busy is not null && hasContext && model is not null && limits is not null && last is not null) break;
@@ -128,6 +132,12 @@ public static class CodexRolloutReader
             {
                 case "turn_context" when model is null:
                     model = Cap(payload?.Str("model"), MaxModelLength);
+                    break;
+                // Newer than the turn's start or end: the calls of the turn that runs now.
+                case "response_item" when busy is null && payload is { } item && item.Str("call_id") is { } call:
+                    if (item.Str("type") == "function_call_output") answered.Add(call);
+                    else if (item.Str("name") == QuestionTool && !answered.Contains(call)) asks = true;
+
                     break;
                 case "event_msg" when payload is { } message:
                     switch (message.Str("type"))
@@ -157,7 +167,7 @@ public static class CodexRolloutReader
             }
         }
 
-        return new CodexTailFacts(busy, used, window, model, limits, last);
+        return new CodexTailFacts(busy, used, window, model, limits, last, asks && busy != false);
     }
 
     /// <summary>

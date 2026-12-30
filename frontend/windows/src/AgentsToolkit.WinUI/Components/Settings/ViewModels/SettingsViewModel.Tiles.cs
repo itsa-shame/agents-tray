@@ -2,6 +2,7 @@ using System.Windows.Input;
 using AgentsToolkit.Domain.Agents;
 using AgentsToolkit.Domain.Config;
 using AgentsToolkit.Domain.Config.Draft;
+using AgentsToolkit.WinUI.Common.Controls;
 using AgentsToolkit.WinUI.Components.Settings.Models;
 using AgentsToolkit.WinUI.Components.Settings.ViewModels.Rows;
 
@@ -9,12 +10,15 @@ namespace AgentsToolkit.WinUI.Components.Settings.ViewModels;
 
 /// <summary>
 ///     The tiles page: the view (by number, tiles, icons, list) and a table of every subscription with a check box to
-///     show its tile and its background; the selected row's colours sit under the table. Everything is drafted (OK /
+///     show its tile and its background; the selected row's colours sit over the rows: under a table that grows they left the window. Everything is drafted (OK /
 ///     Apply save it), like the other pages; the card's tile menu and view menu save at once.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
-    private static readonly TileMode?[] ViewModes = [null, TileMode.Row, TileMode.TwoRows, TileMode.List];
+    /// <summary>The view select's "By their number": no view of the four is fixed.</summary>
+    private const string AutoView = "auto";
+
+    private static readonly TileMode[] ViewModes = [TileMode.Row, TileMode.TwoRows, TileMode.List];
     private ICommand? _chooseTileColor;
     private ICommand? _chooseView;
     private ICommand? _selectTile;
@@ -25,13 +29,15 @@ public sealed partial class SettingsViewModel
     private IReadOnlyList<TileSwatch> _tileSwatches = [];
 
     private ICommand? _toggleTile;
-    private IReadOnlyList<ViewOption> _viewOptions = [];
 
-    public IReadOnlyList<ViewOption> ViewOptions
-    {
-        get => _viewOptions;
-        private set => SetList(ref _viewOptions, value);
-    }
+    public IReadOnlyList<SelectOption> ViewOptions =>
+        [new(AutoView, T.ViewAuto), .. ViewModes.Select(mode => new SelectOption(mode, T.ViewName(mode)))];
+
+    /// <summary>The card's view as drafted, else saved.</summary>
+    public object SelectedView => (_draft.View is { } choice ? choice.Mode : _config?.SubscriptionView) is { } mode ? mode : AutoView;
+
+    /// <summary>What "By their number" means: tiles, icons or the list.</summary>
+    public string TileViewTip => $"{T.ViewAuto}: {T.ViewAutoDetail}";
 
     public IReadOnlyList<TileSettingsRow> TileRows
     {
@@ -72,7 +78,7 @@ public sealed partial class SettingsViewModel
         if (parameter is TileColor color) ChooseTileColor(color);
     });
 
-    private ICommand ChooseViewCommand => _chooseView ??= new RelayCommand<object?>(parameter =>
+    public ICommand ChooseViewCommand => _chooseView ??= new RelayCommand<object?>(parameter =>
         Change(draft => draft with { View = new ViewChoice(parameter is TileMode mode ? mode : null) }));
 
     /// <summary>The selected row, else the first one: the colours always belong to a row.</summary>
@@ -127,13 +133,6 @@ public sealed partial class SettingsViewModel
 
     private void UpdateTiles()
     {
-        var view = _draft.View is { } choice ? choice.Mode : _config?.SubscriptionView;
-        ViewOptions = ViewModes
-            .Select(mode => new ViewOption(mode, mode is { } m ? T.ViewName(m) : T.ViewAuto,
-                mode is null ? T.ViewAutoDetail : "", mode == view,
-                ChooseViewCommand))
-            .ToList();
-
         var selected = SelectedTileRowId;
         TileRows = _tiles.Select(tile =>
         {
@@ -148,6 +147,9 @@ public sealed partial class SettingsViewModel
         TileSwatches = TileColors.All
             .Select(c => new TileSwatch(c, T.TileColorName(c), c == color, ChooseTileColorCommand)).ToList();
         TileBackgroundLabel = selected is not null && Tile(selected) is { } tile ? T.TileBackgroundFor(tile.ListName) : "";
+        Raise(nameof(ViewOptions));
+        Raise(nameof(SelectedView));
+        Raise(nameof(TileViewTip));
         Raise(nameof(HasTileRows));
         Raise(nameof(HasNoTileRows));
         Raise(nameof(HasSelectedTileRow));

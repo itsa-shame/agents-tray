@@ -18,6 +18,8 @@ public static class SettingsKeys
     public const string Installs = "installs";
     public const string Freeze = "freeze";
     public const string Configurations = "configurations";
+    public const string Mcp = "mcp";
+    public const string Telemetry = "telemetry";
     public const string Methods = "methods";
     public const string Machines = "machines";
     public const string FolderSync = "folderSync";

@@ -2,8 +2,9 @@
 
 Every platform gets the same pixels without a graphics stack: the arithmetic follows the C# step by step, so the bytes
 match the MAUI client's. The badge takes the place of the right antenna's ball (the face stays whole); a transparent
-ring separates it from the head on any panel colour. It is accent-coloured while any session works and grey when all
-of them wait.
+ring separates it from the head on any panel colour. It is accent-coloured while any session works and grey when none
+does. The lamp takes the left antenna's ball the same way: yellow while a session waits for the user, green when one has
+finished.
 """
 
 from __future__ import annotations
@@ -28,6 +29,12 @@ _LIGHT_MARK: Final = _WHITE
 _WAITING_ON_LIGHT: Final = Rgba(0x6B, 0x6B, 0x6B)
 _WAITING_ON_DARK: Final = Rgba(0xC2, 0xC2, 0xC2)
 _LUMA_FOR_DARK_TEXT: Final = 150
+_LAMP_WAITING_ON_LIGHT: Final = Rgba(0xE0, 0x7A, 0x00)
+_LAMP_WAITING_ON_DARK: Final = Rgba(0xFF, 0xB9, 0x00)
+_LAMP_FINISHED_ON_LIGHT: Final = Rgba(0x0F, 0x8A, 0x3C)
+_LAMP_FINISHED_ON_DARK: Final = Rgba(0x6C, 0xD9, 0x7E)
+_LAMP_GAP: Final = 0.8
+"""The ring around the lamp, in shares of the badge's."""
 
 
 def render(state: TrayIconState) -> IconBitmap:
@@ -108,6 +115,17 @@ class _Painter:
         # A template icon cannot use colour: a waiting badge is drawn as a ring instead of a disc.
         self._hollow_badge = state.template and state.working == 0
         self._text = BadgeText.layout(badge_label(state.sessions), self._center_x, self._center_y, diameter)
+        # On the ball it replaces, or as close as the icon's edges let a bigger one.
+        ball_x, ball_y, _ = robot_mark.BALLS[0]
+        self._lamp_radius = state.lamp * state.size
+        self._lamp_x = max(self._lamp_radius, ball_x / self._scale)
+        self._lamp_y = max(self._lamp_radius, ball_y / self._scale)
+        if state.template:
+            self._lamp = self._mark
+        elif state.waiting > 0:
+            self._lamp = _LAMP_WAITING_ON_LIGHT if state.light_panel else _LAMP_WAITING_ON_DARK
+        else:
+            self._lamp = _LAMP_FINISHED_ON_LIGHT if state.light_panel else _LAMP_FINISHED_ON_DARK
 
     def color_at(self, x: float, y: float) -> Rgba:
         if self._has_badge:
@@ -116,7 +134,16 @@ class _Painter:
             distance = math.sqrt(dx * dx + dy * dy)
             if distance <= self._radius + self._gap / 2:
                 return self._badge_color(x, y, distance)
-        return self._mark if robot_mark.contains(x * self._scale, y * self._scale) else _TRANSPARENT
+        if self._lamp_radius > 0:
+            dx = x - self._lamp_x
+            dy = y - self._lamp_y
+            distance = math.sqrt(dx * dx + dy * dy)
+            if distance <= self._lamp_radius:
+                return self._lamp
+            if distance <= self._lamp_radius + self._gap * _LAMP_GAP:
+                return _TRANSPARENT
+        inked = robot_mark.contains(x * self._scale, y * self._scale, self._state.face)
+        return self._mark if inked else _TRANSPARENT
 
     def _badge_color(self, x: float, y: float, distance: float) -> Rgba:
         inner = self._radius - self._gap / 2

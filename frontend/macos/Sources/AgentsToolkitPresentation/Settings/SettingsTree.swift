@@ -17,7 +17,8 @@ public enum SettingsTree {
         (.appearance, nil, true), (.language, .appearance, false), (.tiles, .appearance, false),
         (.system, .appearance, false),
         (.agents, nil, true), (.subscriptions, .agents, false), (.versions, .agents, false),
-        (.configurations, .agents, false), (.memory, .agents, false), (.toolkit, .agents, false),
+        (.configurations, .agents, false), (.telemetry, .agents, false), (.memory, .agents, false), (.toolkit, .agents, false),
+        (.mcp, .agents, false),
         (.machines, nil, false), (.folderSync, .machines, false), (.mutagen, .machines, false),
         (.launch, nil, true), (.method, .launch, false), (.folders, .launch, false),
         (.history, nil, false), (.shortcuts, nil, false)
@@ -60,8 +61,10 @@ public enum SettingsTree {
         case .subscriptions: t.subscriptions
         case .versions: t.settingsVersions
         case .configurations: t.settingsConfigurations
+        case .telemetry: t.settingsTelemetry
         case .memory: t.settingsMemory
         case .toolkit: t.settingsToolkit
+        case .mcp: t.settingsMcp
         case .machines: t.settingsMachines
         case .folderSync: t.settingsFolderSync
         case .mutagen: t.settingsMutagen
@@ -93,6 +96,8 @@ public enum SettingsKey {
     public static let mutagen = "mutagen"
     public static let memory = "memory"
     public static let toolkit = "toolkit"
+    public static let mcp = "mcp"
+    public static let telemetry = "telemetry"
 
     public static func agent(_ id: String) -> String { "agent:" + id }
     public static func tile(_ id: String) -> String { "tile:" + id }
@@ -169,6 +174,8 @@ public enum SettingsSearch {
             add(SettingsKey.configurations) {
                 "\($0.configurationsField) \($0.configurationsHelp) \($0.argumentsField) \($0.environmentField) \($0.addFlag) \($0.searchWordsConfigurations)"
             }
+        case .telemetry:
+            add(SettingsKey.telemetry) { "\($0.telemetryField) \($0.searchWordsTelemetry)" }
         case .memory:
             add(SettingsKey.memory) {
                 "\($0.memoryHelp) \($0.memoryEnable) \($0.memoryStateField) \($0.memoryDataField) \($0.memoryImportTitle) \($0.memoryImportFind) \($0.memoryImportRun) \($0.searchWordsMemory)"
@@ -176,6 +183,10 @@ public enum SettingsSearch {
         case .toolkit:
             add(SettingsKey.toolkit) {
                 "\($0.toolkitHelp) \($0.toolkitEnable) \($0.toolkitSubscriptionsField) \($0.toolkitConflictsTitle) \($0.searchWordsToolkit)"
+            }
+        case .mcp:
+            add(SettingsKey.mcp) {
+                "\($0.agentSessionsField) \($0.agentsOpenSessions) \($0.agentsRunHeadless) \($0.searchWordsMcp)"
             }
         case .machines:
             add(SettingsKey.machines) {
@@ -191,7 +202,7 @@ public enum SettingsSearch {
             }
         case .method:
             add(SettingsKey.methods) {
-                "\($0.methodScopeField) \($0.methodScopeAll) \($0.methodsField) \($0.methodHelp) \($0.installPlugin) \($0.methodSubscriptionsHelp) \($0.stopActionField) \($0.agentSessionsField) \($0.agentsOpenSessions) \($0.agentsRunHeadless) \($0.searchWordsMethod)"
+                "\($0.methodScopeField) \($0.methodScopeAll) \($0.methodsField) \($0.methodHelp) \($0.installPlugin) \($0.methodSubscriptionsHelp) \($0.stopActionField) \($0.searchWordsMethod)"
             }
         case .folders:
             add(SettingsKey.defaultFolder) {

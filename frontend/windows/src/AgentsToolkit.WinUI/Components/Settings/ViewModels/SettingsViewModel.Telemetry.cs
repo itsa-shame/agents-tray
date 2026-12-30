@@ -7,8 +7,8 @@ using AgentsToolkit.WinUI.Components.Settings.ViewModels.Rows;
 namespace AgentsToolkit.WinUI.Components.Settings.ViewModels;
 
 /// <summary>
-///     The bottom of the configurations page: the shown agent's telemetry switches as check boxes, ticked = off at
-///     launch, all ticked until the person unticks one. Drafted like the rest of the page. The Antigravity CLI has no
+///     Agents › Telemetry: the picked agent's switches as check boxes (the agent is the Configurations page's too), ticked
+///     = off at launch, all ticked until the person unticks one. Drafted like the other pages. The Antigravity CLI has no
 ///     switch the tray can pass, so its page says where that choice lives instead.
 /// </summary>
 public sealed partial class SettingsViewModel

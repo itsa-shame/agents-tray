@@ -93,6 +93,31 @@ struct SettingsSheetsTests {
         #expect(!model.hasSheet && model.configRows.count == before.count + 1 && model.canApply)
     }
 
+    @Test func aSubscriptionFollowsTheAgentsDefaultUntilItHasItsOwnConfiguration() throws {
+        let model = SettingsModel(actions: RecordingActions(), api: BackendAPI(rpc: RecordingRpc()),
+                                  machines: FakeMachineActions(), folders: FakeFolderActions(),
+                                  memory: FakeMemoryActions(), toolkit: FakeToolkitActions())
+        model.apply(RemoteSamples.state(), info: BackendInfo(dataDir: "/Users/user/data", savesChanges: true),
+                    snapshot: SessionsSnapshot(detailed: false, now: RemoteSamples.now, installed: [.claude],
+                                               signedIn: [.claude], plans: [:]))
+        model.addConfig(from: try #require(LaunchData.presets(.claude).first).id)
+        let config = try #require(model.selectedConfig)
+        #expect(model.shownConfigScope.isEmpty && !model.configRows.contains { $0.id == "inherit" })
+        let scope = try #require(model.configScopeOptions.dropFirst().first).value
+
+        model.chooseConfigScope(scope)
+        #expect(model.configRows.first?.id == "inherit" && model.configRows.first?.isDefault == true)
+        #expect(model.configChoiceColumn == model.texts.configColumnChosen)
+
+        model.chooseConfigDefault(config.id)
+        #expect(model.configRows.filter(\.isDefault).map(\.id) == [config.id])
+        #expect(model.shownAgentConfigs.choiceOf(scope) == config.id && model.shownAgentConfigs.defaultId == nil)
+        model.chooseConfigDefault(nil)
+        #expect(model.shownAgentConfigs.choiceOf(scope) == AgentLaunchConfigs.noneChoice)
+        model.chooseConfigDefault(SettingsModel.inheritOption)
+        #expect(model.shownAgentConfigs.choiceOf(scope) == nil)
+    }
+
     @Test func anInstallSheetRunsOnceThenWaitsForTheScan() {
         var runs = 0
         var found: String?

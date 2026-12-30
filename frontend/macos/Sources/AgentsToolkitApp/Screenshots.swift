@@ -107,14 +107,16 @@ enum Screenshots {
 
     /// Every badge state at 1×, 2× and 3×, light and dark, side by side.
     private static func renderIcons(to file: URL) throws {
-        let states = [(0, 0), (3, 0), (3, 3), (12, 2), (2, 0), (2, 1)]
+        let working = TrayLook(sessions: 3, working: 1)
+        let states = [TrayLook(sessions: 0).still, TrayLook(sessions: 3).still, working.at(0), working.at(8), working.at(9),
+                      TrayLook(sessions: 12, working: 1, waiting: 1).still, TrayLook(sessions: 2, finished: 1).still]
         let scales: [CGFloat] = [1, 2, 3]
         let cell: CGFloat = 64
         let view = NSView(frame: NSRect(x: 0, y: 0, width: cell * CGFloat(states.count), height: cell * 6))
         for (row, dark) in [false, true].enumerated() {
             for (line, scale) in scales.enumerated() {
                 for (column, state) in states.enumerated() {
-                    let image = TrayIcon.image(sessions: state.0, working: state.1)
+                    let image = TrayIcon.image(state)
                     let side = TrayIcon.size * scale
                     let tile = NSImageView(frame: NSRect(x: CGFloat(column) * cell + 8,
                                                          y: CGFloat(row * 3 + line) * cell + 8, width: side, height: side))
@@ -122,6 +124,10 @@ enum Screenshots {
                     tile.imageScaling = .scaleProportionallyUpOrDown
                     tile.contentTintColor = dark ? .white : .black
                     view.addSubview(tile)
+                    let lamp = TrayLampView(frame: tile.frame)
+                    lamp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    lamp.look = state
+                    view.addSubview(lamp)
                 }
             }
             let band = NSView(frame: NSRect(x: 0, y: CGFloat(row * 3) * cell, width: view.frame.width, height: cell * 3))

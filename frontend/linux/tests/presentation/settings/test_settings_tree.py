@@ -24,8 +24,10 @@ def test_the_tree_lists_sections_before_their_pages_and_follows_what_the_platfor
         SettingsPageId.SUBSCRIPTIONS,
         SettingsPageId.VERSIONS,
         SettingsPageId.CONFIGURATIONS,
+        SettingsPageId.TELEMETRY,
         SettingsPageId.MEMORY,
         SettingsPageId.TOOLKIT,
+        SettingsPageId.MCP,
         SettingsPageId.MACHINES,
         SettingsPageId.LAUNCH,
         SettingsPageId.METHOD,
@@ -43,8 +45,10 @@ def test_the_tree_lists_sections_before_their_pages_and_follows_what_the_platfor
         SettingsPageId.SUBSCRIPTIONS,
         SettingsPageId.VERSIONS,
         SettingsPageId.CONFIGURATIONS,
+        SettingsPageId.TELEMETRY,
         SettingsPageId.MEMORY,
         SettingsPageId.TOOLKIT,
+        SettingsPageId.MCP,
         SettingsPageId.MACHINES,
         SettingsPageId.LAUNCH,
         SettingsPageId.METHOD,
@@ -91,8 +95,10 @@ def test_a_section_lists_the_pages_under_it() -> None:
         SettingsPageId.SUBSCRIPTIONS,
         SettingsPageId.VERSIONS,
         SettingsPageId.CONFIGURATIONS,
+        SettingsPageId.TELEMETRY,
         SettingsPageId.MEMORY,
         SettingsPageId.TOOLKIT,
+        SettingsPageId.MCP,
     )
     assert settings_tree.children(FULL, SettingsPageId.HISTORY) == ()
 

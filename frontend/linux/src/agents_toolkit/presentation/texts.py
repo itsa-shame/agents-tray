@@ -260,6 +260,12 @@ class Texts(
     no_sessions = Text("NoSessions")
     no_sessions_short = Text("NoSessionsShort")
     working = Text("Working")
+    tray_waiting_one = Text("TrayWaitingOne")
+    tray_waiting_few = Text("TrayWaitingFew")
+    tray_waiting_many = Text("TrayWaitingMany")
+    tray_finished_one = Text("TrayFinishedOne")
+    tray_finished_few = Text("TrayFinishedFew")
+    tray_finished_many = Text("TrayFinishedMany")
     idle = Text("Idle")
     waiting = Text("Waiting")
     running = Text("Running")
@@ -343,6 +349,7 @@ class Texts(
     show_hidden_tiles = Text("ShowHiddenTiles")
     all_tiles_hidden = Text("AllTilesHidden")
     settings_tiles = Text("SettingsTiles")
+    tile_view_field = Text("TileViewField")
     tile_view_title = Text("TileViewTitle")
     view_auto = Text("ViewAuto")
     view_auto_detail = Text("ViewAutoDetail")
@@ -459,11 +466,20 @@ class Texts(
     def session_count(self, n: int) -> str:
         return self._counted(n, self.sessions_one, self.sessions_few, self.sessions_many)
 
-    def tooltip(self, sessions: int, working: int) -> str:
+    def tooltip(self, sessions: int, working: int, waiting: int = 0, finished: int = 0) -> str:
+        """The tray icon's tooltip: "Agents · 3 sessions · 1 working · 1 waiting for you · 1 finished"."""
         if sessions == 0:
             return f"{self.app_title} · {self.no_sessions_short}"
-        head = f"{self.app_title} · {self.session_count(sessions)}"
-        return f"{head} · {working} {self.working}" if working > 0 else head
+        parts = [self.app_title, self.session_count(sessions)]
+        if working > 0:
+            parts.append(f"{working} {self.working}")
+        if waiting > 0:
+            parts.append(self._counted(waiting, self.tray_waiting_one, self.tray_waiting_few, self.tray_waiting_many))
+        if finished > 0:
+            parts.append(
+                self._counted(finished, self.tray_finished_one, self.tray_finished_few, self.tray_finished_many)
+            )
+        return " · ".join(parts)
 
     def session_summary(self, working: int, idle: int) -> str:
         """The card's title strip: "2 working · 1 idle", each part only when there are such sessions."""

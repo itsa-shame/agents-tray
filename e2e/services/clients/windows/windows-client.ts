@@ -22,7 +22,7 @@ export const windowsClient: ClientTarget = {
   globalHotkeys: true,
   settingsPages: [
     'Appearance', 'Language', 'Tiles', 'System',
-    'Agents', 'Subscriptions', 'Versions', 'Configurations', 'Memory', 'Toolkit', 'Machines', 'FolderSync', 'Mutagen',
+    'Agents', 'Subscriptions', 'Versions', 'Configurations', 'Telemetry', 'Memory', 'Toolkit', 'Mcp', 'Machines', 'FolderSync', 'Mutagen',
     'Launch', 'Method', 'Folders', 'Terminal',
     'History', 'Shortcuts',
   ],

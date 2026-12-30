@@ -72,6 +72,6 @@ public sealed class LocalMachineLaunches : IMachineLaunches
     {
         if (!allowed)
             throw new BackendException(BackendErrorCode.Unsupported,
-                $"The user has not allowed agents to {what} (the tray's settings, Launch > Method).");
+                $"The user has not allowed agents to {what} (the tray's settings, Agents > MCP server).");
     }
 }

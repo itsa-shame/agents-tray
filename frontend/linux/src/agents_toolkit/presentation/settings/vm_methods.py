@@ -111,14 +111,19 @@ class MethodsPart(SettingsBase):
         return self._launch_apps
 
     @property
-    def stop_closes_tab(self) -> bool:
-        """Stop closes the agent's tab (the default)."""
-        return self._shown_stop == StopAction.CLOSE_TAB
+    def stop_options(self) -> tuple[SelectOption[StopAction], ...]:
+        """What Stop closes besides the agent: its tab (the default), or the whole window (an IDE's)."""
+        return (
+            SelectOption(StopAction.CLOSE_TAB, self._t.stop_close_tab),
+            SelectOption(StopAction.CLOSE_WINDOW, self._t.stop_close_window),
+        )
 
     @property
-    def stop_closes_window(self) -> bool:
-        """Stop closes the whole window that holds the agent (an IDE's)."""
-        return self._shown_stop == StopAction.CLOSE_WINDOW
+    def selected_stop(self) -> StopAction:
+        """The Stop setting the page shows: the drafted one, else the saved one."""
+        if self._draft.stop is not None:
+            return self._draft.stop
+        return self._config.stop_action if self._config is not None else StopAction.CLOSE_TAB
 
     @property
     def _blocking_app(self) -> LaunchApp | None:
@@ -144,15 +149,8 @@ class MethodsPart(SettingsBase):
     def _is_all_method_scope(self) -> bool:
         return self._shown_method_scope == methods_page.ALL_SCOPE
 
-    @property
-    def _shown_stop(self) -> StopAction:
-        """The Stop setting the page shows: the drafted one, else the saved one."""
-        if self._draft.stop is not None:
-            return self._draft.stop
-        return self._config.stop_action if self._config is not None else StopAction.CLOSE_TAB
-
     def choose_stop_action(self, action: StopAction) -> None:
-        """A radio of "When Stop ends an agent": drafted like the other choices."""
+        """The select "When Stop stops an agent": drafted like the other choices."""
         self._change(self._with_draft(stop=action))
 
     @property
@@ -273,8 +271,8 @@ class MethodsPart(SettingsBase):
             "method_blocked_by",
             "is_method_blocked",
             "method_blocked_text",
-            "stop_closes_tab",
-            "stop_closes_window",
+            "stop_options",
+            "selected_stop",
             "agents_open_sessions",
             "agents_run_headless",
         )

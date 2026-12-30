@@ -37,7 +37,7 @@ test.describe('Launch configurations: the page', () => {
         expect(await page.copy.query()).toMatchObject({ enabled: false, tooltip: 'Copy the configuration' });
         expect(await page.edit.query()).toMatchObject({ enabled: false, tooltip: 'Edit the configuration' });
         expect((await page.help.query())?.text).toMatch(/^The radio marks the agent's default/);
-        await page.subscription('main').waitFor({ state: 'visible' });
+        expect(selectOptions(await page.scope.query()).map((option) => option.text)).toEqual(['All subscriptions', 'Main']);
         await page.config('plan').byId('name').click();
         await page.remove.waitFor({ state: 'enabled' });
         await page.edit.click();
@@ -54,8 +54,8 @@ test.describe('Launch configurations: the page', () => {
     await test.step('Plan as Claude\'s default: drafted, saved on OK, named on the launch line', async () => {
       await page.open();
       await page.draftDefault('Claude', 'plan');
-      const choice = await page.subscriptionChoice('main').waitFor({ state: 'visible' });
-      expect(selectOptions(choice).find((option) => option.value === choice?.selectedValue)?.text).toBe('Agent default (Plan)');
+      await page.chooseScope('main');
+      expect((await page.rows()).find((row) => row.IsDefault)?.Name).toBe('Agent default (Plan)');
       await page.apply.waitFor({ state: 'enabled' });
       await page.ok.click();
       await expect.poll(() => defaultConfig(sandbox, 'claude')).toBe('plan');

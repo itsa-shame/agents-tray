@@ -57,12 +57,13 @@ def test_the_view_is_drafted_and_by_number_is_the_default() -> None:
         opened = open_settings()
         show(opened)
         view_model = opened.view_model
-        assert [option.mode for option in view_model.view_options if option.is_checked] == [None]
-        assert view_model.view_options[0].detail != ""
+        assert [option.value for option in view_model.view_options][:2] == ["auto", TileMode.ROW]
+        assert view_model.selected_view == "auto"
+        assert view_model.tile_view_tip.startswith("By their number: ")
 
         view_model.choose_view(TileMode.LIST)
 
-        assert [option.mode for option in view_model.view_options if option.is_checked] == [TileMode.LIST]
+        assert view_model.selected_view == TileMode.LIST
         view_model.apply_draft()
         assert opened.actions.applied == [SettingsDraft(view=ViewChoice(mode=TileMode.LIST))]
 

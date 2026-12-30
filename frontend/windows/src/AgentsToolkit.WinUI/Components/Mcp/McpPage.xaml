@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  Settings › Agents › MCP server (SettingsViewModel.Mcp; docs/open-session/PLAN.md): what agents may do with other agents
+  through the tray's own MCP server. The user's tokens for it get their place here (docs/server-access/PLAN.md, step 3).
+-->
+<UserControl x:Class="AgentsToolkit.WinUI.Components.Mcp.McpPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:AgentsToolkit.WinUI.Common.Controls">
+    <StackPanel>
+        <TextBlock Text="{x:Bind ViewModel.T.McpHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                   Margin="{StaticResource SettingsHelpMargin}" AutomationProperties.AutomationId="mcp-help" />
+        <controls:MatchLabel Text="{x:Bind ViewModel.T.AgentSessionsField, Mode=OneWay}"
+                             IsMatch="{x:Bind ViewModel.Highlight.Mcp, Mode=OneWay}"
+                             TextStyle="{StaticResource TypeBody}"
+                             Margin="{StaticResource SettingsSectionMargin}" />
+        <controls:RadioRow IsCheckBox="True" Text="{x:Bind ViewModel.T.AgentsOpenSessions, Mode=OneWay}"
+                           IsChecked="{x:Bind ViewModel.AgentsOpenSessions, Mode=OneWay}"
+                           Run="{x:Bind ViewModel.ToggleAgentsOpenSessionsCommand}"
+                           AutomationProperties.AutomationId="agents-open-sessions" />
+        <controls:RadioRow IsCheckBox="True" Text="{x:Bind ViewModel.T.AgentsRunHeadless, Mode=OneWay}"
+                           IsChecked="{x:Bind ViewModel.AgentsRunHeadless, Mode=OneWay}"
+                           Run="{x:Bind ViewModel.ToggleAgentsRunHeadlessCommand}"
+                           AutomationProperties.AutomationId="agents-run-headless" />
+        <TextBlock Text="{x:Bind ViewModel.T.AgentSessionsHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                   Margin="{StaticResource SettingsHelpMargin}"
+                   AutomationProperties.AutomationId="agent-sessions-help" />
+    </StackPanel>
+</UserControl>

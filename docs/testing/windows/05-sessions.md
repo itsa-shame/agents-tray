@@ -89,7 +89,8 @@ session's `session_id`, found in `<home>/.claude/sessions/<pid>.json`).
 - Step 2: the title becomes Codex's own name for the thread when Codex writes one (recent versions name a thread
   after its first prompt, such as "Say hi", in `<CODEX_HOME>/session_index.jsonl`), else the first prompt ("hi");
   "working" while it answers, then "idle"; the context fill appears.
-- A Codex row never shows "needs approval" (Codex records no pending approval), even while Codex asks for one.
+- A Codex row reads "waiting for you" while Codex asks a question (its question tool), and goes on reading "working"
+  while Codex asks to approve a command: its session file records no pending approval.
 
 ### SES-07 · Codex's /rename
 `P3` · `agent`
@@ -142,8 +143,8 @@ session's `session_id`, found in `<home>/.claude/sessions/<pid>.json`).
    leave the question open.
 
 **Expect:**
-- The row reads "needs approval" until you answer; the title strip counts it under idle.
-- Claude sessions show only working and idle (their session files carry no approval state).
+- The row reads "waiting for you" with a yellow dot until you answer; the title strip counts it under idle.
+- A Claude session reads the same while Claude Code asks a question or for a permission.
 
 ### SES-11 · Antigravity without the status line
 `P3` · `agent` `system`

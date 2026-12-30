@@ -313,16 +313,16 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 
 ## Tiles
 
-### SET-29 · The view radios
+### SET-29 · The view select
 `P2` · `config`
 
 **Needs:** three to four subscriptions.
 
-1. On **Tiles** read the view section. Check **Icons**, **Apply**; check **List**, **Apply**; check **By their number**, **Apply**.
+1. On **Tiles** open the view select. Choose **Icons**, **Apply**; **List**, **Apply**; **By their number**, **Apply**.
 
 **Expect:**
-- The title reads **How the card shows subscriptions**; **By their number** has the detail "tiles up to 4, icons up to 16,
-  then the list".
+- The select is labelled **The card shows subscriptions:** (macOS: under the title **How the card shows subscriptions**);
+  its tooltip explains **By their number**: "tiles up to 4, icons up to 16, then the list".
 - The card follows each choice; `general_settings.subscription_view` is `icons`, then `list`, then NULL.
 
 ### SET-30 · The tiles table: shown or hidden
@@ -349,7 +349,7 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 ### SET-32 · A tile's background
 `P2` · `config`
 
-1. Select a row (click its name). Read the label under the table. Click the **Teal** swatch. Click **OK**.
+1. Select a row (click its name). Read the label over the table's rows. Click the **Teal** swatch. Click **OK**.
 2. Select the row again, click **No background** (the swatch with ×), **OK**.
 
 **Expect:**
@@ -478,3 +478,27 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 4. Quit the app, rename the key away (`settings.key`; the item `AgentsToolkit` in Keychain or the key ring), start it.
    - The app starts on defaults, the backend's log says that the key is not available, `settings.db` is unchanged.
 5. Quit, put the key back, start: the settings are there again.
+
+### SET-59 · Every page fits the window
+`P1`
+
+1. Open the settings and go through every page of the tree without changing the window's size.
+2. Switch the language and go through them again.
+
+**Expect:**
+- The tree shows every page. No page has a scroll bar: every setting is in sight as the page opens. Only a table with more rows than the window
+  holds may scroll, and no setting stands under it.
+
+### SET-60 · Agents › MCP server
+`P2` · `config`
+
+1. Open Agents › MCP server; tick "Open their sessions, with a prompt you read and send"; OK.
+2. Look for `agents-toolkit` among the MCP servers of a Claude subscription (`claude mcp list` in a new terminal).
+3. Untick it; OK.
+4. Search the settings for `mcp`.
+
+**Expect:**
+- Step 1: both boxes were off; the page says where the server goes and that a connected server gets it only when you
+  allow it there.
+- Step 2: the entry is there; after step 3 it is gone.
+- Step 4: the page is among the hits, Launch › Method is not.

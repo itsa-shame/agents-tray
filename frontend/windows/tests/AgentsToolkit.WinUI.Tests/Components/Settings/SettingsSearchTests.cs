@@ -210,4 +210,13 @@ public class SettingsSearchTests
         Assert.Contains(SettingsPageId.Toolkit, Find("mcp servers").Hits);
         Assert.Contains(SettingsPageId.Toolkit, Find("подключённые подписки").Hits);
     }
+
+    [Fact]
+    public void Mcp_finds_the_trays_own_server_and_not_the_launch_method()
+    {
+        Assert.Contains(SettingsPageId.Mcp, Find("mcp").Hits);
+        Assert.Contains(SettingsPageId.Mcp, Find("MCP-сервер").Hits);
+        Assert.Contains(SettingsPageId.Mcp, Find("без терминала").Hits);
+        Assert.DoesNotContain(SettingsPageId.Method, Find("mcp").Hits);
+    }
 }

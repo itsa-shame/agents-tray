@@ -42,13 +42,12 @@ public static class RobotMark
     ];
 
     /// <summary>Whether a point of the 16×16 design grid is inked.</summary>
-    public static bool Contains(double x, double y)
+    public static bool Contains(double x, double y, RobotFace face = RobotFace.Mark)
     {
         if (Balls.Any(ball => MarkGeometry.InCircle(x, y, ball.X, ball.Y, ball.R)) ||
             Stems.Any(stem => MarkGeometry.InConvexPolygon(x, y, stem))) return true;
 
         return MarkGeometry.InRoundedRect(x, y, Head.Left, Head.Top, Head.Right, Head.Bottom, Head.Radius)
-               && !Face.Any(line =>
-                   MarkGeometry.DistanceToSegment(x, y, line.X1, line.Y1, line.X2, line.Y2) <= line.Width / 2);
+               && !RobotFaceShape.Of(face).Cuts(x, y);
     }
 }

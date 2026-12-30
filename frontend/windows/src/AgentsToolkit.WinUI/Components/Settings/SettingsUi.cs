@@ -84,11 +84,6 @@ public static class SettingsUi
         return "settings-nav:" + page;
     }
 
-    public static string TilesViewId(TileMode? mode)
-    {
-        return "tiles-view:" + (mode?.ToString() ?? "auto");
-    }
-
     public static string SubscriptionId(string id)
     {
         return "subscription:" + id;
@@ -102,11 +97,6 @@ public static class SettingsUi
     public static string ConfigId(string key)
     {
         return "config:" + key;
-    }
-
-    public static string SubscriptionConfigId(string id)
-    {
-        return "subscription-config:" + id;
     }
 
     /// <summary>A row of the Method page's table: by its app's code (<c>method:default</c> for "Default (…)").</summary>

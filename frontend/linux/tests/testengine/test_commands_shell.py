@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from agents_toolkit.design import tray_icon_raster
+from agents_toolkit.design import tray_animation, tray_icon_raster
 from agents_toolkit.design.rgba import Rgba
 from agents_toolkit.design.tray_icon_state import TrayIconState
 from agents_toolkit.domain.hotkeys import KeyChord
@@ -93,7 +93,8 @@ def test_the_menu_reaches_the_panel_only_when_a_person_drives(tmp_path: Path) ->
 
 def test_the_tray_state_is_what_the_icon_shows(tmp_path: Path) -> None:
     test_rig, _tray = tray_rig(tmp_path, None, [])
-    state = TrayIconState(32, 12, 3, False, Rgba(0x33, 0x66, 0xCC, 0xFF))
+    facts = TrayIconState(32, 12, 3, False, Rgba(0x33, 0x66, 0xCC, 0xFF), waiting=1, finished=2)
+    state = tray_animation.at(facts, 0)
 
     not_yet = asyncio.run(test_rig.call("tray.state"))
     test_rig.app.state = state
@@ -102,7 +103,17 @@ def test_the_tray_state_is_what_the_icon_shows(tmp_path: Path) -> None:
 
     error = not_yet["error"]
     assert isinstance(error, dict) and error["code"] == RpcErrorCode.WRONG_STATE
-    assert shown == {"tooltip": "12 sessions, 3 working", "sessions": 12, "working": 3, "badge": "9+", "drawn": True}
+    assert shown == {
+        "tooltip": "12 sessions, 3 working",
+        "sessions": 12,
+        "working": 3,
+        "waiting": 1,
+        "finished": 2,
+        "face": "surprised",
+        "lamp": "yellow",
+        "badge": "9+",
+        "drawn": True,
+    }
 
 
 def test_the_tray_click_and_a_shortcut_reach_the_app(tmp_path: Path) -> None:

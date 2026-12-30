@@ -353,7 +353,7 @@ model). Views in `Sources/AgentsToolkitApp/Machines/`, `Folders/`, `Settings/Mac
   folder menu with a search and a hide button: a popover of its own on macOS, the app-drawn menu's search row on Linux;
   Settings › Launch › Folders' table with its search and sorts), Add machine's **Agents may use sudo without a
   password**, the card's cancel of a launch and the first copy's bar, the run's output box (the window's free height,
-  `OutputColorizer`, the copy buttons) and the telemetry check boxes at the bottom of Settings › Configurations.
+  `OutputColorizer`, the copy buttons) and the telemetry check boxes of Settings › Telemetry.
   Windows' ssh crash at exit (the tab kept with "press Enter to restart") is Windows' only: the CLI's `ssh` command and
   the runner's log read are not needed elsewhere.
 

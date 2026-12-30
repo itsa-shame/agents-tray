@@ -76,6 +76,8 @@ struct SettingsView: View {
             case .mutagen: MutagenPageView(model: model.mutagen)
             case .memory: MemoryPageView(model: model.memory)
             case .toolkit: ToolkitPageView(model: model.toolkit)
+            case .mcp: McpPage(model: model)
+            case .telemetry: TelemetryPage(model: model)
             case .method: MethodPage(model: model)
             case .folders: FoldersPage(model: model)
             case .history: HistoryFoldersPage(model: model)

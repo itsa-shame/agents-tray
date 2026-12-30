@@ -7,6 +7,7 @@ import { ServerAccessWindow } from '../pages/machines/server-access-window';
 import { ConfigurationsPage } from '../pages/settings/configurations-page';
 import { InstallationsPage } from '../pages/settings/installations-page';
 import { MachinesPage } from '../pages/settings/machines-page';
+import { McpPage } from '../pages/settings/mcp-page';
 import { MethodPage } from '../pages/settings/method-page';
 import { SettingsWindow } from '../pages/settings/settings-window';
 import { SubscriptionsPage } from '../pages/settings/subscriptions-page';
@@ -26,6 +27,7 @@ export interface PageFixtures {
   configurations: ConfigurationsPage;
   subscriptions: SubscriptionsPage;
   method: MethodPage;
+  mcp: McpPage;
   machines: MachinesPage;
   addMachine: AddMachineWindow;
   addSubscription: AddSubscriptionWindow;
@@ -42,6 +44,7 @@ export const test = harnessTest.extend<PageFixtures>({
   configurations: async ({ app }, use) => use(new ConfigurationsPage(app)),
   subscriptions: async ({ app }, use) => use(new SubscriptionsPage(app)),
   method: async ({ app }, use) => use(new MethodPage(app)),
+  mcp: async ({ app }, use) => use(new McpPage(app)),
   machines: async ({ app }, use) => use(new MachinesPage(app)),
   addMachine: async ({ app }, use) => use(new AddMachineWindow(app)),
   addSubscription: async ({ app }, use) => use(new AddSubscriptionWindow(app)),

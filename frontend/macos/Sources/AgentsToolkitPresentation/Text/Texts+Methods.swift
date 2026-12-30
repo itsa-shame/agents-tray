@@ -22,6 +22,9 @@ extension Texts {
     public var stopCloseTab: String { text("StopCloseTab") }
     public var stopCloseWindow: String { text("StopCloseWindow") }
     public var stopActionHelp: String { text("StopActionHelp") }
+    public var settingsMcp: String { text("SettingsMcp") }
+    public var mcpHelp: String { text("McpHelp") }
+    public var searchWordsMcp: String { text("SearchWordsMcp") }
     public var agentSessionsField: String { text("AgentSessionsField") }
     public var agentsOpenSessions: String { text("AgentsOpenSessions") }
     public var agentsRunHeadless: String { text("AgentsRunHeadless") }

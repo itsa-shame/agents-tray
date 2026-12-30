@@ -359,7 +359,7 @@ def test_session_rows_name_the_agent_and_a_pending_approval() -> None:
         dataclasses.replace(session, status=SessionStatus.UNKNOWN, used_tokens=None), RU, state, True
     )
 
-    assert row.details == "Antigravity · 94k of 1M · needs approval · mobile"
+    assert row.details == "Antigravity · 94k of 1M · waiting for you · mobile"
     assert row.waiting
     assert not row.working
     assert row.agent is AgentKind.ANTIGRAVITY

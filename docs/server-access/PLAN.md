@@ -48,7 +48,8 @@ All agents on a server run as one user: what one was given, the others can read 
    down meanwhile); `e2e/specs/12-remote-agents/access.spec.ts` (REM-32).
 3. **Tokens for the tray's own MCP server**, made by the user, each with a name and the modes it allows (type and wait,
    type and send in a visible terminal, run without a terminal), in place of the two boxes. The token goes into the
-   entry's variables, never onto a command line. A deleted token is refused at once.
+   entry's variables, never onto a command line. A deleted token is refused at once. They are on Settings › Agents › MCP
+   server, where the two boxes moved from Launch › Method on 2026-12-30.
 4. **Type and send**: `open_session` with `send`. Enter is pressed only once the prompt has stayed on the screen.
 
 ## Known limits

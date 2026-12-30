@@ -11,8 +11,13 @@ public static class IconPreview
     private const int Gap = 4;
     private static readonly int[] Sizes = [16, 24, 32];
 
-    private static readonly (int Sessions, int Working, bool Template)[] States =
-        [(0, 0, false), (3, 0, false), (3, 1, false), (12, 2, false), (2, 0, true), (2, 1, true)];
+    /// <summary>The counts, then the tick the motion is shown at.</summary>
+    private static readonly (int Sessions, int Working, int Waiting, int Finished, bool Template, int Tick)[] States =
+    [
+        (0, 0, 0, 0, false, 0), (3, 0, 0, 0, false, 0), (3, 1, 0, 0, false, 0), (3, 1, 0, 0, false, 8),
+        (3, 1, 0, 0, false, 9), (3, 0, 1, 0, false, 4), (12, 2, 1, 0, false, 0), (3, 0, 0, 1, false, 0),
+        (2, 0, 0, 0, true, 0), (2, 1, 0, 0, true, 0)
+    ];
 
     private static readonly Rgba AccentOnLight = new(0x00, 0x5F, 0xB8);
     private static readonly Rgba AccentOnDark = new(0x99, 0xEB, 0xFF);
@@ -31,9 +36,10 @@ public static class IconPreview
             for (var row = 0; row < Sizes.Length; row++)
             for (var column = 0; column < States.Length; column++)
             {
-                var (sessions, working, template) = States[column];
-                var icon = TrayIconRaster.Render(new TrayIconState(Sizes[row], sessions, working, light,
-                    light ? AccentOnLight : AccentOnDark, template && light));
+                var (sessions, working, waiting, finished, template, tick) = States[column];
+                var facts = new TrayIconState(Sizes[row], sessions, working, light,
+                    light ? AccentOnLight : AccentOnDark, template && light) { Waiting = waiting, Finished = finished };
+                var icon = TrayIconRaster.Render(TrayAnimation.At(facts, tick));
                 Blit(pixels, width, icon, column * cell + Gap, (theme * Sizes.Length + row) * cell + Gap);
             }
         }

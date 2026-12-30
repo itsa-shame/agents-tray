@@ -205,6 +205,12 @@ public sealed partial class Texts
     public string NoSessions => Get();
     public string NoSessionsShort => Get();
     public string Working => Get();
+    public string TrayWaitingOne => Get();
+    public string TrayWaitingFew => Get();
+    public string TrayWaitingMany => Get();
+    public string TrayFinishedOne => Get();
+    public string TrayFinishedFew => Get();
+    public string TrayFinishedMany => Get();
     public string Idle => Get();
     public string Waiting => Get();
 
@@ -299,6 +305,7 @@ public sealed partial class Texts
     public string ShowHiddenTiles => Get();
     public string AllTilesHidden => Get();
     public string SettingsTiles => Get();
+    public string TileViewField => Get();
     public string TileViewTitle => Get();
     public string ViewAuto => Get();
     public string ViewAutoDetail => Get();
@@ -436,12 +443,21 @@ public sealed partial class Texts
         return $"{n} {Plural.Pick(Language, n, SessionsOne, SessionsFew, SessionsMany)}";
     }
 
-    public string Tooltip(int sessions, int working)
+    /// <summary>The tray icon's tooltip: "Agents · 3 sessions · 1 working · 1 waiting for you · 1 finished".</summary>
+    public string Tooltip(int sessions, int working, int waiting = 0, int finished = 0)
     {
         if (sessions == 0) return $"{AppTitle} · {NoSessionsShort}";
 
-        var head = $"{AppTitle} · {SessionCount(sessions)}";
-        return working > 0 ? $"{head} · {working} {Working}" : head;
+        var parts = new List<string>(5) { AppTitle, SessionCount(sessions) };
+        if (working > 0) parts.Add($"{working} {Working}");
+
+        if (waiting > 0)
+            parts.Add($"{waiting} {Plural.Pick(Language, waiting, TrayWaitingOne, TrayWaitingFew, TrayWaitingMany)}");
+
+        if (finished > 0)
+            parts.Add($"{finished} {Plural.Pick(Language, finished, TrayFinishedOne, TrayFinishedFew, TrayFinishedMany)}");
+
+        return string.Join(" · ", parts);
     }
 
     /// <summary>The card's title strip: "2 working · 1 idle", each part only when there are such sessions.</summary>

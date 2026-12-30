@@ -79,12 +79,16 @@ internal sealed class PanelWindow : Window
         SetIcon(colors);
     }
 
-    /// <summary>Sizes the window (DIPs × monitor scale), centres it in the work area of the tray's monitor, brings it forward.</summary>
+    /// <summary>
+    ///     Sizes the window (DIPs × monitor scale), no bigger than the work area of the tray's monitor (a laptop at 150 %
+    ///     leaves 672 DIPs over the taskbar, and the buttons are at the bottom), centres it there, brings it forward.
+    /// </summary>
     public void Show(Size size)
     {
         var area = _trayArea();
         var app = AppWindow;
-        app.Resize(new SizeInt32((int)Math.Round(size.Width * area.Scale), (int)Math.Round(size.Height * area.Scale)));
+        app.Resize(new SizeInt32(Math.Min((int)Math.Round(size.Width * area.Scale), area.Work.Width),
+            Math.Min((int)Math.Round(size.Height * area.Scale), area.Work.Height)));
         var outer = app.Size;
         app.Move(new PointInt32(area.Work.Left + (area.Work.Width - outer.Width) / 2,
             area.Work.Top + (area.Work.Height - outer.Height) / 2));

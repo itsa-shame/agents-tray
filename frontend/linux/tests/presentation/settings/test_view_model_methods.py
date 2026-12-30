@@ -191,10 +191,11 @@ def test_the_stop_action_is_drafted_and_ok_saves_it() -> None:
         show(opened)
         view_model = opened.view_model
 
-        assert view_model.stop_closes_tab and not view_model.stop_closes_window
+        assert [option.value for option in view_model.stop_options] == [StopAction.CLOSE_TAB, StopAction.CLOSE_WINDOW]
+        assert view_model.selected_stop == StopAction.CLOSE_TAB
         view_model.choose_stop_action(StopAction.CLOSE_WINDOW)
 
-        assert view_model.stop_closes_window and view_model.can_apply
+        assert view_model.selected_stop == StopAction.CLOSE_WINDOW and view_model.can_apply
         view_model.ok()
         assert opened.actions.applied[-1].stop == StopAction.CLOSE_WINDOW
 

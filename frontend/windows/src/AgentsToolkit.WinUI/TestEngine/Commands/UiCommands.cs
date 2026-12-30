@@ -1,5 +1,6 @@
 using AgentsToolkit.WinUI.Common;
 using AgentsToolkit.WinUI.Platform.Interop;
+using AgentsToolkit.WinUI.Components.Settings;
 using AgentsToolkit.WinUI.TestEngine.Channel;
 using AgentsToolkit.WinUI.TestEngine.Commands.Models;
 using AgentsToolkit.WinUI.TestEngine.Helpers;
@@ -44,6 +45,7 @@ public static class UiCommands
         return VisualTree.Windows().Select(item =>
         {
             var (width, height) = VisualTree.OuterSize(item.Window);
+            var settings = item.Window.Content as SettingsView;
             return new
             {
                 name = item.Name,
@@ -51,7 +53,9 @@ public static class UiCommands
                 page = item.Window.Content?.GetType().Name,
                 width,
                 height,
-                visible = item.Window.AppWindow.IsVisible
+                visible = item.Window.AppWindow.IsVisible,
+                hiddenHeight = settings is null ? (double?)null : Math.Round(settings.HiddenHeight),
+                hiddenNavHeight = settings is null ? (double?)null : Math.Round(settings.HiddenNavHeight)
             };
         }).ToList();
     }

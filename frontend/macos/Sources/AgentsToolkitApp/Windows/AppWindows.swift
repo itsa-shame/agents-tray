@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 final class AppWindows {
     static let historySize = NSSize(width: 720, height: 600)
-    static let settingsSize = NSSize(width: 860, height: 620)
+    static let settingsSize = NSSize(width: 860, height: 700)
 
     let history: HistoryModel
     let settings: SettingsModel

@@ -18,6 +18,7 @@
              xmlns:folders="using:AgentsToolkit.WinUI.Components.Folders"
              xmlns:machines="using:AgentsToolkit.WinUI.Components.Machines"
              xmlns:memory="using:AgentsToolkit.WinUI.Components.Memory"
+             xmlns:mcp="using:AgentsToolkit.WinUI.Components.Mcp"
              xmlns:toolkit="using:AgentsToolkit.WinUI.Components.Toolkit"
              xmlns:rows="using:AgentsToolkit.WinUI.Components.Settings.ViewModels.Rows"
              xmlns:settings="using:AgentsToolkit.WinUI.Components.Settings">
@@ -44,7 +45,7 @@
                          Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                          PlaceholderText="{x:Bind ViewModel.T.SettingsSearch, Mode=OneWay}"
                          Style="{StaticResource Field}" Margin="{StaticResource SettingsQueryMargin}" />
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="NavScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Nav), Mode=OneWay}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="rows:SettingsNavItem">
@@ -161,22 +162,22 @@
                                                 IsMatch="{x:Bind ViewModel.Highlight.Language, Mode=OneWay}" />
                         </Grid>
 
-                        <!-- Tiles: how the card shows the subscriptions, then a table of every subscription; the colours under it. -->
+                        <!-- Tiles: how the card shows the subscriptions, then a table of every subscription; the selected one's colours over its rows. -->
                         <StackPanel Visibility="{x:Bind ViewModel.IsTilesPage, Mode=OneWay}">
-                            <controls:MatchLabel Text="{x:Bind ViewModel.T.TileViewTitle, Mode=OneWay}"
-                                                 IsMatch="{x:Bind ViewModel.Highlight.TileView, Mode=OneWay}"
-                                                 TextStyle="{StaticResource SectionTitle}"
-                                                 Margin="{StaticResource SettingsSectionMargin}" />
-                            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.ViewOptions), Mode=OneWay}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="rows:ViewOption">
-                                        <controls:RadioRow Text="{x:Bind Text}" Detail="{x:Bind Detail}"
-                                                           AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.TilesViewId(Mode)}"
-                                                           IsChecked="{x:Bind IsChecked}" Run="{x:Bind Choose}"
-                                                           Parameter="{x:Bind Mode}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind ViewModel.T.TileViewField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                                    AutomationProperties.AutomationId="tiles-view"
+                                                    ToolTipService.ToolTip="{x:Bind ViewModel.TileViewTip, Mode=OneWay}"
+                                                    Options="{x:Bind ViewModel.ViewOptions, Mode=OneWay}"
+                                                    SelectedValue="{x:Bind ViewModel.SelectedView, Mode=OneWay}"
+                                                    ChooseCommand="{x:Bind ViewModel.ChooseViewCommand}"
+                                                    IsMatch="{x:Bind ViewModel.Highlight.TileView, Mode=OneWay}" />
+                            </Grid>
 
                             <controls:MatchLabel Text="{x:Bind ViewModel.T.TilesTitle, Mode=OneWay}"
                                                  IsMatch="{x:Bind ViewModel.Highlight.Tiles, Mode=OneWay}"
@@ -189,6 +190,37 @@
                                         <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.ShowAllTiles, Mode=OneWay}"
                                                              Command="{x:Bind ViewModel.ShowAllTilesCommand}"
                                                              IsEnabled="{x:Bind ViewModel.CanShowAllTiles, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <!-- The selected row's background: the colours, its current one ringed. -->
+                                    <StackPanel Visibility="{x:Bind ViewModel.HasSelectedTileRow, Mode=OneWay}"
+                                                Orientation="Horizontal" Spacing="{StaticResource FormLabelSpacing}"
+                                                Padding="{StaticResource TableToolbarPadding}">
+                                        <TextBlock Text="{x:Bind ViewModel.TileBackgroundLabel, Mode=OneWay}"
+                                                   Style="{StaticResource TypeBody}" VerticalAlignment="Center" />
+                                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.TileSwatches), Mode=OneWay}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource SwatchSpacing}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="rows:TileSwatch">
+                                                    <!-- A button: its command takes the colour itself (CellButton keeps it managed). -->
+                                                    <controls:CellButton Padding="0" CornerRadius="14" Run="{x:Bind Choose}"
+                                                                         Parameter="{x:Bind Color}"
+                                                                         ToolTipService.ToolTip="{x:Bind Name}">
+                                                        <Border BorderThickness="2" CornerRadius="14" Padding="2"
+                                                                BorderBrush="{x:Bind settings:SettingsUi.AccentRing(IsChecked)}">
+                                                            <Border Style="{StaticResource Swatch}"
+                                                                    Background="{x:Bind controls:Ui.Tint(Color)}">
+                                                                <controls:Glyph Icon="{x:Bind design:Icons.Close}"
+                                                                                Visibility="{x:Bind IsNone}" />
+                                                            </Border>
+                                                        </Border>
+                                                    </controls:CellButton>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                     </StackPanel>
                                     <Rectangle Style="{StaticResource TableLine}" />
                                     <Grid Visibility="{x:Bind ViewModel.HasTileRows, Mode=OneWay}">
@@ -268,37 +300,6 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- The selected row's background: the colours, its current one ringed. -->
-                            <StackPanel Visibility="{x:Bind ViewModel.HasSelectedTileRow, Mode=OneWay}"
-                                        Margin="{StaticResource TableHelpMargin}">
-                                <TextBlock Text="{x:Bind ViewModel.TileBackgroundLabel, Mode=OneWay}"
-                                           Style="{StaticResource TypeBody}" />
-                                <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.TileSwatches), Mode=OneWay}"
-                                              Margin="{StaticResource SwatchesMargin}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource SwatchSpacing}" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="rows:TileSwatch">
-                                            <!-- A button: its command takes the colour itself (CellButton keeps it managed). -->
-                                            <controls:CellButton Padding="0" CornerRadius="14" Run="{x:Bind Choose}"
-                                                                 Parameter="{x:Bind Color}"
-                                                                 ToolTipService.ToolTip="{x:Bind Name}">
-                                                <Border BorderThickness="2" CornerRadius="14" Padding="2"
-                                                        BorderBrush="{x:Bind settings:SettingsUi.AccentRing(IsChecked)}">
-                                                    <Border Style="{StaticResource Swatch}"
-                                                            Background="{x:Bind controls:Ui.Tint(Color)}">
-                                                        <controls:Glyph Icon="{x:Bind design:Icons.Close}"
-                                                                        Visibility="{x:Bind IsNone}" />
-                                                    </Border>
-                                                </Border>
-                                            </controls:CellButton>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
                             <controls:MatchLabel Text="{x:Bind ViewModel.T.TilesHelp, Mode=OneWay}"
                                                  IsMatch="{x:Bind ViewModel.Highlight.Tiles, Mode=OneWay}"
                                                  TextStyle="{StaticResource TypeCaption}" Wrap="True"
@@ -702,17 +703,29 @@
                           own configurations, and the telemetry switches.
                         -->
                         <StackPanel Visibility="{x:Bind ViewModel.IsConfigurationsPage, Mode=OneWay}">
-                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" RowSpacing="8"
+                                  Margin="{StaticResource SettingsFormMargin}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
                                 <TextBlock Text="{x:Bind ViewModel.T.AgentField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
                                 <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
                                                     AutomationProperties.AutomationId="configurations-agent"
                                                     Options="{x:Bind ViewModel.LaunchAgentOptions, Mode=OneWay}"
                                                     SelectedValue="{x:Bind ViewModel.SelectedLaunchAgent, Mode=OneWay}"
                                                     ChooseCommand="{x:Bind ViewModel.ChooseLaunchAgentCommand}" />
+                                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.T.MethodScopeField, Mode=OneWay}"
+                                           Style="{StaticResource TypeBody}" />
+                                <controls:SelectBox Grid.Row="1" Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                                    AutomationProperties.AutomationId="configurations-scope"
+                                                    Options="{x:Bind ViewModel.ConfigScopeOptions, Mode=OneWay}"
+                                                    SelectedValue="{x:Bind ViewModel.SelectedConfigScope, Mode=OneWay}"
+                                                    ChooseCommand="{x:Bind ViewModel.ChooseConfigScopeCommand}" />
                             </Grid>
 
                             <controls:MatchLabel Text="{x:Bind ViewModel.T.ConfigurationsField, Mode=OneWay}"
@@ -750,7 +763,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="{StaticResource TableArgumentsColumn}" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{x:Bind ViewModel.T.ColumnDefault, Mode=OneWay}"
+                                        <TextBlock Text="{x:Bind ViewModel.ConfigChoiceColumn, Mode=OneWay}"
                                                    Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
                                         <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.T.ColumnName, Mode=OneWay}"
                                                    Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
@@ -807,51 +820,37 @@
                                     </ItemsControl>
                                 </StackPanel>
                             </Border>
-                            <controls:MatchLabel Text="{x:Bind ViewModel.T.ConfigurationsHelp, Mode=OneWay}"
+                            <controls:MatchLabel Text="{x:Bind ViewModel.ConfigTableHelp, Mode=OneWay}"
                                                  AutomationProperties.AutomationId="configurations-help"
                                                  IsMatch="{x:Bind ViewModel.Highlight.Configurations, Mode=OneWay}"
                                                  TextStyle="{StaticResource TypeCaption}" Wrap="True"
                                                  Margin="{StaticResource TableHelpMargin}" />
+                        </StackPanel>
 
-                            <!-- The agent's subscriptions: each starts with its own configuration or the agent's default. -->
-                            <StackPanel Visibility="{x:Bind ViewModel.HasSubscriptionConfigRows, Mode=OneWay}">
-                                <TextBlock Text="{x:Bind ViewModel.T.SubscriptionsField, Mode=OneWay}"
-                                           Style="{StaticResource TypeBody}" Margin="{StaticResource TableLabelMargin}" />
-                                <Border Style="{StaticResource Table}">
-                                    <ItemsControl AutomationProperties.AutomationId="configurations-subscriptions"
-                                                  ItemsSource="{x:Bind controls:Ui.Items(ViewModel.SubscriptionConfigRows), Mode=OneWay}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="rows:SubscriptionConfigRow">
-                                                <Grid AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.SubscriptionConfigId(Id)}"
-                                                      Padding="{StaticResource TableCellPadding}">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource TypeBody}" />
-                                                    <controls:SelectBox Grid.Column="1" AutomationProperties.AutomationId="choice"
-                                                                        Width="{StaticResource SelectWidth}"
-                                                                        Options="{x:Bind Options}"
-                                                                        SelectedValue="{x:Bind Selected}"
-                                                                        ChooseCommand="{x:Bind Choose}" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </Border>
-                                <TextBlock Text="{x:Bind ViewModel.T.SubscriptionsConfigHelp, Mode=OneWay}"
-                                           Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
-                            </StackPanel>
-
-                            <!--
-                              Telemetry: the agent's switches, ticked = off at launch (the default). The Antigravity CLI keeps
-                              its choice with the account, so a note says where instead.
-                            -->
-                            <TextBlock Text="{x:Bind ViewModel.T.TelemetryField, Mode=OneWay}" Style="{StaticResource TypeBody}"
-                                       Margin="{StaticResource SettingsSectionMargin}" />
+                        <!--
+                          Telemetry: the agent select, then its switches, ticked = off at launch (the default). The Antigravity
+                          CLI keeps its choice with the account, so a note says where instead.
+                        -->
+                        <StackPanel Visibility="{x:Bind ViewModel.IsTelemetryPage, Mode=OneWay}">
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind ViewModel.T.AgentField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                                    AutomationProperties.AutomationId="telemetry-agent"
+                                                    Options="{x:Bind ViewModel.LaunchAgentOptions, Mode=OneWay}"
+                                                    SelectedValue="{x:Bind ViewModel.SelectedLaunchAgent, Mode=OneWay}"
+                                                    ChooseCommand="{x:Bind ViewModel.ChooseLaunchAgentCommand}" />
+                            </Grid>
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.TelemetryField, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Telemetry, Mode=OneWay}"
+                                                 TextStyle="{StaticResource TypeBody}"
+                                                 Margin="{StaticResource SettingsSectionMargin}" />
                             <StackPanel Visibility="{x:Bind ViewModel.HasTelemetryRows, Mode=OneWay}">
                                 <Border Style="{StaticResource Table}">
-                                    <ItemsControl AutomationProperties.AutomationId="configurations-telemetry"
+                                    <ItemsControl AutomationProperties.AutomationId="telemetry-switches"
                                                   ItemsSource="{x:Bind controls:Ui.Items(ViewModel.TelemetryRows), Mode=OneWay}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="rows:TelemetryRow">
@@ -882,29 +881,44 @@
                                     </ItemsControl>
                                 </Border>
                                 <TextBlock Text="{x:Bind ViewModel.T.TelemetryHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                                           AutomationProperties.AutomationId="configurations-telemetry-help"
+                                           AutomationProperties.AutomationId="telemetry-help"
                                            Margin="{StaticResource TableHelpMargin}" />
                             </StackPanel>
                             <TextBlock Text="{x:Bind ViewModel.TelemetryNote, Mode=OneWay}"
                                        Visibility="{x:Bind ViewModel.HasTelemetryNote, Mode=OneWay}"
-                                       AutomationProperties.AutomationId="configurations-telemetry-note"
+                                       AutomationProperties.AutomationId="telemetry-note"
                                        Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
                         </StackPanel>
 
                         <!--
-                          Method, laid out like Configurations: the subscription select ("All subscriptions" first: the
+                          Method: what Stop closes besides the agent (its tab, or the whole window: an IDE's, Windows
+                          Terminal's), above the table, which grows with the apps found: under it the choice would leave the
+                          window. Then as Configurations: the subscription select ("All subscriptions" first: the
                           default method), then the table of the apps agents start in with the picked one's method checked
                           ("Default (…)" first for a subscription: it follows the default); an IDE's plugin column holds
                           its state or "Install Plugin". OK / Apply wait while a chosen IDE lacks the plugin.
                         -->
                         <StackPanel Visibility="{x:Bind ViewModel.IsMethodPage, Mode=OneWay}">
-                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" RowSpacing="8"
+                                  Margin="{StaticResource SettingsFormMargin}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{x:Bind ViewModel.T.MethodScopeField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="{x:Bind ViewModel.T.StopActionField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
                                 <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                                    AutomationProperties.AutomationId="stop-action"
+                                                    ToolTipService.ToolTip="{x:Bind ViewModel.T.StopActionHelp, Mode=OneWay}"
+                                                    Options="{x:Bind ViewModel.StopOptions, Mode=OneWay}"
+                                                    SelectedValue="{x:Bind ViewModel.SelectedStop, Mode=OneWay}"
+                                                    ChooseCommand="{x:Bind ViewModel.ChooseStopCommand}" />
+                                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.T.MethodScopeField, Mode=OneWay}"
+                                           Style="{StaticResource TypeBody}" />
+                                <controls:SelectBox Grid.Row="1" Grid.Column="1" Width="{StaticResource SelectWidth}"
                                                     AutomationProperties.AutomationId="method-scope"
                                                     Options="{x:Bind ViewModel.MethodScopeOptions, Mode=OneWay}"
                                                     SelectedValue="{x:Bind ViewModel.SelectedMethodScope, Mode=OneWay}"
@@ -1029,40 +1043,6 @@
                                        Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
                                        Margin="{StaticResource TableHelpMargin}"
                                        AutomationProperties.AutomationId="method-blocked" />
-
-                            <!-- What Stop closes besides the agent: its tab, or the whole window (an IDE's, Windows Terminal's). -->
-                            <controls:MatchLabel Text="{x:Bind ViewModel.T.StopActionField, Mode=OneWay}"
-                                                 IsMatch="{x:Bind ViewModel.Highlight.Methods, Mode=OneWay}"
-                                                 TextStyle="{StaticResource TypeBody}"
-                                                 Margin="{StaticResource SettingsSectionMargin}" />
-                            <controls:RadioRow Text="{x:Bind ViewModel.T.StopCloseTab, Mode=OneWay}"
-                                               IsChecked="{x:Bind ViewModel.StopClosesTab, Mode=OneWay}"
-                                               Run="{x:Bind ViewModel.StopCloseTabCommand}"
-                                               AutomationProperties.AutomationId="stop-close-tab" />
-                            <controls:RadioRow Text="{x:Bind ViewModel.T.StopCloseWindow, Mode=OneWay}"
-                                               IsChecked="{x:Bind ViewModel.StopClosesWindow, Mode=OneWay}"
-                                               Run="{x:Bind ViewModel.StopCloseWindowCommand}"
-                                               AutomationProperties.AutomationId="stop-close-window" />
-                            <TextBlock Text="{x:Bind ViewModel.T.StopActionHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                                       Margin="{StaticResource SettingsHelpMargin}"
-                                       AutomationProperties.AutomationId="stop-action-help" />
-
-                            <!-- What agents may do with other agents through the tray's MCP server (docs/open-session). -->
-                            <controls:MatchLabel Text="{x:Bind ViewModel.T.AgentSessionsField, Mode=OneWay}"
-                                                 IsMatch="{x:Bind ViewModel.Highlight.Methods, Mode=OneWay}"
-                                                 TextStyle="{StaticResource TypeBody}"
-                                                 Margin="{StaticResource SettingsSectionMargin}" />
-                            <controls:RadioRow IsCheckBox="True" Text="{x:Bind ViewModel.T.AgentsOpenSessions, Mode=OneWay}"
-                                               IsChecked="{x:Bind ViewModel.AgentsOpenSessions, Mode=OneWay}"
-                                               Run="{x:Bind ViewModel.ToggleAgentsOpenSessionsCommand}"
-                                               AutomationProperties.AutomationId="agents-open-sessions" />
-                            <controls:RadioRow IsCheckBox="True" Text="{x:Bind ViewModel.T.AgentsRunHeadless, Mode=OneWay}"
-                                               IsChecked="{x:Bind ViewModel.AgentsRunHeadless, Mode=OneWay}"
-                                               Run="{x:Bind ViewModel.ToggleAgentsRunHeadlessCommand}"
-                                               AutomationProperties.AutomationId="agents-run-headless" />
-                            <TextBlock Text="{x:Bind ViewModel.T.AgentSessionsHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                                       Margin="{StaticResource SettingsHelpMargin}"
-                                       AutomationProperties.AutomationId="agent-sessions-help" />
                         </StackPanel>
 
                         <!-- Machines: this computer and the servers, a server's details (MachinesPage). -->
@@ -1080,6 +1060,9 @@
 
                         <!-- Agents › Shared toolkit: its switch, the subscriptions' boxes, the conflicts (ToolkitPage). -->
                         <toolkit:ToolkitPage x:Name="Toolkit" Visibility="{x:Bind ViewModel.IsToolkitPage, Mode=OneWay}" />
+
+                        <!-- Agents › MCP server: what agents may do with other agents through it (McpPage). -->
+                        <mcp:McpPage x:Name="Mcp" Visibility="{x:Bind ViewModel.IsMcpPage, Mode=OneWay}" />
 
                         <!-- Folders: the default one. -->
                         <StackPanel Visibility="{x:Bind ViewModel.IsFoldersPage, Mode=OneWay}">

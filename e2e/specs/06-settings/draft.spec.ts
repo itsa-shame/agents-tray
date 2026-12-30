@@ -7,7 +7,7 @@ import { workFolder } from '../../services/sandbox/sandbox';
 test.describe('Settings: OK and Cancel', () => {
   test('SET-23 · OK saves every drafted page at once and closes', cases('SET-23'), async ({ sandbox, settings }) => {
     await settings.open('Tiles');
-    await settings.tiles.view('TwoRows').click();
+    await settings.tiles.choose('TwoRows');
     await settings.goTo('Folders');
     const pin = await settings.folders.pinned.click();
     const folder = pin.detail as string;
@@ -31,7 +31,7 @@ test.describe('Settings: OK and Cancel', () => {
 
       await test.step('two pages drafted, then Cancel: nothing saved', async () => {
         await settings.open('Tiles');
-        await settings.tiles.view('List').click();
+        await settings.tiles.choose('List');
         await settings.goTo('History');
         const row = settings.historyFolders.folder(siteA);
         await row.waitFor({ state: 'visible', timeoutMs: 15_000 });
@@ -46,8 +46,7 @@ test.describe('Settings: OK and Cancel', () => {
 
       await test.step('opened again: the saved choices, nothing to apply', async () => {
         await settings.open('Tiles');
-        expect((await settings.tiles.view('auto').query())?.isChecked).toBe(true);
-        expect((await settings.tiles.view('List').query())?.isChecked).toBe(false);
+        expect((await settings.tiles.view.query())?.selectedValue).toBe('auto');
         await settings.goTo('History');
         await settings.historyFolders.folder(siteA).waitFor({ match: { 'model.IsPinned': false } });
         expect((await settings.apply.query())?.enabled).toBe(false);

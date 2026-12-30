@@ -23,6 +23,8 @@ _PAGE_FLAGS: tuple[tuple[str, SettingsPageId], ...] = (
     ("is_configurations_page", SettingsPageId.CONFIGURATIONS),
     ("is_memory_page", SettingsPageId.MEMORY),
     ("is_toolkit_page", SettingsPageId.TOOLKIT),
+    ("is_mcp_page", SettingsPageId.MCP),
+    ("is_telemetry_page", SettingsPageId.TELEMETRY),
     ("is_machines_page", SettingsPageId.MACHINES),
     ("is_method_page", SettingsPageId.METHOD),
     ("is_folders_page", SettingsPageId.FOLDERS),
@@ -125,6 +127,14 @@ class NavigationPart(SettingsBase):
     @property
     def is_toolkit_page(self) -> bool:
         return self._is_page(SettingsPageId.TOOLKIT)
+
+    @property
+    def is_telemetry_page(self) -> bool:
+        return self._is_page(SettingsPageId.TELEMETRY)
+
+    @property
+    def is_mcp_page(self) -> bool:
+        return self._is_page(SettingsPageId.MCP)
 
     @property
     def is_machines_page(self) -> bool:

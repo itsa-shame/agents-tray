@@ -3,9 +3,9 @@ import AgentsToolkitProtocol
 import SwiftUI
 
 /// Settings › Agents › Shared toolkit (docs/shared-toolkit/PLAN.md): the help, the switch (ticking it opens the first
-/// merge in its sheet), what the toolkit holds and when it last checked, the newest changes of its history with All
-/// changes… and Clear history… (docs/toolkit-history/PLAN.md), every subscription with its own box, and the conflicts
-/// that wait with Resolve…, which opens them in the sheet (ToolkitMergeSheetView).
+/// merge in its sheet), what the toolkit holds and when it last checked, the conflicts that wait with Resolve…, which
+/// opens them in the sheet (ToolkitMergeSheetView), every subscription with its own box, and the newest changes of its
+/// history (docs/toolkit-history/PLAN.md), whose All changes… and Clear history… stand on top.
 struct ToolkitPageView: View {
     private static let labelWidth: CGFloat = 130
 
@@ -26,9 +26,26 @@ struct ToolkitPageView: View {
                     fact(texts.toolkitLastPassField, model.lastPassText, id: "toolkit-last-pass")
                 }
             }
-            if model.hasInfo { history }
-            subscriptions
+            // The history's buttons stand over whatever grows. What waits for a choice comes first, the history's rows last:
+            // a longer list must not push a setting out of sight.
+            if model.hasInfo { historyButtons }
             if model.hasConflicts { conflicts }
+            subscriptions
+            if model.hasInfo { history }
+        }
+    }
+
+    private var historyButtons: some View {
+        let texts = model.texts
+        let all: @MainActor () -> Void = { model.openHistory() }
+        let clear: @MainActor () -> Void = { model.openClear() }
+        return HStack(spacing: 8) {
+            Button(texts.toolkitHistoryAll, action: all).disabled(!model.hasHistory)
+                .control("toolkit-history-all", text: texts.toolkitHistoryAll, enabled: model.hasHistory,
+                         actions: ControlActions(click: model.hasHistory ? all : nil))
+            Button(texts.toolkitHistoryClear, action: clear).disabled(!model.hasHistory)
+                .control("toolkit-history-clear", text: texts.toolkitHistoryClear, enabled: model.hasHistory,
+                         actions: ControlActions(click: model.hasHistory ? clear : nil))
         }
     }
 
@@ -36,8 +53,6 @@ struct ToolkitPageView: View {
     /// Clear history… asks first in a sheet (docs/toolkit-history/PLAN.md).
     private var history: some View {
         let texts = model.texts
-        let all: @MainActor () -> Void = { model.openHistory() }
-        let clear: @MainActor () -> Void = { model.openClear() }
         return VStack(alignment: .leading, spacing: 4) {
             Text(texts.toolkitHistoryField).font(.headline)
             if model.showsHistoryEmpty { HelpText(id: "toolkit-history-empty", text: texts.toolkitHistoryEmpty) }
@@ -47,15 +62,6 @@ struct ToolkitPageView: View {
                 }
             }
             .control("toolkit-history-list")
-            HStack(spacing: 8) {
-                Button(texts.toolkitHistoryAll, action: all).disabled(!model.hasHistory)
-                    .control("toolkit-history-all", text: texts.toolkitHistoryAll, enabled: model.hasHistory,
-                             actions: ControlActions(click: model.hasHistory ? all : nil))
-                Button(texts.toolkitHistoryClear, action: clear).disabled(!model.hasHistory)
-                    .control("toolkit-history-clear", text: texts.toolkitHistoryClear, enabled: model.hasHistory,
-                             actions: ControlActions(click: model.hasHistory ? clear : nil))
-            }
-            .padding(.top, 4)
         }
         .padding(.top, 8)
         .control("toolkit-history")

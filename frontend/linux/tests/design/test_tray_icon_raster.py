@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from agents_toolkit.design import icon_preview, robot_mark, tray_icon_raster
+from agents_toolkit.design import icon_preview, robot_mark, tray_animation, tray_icon_raster
 from agents_toolkit.design.icon_bitmap import IconBitmap
 from agents_toolkit.design.rgba import Rgba
 from agents_toolkit.design.tray_icon_state import TrayIconState
@@ -125,6 +125,26 @@ def test_a_template_icon_is_black_with_a_hollow_badge_while_sessions_wait() -> N
             TrayIconState(16, 2, 1, True, ACCENT, mark=Rgba(0x4C, 0xC2, 0xFF)),
             "7a10744939aa6b09d35284d4fe78330a2da6aa4ceee7e4a707f5ab51d9cecd0c",
         ),
+        (
+            tray_animation.at(TrayIconState(16, 3, 0, False, ACCENT), 0),
+            "120ae81cb687a61fadfe38fd9ced26720fd55e5647a8426f693838deb15eff15",
+        ),
+        (
+            tray_animation.at(TrayIconState(24, 3, 1, True, ACCENT), 8),
+            "30762a21a1b455341a835cd83c54d188d714c13368ca5fdc527dc81accdd7ee8",
+        ),
+        (
+            tray_animation.at(TrayIconState(32, 3, 1, False, ACCENT), 9),
+            "1dba529afa0025eb73bba87296556f2e9d37321c7aff3d64132cc17e3ed6e230",
+        ),
+        (
+            tray_animation.at(TrayIconState(32, 3, 1, True, ACCENT, waiting=1), 4),
+            "754dc50ee090ca474be6f9a8d22592a9ac114937fcde230b431182b7f758ef5a",
+        ),
+        (
+            tray_animation.at(TrayIconState(20, 2, 0, False, ACCENT, finished=1), 0),
+            "992b28e332206618ceeff6fc144aa6172181845040137d4fafbf8fdd63091fc8",
+        ),
     ],
 )
 def test_the_pixels_are_byte_identical_to_the_csharp_raster(state: TrayIconState, sha256: str) -> None:
@@ -149,7 +169,7 @@ def test_the_preview_shows_every_state_on_light_and_dark_panels(preview: IconBit
 def test_the_preview_is_byte_identical_to_the_csharp_one(preview: IconBitmap) -> None:
     """SHA-256 of IconPreview.Render().Rgba from the C# code."""
     assert (
-        hashlib.sha256(preview.rgba).hexdigest() == "7bc347438b05a84be5ec60bb4e4facae82d7b8b400dfc708b411af75519f9791"
+        hashlib.sha256(preview.rgba).hexdigest() == "5b278e5a4473eac270286f1fd9ed050d761f5dee127a37ea7b87915b0804cccf"
     )
 
 

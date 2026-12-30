@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Final
 
-from agents_toolkit.design import png_encoder, tray_icon_raster
+from agents_toolkit.design import png_encoder, tray_animation, tray_icon_raster
 from agents_toolkit.design.icon_bitmap import IconBitmap
 from agents_toolkit.design.rgba import Rgba
 from agents_toolkit.design.tray_icon_state import TrayIconState
@@ -17,8 +17,19 @@ FILE_NAME: Final = "tray-icons.png"
 _ZOOM: Final = 8
 _GAP: Final = 4
 _SIZES: Final = (16, 24, 32)
-_STATES: Final = ((0, 0, False), (3, 0, False), (3, 1, False), (12, 2, False), (2, 0, True), (2, 1, True))
-"""Sessions, working, template."""
+_STATES: Final = (
+    (0, 0, 0, 0, False, 0),
+    (3, 0, 0, 0, False, 0),
+    (3, 1, 0, 0, False, 0),
+    (3, 1, 0, 0, False, 8),
+    (3, 1, 0, 0, False, 9),
+    (3, 0, 1, 0, False, 4),
+    (12, 2, 1, 0, False, 0),
+    (3, 0, 0, 1, False, 0),
+    (2, 0, 0, 0, True, 0),
+    (2, 1, 0, 0, True, 0),
+)
+"""Sessions, working, waiting, finished, template, the tick the motion is shown at."""
 
 _ACCENT_ON_LIGHT: Final = Rgba(0x00, 0x5F, 0xB8)
 _ACCENT_ON_DARK: Final = Rgba(0x99, 0xEB, 0xFF)
@@ -35,11 +46,19 @@ def render() -> IconBitmap:
         light = theme == 0
         _fill(pixels, width, theme * height // 2, height // 2, _LIGHT_BACKGROUND if light else _DARK_BACKGROUND)
         for row, size in enumerate(_SIZES):
-            for column, (sessions, working, template) in enumerate(_STATES):
+            for column, (sessions, working, waiting, finished, template, tick) in enumerate(_STATES):
                 accent = _ACCENT_ON_LIGHT if light else _ACCENT_ON_DARK
-                icon = tray_icon_raster.render(
-                    TrayIconState(size, sessions, working, light, accent, template and light)
+                facts = TrayIconState(
+                    size,
+                    sessions,
+                    working,
+                    light,
+                    accent,
+                    template and light,
+                    waiting=waiting,
+                    finished=finished,
                 )
+                icon = tray_icon_raster.render(tray_animation.at(facts, tick))
                 _blit(pixels, width, icon, column * cell + _GAP, (theme * len(_SIZES) + row) * cell + _GAP)
     return IconBitmap(width, height, bytes(pixels))
 

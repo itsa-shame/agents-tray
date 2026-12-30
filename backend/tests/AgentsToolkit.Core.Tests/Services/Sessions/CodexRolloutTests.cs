@@ -16,6 +16,12 @@ public class CodexRolloutTests
     internal const string TaskComplete =
         """{"timestamp":"2026-11-17T09:13:20.000Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"t1","last_agent_message":"Done."}}""";
 
+    internal const string Question =
+        """{"timestamp":"2026-11-17T09:12:40.000Z","type":"response_item","payload":{"type":"function_call","name":"request_user_input","namespace":"message_user","arguments":"{\"questions\":[]}","call_id":"call_q"}}""";
+
+    internal const string Answer =
+        """{"timestamp":"2026-11-17T09:13:00.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_q","output":"{}"}}""";
+
     internal static string Meta(string cwd, string id = ThreadId, string time = "2026-11-17T09:12:03.512Z",
         string extra = "\"source\":\"cli\",\"thread_source\":\"user\"")
     {
@@ -93,6 +99,19 @@ public class CodexRolloutTests
             .FromLines([TaskStarted, """{"type":"event_msg","payload":{"type":"turn_aborted"}}"""]).Busy);
         Assert.Null(CodexRolloutReader.FromLines([TokenCount()]).Busy);
         Assert.Equal(CodexTailFacts.Empty, CodexRolloutReader.FromLines([]));
+    }
+
+    [Fact]
+    public void A_question_without_its_answer_waits_for_the_user()
+    {
+        const string command =
+            """{"type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{}","call_id":"call_c"}}""";
+
+        Assert.True(CodexRolloutReader.FromLines([TaskStarted, Question, TokenCount()]).AsksUser);
+        Assert.False(CodexRolloutReader.FromLines([TaskStarted, Question, Answer]).AsksUser);
+        Assert.False(CodexRolloutReader.FromLines([TaskStarted, command]).AsksUser);
+        Assert.False(CodexRolloutReader
+            .FromLines([TaskStarted, Question, """{"type":"event_msg","payload":{"type":"turn_aborted"}}"""]).AsksUser);
     }
 
     [Fact]

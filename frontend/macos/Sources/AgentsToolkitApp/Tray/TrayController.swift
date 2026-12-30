@@ -3,8 +3,9 @@ import AgentsToolkitProtocol
 import AppKit
 
 /// The menu-bar icon over the backend: a click opens the card under it, a right click the menu. The sessions are scanned
-/// every 10 s, every 2 s while the card is open (then in detail: recent sessions and folders too), and at once when the
-/// card opens or the backend's state changed (`ScanTimer`); the icon shows them.
+/// every 10 s, every 3 s while an agent works or waits for the user, every 2 s while the card is open (then in detail:
+/// recent sessions and folders too), and at once when the card opens or the backend's state changed (`ScanTimer`); the
+/// icon shows them (`TrayIconPlayer`).
 @MainActor
 final class TrayController: NSObject {
     /// A click on the icon this soon after the card closed itself is the click that closed it.
@@ -16,6 +17,8 @@ final class TrayController: NSObject {
     let windows: AppWindows
     let panel: CardPanel
     private let statusItem: NSStatusItem
+    private let icon = TrayIconPlayer()
+    private var finished = FinishedTurns.none
     private(set) var snapshot: SessionsSnapshot?
     /// The folder mappings: `folders.list` at the start and after a reconnect, then each `folders.changed`.
     private var mappings = FolderMappings.none
@@ -54,7 +57,7 @@ final class TrayController: NSObject {
     func start(showCard: Bool = false) {
         showAfterScan = showCard
         if let button = statusItem.button {
-            button.image = TrayIcon.image(sessions: 0, working: 0)
+            icon.attach(to: button)
             button.target = self
             button.action = #selector(iconClicked)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -133,6 +136,7 @@ final class TrayController: NSObject {
     func stop() {
         scanning?.cancel()
         panel.hide()
+        icon.stop()
         NSStatusBar.system.removeStatusItem(statusItem)
     }
 
@@ -174,9 +178,8 @@ final class TrayController: NSObject {
     }
 
     /// What the icon shows now (the engine's `tray.state`).
-    var iconState: (tooltip: String?, sessions: Int, working: Int) {
-        let sessions = snapshot?.sessions ?? []
-        return (statusItem.button?.toolTip, sessions.count, sessions.filter(\.working).count)
+    var iconState: (tooltip: String?, look: TrayLook) {
+        (statusItem.button?.toolTip, icon.shown ?? TrayLook(sessions: 0))
     }
 
     private func scanLoop() async {
@@ -184,7 +187,8 @@ final class TrayController: NSObject {
             timer.starting()
             await scan()
             // The Add subscription window waits for scans (an install, a sign-in) as an open card does.
-            timer.scanned(at: .now, cardOpen: panel.isVisible || windows.machines.isAddingSubscription)
+            let active = snapshot?.sessions.contains { $0.status == .busy || $0.status == .waiting } ?? false
+            timer.scanned(at: .now, cardOpen: panel.isVisible || windows.machines.isAddingSubscription, active: active)
             await waitUntilDue()
         }
     }
@@ -194,7 +198,9 @@ final class TrayController: NSObject {
         let query = SessionsQuery(detailed: open, recentSessions: CardModel.recentSessionCount,
                                   recentFolders: CardModel.recentFolderCount)
         do {
-            snapshot = try await backend.api.sessions.scan(query: query)
+            let scan = try await backend.api.sessions.scan(query: query)
+            snapshot = scan
+            finished = finished.next(scan.sessions, seen: panel.isVisible)
             applyLast()
             windows.scanned()
             if showAfterScan {
@@ -211,9 +217,10 @@ final class TrayController: NSObject {
         model.apply(snapshot, state: backend.state)
         windows.settings.knownFolders(model.recentFolders)
         windows.settings.launchFolders(model.recentFolders, uses: model.folderUses)
-        let working = snapshot.sessions.filter(\.working).count
-        statusItem.button?.image = TrayIcon.image(sessions: snapshot.sessions.count, working: working)
-        statusItem.button?.toolTip = model.texts.tooltip(sessions: snapshot.sessions.count, working: working)
+        let look = TrayLook(sessions: snapshot.sessions.count, working: snapshot.sessions.filter(\.working).count,
+                            waiting: snapshot.sessions.filter { $0.status == .waiting }.count, finished: finished.count)
+        icon.show(look)
+        statusItem.button?.toolTip = model.texts.tooltip(look)
         if panel.isVisible, let button = statusItem.button, let window = button.window {
             DispatchQueue.main.async { [panel] in
                 panel.fit(under: window.convertToScreen(button.convert(button.bounds, to: nil)), on: window.screen)

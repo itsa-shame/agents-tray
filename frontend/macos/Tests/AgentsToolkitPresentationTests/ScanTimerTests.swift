@@ -28,6 +28,16 @@ struct ScanTimerTests {
         #expect(timer.isDue(at: start + .seconds(2)))
     }
 
+    @Test func anAgentAtWorkOrWaitingScansEveryThreeSeconds() {
+        var timer = ScanTimer()
+        timer.starting()
+        timer.scanned(at: start, cardOpen: false, active: true)
+
+        #expect(!timer.isDue(at: start + .seconds(2)))
+        #expect(timer.isDue(at: start + .seconds(3)))
+        #expect(ScanTimer.pause(cardOpen: true, active: true) == .seconds(2))
+    }
+
     @Test func aStateChangeMakesTheScanDueAtOnceAndTheScanUsesItUp() {
         var timer = ScanTimer()
         timer.starting()

@@ -26,6 +26,8 @@ public class TextsTests
     {
         var en = Texts.For(Language.En);
         Assert.Equal("Agents · 2 sessions · 1 working", en.Tooltip(2, 1));
+        Assert.Equal("Agents · 3 sessions · 1 working · 2 waiting for you", en.Tooltip(3, 1, 2));
+        Assert.Equal("Agents · 1 session · 1 finished", en.Tooltip(1, 0, 0, 1));
         Assert.Equal("Agents · 2 sessions", en.Tooltip(2, 0));
         Assert.Equal("Agents · no active sessions", en.Tooltip(0, 0));
     }

@@ -160,7 +160,7 @@ def test_each_page_has_a_title() -> None:
 def test_server_words_find_the_machines_page_in_either_language() -> None:
     assert find("ssh").hits == (SettingsPageId.MACHINES,)
     # The shared toolkit's texts name MCP servers ("MCP-серверы") too.
-    assert find("сервер").hits == (SettingsPageId.TOOLKIT, SettingsPageId.MACHINES)
+    assert find("сервер").hits == (SettingsPageId.TOOLKIT, SettingsPageId.MCP, SettingsPageId.MACHINES)
     assert SettingsPageId.MACHINES in find("машины").hits
 
 
@@ -168,3 +168,10 @@ def test_toolkit_words_find_the_shared_toolkit_page_in_either_language() -> None
     assert SettingsPageId.TOOLKIT in find("skills").hits
     assert SettingsPageId.TOOLKIT in find("mcp servers").hits
     assert SettingsPageId.TOOLKIT in find("подключённые подписки").hits
+
+
+def test_mcp_finds_the_trays_own_server_and_not_the_launch_method() -> None:
+    assert SettingsPageId.MCP in find("mcp").hits
+    assert SettingsPageId.MCP in find("MCP-сервер").hits
+    assert SettingsPageId.MCP in find("без терминала").hits
+    assert SettingsPageId.METHOD not in find("mcp").hits

@@ -99,8 +99,15 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
 - **Limits come from what the agents write: Claude's status line, Codex's rollouts, Antigravity's status-line
   command.** Documented inputs, no tokens read, nothing polled. Antigravity's FAQ forbids wrapping `agy`, so the app
   never runs it in the background. Cost: data only while a session runs on that account.
-- **Codex sessions from processes and rollouts, no hooks.** Nothing to configure or approve. Cost: no "needs approval"
-  state, and the status lags a rollout write.
+- **Codex sessions from processes and rollouts, no hooks.** Nothing to configure or approve. A question to the user is a
+  call of `request_user_input` without its answer. Cost: a command that waits for an approval looks like one that runs,
+  and the status lags a rollout write.
+- **"Waiting for you" is what the agent says of itself**: Claude Code's session file (`status` `waiting`, for a question
+  and a permission alike; `shell` is a finished turn that left a command in the background), the Antigravity CLI's status
+  line, Codex's rollout. Nothing is guessed from silence.
+- **The tray icon tells more than a count**: a surprised face and a yellow lamp for a waiting agent, a green lamp for a
+  turn that ended unseen. Sessions are scanned every 3 s while an agent works or waits (10 s otherwise), so a question
+  shows soon after it was asked; the scan costs the backend about 0.1 s of one core.
 - **No Gemini CLI**: enterprise-only since 2026-06-18; personal accounts moved to the Antigravity CLI.
 - **An agent counts as installed when its executable is found, and only installed agents get tiles**, so a tile
   always starts something. Their subscriptions stay stored and return with a new install.
@@ -139,6 +146,9 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
   and single choices** ([settings-sheets/PLAN.md](settings-sheets/PLAN.md)). Forms under the tables pushed the page
   past the window and needed scrolling to reach; a sheet stays with the settings, cannot fall behind another window,
   and its Cancel takes back what it drafted.
+- **No setting under a table that grows.** Each new block put at the end of a page left the window again (Stop's choice
+  and the MCP server's boxes on Method, telemetry on Configurations, the conflicts on Shared toolkit), so a test measures
+  every page.
 - **"Add subscription" is a window for one agent: the machine, the agent's install where it is missing, a new
   server's setup, then the subscription** ([remote-agents/ui.md](remote-agents/ui.md)).
 - **Global shortcuts with RegisterHotKey, recorded through a low-level keyboard hook**: recording must see Win+…

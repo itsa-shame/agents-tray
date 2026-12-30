@@ -62,6 +62,51 @@ is no session).
 - Step 1: the badge is grey (dark grey on a light taskbar, light grey on a dark one).
 - Step 2: the badge turns the accent colour while the session works and grey again once it is idle.
 
+### TRAY-24 · The face says what the agents do, the lamp that one waits for you
+`P1` · `agent`
+
+**Needs:** two idle Claude sessions, the card closed.
+
+1. Look at the icon.
+2. Give one session a task of a minute or more.
+3. Ask the other to do something that needs your permission, or to ask you a question; do not answer.
+4. Answer it.
+
+**Expect:**
+- Step 1: a neutral face `-_-`, no lamp, a grey badge.
+- Step 2: within 10 s the eyes open and roll once in about two seconds; the badge has the accent colour.
+- Step 3: within 3 s wide eyes and an open mouth; the left antenna's ball is a pulsing lamp, orange on a light
+  taskbar and yellow on a dark one; the badge keeps the accent colour while the other session works. The tooltip ends
+  in "1 waiting for you", the session's row reads "waiting for you" with a yellow dot.
+- Step 4: the lamp goes within 3 s and the eyes roll on while an agent works.
+- A Codex question lights the lamp too; a command Codex wants approved does not (its session file does not tell).
+
+### TRAY-25 · A finished turn lights the green lamp
+`P2` · `agent`
+
+**Needs:** a Claude session, the card closed.
+
+1. Give it a task of ten seconds or more and wait for its end without opening the card.
+2. Give it the next task.
+3. Wait for its end and open the card.
+
+**Expect:**
+- Step 1: a steady green lamp on the left antenna, a neutral face; the tooltip ends in "1 finished".
+- Step 2: the lamp goes when the session works again.
+- Step 3: the lamp is back at the end of the turn and goes once the card is open.
+
+### TRAY-26 · The icon stands still when animations are off
+`P3` · `agent` `system`
+
+**Before:** note the setting's value; put it back afterwards.
+
+1. Turn animations off: Settings › Accessibility › Visual effects › Animation effects.
+2. Repeat TRAY-24, steps 2 and 3.
+
+**Expect:**
+- Nothing in the taskbar moves: a working agent shows open eyes that do not roll, a waiting one the surprised face under a
+  lamp that does not pulse.
+
 ### TRAY-05 · More than nine sessions show 9+
 `P3` · `agent`
 

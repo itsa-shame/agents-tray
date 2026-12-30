@@ -22,6 +22,7 @@ from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
 from agents_toolkit.testengine.gtk.tree import TEXT_FIELDS, GtkTree, automation_id, drop_down_values, page_of
 from agents_toolkit.testengine.tree import path_of
 from agents_toolkit.ui import automation
+from agents_toolkit.ui.settings.view import SettingsView
 
 _PRIMARY = 1
 _SECONDARY = 3
@@ -60,6 +61,8 @@ class GtkDriver:
                     "page": type(page).__name__ if page is not None else None,
                     "width": window.get_width() or default_width,
                     "height": window.get_height() or default_height,
+                    "hiddenHeight": round(page.hidden_height) if isinstance(page, SettingsView) else None,
+                    "hiddenNavHeight": round(page.hidden_nav_height) if isinstance(page, SettingsView) else None,
                 }
             )
         return infos

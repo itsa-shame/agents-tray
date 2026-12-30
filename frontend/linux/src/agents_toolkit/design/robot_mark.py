@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from typing import Final
 
-from agents_toolkit.design.mark_geometry import distance_to_segment, in_circle, in_convex_polygon, in_rounded_rect
+from agents_toolkit.design import robot_face
+from agents_toolkit.design.mark_geometry import in_circle, in_convex_polygon, in_rounded_rect
+from agents_toolkit.design.robot_face import RobotFace
 
 DESIGN_SIZE: Final = 16.0
 
@@ -31,15 +33,6 @@ becomes holes while overlapping parts stay filled."""
 HEAD: Final = (1.0, 6.2, 15.0, 15.0, 3.2)
 """Left, top, right, bottom, corner radius."""
 
-FACE: Final = (
-    (3.7, 8.2, 5.8, 9.8, 1.5),
-    (5.8, 9.8, 3.7, 11.4, 1.5),
-    (12.3, 8.2, 10.2, 9.8, 1.5),
-    (10.2, 9.8, 12.3, 11.4, 1.5),
-    (6.9, 12.9, 9.1, 12.9, 1.3),
-)
-"""The face's strokes with round ends, cut out of the head: the two chevrons, then the mouth (from, to, width)."""
-
 BALLS: Final = ((2.8, 2.6, 1.9), (13.2, 2.6, 1.9))
 
 STEMS: Final = (
@@ -49,7 +42,7 @@ STEMS: Final = (
 """Antenna stems from inside the head to the balls, 1.6 wide, as clockwise quads."""
 
 
-def contains(x: float, y: float) -> bool:
+def contains(x: float, y: float, face: RobotFace = RobotFace.MARK) -> bool:
     """Whether a point of the 16×16 design grid is inked."""
     for bx, by, br in BALLS:
         if in_circle(x, y, bx, by, br):
@@ -60,4 +53,4 @@ def contains(x: float, y: float) -> bool:
     left, top, right, bottom, radius = HEAD
     if not in_rounded_rect(x, y, left, top, right, bottom, radius):
         return False
-    return not any(distance_to_segment(x, y, x1, y1, x2, y2) <= width / 2 for x1, y1, x2, y2, width in FACE)
+    return not robot_face.cuts(face, x, y)

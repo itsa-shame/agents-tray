@@ -24,6 +24,9 @@ public sealed class ClaudeEmulator(EmulatorContext context)
     : ScriptedAgent(context.Hub, context.Logs.CreateLogger<ClaudeEmulator>()), IEmulator
 {
     public const string DefaultVersion = "2.1.0";
+
+    /// <summary>What Claude Code writes to its session file's <c>status</c>.</summary>
+    private static readonly string[] Statuses = ["busy", "idle", "waiting", "shell"];
     private string _answer = "OK";
     private ClaudeBackend? _backend;
     private ClaudeSessionFiles? _session;
@@ -64,7 +67,7 @@ public sealed class ClaudeEmulator(EmulatorContext context)
                 await PromptAsync(command, session, result);
                 break;
             case "status":
-                SetState(_state with { Status = command.String("value") == "busy" ? "busy" : "idle" });
+                SetState(_state with { Status = command.String("value") is { } value && Statuses.Contains(value) ? value : "idle" });
                 break;
             case "statusline":
                 _state = _state with { Limits = command.Object("limits")?.DeepClone() as JsonObject ?? _state.Limits };

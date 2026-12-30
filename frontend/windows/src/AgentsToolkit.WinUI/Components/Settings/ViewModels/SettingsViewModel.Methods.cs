@@ -61,35 +61,17 @@ public sealed partial class SettingsViewModel
     /// <summary>The apps the card and its menus know (the settings' last answer, or the card's own).</summary>
     public LaunchAppsSnapshot? LaunchApps => _launchApps;
 
-    /// <summary>Stop closes the agent's tab (the default).</summary>
-    public bool StopClosesTab => ShownStopAction == StopAction.CloseTab;
+    /// <summary>What Stop closes besides the agent: its tab (the default), or the whole window (an IDE's, Windows Terminal's).</summary>
+    public IReadOnlyList<SelectOption> StopOptions =>
+        [new(StopAction.CloseTab, T.StopCloseTab), new(StopAction.CloseWindow, T.StopCloseWindow)];
 
-    /// <summary>Stop closes the whole window that holds the agent (an IDE's, Windows Terminal's).</summary>
-    public bool StopClosesWindow => ShownStopAction == StopAction.CloseWindow;
+    public object SelectedStop => _draft.Stop ?? _config?.StopAction ?? StopAction.CloseTab;
 
-    public ICommand StopCloseTabCommand => _stopCloseTab ??=
-        new RelayCommand(() => Change(draft => draft with { Stop = StopAction.CloseTab }));
-
-    public ICommand StopCloseWindowCommand => _stopCloseWindow ??=
-        new RelayCommand(() => Change(draft => draft with { Stop = StopAction.CloseWindow }));
-
-    /// <summary>Agents may open sessions of other agents (docs/open-session/PLAN.md); off until ticked.</summary>
-    public bool AgentsOpenSessions => ShownAgentSessions.Open;
-
-    /// <summary>Agents may run other agents without a terminal; off until ticked.</summary>
-    public bool AgentsRunHeadless => ShownAgentSessions.Headless;
-
-    public ICommand ToggleAgentsOpenSessionsCommand => _toggleOpenSessions ??= new RelayCommand(() =>
-    {
-        var shown = ShownAgentSessions;
-        Change(draft => draft with { AgentSessions = shown with { Open = !shown.Open } });
-    });
-
-    public ICommand ToggleAgentsRunHeadlessCommand => _toggleRunHeadless ??= new RelayCommand(() =>
-    {
-        var shown = ShownAgentSessions;
-        Change(draft => draft with { AgentSessions = shown with { Headless = !shown.Headless } });
-    });
+    public ICommand ChooseStopCommand => _chooseStop ??=
+        new RelayCommand<object>(chosen =>
+        {
+            if (chosen is StopAction stop) Change(draft => draft with { Stop = stop });
+        });
 
     public ICommand ChooseMethodScopeCommand => _chooseMethodScope ??= new RelayCommand<string>(scope =>
     {
@@ -118,18 +100,13 @@ public sealed partial class SettingsViewModel
     private bool IsAllMethodScope => ShownMethodScope == MethodsPage.AllScope;
 
     /// <summary>The Stop setting the page shows: the drafted one, else the saved one.</summary>
-    private StopAction ShownStopAction => _draft.Stop ?? _config?.StopAction ?? StopAction.CloseTab;
 
     /// <summary>What agents may do with others as the page shows it: drafted, else saved.</summary>
-    private AgentSessions ShownAgentSessions => _draft.AgentSessions ?? _config?.AgentSessions ?? AgentSessions.None;
 
     private ICommand? _chooseMethodScope;
-    private ICommand? _toggleOpenSessions;
-    private ICommand? _toggleRunHeadless;
     private ICommand? _chooseMethod;
     private ICommand? _installHelper;
-    private ICommand? _stopCloseTab;
-    private ICommand? _stopCloseWindow;
+    private ICommand? _chooseStop;
     private LaunchAppsSnapshot? _launchApps;
     private bool _loadingApps;
     private string _methodScope = MethodsPage.AllScope;
@@ -230,10 +207,8 @@ public sealed partial class SettingsViewModel
         Raise(nameof(MethodBlockedBy));
         Raise(nameof(IsMethodBlocked));
         Raise(nameof(MethodBlockedText));
-        Raise(nameof(StopClosesTab));
-        Raise(nameof(StopClosesWindow));
-        Raise(nameof(AgentsOpenSessions));
-        Raise(nameof(AgentsRunHeadless));
+        Raise(nameof(StopOptions));
+        Raise(nameof(SelectedStop));
     }
 
     /// <summary>The settings closed: install notes are forgotten and the page opens on all subscriptions again.</summary>

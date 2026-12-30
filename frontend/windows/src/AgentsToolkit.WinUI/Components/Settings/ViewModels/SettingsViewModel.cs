@@ -258,6 +258,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ForgetHistory();
         ForgetVersionPicks();
         ForgetMethods();
+        _configScope = ConfigurationsPage.AllScope;
         ForgetBrowsers();
         _automaticTerminal = null;
         Query = "";
@@ -302,6 +303,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         ShowMethods();
+        ShowMcp();
         Raise(nameof(CanApply));
         Raise(nameof(CanSave));
         UpdateSearch();

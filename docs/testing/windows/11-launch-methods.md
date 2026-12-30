@@ -215,10 +215,10 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 
 **Needs:** an agent in VS Code with the plugin 2.1.0 (LCH-08 / LCH-10); for the second part Windows Terminal set to a tab of the last window (Launch › Terminal) with another tab open.
 
-1. On the page check **Close the whole window** under **When Stop ends an agent:**, **OK**.
+1. On the page choose **Close the whole window** in **When Stop stops an agent:** (over the table), **OK**.
 2. Click **Stop** on the agent's session in the card, confirm.
    Then start an agent in Windows Terminal (a tab of a window with another tab) and stop it the same way.
-3. Check **Close its tab** again, **OK**; start an agent in VS Code and stop it.
+3. Choose **Close its tab** again, **OK**; start an agent in VS Code and stop it.
 
 **Expect:**
 - Step 2: the agent ends and the window that held it closes (VS Code's window; Windows Terminal asks whether to close all tabs, and on yes its window closes); `general_settings.stop_action`

@@ -19,13 +19,18 @@ using Windows.Foundation;
 namespace AgentsToolkit.WinUI.Common.Shell;
 
 /// <summary>
-///     Runs the tray app: one card window (hidden until the tray icon is clicked), a refresh every 10 s (2 s while the
-///     card is open), the tray icon and its menu, theme changes, global shortcuts.
+///     Runs the tray app: one card window (hidden until the tray icon is clicked), a refresh every 10 s (3 s while an
+///     agent works or waits for the user, 2 s while the card is open), the tray icon and its menu, theme changes, global
+///     shortcuts.
 /// </summary>
 internal sealed partial class TrayController : ICardHost, ITrayState
 {
     private static readonly TimeSpan OpenRefresh = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan ClosedRefresh = TimeSpan.FromSeconds(10);
+
+    /// <summary>While an agent works or waits: the tray icon shows a question soon after it was asked.</summary>
+    private static readonly TimeSpan ActiveRefresh = TimeSpan.FromSeconds(3);
+
     private static readonly TimeSpan ReopenGuard = TimeSpan.FromMilliseconds(400);
 
     /// <summary>The recent folders the tray menu offers.</summary>
@@ -45,9 +50,10 @@ internal sealed partial class TrayController : ICardHost, ITrayState
     private CardWindow? _card;
     private bool _cardVisible;
     private bool _exiting;
+    private FinishedTurns _finished = FinishedTurns.None;
     private DateTime _hiddenAtUtc = DateTime.MinValue;
     private int _holds;
-    private TrayIconState? _iconState;
+    private readonly TrayIconPlayer _icon;
     private SessionsSnapshot? _last;
     private bool _refreshing;
     private Hotkeys? _registeredHotkeys;
@@ -66,6 +72,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         _backend = backend;
         _state = backend.State;
         Dispatcher = DispatcherQueue.GetForCurrentThread();
+        _icon = new TrayIconPlayer(shell, Dispatcher);
         _actions = new AgentActions(shell, backend, this, dialogs, loggers)
             { InstalledAgents = () => _last?.Installed ?? AgentKinds.All };
         backend.Launch.ScriptFailed += (_, failure) => _actions.TellScriptFailure(failure);
@@ -84,7 +91,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
     public bool HasSnapshot => _last is not null;
 
     /// <summary>What the tray icon shows now (the sessions its badge counts); null before the tray started.</summary>
-    public TrayIconState? IconState => _iconState;
+    public TrayIconState? IconState => _icon.Shown;
 
     public DispatcherQueue Dispatcher { get; }
 
@@ -182,7 +189,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         _viewModel.Direction = _card.Direction();
         _card.Show(CardSize());
         WindowEvent?.Invoke(this, "card-shown");
-        SetRefreshInterval(OpenRefresh);
+        AdjustRefresh();
         _ = RefreshAsync();
         _ = RefreshLaunchAppsAsync();
     }
@@ -195,8 +202,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         _hiddenAtUtc = DateTime.UtcNow;
         _card.Hide();
         WindowEvent?.Invoke(this, "card-hidden");
-        // The Add subscription window waits for scans (an install, a sign-in) as an open card does.
-        SetRefreshInterval(_addSubscriptionWindow is null ? ClosedRefresh : OpenRefresh);
+        AdjustRefresh();
     }
 
     public void Exit()
@@ -206,6 +212,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         _exiting = true;
         _logger.LogInformation("exit");
         _timer?.Stop();
+        _icon.Stop();
         _shell.Dispose();
         Startup.Release();
         // The backend goes with the tray (it would end by itself a few seconds after its last client).
@@ -251,10 +258,19 @@ internal sealed partial class TrayController : ICardHost, ITrayState
             ShowCard();
     }
 
-    /// <summary>A new interval from now: an opened card must not wait for the closed card's next tick.</summary>
-    private void SetRefreshInterval(TimeSpan interval)
+    /// <summary>
+    ///     How often to scan now: often while the card is open or the Add subscription window waits for a scan (an install,
+    ///     a sign-in), less while agents work or wait, else seldom. A new interval counts from now: an opened card must not
+    ///     wait for the closed card's next tick.
+    /// </summary>
+    private void AdjustRefresh()
     {
         if (_timer is null || _exiting) return;
+
+        var interval = _cardVisible || _addSubscriptionWindow is not null ? OpenRefresh
+            : _last?.Sessions.Any(s => s.Status is SessionStatus.Busy or SessionStatus.Waiting) == true ? ActiveRefresh
+            : ClosedRefresh;
+        if (_timer.Interval == interval) return;
 
         _timer.Stop();
         _timer.Interval = interval;
@@ -288,9 +304,11 @@ internal sealed partial class TrayController : ICardHost, ITrayState
             var snapshot = await _backend.Sessions.ScanAsync(new SessionsQuery(_cardVisible,
                 CardViewModel.RecentSessionCount, CardViewModel.RecentFolderCount));
             _last = snapshot;
+            _finished = _finished.Next(snapshot.Sessions, _cardVisible);
             _viewModel.Apply(snapshot, _state);
             ShowFactsToAddSubscription();
             UpdateTrayIcon(false);
+            AdjustRefresh();
             ResizeLater();
         }
         catch (Exception error) when (error is BackendException or InvalidOperationException)
@@ -308,12 +326,14 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         var format = _shell.TrayIconFormat;
         var sessions = _last?.Sessions ?? [];
         var accent = Palette.Shade(Colors.AccentBase, _theme.LightPanel ? -0.10 : 0.40);
-        var state = new TrayIconState(format.Size, sessions.Count, sessions.Count(s => s.Working), _theme.LightPanel,
-            accent, format.Template);
-        if (!force && state == _iconState) return;
-
-        _shell.UpdateTray(TrayIconRaster.Render(state), _state.Texts.Tooltip(state.Sessions, state.Working));
-        _iconState = state;
+        var facts = new TrayIconState(format.Size, sessions.Count, sessions.Count(s => s.Working), _theme.LightPanel,
+            accent, format.Template)
+        {
+            Waiting = sessions.Count(s => s.Status == SessionStatus.Waiting),
+            Finished = _finished.Count
+        };
+        _icon.Show(facts, _state.Texts.Tooltip(facts.Sessions, facts.Working, facts.Waiting, facts.Finished),
+            _theme.Animations, force);
     }
 
     /// <summary>The tray menu with the folders Claude Code was used in last, read when it opens.</summary>

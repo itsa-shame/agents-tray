@@ -161,19 +161,21 @@
                                      IsEnabled="{x:Bind ViewModel.CanOpenUpdate, Mode=OneWay}" MinWidth="{StaticResource FormButtonWidth}" />
                 <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="machine-clean"
                                      Text="{x:Bind ViewModel.T.CleanMachine, Mode=OneWay}" Command="{x:Bind ViewModel.CleanCommand}"
+                                     ToolTipService.ToolTip="{x:Bind ViewModel.T.CleanHelp, Mode=OneWay}"
                                      IsEnabled="{x:Bind ViewModel.CanClean, Mode=OneWay}" MinWidth="{StaticResource FormButtonWidth}" />
             </StackPanel>
-            <TextBlock Text="{x:Bind ViewModel.T.CleanHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                       Margin="{StaticResource TableHelpMargin}" />
-            <controls:CardButton Kind="Text" HorizontalAlignment="Left" Margin="{StaticResource LinkMargin}"
-                                 AutomationProperties.AutomationId="machine-subscriptions"
-                                 Text="{x:Bind ViewModel.SubscriptionsLink, Mode=OneWay}" Command="{x:Bind ViewModel.SubscriptionsCommand}" />
-            <controls:CardButton Kind="Text" HorizontalAlignment="Left" Margin="{StaticResource LinkMargin}"
-                                 AutomationProperties.AutomationId="machine-installs"
-                                 Text="{x:Bind ViewModel.InstallsLink, Mode=OneWay}" Command="{x:Bind ViewModel.InstallsCommand}" />
-            <controls:CardButton Kind="Text" HorizontalAlignment="Left" Margin="{StaticResource LinkMargin}"
-                                 AutomationProperties.AutomationId="machine-folders"
-                                 Text="{x:Bind ViewModel.FoldersLink, Mode=OneWay}" Command="{x:Bind ViewModel.FoldersCommand}" />
+            <!-- On one line: the page fits its window with a few servers in the table. -->
+            <StackPanel Orientation="Horizontal">
+                <controls:CardButton Kind="Text" Margin="{StaticResource LinkMargin}"
+                                     AutomationProperties.AutomationId="machine-subscriptions"
+                                     Text="{x:Bind ViewModel.SubscriptionsLink, Mode=OneWay}" Command="{x:Bind ViewModel.SubscriptionsCommand}" />
+                <controls:CardButton Kind="Text" Margin="{StaticResource LinkMargin}"
+                                     AutomationProperties.AutomationId="machine-installs"
+                                     Text="{x:Bind ViewModel.InstallsLink, Mode=OneWay}" Command="{x:Bind ViewModel.InstallsCommand}" />
+                <controls:CardButton Kind="Text" Margin="{StaticResource LinkMargin}"
+                                     AutomationProperties.AutomationId="machine-folders"
+                                     Text="{x:Bind ViewModel.FoldersLink, Mode=OneWay}" Command="{x:Bind ViewModel.FoldersCommand}" />
+            </StackPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>

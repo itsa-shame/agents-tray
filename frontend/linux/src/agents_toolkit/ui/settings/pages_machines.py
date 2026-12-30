@@ -219,7 +219,6 @@ class _ServerDetails(Gtk.Box):
         self._clean = CardButton(ButtonKind.STANDARD, name="machine-clean", on_click=model.clean)
         self._clean.set_size_request(FORM_BUTTON_WIDTH, -1)
         buttons = spaced(hbox(8, self._update, self._clean), EDITOR_MARGIN)
-        self._clean_help = caption(TABLE_HELP_MARGIN)
         self._subscriptions = _link(model.show_subscriptions, "machine-subscriptions")
         self._installs = _link(model.show_installs, "machine-installs")
         self._folders = _Folders(theme, model, binder)
@@ -227,9 +226,8 @@ class _ServerDetails(Gtk.Box):
             self._facts,
             self._update_help,
             buttons,
-            self._clean_help,
-            self._subscriptions,
-            self._installs,
+            # On one line: the page fits its window with a few servers in the table.
+            hbox(0, self._subscriptions, self._installs),
             self._folders,
         ):
             self.append(child)
@@ -258,7 +256,7 @@ class _ServerDetails(Gtk.Box):
             caption_label.set_label(text)
         self._update.set_text(t.update_machine_open)
         self._clean.set_text(t.clean_machine)
-        self._clean_help.set_label(t.clean_help)
+        self._clean.set_tooltip_text(t.clean_help)
 
     def _show_facts(self) -> None:
         model = self._model

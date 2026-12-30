@@ -29,7 +29,8 @@ public struct EnvRow: Sendable, Hashable, Identifiable {
     }
 }
 
-/// A configuration's row of the table ("No configuration" first, key `none`).
+/// A configuration's row of the table: a subscription's "Agent default (…)" (key `inherit`), "No configuration" (key
+/// `none`), then the configurations; `isDefault`: the scope's choice.
 public struct LaunchConfigRow: Sendable, Hashable, Identifiable {
     public let configId: String?
     public let name: String
@@ -37,11 +38,17 @@ public struct LaunchConfigRow: Sendable, Hashable, Identifiable {
     public let isDefault: Bool
     public let isSelected: Bool
 
-    public var id: String { configId ?? "none" }
+    public var id: String {
+        switch configId {
+        case nil: "none"
+        case SettingsModel.inheritOption: "inherit"
+        case let id?: id
+        }
+    }
 }
 
-/// The Configurations page: an agent's launch configurations (the default's radio, + − ⧉ ✎), each subscription's own
-/// choice and the telemetry switches. A configuration is made and edited in its sheet (ConfigurationSheet): its name,
+/// The Configurations page, laid out like Launch › Method: an agent's launch configurations (+ − ⧉ ✎), whose radio marks
+/// the choice of the picked subscription or, for all of them, the agent's default; and the Telemetry page. A configuration is made and edited in its sheet (ConfigurationSheet): its name,
 /// flags and variables with the command line they add, their problems and the variables the tray sets itself. Every
 /// change is drafted; the sheet's Cancel takes the draft back.
 extension SettingsModel {
@@ -62,15 +69,48 @@ extension SettingsModel {
     public var shownAgentConfigs: AgentLaunchConfigs { shownLaunch.configs(for: shownLaunchAgent) }
     public var selectedConfig: LaunchConfig? { shownAgentConfigs.find(selectedConfigId) }
 
+    /// "All subscriptions" (the agent's default), then the agent's subscriptions of this computer: a server's choose
+    /// among the server's own configurations (decision 4).
+    public var configScopeOptions: [(value: String, text: String)] {
+        [(MethodsPage.allScope, texts.methodScopeAll)]
+            + tiles.filter { $0.agent == shownLaunchAgent && $0.isLocal }.map { ($0.id, $0.name) }
+    }
+
+    /// The picked subscription while it is one of the shown agent's, else all of them.
+    public var shownConfigScope: String {
+        configScopeOptions.contains { $0.value == configScope } ? configScope : MethodsPage.allScope
+    }
+
+    private var isAllConfigScope: Bool { shownConfigScope == MethodsPage.allScope }
+
+    /// The radio column's header: the agent's default, or a subscription's own choice.
+    public var configChoiceColumn: String { isAllConfigScope ? texts.columnDefault : texts.configColumnChosen }
+
+    /// What the radio sets, under the table.
+    public var configTableHelp: String { isAllConfigScope ? texts.configurationsHelp : texts.subscriptionsConfigHelp }
+
+    public func chooseConfigScope(_ scope: String) {
+        configScope = scope
+        updateConfigurations()
+    }
+
     public var configRows: [LaunchConfigRow] {
         let agent = shownLaunchAgent
         let configs = shownAgentConfigs
-        return [LaunchConfigRow(configId: nil, name: texts.noConfiguration, arguments: "", isDefault: configs.defaultId == nil,
-                                isSelected: selectedConfigId == nil)]
-            + configs.items.map {
-                LaunchConfigRow(configId: $0.id, name: $0.name, arguments: LaunchRules.arguments(agent, $0).joined(separator: " "),
-                                isDefault: $0.id == configs.defaultId, isSelected: $0.id == selectedConfigId)
-            }
+        let chosen = chosenConfig(configs)
+        func row(_ id: String?, _ name: String, _ arguments: String = "") -> LaunchConfigRow {
+            LaunchConfigRow(configId: id, name: name, arguments: arguments, isDefault: id == chosen, isSelected: id == selectedConfigId)
+        }
+        let inherit = isAllConfigScope ? [] : [row(Self.inheritOption, texts.agentDefault(configs.defaultConfig?.name))]
+        return inherit + [row(nil, texts.noConfiguration)]
+            + configs.items.map { row($0.id, $0.name, LaunchRules.arguments(agent, $0).joined(separator: " ")) }
+    }
+
+    /// The row the scope starts with: the agent's default, or the subscription's own choice.
+    private func chosenConfig(_ configs: AgentLaunchConfigs) -> String? {
+        guard !isAllConfigScope else { return configs.defaultId }
+        guard let own = configs.choiceOf(shownConfigScope) else { return Self.inheritOption }
+        return own == AgentLaunchConfigs.noneChoice ? nil : own
     }
 
     public var newConfigOptions: [(value: String, text: String)] {
@@ -101,18 +141,6 @@ extension SettingsModel {
         let used = Set(envRows.map { $0.name.uppercased() })
         return LaunchData.environment(shownLaunchAgent).filter { !used.contains($0.uppercased()) }
             .map { ($0, "\($0)  ·  \(texts.envHelp($0))") } + [(Self.otherOption, texts.otherVariable)]
-    }
-
-    /// Each subscription's choice: the agent's default, none, or one of the configurations.
-    public var subscriptionConfigRows: [(id: String, name: String, options: [(value: String, text: String)], selected: String)] {
-        let configs = shownAgentConfigs
-        let options: [(value: String, text: String)] = [(Self.inheritOption, texts.agentDefault(configs.defaultConfig?.name)),
-                                                        (AgentLaunchConfigs.noneChoice, texts.noConfiguration)]
-            + configs.items.map { ($0.id, $0.name) }
-        // This computer's configurations: a server's subscriptions choose among the server's own (decision 4).
-        return tiles.filter { $0.agent == shownLaunchAgent && $0.isLocal }.map {
-            ($0.id, $0.name, options, configs.choiceOf($0.id) ?? Self.inheritOption)
-        }
     }
 
     public var trayVariableRows: [(name: String, value: String, help: String)] {
@@ -156,10 +184,16 @@ extension SettingsModel {
         updateConfigurations()
     }
 
-    /// The default's radio.
+    /// A row's radio: the agent's default, or the picked subscription's own choice (its default row clears it).
     public func chooseConfigDefault(_ id: String?) {
         selectedConfigId = id
-        changeLaunch(shownAgentConfigs.withDefault(id))
+        let configs = shownAgentConfigs
+        if isAllConfigScope {
+            changeLaunch(configs.withDefault(id))
+        } else {
+            let choice = id == Self.inheritOption ? nil : id ?? AgentLaunchConfigs.noneChoice
+            changeLaunch(configs.withSubscription(shownConfigScope, choice: choice))
+        }
     }
 
     public func addConfig(from choice: String) {
@@ -232,10 +266,6 @@ extension SettingsModel {
                                 arguments: config.arguments, environment: config.environment)
         selectedConfigId = copy.id
         changeLaunch(configs.adding(copy))
-    }
-
-    public func chooseSubscriptionConfig(_ accountId: String, _ choice: String) {
-        changeLaunch(shownAgentConfigs.withSubscription(accountId, choice: choice == Self.inheritOption ? nil : choice))
     }
 
     public func addFlag(_ choice: String) {

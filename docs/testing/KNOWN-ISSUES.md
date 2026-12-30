@@ -63,8 +63,7 @@ its UI code; each row needs a run on the new client before it is closed or kept.
 | A11 | INS-31 | macOS `install.sh --uninstall --apps <folder>` without a scratch HOME also removes the real install's helper, status lines and login item (they are per user, not per folder). | `scripts/deploy-macos.sh` | low |
 | A12 | — | macOS and Linux: agents that write to the shared memory at the same moment lose a line of the authors' journal, so a page shows "author not recorded". The test `Writers_at_the_same_time_lose_no_line` fails there. | Likely `MemoryWriteJournal.Append`: .NET takes `FileShare.Read` as a shared lock on Unix, so several writers get in and write at the same place. | low |
 
-Documentation mismatches found on the way (fixed in the plans, README still to check): Claude sessions never show
-"needs approval" (only the Antigravity CLI reports it). Since 68832e6 every command reports a bad argument by name
+Documentation mismatches found on the way (fixed in the plans, README still to check): since 68832e6 every command reports a bad argument by name
 (`--cwd: '…' is not the full path of an existing folder.`) and exits 2; `run`, `switch`, `install` and `uninstall`
 wait for Enter first, and only an unknown command (or none) prints the usage.
 

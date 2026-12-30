@@ -1,7 +1,7 @@
 """The tiles page (UI/Components/Settings/SettingsView.xaml, Tiles): how the card shows the subscriptions (by their
-number or one view), a table of every subscription (shown, mark and name, agent, background) and the selected row's
-colours under it, its current one ringed. The marks and swatches draw in the theme's colours: the page redraws them
-when the theme changes.
+number or one view), a table of every subscription (shown, mark and name, agent, background) and, over its rows, the
+selected one's colours, its current one ringed. The marks and swatches draw in the theme's colours: the page redraws
+them when the theme changes.
 """
 
 from __future__ import annotations
@@ -11,29 +11,30 @@ import math
 from gi.repository import Gtk
 
 from agents_toolkit.design import icons, tile_tints
-from agents_toolkit.presentation.settings.rows import TileSettingsRow, TileSwatch, ViewOption
+from agents_toolkit.presentation.settings.rows import TileSettingsRow, TileSwatch
 from agents_toolkit.presentation.settings.view_model import SettingsViewModel
 from agents_toolkit.protocol.models import AgentKind, TileColor
 from agents_toolkit.ui import paint
 from agents_toolkit.ui.automation import tag_model, tag_state
 from agents_toolkit.ui.controls import ButtonKind, CardButton, draw_mark
 from agents_toolkit.ui.paint import Context
-from agents_toolkit.ui.settings.controls import Binder, Check, OptionRow, RadioGroup, check_button, enum_id
+from agents_toolkit.ui.settings.controls import Binder, Check, Select, check_button
 from agents_toolkit.ui.settings.layout import (
     AGENT_COLUMN,
     COLOR_COLUMN,
+    SELECT_WIDTH,
     SHOWN_COLUMN,
     TABLE_HELP_MARGIN,
     Header,
     cell,
     cell_label,
     empty_note,
+    field_row,
     match_caption,
     match_label,
     row,
     section_title,
     set_match,
-    spaced,
     table,
     table_line,
     toolbar,
@@ -47,7 +48,6 @@ _SWATCH_SIZE = 20
 _SWATCH_SMALL_SIZE = 16
 _SWATCH_RING = 2  # SwatchRing: its stroke, then as much padding
 _SWATCH_SPACING = 4
-_SWATCHES_MARGIN = (0, 6, 0, 0)
 
 
 class TilesPage(Gtk.Box):
@@ -55,8 +55,14 @@ class TilesPage(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self._theme = theme
         self._model = model
-        self._view_title = section_title()
-        self._views = vbox(0)
+        self._view_field = label("", "at-body")
+        self._view = Select(
+            lambda: model.view_options,
+            lambda: model.selected_view,
+            model.choose_view,
+            name="tiles-view",
+            width=SELECT_WIDTH,
+        )
         self._tiles_title = section_title()
         self._show_all = CardButton(ButtonKind.TEXT, on_click=model.show_all_tiles)
         self._header = Header((SHOWN_COLUMN, None, AGENT_COLUMN, COLOR_COLUMN))
@@ -64,16 +70,24 @@ class TilesPage(Gtk.Box):
         self._rows = vbox(0)
         self._empty = empty_note()
         self._background = label("", "at-body")
-        self._swatches = spaced(hbox(_SWATCH_SPACING), _SWATCHES_MARGIN)
-        self._colors = spaced(vbox(0, self._background, self._swatches), TABLE_HELP_MARGIN)
+        self._background.set_valign(Gtk.Align.CENTER)
+        self._swatches = hbox(_SWATCH_SPACING)
+        self._colors = toolbar(self._background, self._swatches)
         self._help = match_caption(TABLE_HELP_MARGIN)
         tiles = table(
-            toolbar(self._show_all), table_line(), self._header.widget, self._header_line, self._rows, self._empty
+            toolbar(self._show_all),
+            self._colors,
+            table_line(),
+            self._header.widget,
+            self._header_line,
+            self._rows,
+            self._empty,
         )
-        for child in (self._view_title, self._views, self._tiles_title, tiles, self._colors, self._help):
+        for child in (field_row(self._view_field, self._view.widget), self._tiles_title, tiles, self._help):
             self.append(child)
         binder.watch(model, "t", self._texts)
-        binder.watch(model, "view_options", self._rebuild_views)
+        binder.watch(model, ("view_options", "selected_view"), self._view.refresh)
+        binder.watch(model, "tile_view_tip", lambda: self._view.set_tooltip(model.tile_view_tip))
         binder.watch(model, "tile_rows", self._rebuild_rows)
         binder.watch(model, "tile_swatches", self._rebuild_swatches)
         binder.watch(
@@ -92,7 +106,7 @@ class TilesPage(Gtk.Box):
 
     def _texts(self) -> None:
         t = self._model.t
-        self._view_title.set_label(t.tile_view_title)
+        self._view_field.set_label(t.tile_view_field)
         self._tiles_title.set_label(t.tiles_title)
         self._show_all.set_text(t.show_all_tiles)
         self._header.set_texts(t.column_shown, t.column_name, t.column_agent, t.column_background)
@@ -110,24 +124,13 @@ class TilesPage(Gtk.Box):
 
     def _marks(self) -> None:
         highlight = self._model.highlight
-        set_match(self._view_title, highlight.tile_view)
+        self._view.set_match(highlight.tile_view)
         set_match(self._tiles_title, highlight.tiles)
         set_match(self._help, highlight.tiles)
 
     def _redraw(self) -> None:
         self._rebuild_rows()
         self._rebuild_swatches()
-
-    def _rebuild_views(self) -> None:
-        group = RadioGroup()
-        fill(self._views, [self._view_row(option, group) for option in self._model.view_options])
-
-    def _view_row(self, option: ViewOption, group: RadioGroup) -> Gtk.Widget:
-        mode = option.mode
-        choice = OptionRow(f"tiles-view:{enum_id(mode) if mode is not None else 'auto'}")
-        choice.show(option.text, option.detail)
-        Check(choice.button, lambda: option.is_checked, lambda: self._model.choose_view(mode), group)
-        return tag_model(choice.button, option)
 
     def _rebuild_rows(self) -> None:
         fill(self._rows, [self._row(item) for item in self._model.tile_rows])

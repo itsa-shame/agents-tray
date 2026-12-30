@@ -20,6 +20,7 @@ internal sealed class TrayIcon : IDisposable
     private const uint IconId = 1;
     private const int MaxTooltipLength = 127;
     private const int ErrorClassAlreadyExists = 1410;
+    private const uint EveryPart = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     private readonly ILogger<TrayIcon> _logger;
 
     private readonly WndProc _proc;
@@ -87,8 +88,11 @@ internal sealed class TrayIcon : IDisposable
         var icon = CreateIcon(bitmap);
         var previous = _icon;
         _icon = icon;
-        _tooltip = tooltip.Length > MaxTooltipLength ? tooltip[..MaxTooltipLength] : tooltip;
-        Apply(_added ? NIM_MODIFY : NIM_ADD);
+        var text = tooltip.Length > MaxTooltipLength ? tooltip[..MaxTooltipLength] : tooltip;
+        // A frame of the icon's motion leaves the tooltip alone: sent again, it would blink under the pointer.
+        var parts = _added && text == _tooltip ? NIF_ICON : EveryPart;
+        _tooltip = text;
+        Apply(_added ? NIM_MODIFY : NIM_ADD, parts);
         if (previous != IntPtr.Zero) DestroyIcon(previous);
     }
 
@@ -133,10 +137,10 @@ internal sealed class TrayIcon : IDisposable
         }
     }
 
-    private void Apply(uint message)
+    private void Apply(uint message, uint parts = EveryPart)
     {
         var data = NewData();
-        data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
+        data.uFlags = parts;
         data.uCallbackMessage = CallbackMessage;
         data.hIcon = _icon;
         data.szTip = _tooltip;

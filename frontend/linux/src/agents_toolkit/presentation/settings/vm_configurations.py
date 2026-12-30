@@ -18,10 +18,10 @@ import posixpath
 from agents_toolkit.domain import agents, known_flags, launch, launch_presets, launch_rules, telemetry, tray_variables
 from agents_toolkit.domain.known_flags import FlagSpec
 from agents_toolkit.domain.text import fold
+from agents_toolkit.presentation.settings import configurations_page
 from agents_toolkit.presentation.settings.row_editors import EnvRowEditor, FlagRowEditor
 from agents_toolkit.presentation.settings.rows import (
     LaunchConfigRow,
-    SubscriptionConfigRow,
     TelemetryRow,
     TrayVariableRow,
 )
@@ -32,8 +32,6 @@ from agents_toolkit.protocol.models import AgentKind, AgentLaunchConfigs, Launch
 
 OTHER_OPTION = "\u0001other"
 EMPTY_OPTION = "\u0001empty"
-INHERIT_OPTION = "\u0001inherit"
-CHOICE_SEPARATOR = "\u0002"
 _NEW_LINE = "\n"  # Environment.NewLine where the client runs
 
 
@@ -52,7 +50,8 @@ class ConfigurationsPart(SettingsBase):
     _launch_agent_options: tuple[SelectOption[AgentKind], ...]
     _new_config_options: tuple[SelectOption[str], ...]
     _selected_config_id: str | None
-    _subscription_config_rows: tuple[SubscriptionConfigRow, ...]
+    _config_scope: str
+    _config_scope_options: tuple[SelectOption[str], ...]
     _tray_variable_rows: tuple[TrayVariableRow, ...]
     _telemetry_rows: tuple[TelemetryRow, ...]
 
@@ -74,7 +73,8 @@ class ConfigurationsPart(SettingsBase):
         self._launch_agent_options = ()
         self._new_config_options = ()
         self._selected_config_id = None
-        self._subscription_config_rows = ()
+        self._config_scope = configurations_page.ALL_SCOPE
+        self._config_scope_options = ()
         self._tray_variable_rows = ()
         self._telemetry_rows = ()
 
@@ -84,13 +84,28 @@ class ConfigurationsPart(SettingsBase):
         return self._new_config_options
 
     @property
-    def subscription_config_rows(self) -> tuple[SubscriptionConfigRow, ...]:
-        """The agent's subscriptions, each with the configuration it starts with."""
-        return self._subscription_config_rows
+    def config_scope_options(self) -> tuple[SelectOption[str], ...]:
+        """ "All subscriptions" (the agent's default), then the agent's subscriptions of this computer."""
+        return self._config_scope_options
 
     @property
-    def has_subscription_config_rows(self) -> bool:
-        return len(self._subscription_config_rows) > 0
+    def selected_config_scope(self) -> str:
+        """The picked subscription while it is one of the shown agent's, else all of them."""
+        agent = self._shown_launch_agent
+        listed = any(tile.agent == agent and tile.is_local and tile.id == self._config_scope for tile in self._tiles)
+        return self._config_scope if listed else configurations_page.ALL_SCOPE
+
+    @property
+    def config_choice_column(self) -> str:
+        """The radio column's header: the agent's default, or a subscription's own choice."""
+        every = self.selected_config_scope == configurations_page.ALL_SCOPE
+        return self._t.column_default if every else self._t.config_column_chosen
+
+    @property
+    def config_table_help(self) -> str:
+        """What the radio sets, under the table."""
+        every = self.selected_config_scope == configurations_page.ALL_SCOPE
+        return self._t.configurations_help if every else self._t.subscriptions_config_help
 
     @property
     def tray_variable_rows(self) -> tuple[TrayVariableRow, ...]:
@@ -281,7 +296,11 @@ class ConfigurationsPart(SettingsBase):
             "launch_agent_options",
             tuple(SelectOption(kind, agents.display_name(kind)) for kind in self._found_or_all_agents()),
         )
-        self._set("config_rows", self._config_table(agent, configs))
+        self._set("config_scope_options", configurations_page.scope_options(self._tiles, agent, t))
+        self._set(
+            "config_rows",
+            configurations_page.rows(agent, configs, self.selected_config_scope, self._selected_config_id, t),
+        )
         if selected is None:
             self._editor_for = None
             self._set("flag_rows", ())
@@ -304,7 +323,6 @@ class ConfigurationsPart(SettingsBase):
                 ),
             ),
         )
-        self._set("subscription_config_rows", self._subscription_rows(agent, configs))
         codex_home = posixpath.join(self._data_folder, "codex", tray_variables.SUBSCRIPTION_SHOWN_AS)
         self._set(
             "tray_variable_rows",
@@ -356,49 +374,6 @@ class ConfigurationsPart(SettingsBase):
             ),
         )
         self._raise_configurations()
-
-    def _config_table(self, agent: AgentKind, configs: AgentLaunchConfigs) -> tuple[LaunchConfigRow, ...]:
-        none = LaunchConfigRow(
-            id=None,
-            name=self._t.no_configuration,
-            arguments="",
-            is_default=configs.default_id is None,
-            is_selected=self._selected_config_id is None,
-        )
-        return (
-            none,
-            *(
-                LaunchConfigRow(
-                    id=item.id,
-                    name=item.name,
-                    arguments=" ".join(launch_rules.arguments(agent, item)),
-                    is_default=item.id == configs.default_id,
-                    is_selected=item.id == self._selected_config_id,
-                )
-                for item in configs.items
-            ),
-        )
-
-    def _subscription_rows(self, agent: AgentKind, configs: AgentLaunchConfigs) -> tuple[SubscriptionConfigRow, ...]:
-        """Each subscription of the agent with a select: the agent's default (named), none, or one of its
-        configurations."""
-        default = launch.default_of(configs)
-        default_text = self._t.agent_default(default.name if default is not None else None)
-        rows: list[SubscriptionConfigRow] = []
-        for tile in self._tiles:
-            # This computer's configurations: a server's subscriptions choose among the server's own (decision 4).
-            if tile.agent != agent or not tile.is_local:
-                continue
-            prefix = tile.id + CHOICE_SEPARATOR
-            choice = launch.choice_of(configs, tile.id)
-            options = (
-                SelectOption(prefix + INHERIT_OPTION, default_text),
-                SelectOption(prefix + launch.NONE_CHOICE, self._t.no_configuration),
-                *(SelectOption(prefix + item.id, item.name) for item in configs.items),
-            )
-            selected = prefix + (choice if choice is not None else INHERIT_OPTION)
-            rows.append(SubscriptionConfigRow(id=tile.id, name=tile.name, options=options, selected=selected))
-        return tuple(rows)
 
     def _rebuild_editors(self, agent: AgentKind, config: LaunchConfig) -> None:
         self._filling_editors = True
@@ -454,7 +429,9 @@ class ConfigurationsPart(SettingsBase):
             "can_remove_flag",
             "can_remove_variable",
             "has_config_problems",
-            "has_subscription_config_rows",
+            "selected_config_scope",
+            "config_choice_column",
+            "config_table_help",
             "has_telemetry_rows",
             "has_telemetry_note",
             "telemetry_note",

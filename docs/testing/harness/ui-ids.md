@@ -55,7 +55,7 @@ needs carries one.
 | settings | `settings-nav:<SettingsPageId>` | a page in the tree (window) or tabs (card); `model.HasMark`: the dot after its title (the shared toolkit's conflicts wait: Toolkit, and Agents while closed) |
 | settings | `settings-crumb-section`, `settings-crumb-page` | the breadcrumbs: the section above the page (hidden for a top-level page), the page |
 | settings | `settings-language` | Language › language select |
-| settings | `tiles-view:<TileMode>` | Tiles › how the card shows the subscriptions: `tiles-view:auto` (by their number), `tiles-view:Row`, `tiles-view:TwoRows` (icons), `tiles-view:List` |
+| settings | `tiles-view` | Tiles › how the card shows the subscriptions: select (options `auto`, by their number; `Row`, `TwoRows` for icons, `List`) |
 | settings | `folders-last`, `folders-pinned`, `folders-choose` | Folders › the last used folder, Always this folder (its `detail` is the folder), Choose… |
 | settings | `folders-search`, `folders-sort-folder`, `folders-sort-used`, `launch-folder:<folder>` with `shown` | Folders › the table of New agent in's folders: its search, the sorting headers, a row and its Shown cell (Windows) |
 | settings | `history-folder:<folder>` | Session history › a folder's row (`model`: `Folder`, `IsPinned`, `IsShown`) with its cells `pinned` and `shown` |
@@ -73,8 +73,8 @@ needs carries one.
 | settings | `sync-sheet`, `sync-form`, `seed:<key>`, `sync-form-changes`, `sync-form-nothing`, `sync-form-error`, `sync-form-done`, `sync-form-apply` | the sync with the master: Choose (the items), Review (a change to a line, or nothing), Sync, Done |
 | settings | `configurations-agent`, `configurations-add`, `configurations-remove`, `configurations-copy`, `configurations-edit` | Configurations › Agent: select; "+" (a new configuration's sheet), −, copy, ✎ (the selected one's sheet; a double click on a row opens it too) |
 | settings | `configurations-rows` | the table's rows; each row `config:<id>` (`config:none` for No configuration; `model`: `Key`, `Name`, `Arguments`, `IsDefault`, `IsSelected`) with its cells `default`, `name`, `arguments` |
-| settings | `configurations-help`, `configurations-subscriptions` | the help; the subscriptions' rows `subscription-config:<id>` with their select `choice` |
-| settings | `configurations-telemetry`, `configurations-telemetry-help`, `configurations-telemetry-note` | the agent's telemetry switches, rows `telemetry:<id>` (`claude-telemetry`, `claude-error-reports`, `codex-analytics`) with the check `off`; their help; the note shown instead for the Antigravity CLI |
+| settings | `configurations-scope`, `configurations-help` | the subscription select (options `` for all of them, else the subscription's id; with one picked the table starts with `config:inherit`); the help |
+| settings | `telemetry-agent`, `telemetry-switches`, `telemetry-help`, `telemetry-note` | Telemetry › Agent: select; the agent's telemetry switches, rows `telemetry:<id>` (`claude-telemetry`, `claude-error-reports`, `codex-analytics`) with the check `off`; their help; the note shown instead for the Antigravity CLI |
 | settings | `config-sheet`, `config-start:<empty, preset id>`, `config-name`, `config-add-flag`, `config-add-variable`, `config-remove-variable`, `config-preview`, `config-problems`, `configurations-tray-variables`, `config-done` | a configuration's sheet: Start (a new one's starts, the name), Flags, Variables, Check (the command line, the problems, what the tray sets itself), Add / Done |
 | settings | `env:<name>` | a variable's row on the sheet's Variables step, with its `value` box (a typed name's row follows the name) |
 | settings | `versions-agent` | Installations › Agent: select (options `Claude`, `Codex`, `Antigravity`) |
@@ -93,7 +93,8 @@ needs carries one.
 | card | `card-launch-note` | under the launch line: a first copy's progress, or why the selected server cannot be reached |
 | card | `card-launch-progress` | under the note: the first copy's bar, without a value until a total is known (Windows) |
 | card | `session:<id>` of a server | also `session-machine` (the server mark), `session-detached`, `session-attaching` (the ring), and the hover buttons `attach` (detached) and `resolve` (conflicts or a diverged branch) |
-| settings | `agents-open-sessions`, `agents-run-headless`, `agent-sessions-help` | Launch › Method: what agents may do with other agents, and what that writes |
+| settings | `mcp-help`, `agents-open-sessions`, `agents-run-headless`, `agent-sessions-help` | Agents › MCP server: what agents may do with other agents, and what that writes |
+| settings | `stop-action` | Launch › Method: what Stop closes (options `CloseTab`, `CloseWindow`) |
 | settings | `settings-nav:Machines`, `settings-nav:FolderSync`, `settings-nav:Mutagen` | Settings › Machines and the pages under it (Folder sync and Mutagen: Windows and macOS) |
 | settings | `machines-add`, `machines-remove`, `machines-rename` | the machines table's "+ − ✎" |
 | settings | `machines-rows` | the rows; each `machine:<id>` (`machine:local` first; `model`: `Name`, `Address`, `State`, `IsSelected`, `IsEditing`) with its cells `name`, `address`, `state`; while renamed `machine-name`, `machine-name-save` |

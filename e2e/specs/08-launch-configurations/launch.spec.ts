@@ -3,7 +3,6 @@ import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { defaultConfig } from '../../helpers/db';
 import { eventually } from '../../helpers/wait';
-import { selectOptions } from '../../pages/settings/settings-window';
 import { CLIENT } from '../../services/clients';
 
 const TILE_TIMEOUT_MS = 20_000;
@@ -128,9 +127,9 @@ test.describe('Launch configurations: a subscription\'s own choice', () => {
     await test.step('Claude\'s default Plan; Work set to No configuration', async () => {
       await page.open();
       await page.draftDefault('Claude', 'plan');
-      const choice = await page.subscriptionChoice('work').waitFor({ state: 'visible' });
-      const none = selectOptions(choice).find((option) => option.text === 'No configuration');
-      await page.subscriptionChoice('work').select(none!.value);
+      await page.chooseScope('work');
+      await page.config('none').byId('default').click();
+      await page.config('none').waitFor({ match: { 'model.IsDefault': true } });
       await page.ok.click();
       await expect.poll(() => defaultConfig(sandbox, 'claude')).toBe('plan');
     });

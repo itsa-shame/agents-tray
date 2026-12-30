@@ -20,11 +20,20 @@ export interface DialogInfo {
   readonly buttons: readonly string[];
 }
 
-/** What the tray icon shows (`tray.state`): the badge's label (null without one) and the sessions it counts. */
+/**
+ * What the tray icon shows (`tray.state`): the badge's label (null without one), the sessions it counts, the robot's
+ * face and the colour of the lamp on its antenna (null without one).
+ */
 export interface TrayState {
   readonly tooltip: string | null;
   readonly sessions: number;
   readonly working: number;
+  /** The sessions that wait for the user's answer. */
+  readonly waiting: number;
+  /** The sessions whose turn ended since the card was last open. */
+  readonly finished: number;
+  readonly face: 'mark' | 'neutral' | 'surprised' | 'rolling';
+  readonly lamp: 'yellow' | 'green' | null;
   readonly badge: string | null;
   /** The icon handed to the tray is the one drawn for this state. */
   readonly drawn: boolean;
@@ -37,6 +46,10 @@ export interface WindowInfo {
   readonly page?: string;
   readonly width?: number;
   readonly height?: number;
+  /** The settings: how many pixels of the open page lie outside the window until it is scrolled. */
+  readonly hiddenHeight?: number;
+  /** The same of the tree of pages. */
+  readonly hiddenNavHeight?: number;
 }
 
 export type WindowName =

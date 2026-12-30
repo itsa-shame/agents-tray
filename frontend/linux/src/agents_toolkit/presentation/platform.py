@@ -21,12 +21,14 @@ class CardDirection(enum.Enum):
 
 @dataclass(frozen=True, slots=True)
 class ThemeInfo:
-    """What the desktop says about its look: app light/dark, transparency, accent, panel light/dark."""
+    """What the desktop says about its look: app light/dark, transparency, accent, panel light/dark, and whether
+    animations are on (off: the tray icon stands still)."""
 
     light_apps: bool
     transparency: bool
     accent: Rgba | None
     light_panel: bool
+    animations: bool = True
 
 
 @dataclass(frozen=True, slots=True)

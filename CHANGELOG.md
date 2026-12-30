@@ -18,6 +18,24 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - macOS asks once more for the permission to control Terminal, since it sees a new app.
 - Scripts that call `agents-tray-cli` need the new name.
 
+### The tray icon shows what the agents do
+
+- The robot rolls its eyes while an agent works and keeps a neutral face while all are idle.
+- **An agent that waits for you** (a question, a permission) makes a surprised face, and a yellow lamp pulses on the left
+  antenna. It shows within about three seconds, also while other agents work. The tooltip counts the waiting ones, and
+  the session on the card reads **waiting for you**. Claude Code, the Antigravity CLI and Codex's questions are
+  recognised; Codex does not tell when it waits for the approval of a command.
+- A green lamp says that an agent has finished since you last opened the card.
+- With animations turned off in the system the icon stands still.
+
+### Settings: nothing hides below the window
+
+- The MCP server's boxes and telemetry have pages of their own: Settings › Agents › **MCP server** and **Telemetry**.
+- Launch › Method: what Stop closes is a list over the table.
+- Configurations: a list picks the subscription, and the table's radio sets its configuration.
+- Tiles: the view is a list, the colours stand over the table. Shared toolkit: conflicts come first, the history last.
+- The window opens taller, so the tree shows every page; on a small screen it stays within the screen.
+
 ### Agents work with other agents
 
 - An agent can open a session of another one: any agent, subscription and folder, in the subscription's launch method,
@@ -25,7 +43,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   not get into the input is offered to copy.
 - An agent can run another one without a terminal and get its answer back. Such a run is on the card among the
   sessions, marked **no terminal**, and **Stop** ends it.
-- Both are off at first: Settings › Launch › Method, a box each. While one is ticked, the tray keeps its MCP server
+- Both are off at first: Settings › Agents › MCP server, a box each. While one is ticked, the tray keeps its MCP server
   `agents-toolkit` in the settings of every subscription.
 - On a connected server too. An agent here can open and run agents there in a folder that has its copy on the server.
   An agent on a server can open and run others on that server only; its sessions wait on the card.

@@ -255,7 +255,7 @@ public sealed class CodexSessionScanner
             process.Pid,
             thread.File.ThreadId,
             title,
-            busy ? SessionStatus.Busy : SessionStatus.Idle,
+            tail.AsksUser ? SessionStatus.Waiting : busy ? SessionStatus.Busy : SessionStatus.Idle,
             cwd,
             accountId,
             ContextMath.Percent(tail.UsedTokens, tail.WindowTokens),

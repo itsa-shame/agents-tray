@@ -264,11 +264,29 @@
     <data name="Working" xml:space="preserve">
     <value>working</value>
   </data>
+    <data name="TrayWaitingOne" xml:space="preserve">
+    <value>waiting for you</value>
+  </data>
+    <data name="TrayWaitingFew" xml:space="preserve">
+    <value>waiting for you</value>
+  </data>
+    <data name="TrayWaitingMany" xml:space="preserve">
+    <value>waiting for you</value>
+  </data>
+    <data name="TrayFinishedOne" xml:space="preserve">
+    <value>finished</value>
+  </data>
+    <data name="TrayFinishedFew" xml:space="preserve">
+    <value>finished</value>
+  </data>
+    <data name="TrayFinishedMany" xml:space="preserve">
+    <value>finished</value>
+  </data>
     <data name="Idle" xml:space="preserve">
     <value>idle</value>
   </data>
     <data name="Waiting" xml:space="preserve">
-    <value>needs approval</value>
+    <value>waiting for you</value>
   </data>
     <data name="Running" xml:space="preserve">
     <value>running</value>
@@ -599,6 +617,9 @@
   </data>
     <data name="SettingsTiles" xml:space="preserve">
     <value>Tiles</value>
+  </data>
+    <data name="TileViewField" xml:space="preserve">
+    <value>The card shows subscriptions:</value>
   </data>
     <data name="TileViewTitle" xml:space="preserve">
     <value>How the card shows subscriptions</value>
@@ -1051,7 +1072,7 @@
     <value>Edit configurations…</value>
   </data>
     <data name="SearchWordsConfigurations" xml:space="preserve">
-    <value>configuration configurations run flag flags argument arguments option options environment variable variables env profile telemetry analytics privacy error reports</value>
+    <value>configuration configurations run flag flags argument arguments option options environment variable variables env profile</value>
   </data>
     <data name="FlagClaudeModel" xml:space="preserve">
     <value>Model for the session: an alias (fable, opus, sonnet) or a model's full name.</value>
@@ -1246,7 +1267,7 @@
     <value>Empty configuration</value>
   </data>
     <data name="SubscriptionsConfigHelp" xml:space="preserve">
-    <value>A subscription can start with a configuration of its own; otherwise it follows the agent's default, the radio above. A tile's right-click menu and the arrow next to "New agent" change it too.</value>
+    <value>A subscription can start with a configuration of its own; otherwise it follows the agent's default. A tile's right-click menu and the arrow next to "New agent" change it too.</value>
   </data>
     <data name="TrayVariablesField" xml:space="preserve">
     <value>Set by the tray:</value>
@@ -1278,8 +1299,17 @@
     <data name="TrayVariableAgyCliDisableAutoUpdate" xml:space="preserve">
     <value>Keeps the Antigravity CLI from updating itself.</value>
   </data>
+    <data name="ConfigColumnChosen" xml:space="preserve">
+    <value>Chosen</value>
+  </data>
+    <data name="SettingsTelemetry" xml:space="preserve">
+    <value>Telemetry</value>
+  </data>
+    <data name="SearchWordsTelemetry" xml:space="preserve">
+    <value>telemetry analytics privacy error reports statistics</value>
+  </data>
     <data name="TelemetryField" xml:space="preserve">
-      <value>Telemetry:</value>
+      <value>What to turn off:</value>
   </data>
     <data name="TelemetryHelp" xml:space="preserve">
       <value>Ticked: the tray turns this off in every launch of the agent on this computer. All of it is ticked until you untick it; agents on a server always start with it off. The agent's own settings and your environment are not changed.</value>
@@ -1374,6 +1404,15 @@
     <data name="StopActionHelp" xml:space="preserve">
     <value>The whole window is the IDE's window (its plugin closes it, with every agent and file open in it; plugin 1.2.0 or later) or Windows Terminal's window with all its tabs (it asks first when other tabs are open). Other terminals give each agent a window of its own, which closes either way.</value>
   </data>
+    <data name="SettingsMcp" xml:space="preserve">
+    <value>MCP server</value>
+  </data>
+    <data name="McpHelp" xml:space="preserve">
+    <value>The tray's own MCP server: through it one agent opens and runs others. Once a box is ticked, it goes into the settings of every subscription on this computer, and agents see it in their next session. A server gets it only if you allow it when you launch an agent there.</value>
+  </data>
+    <data name="SearchWordsMcp" xml:space="preserve">
+    <value>mcp server agents other sessions headless token open_session</value>
+  </data>
     <data name="AgentSessionsField" xml:space="preserve">
     <value>What agents may do with other agents:</value>
   </data>
@@ -1384,7 +1423,7 @@
     <value>Run them without a terminal; the prompt is sent at once</value>
   </data>
     <data name="AgentSessionsHelp" xml:space="preserve">
-    <value>Agents get the tray's MCP server in the settings of every subscription, on the connected servers too, and see it in their next session. An agent on a server can open and run others on that server only. A run without a terminal spends the subscription's limit and may do what that agent's own settings and its launch configuration allow.</value>
+    <value>An agent on a server can open and run others on that server only. A run without a terminal spends the subscription's limit and may do what that agent's own settings and its launch configuration allow.</value>
   </data>
     <data name="MethodPluginNeeded" xml:space="preserve">
     <value>{0} (plugin needed)</value>
