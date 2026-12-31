@@ -8,12 +8,28 @@ from collections.abc import Callable
 
 import pytest
 
-from agents_toolkit.domain.hotkeys import KeyChord
-from agents_toolkit.presentation.shell.agent_actions import AgentActions
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol._wire import obj, to_json
-from agents_toolkit.protocol.models import (
+from presentation.shell.fakes import (
+    CARD,
+    HOME,
+    SETTINGS,
+    TEAM,
+    WORK,
+    Params,
+    make_accounts,
+    make_config,
+    make_shell,
+    raises,
+    recent_row,
+    returns,
+    settle,
+    tile,
+)
+from traika_client.domain.hotkeys import KeyChord
+from traika_client.presentation.shell.agent_actions import AgentActions
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol import api
+from traika_client.protocol._wire import obj, to_json
+from traika_client.protocol.models import (
     AccountError,
     AccountsChange,
     AgentKind,
@@ -33,22 +49,6 @@ from agents_toolkit.protocol.models import (
     TileColor,
     TileLook,
     TileMode,
-)
-from presentation.shell.fakes import (
-    CARD,
-    HOME,
-    SETTINGS,
-    TEAM,
-    WORK,
-    Params,
-    make_accounts,
-    make_config,
-    make_shell,
-    raises,
-    recent_row,
-    returns,
-    settle,
-    tile,
 )
 
 T = texts_for(Language.EN)

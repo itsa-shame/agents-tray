@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.domain import semver
-from agents_toolkit.domain.semver import SemanticVersion
+from traika_client.domain import semver
+from traika_client.domain.semver import SemanticVersion
 
 
 @pytest.mark.parametrize(

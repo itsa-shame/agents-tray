@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          The domain models: settings (AppConfig and its items), subscriptions, agents, launch configurations and their
+          presets, with the rules that belong to the values themselves (codes, parsing, ids, the checks a stored value
+          passes). No references: Core, Persistence and the heads build on it.
+        -->
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Traika.Domain</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Traika.Domain.Tests"/>
+    </ItemGroup>
+
+</Project>

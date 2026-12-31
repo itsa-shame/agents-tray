@@ -39,7 +39,7 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 
 1. Open the card; click the gear in its footer.
 2. Look at the window: its title bar, its buttons, its place. Read `<data>/logs/app-*.log`. Look at the Dock.
-3. With Agents Toolkit the front app, press Cmd+W. Open the settings again; press Esc. Open them again; click the close
+3. With Traika the front app, press Cmd+W. Open the settings again; press Esc. Open them again; click the close
    button (the red one at the top left).
 
 **Expect:**
@@ -474,8 +474,8 @@ card. There is no Terminal page and no Keyboard shortcuts page.
    - Language, subscriptions, launch configurations and pinned folders are as before.
    - `<data>` holds `settings.db`, and `agents-tray.db` with its `-wal` and `-shm` is gone.
 2. Open `<data>/settings.db` with `sqlite3`: "file is not a database".
-3. `agents-toolkit-cli settings-export <new file>`: the copy opens with `sqlite3` and holds the settings. Delete it.
-4. Quit the app, rename the key away (`settings.key`; the item `AgentsToolkit` in Keychain or the key ring), start it.
+3. `traika-cli settings-export <new file>`: the copy opens with `sqlite3` and holds the settings. Delete it.
+4. Quit the app, rename the key away (`settings.key`; the item `Traika` in Keychain or the key ring), start it.
    - The app starts on defaults, the backend's log says that the key is not available, `settings.db` is unchanged.
 5. Quit, put the key back, start: the settings are there again.
 
@@ -493,7 +493,7 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 `P2` · `config`
 
 1. Open Agents › MCP server; press "+", keep the name, tick a Claude subscription; Add, OK.
-2. Look for `agents-toolkit` among the MCP servers of that subscription (`claude mcp list` in a new terminal).
+2. Look for `traika` among the MCP servers of that subscription (`claude mcp list` in a new terminal).
 3. Select the token, press "−"; OK.
 4. Search the settings for `mcp` and for `token`.
 

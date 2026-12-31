@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds the server part of Agents Toolkit for Linux (docs/remote-agents/PLAN.md, decision 5):
-# agents-toolkit-server-<version>-linux-<arch>.tar.gz with agents-toolkit-cli and agents-toolkit-server, self-contained (the
+# Builds the server part of Traika for Linux (docs/remote-agents/PLAN.md, decision 5):
+# traika-server-<version>-linux-<arch>.tar.gz with traika-cli and traika-server, self-contained (the
 # server needs no .NET; Debian 12+ / Ubuntu 22.04+, glibc 2.34), in a folder of that name: no client, no desktop entry,
-# no IDE plugins. On a server it belongs to the service user, one folder per build under ~/.local/lib/agents-toolkit/
-# with `current` pointing at the one in use; agents-toolkit-server runs there, started by `agents-toolkit-cli relay`
+# no IDE plugins. On a server it belongs to the service user, one folder per build under ~/.local/lib/traika/
+# with `current` pointing at the one in use; traika-server runs there, started by `traika-cli relay`
 # (docs/protocol/relay.md). The tray's setup sends it through ssh and installs it (docs/remote-agents/PLAN.md, R3).
 # Every package of the tray carries both architectures' archives (decision 23: server/ beside the backend; in the macOS
 # bundle Contents/Resources/server): the publish and package scripts of each OS call this script, from the same checkout
@@ -14,7 +14,7 @@
 # (bsdtar on macOS) the staging folder gets them first, and no macOS metadata (AppleDouble files, extended attributes,
 # ACLs) goes in.
 # The version is <Version> from common/Directory.Build.props; in a GitHub Actions tag run the tag must be
-# <os>/<Version> (win, linux or mac: each OS's package carries the archives). AGENTS_TOOLKIT_BUILD, when set, is the build
+# <os>/<Version> (win, linux or mac: each OS's package carries the archives). TRAIKA_BUILD, when set, is the build
 # string the backend and the CLI report (InformationalVersion), as the macOS bundle's build-app.sh sets it for its own
 # helpers; else the SDK's (<Version>+<commit>, as the other OSes' publish scripts get it too).
 #
@@ -37,21 +37,21 @@ if [[ "${GITHUB_REF_TYPE:-}" == tag ]]; then
 fi
 
 build_args=()
-if [[ -n "${AGENTS_TOOLKIT_BUILD:-}" ]]; then
-  build_args=(-p:InformationalVersion="$AGENTS_TOOLKIT_BUILD" -p:IncludeSourceRevisionInInformationalVersion=false)
+if [[ -n "${TRAIKA_BUILD:-}" ]]; then
+  build_args=(-p:InformationalVersion="$TRAIKA_BUILD" -p:IncludeSourceRevisionInInformationalVersion=false)
 fi
 
-name="agents-toolkit-server-$version-linux-$arch"
+name="traika-server-$version-linux-$arch"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-for project in AgentsToolkit.Cli AgentsToolkit.ServerHost; do
+for project in Traika.Cli Traika.ServerHost; do
   dotnet publish "$repo/backend/src/$project/$project.csproj" -c Release -r "linux-$arch" --self-contained true \
     -p:IdePlugins=false ${build_args[@]+"${build_args[@]}"} -o "$stage/$name" --nologo -v quiet
 done
 
 mkdir -p "$out"
 archive="$out/$name.tar.gz"
-executables=(agents-toolkit-cli agents-toolkit-server createdump)
+executables=(traika-cli traika-server createdump)
 present=()
 for file in "${executables[@]}"; do [[ -f "$stage/$name/$file" ]] && present+=("$name/$file"); done
 if tar --version 2>/dev/null | grep -q 'GNU tar'; then

@@ -93,7 +93,7 @@ export function createIdeHelper<T extends TerminalHandle>(options: IdeHelperOpti
       else if (result.reason === OpenReasons.folderNotOpen) logger.info(result.message);
       else {
         logger.error(result.message);
-        options.notifyError(`Agents Toolkit: the agent did not start. ${result.message}`);
+        options.notifyError(`Traika: the agent did not start. ${result.message}`);
       }
       return reply(result);
     });

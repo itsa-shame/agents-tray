@@ -3,29 +3,29 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from agents_toolkit.logs import RETAINED_FILES, RollingFileHandler, SerilogFormatter
-from agents_toolkit.paths import AppPaths
+from traika_client.logs import RETAINED_FILES, RollingFileHandler, SerilogFormatter
+from traika_client.paths import AppPaths
 
 
 def test_the_data_folder_follows_an_absolute_xdg_data_home_only(tmp_path: Path) -> None:
     home, xdg = tmp_path / "user", tmp_path / "xdg"
 
-    assert AppPaths.for_home(home, None).data_dir == home / ".local/share/AgentsToolkit"
-    assert AppPaths.for_home(home, "relative/share").data_dir == home / ".local/share/AgentsToolkit"
-    assert AppPaths.for_home(home, str(xdg)).instance_dir == xdg / "AgentsToolkit/instance"
-    assert AppPaths.for_home(home, " ").backend_dir == home / ".local/share/AgentsToolkit/backend"
+    assert AppPaths.for_home(home, None).data_dir == home / ".local/share/Traika"
+    assert AppPaths.for_home(home, "relative/share").data_dir == home / ".local/share/Traika"
+    assert AppPaths.for_home(home, str(xdg)).instance_dir == xdg / "Traika/instance"
+    assert AppPaths.for_home(home, " ").backend_dir == home / ".local/share/Traika/backend"
 
 
 def test_an_older_version_s_folder_is_used_until_there_is_a_new_one(tmp_path: Path) -> None:
     (tmp_path / "AgentsTray").mkdir()
     assert AppPaths.for_home(tmp_path, str(tmp_path)).data_dir == tmp_path / "AgentsTray"
 
-    (tmp_path / "AgentsToolkit").mkdir()
-    assert AppPaths.for_home(tmp_path, str(tmp_path)).data_dir == tmp_path / "AgentsToolkit"
+    (tmp_path / "Traika").mkdir()
+    assert AppPaths.for_home(tmp_path, str(tmp_path)).data_dir == tmp_path / "Traika"
 
 
 def _record(message: str, level: int = logging.INFO) -> logging.LogRecord:
-    return logging.LogRecord("agents_toolkit.app", level, __file__, 1, message, None, None)
+    return logging.LogRecord("traika_client.app", level, __file__, 1, message, None, None)
 
 
 def test_a_line_reads_like_serilog_s() -> None:
@@ -34,7 +34,7 @@ def test_a_line_reads_like_serilog_s() -> None:
     date, time, offset, level, rest = line.split(" ", 4)
     assert len(date) == 10 and len(time) == 12 and offset[0] in "+-" and offset[3] == ":"
     assert level == "INF"
-    assert rest == "agents_toolkit.app: started on Linux"
+    assert rest == "traika_client.app: started on Linux"
 
 
 def test_the_file_rolls_by_size_and_keeps_the_newest(tmp_path: Path) -> None:

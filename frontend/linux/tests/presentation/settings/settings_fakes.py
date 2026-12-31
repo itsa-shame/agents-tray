@@ -14,16 +14,16 @@ from datetime import UTC, datetime
 from types import CoroutineType
 from typing import Any
 
-from agents_toolkit.domain import config as config_rules
-from agents_toolkit.domain import installations
-from agents_toolkit.domain.hotkeys import KeyChord
-from agents_toolkit.events import Event
-from agents_toolkit.presentation.card.models import AccountRow
-from agents_toolkit.presentation.settings.page_ids import TerminalSetting
-from agents_toolkit.presentation.settings.view_model import SettingsViewModel
-from agents_toolkit.presentation.shell.agent_actions_master import SyncAnswer
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from traika_client.domain import config as config_rules
+from traika_client.domain import installations
+from traika_client.domain.hotkeys import KeyChord
+from traika_client.events import Event
+from traika_client.presentation.card.models import AccountRow
+from traika_client.presentation.settings.page_ids import TerminalSetting
+from traika_client.presentation.settings.view_model import SettingsViewModel
+from traika_client.presentation.shell.agent_actions_master import SyncAnswer
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     Account,
     AccountsState,
     AgentFeed,
@@ -76,10 +76,10 @@ from agents_toolkit.protocol.models import (
     VersionChoices,
     VersionsSnapshot,
 )
-from agents_toolkit.protocol.rpc import BackendError, BackendErrorCode
+from traika_client.protocol.rpc import BackendError, BackendErrorCode
 
 HOME = "/home/user"
-DATA_DIR = "/home/user/.local/share/AgentsToolkit"
+DATA_DIR = "/home/user/.local/share/Traika"
 NOW = datetime(2026, 11, 17, 12, 0, tzinfo=UTC)
 
 
@@ -208,7 +208,7 @@ class FakeSettingsActions:
     )
     browsers: BrowserInventory = FOUND_BROWSERS
     new_profile: BrowserProfile | None = field(
-        default_factory=lambda: BrowserProfile(browser=CHROME, folder="AgentsToolkit-work")
+        default_factory=lambda: BrowserProfile(browser=CHROME, folder="Traika-work")
     )
     master: str = "Main"
     master_error: str | None = None

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from agents_toolkit.domain import tile_looks
-from agents_toolkit.protocol.models import TileColor, TileLook
+from traika_client.domain import tile_looks
+from traika_client.protocol.models import TileColor, TileLook
 
 HIDDEN = TileLook(hidden=True, color=TileColor.NONE)
 BLUE = TileLook(hidden=False, color=TileColor.BLUE)

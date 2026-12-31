@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from agents_toolkit.testengine.element_props import MAX_TEXTS, element_props
-from agents_toolkit.testengine.tree import Bounds, OptionData
 from testengine.fakes import FakeTree, node, window
+from traika_client.testengine.element_props import MAX_TEXTS, element_props
+from traika_client.testengine.tree import Bounds, OptionData
 
 
 @dataclass(frozen=True)

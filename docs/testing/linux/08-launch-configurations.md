@@ -3,7 +3,7 @@
 Settings › Agents › Configurations: named sets of flags and environment variables per agent, the agent's default, each
 subscription's own choice, the variables the tray sets itself, and the launches that use them (new agents and resumes;
 sign-ins never). The settings around it (draft, search) are in [06-settings.md](06-settings.md); tiles and their other
-menu entries in [04-subscriptions.md](04-subscriptions.md); `agents-toolkit-cli run --config` arguments in [09-cli.md](09-cli.md).
+menu entries in [04-subscriptions.md](04-subscriptions.md); `traika-cli run --config` arguments in [09-cli.md](09-cli.md).
 
 To read an agent's command line and environment: `ps -o args= -p <pid>` and `tr '\0' '\n' < /proc/<pid>/environ`.
 Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the next case.
@@ -280,7 +280,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 
 **Expect:**
 - Every row is read-only, tagged **session only, removed after**, with a help that ends in when it is set:
-  - Claude: `CLAUDE_CONFIG_DIR` `<subscription folder>` (for subscriptions besides the main one), `AGENTS_TOOLKIT_ACCOUNT`
+  - Claude: `CLAUDE_CONFIG_DIR` `<subscription folder>` (for subscriptions besides the main one), `TRAIKA_ACCOUNT`
     `<subscription>` (for every launch from the tray).
   - Codex: `CODEX_HOME` `<data>/codex/<subscription>` (for subscriptions besides the main one).
   - Antigravity: `SSH_CONNECTION` `127.0.0.1 0 127.0.0.1 22` (for subscriptions besides the main one),
@@ -335,8 +335,8 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 1. Select the Claude main tile, click **New agent**. Read the terminal's command and the agent's command line and environment.
 
 **Expect:**
-- The terminal runs `agents-toolkit-cli run … --config <id>`.
-- The agent's command line holds `--permission-mode plan`; its environment holds `MY_TOOL_FLAG=1` and `AGENTS_TOOLKIT_ACCOUNT=main`.
+- The terminal runs `traika-cli run … --config <id>`.
+- The agent's command line holds `--permission-mode plan`; its environment holds `MY_TOOL_FLAG=1` and `TRAIKA_ACCOUNT=main`.
 
 ### CFG-28 · Each agent gets its flags in its own place
 `P2` · `agent` `config`
@@ -370,7 +370,7 @@ sessions of Claude and Codex.
 1. Add a Codex subscription (Settings › Agents › Subscriptions, Codex, **+**, a name, **Add and sign in**).
 
 **Expect:**
-- The terminal runs `agents-toolkit-cli run --agent codex --account <id> --sign-in` without `--config`; the process is `codex login`
+- The terminal runs `traika-cli run --agent codex --account <id> --sign-in` without `--config`; the process is `codex login`
   without `--search`. Cancel the sign-in and remove the subscription afterwards.
 
 ### CFG-31 · A broken configuration is left out at launch
@@ -388,7 +388,7 @@ sessions of Claude and Codex.
   stderr), then the agent starts without the configuration's flags.
 - The hand edit is refused the same way (`ValueNotTaken --verbose`, `ValueNotAChoice --permission-mode`).
 - `<data>/logs/cli-*.log` has the same line as a warning:
-  `WRN AgentsToolkit.Cli.Commands.RunCommand: The configuration '<name>' has problems (…); starting without it.`
+  `WRN Traika.Cli.Commands.RunCommand: The configuration '<name>' has problems (…); starting without it.`
 
 ### CFG-32 · The saved shape of the launch configurations
 `P3` · `config`

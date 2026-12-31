@@ -1,0 +1,36 @@
+<Solution>
+    <Folder Name="/maui/" />
+    <Folder Name="/maui/src/">
+        <Project Path="maui/src/Traika.TestEngine/Traika.TestEngine.csproj" />
+        <Project Path="maui/src/Traika.UI/Traika.UI.csproj" />
+    </Folder>
+    <Folder Name="/maui/tests/">
+        <Project Path="maui/tests/Traika.TestEngine.Tests/Traika.TestEngine.Tests.csproj" />
+        <Project Path="maui/tests/Traika.UI.Tests/Traika.UI.Tests.csproj" />
+    </Folder>
+    <Folder Name="/windows/" />
+    <Folder Name="/windows/src/">
+        <Project Path="windows/src/Traika.WinUI/Traika.WinUI.csproj" />
+    </Folder>
+    <Folder Name="/windows/tests/">
+        <Project Path="windows/tests/Traika.WinUI.Tests/Traika.WinUI.Tests.csproj" />
+    </Folder>
+    <Folder Name="/common/">
+        <Project Path="../common/Traika.Client/Traika.Client.csproj" />
+        <Project Path="../common/Traika.Protocol/Traika.Protocol.csproj" />
+        <Project Path="../common/Traika.Transport/Traika.Transport.csproj" />
+    </Folder>
+    <Folder Name="/backend/">
+        <Project Path="../backend/src/Traika.Backend/Traika.Backend.csproj" />
+        <Project Path="../backend/src/Traika.BackendHost/Traika.BackendHost.csproj" />
+        <Project Path="../backend/src/Traika.MachineHost/Traika.MachineHost.csproj" />
+        <Project Path="../backend/src/Traika.Cli/Traika.Cli.csproj" />
+        <Project Path="../backend/src/Traika.Core/Traika.Core.csproj" />
+        <Project Path="../backend/src/Traika.Domain/Traika.Domain.csproj" />
+        <Project Path="../backend/src/Traika.Persistence/Traika.Persistence.csproj" />
+    </Folder>
+    <Folder Name="/e2e/sandbox/">
+        <Project Path="../e2e/sandbox/Traika.Sandbox/Traika.Sandbox.csproj" />
+        <Project Path="../e2e/sandbox/Traika.Sandbox.Tests/Traika.Sandbox.Tests.csproj" />
+    </Folder>
+</Solution>

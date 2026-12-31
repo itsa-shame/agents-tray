@@ -1,0 +1,183 @@
+*traika.txt*      Traika's coding agents in LazyVim's terminal panel
+
+                                                                 *traika*
+Traika Launcher starts your coding agents from Traika (Claude Code,
+Codex, Antigravity) in LazyVim: each agent runs in a Snacks terminal in the
+bottom panel, the one <C-/> opens, beside your shell. It is a companion to the
+Traika app and does nothing on its own.
+
+Needs LazyVim (with snacks.nvim, which LazyVim always has) on Neovim 0.10 or
+newer. In plain Neovim or another configuration it stays off.
+
+==============================================================================
+CONTENTS                                                *traika-contents*
+
+  1. Install ................................... |traika-install|
+  2. How it works .............................. |traika-how|
+  3. Agents in the terminal panel .............. |traika-agents|
+  4. Keys, picker, statusline .................. |traika-keys|
+  5. Sessions .................................. |traika-sessions|
+  6. Commands and options ...................... |traika-commands|
+  7. Troubleshooting ........................... |traika-troubleshooting|
+
+==============================================================================
+1. INSTALL                                               *traika-install*
+
+Traika installs the plugin and keeps it up to date: in Traika, open
+Settings > Launch > Method, choose LazyVim and install the plugin there. It
+writes two things into Neovim's data folder (|stdpath()| "data"): >
+    site/pack/traika/start/traika-launcher/    the plugin
+    site/plugin/traika-launcher.lua                 its loader
+<
+Restart Neovim after the plugin was installed or updated. Nothing goes into
+your LazyVim configuration.
+
+                                                            *traika-lazy*
+lazy.nvim resets 'packpath', so it never loads the package by itself. It does
+run the loader from "site/plugin", and the loader adds the package to
+'runtimepath' and loads it. (In plain Neovim the package would load on its
+own and see that it is loaded already.)
+
+==============================================================================
+2. HOW IT WORKS                                              *traika-how*
+
+LazyVim keeps a local connection to the Traika app on this computer and
+tells it which folders are open: the working folder and every tab page's
+(|:tcd|), and the project root LazyVim finds for each tab page's window (the
+root LazyVim's pickers use). So an agent started for a project lands in this
+Neovim also when its working folder is a subfolder. Nothing goes over the
+network: the connection is a named pipe (Windows) or a Unix socket (macOS,
+Linux) that only your user account can use. When Traika is not running,
+LazyVim waits quietly and connects as soon as it starts.
+
+When you start an agent in Traika and its launch method is LazyVim:
+1. Traika picks a LazyVim that has the agent's folder open, or opens a
+   new terminal window running Neovim in that folder.
+2. It asks that LazyVim to start the agent. The plugin checks the request:
+   the folder must be open in it, and the program must be Traika's own
+   command-line tool.
+3. The plugin opens the agent as a Snacks terminal in the tab page of its
+   folder and puts the cursor in it.
+
+Later:
+- When you click the session in Traika, the agent's terminal is shown
+  again and gets the cursor.
+- When you stop the session, the agent ends and its terminal closes. If you
+  chose to close the whole window on Stop in Traika's settings, Neovim
+  then quits as with |:qa|, but only when no buffer has unsaved changes;
+  otherwise it stays open and tells you why.
+
+The plugin connects after LazyVim has started (its "VeryLazy" moment), only
+in a Neovim with a user interface, and not in a Neovim started inside another
+Neovim's terminal (for example as git's editor while an agent runs).
+
+==============================================================================
+3. AGENTS IN THE TERMINAL PANEL                           *traika-agents*
+
+An agent runs in a Snacks terminal, like the shell <C-/> opens:
+- It opens in the bottom panel, 0.4 of the editor's height, beside the
+  terminals already there. Its winbar reads "N: title" (the shell is 1), and
+  its window looks like a Snacks terminal's (no line numbers, no cursor line).
+- When an agent arrives while Neovim shows a message waiting for Enter, a
+  "-- More --" or a question, or while you type a command, it opens once that
+  is answered, so its window and terminal get their final size.
+- The tab page: the current one when its folder or project root is the
+  agent's, else the first tab page with that folder as its own (:tcd) or as
+  its project root, else the current one.
+- q (in Normal mode) hides it, as with other Snacks terminals; the agent
+  keeps running. Clicking the session in Traika, the picker
+  (|traika-keys|) or <leader>aTt brings it back. <C-/> keeps toggling
+  the shell only.
+- Entering an agent's terminal starts Terminal mode, as Snacks terminals do.
+  When an agent opens while you are typing, selecting or entering a command
+  elsewhere, your mode is left alone.
+- When the agent ends, its terminal closes; the shell and other windows stay.
+- Deleting its buffer (|:bdelete!|) ends the agent.
+
+The buffer is named after the agent, such as "traika://Claude".
+
+==============================================================================
+4. KEYS, PICKER, STATUSLINE                                 *traika-keys*
+
+Under LazyVim's <leader>a (AI) group, in a group of their own that LazyVim's
+AI extras do not use:
+
+    <leader>aTt   Toggle agents: hide the agents shown in this tab page, or
+                  show the hidden ones.
+    <leader>aTp   Pick an agent: a Snacks picker of this Neovim's agents
+                  (title, folder, running or hidden).
+    <leader>aTl   The plugin's log.
+
+                                                          *traika-picker*
+In the picker, <CR> shows the agent and puts the cursor in its terminal;
+<C-x> stops it (its terminal closes and the agent ends).
+
+                                                         *traika-lualine*
+LazyVim's statusline (lualine, right side) shows how many agents run in this
+Neovim, with a robot icon; nothing when there are none. For a statusline of
+your own: >lua
+    lualine_x = { require("traika").lualine() },
+<
+==============================================================================
+5. SESSIONS                                             *traika-sessions*
+
+Agent terminals are never restored, so an agent never starts again by itself:
+- LazyVim's 'sessionoptions' leave terminals out of sessions. With
+  "terminal" in it, a session can only remember an agent's window by its
+  "traika://" name, never its command; when a session brings such a
+  window back, the plugin closes it as soon as the session has loaded.
+- When Neovim exits, the agents end and their buffers are wiped first.
+
+==============================================================================
+6. COMMANDS AND OPTIONS                                 *traika-commands*
+
+                                                           *:TraikaToggle*
+:TraikaToggle       Hide or show the agents, as <leader>aTt.
+
+                                                             *:TraikaPick*
+:TraikaPick         Pick an agent, as <leader>aTp.
+
+                                                              *:TraikaLog*
+:TraikaLog          Show what the plugin did: connecting, attaching, each
+                        agent it opened or refused, a lost connection.
+
+                                                          *traika-health*
+:checkhealth traika
+                        Shows Neovim, LazyVim and Snacks, the plugin's
+                        version, the connection to Traika and the agents.
+
+                                                           *traika-setup*
+To change the defaults, call setup() in your config, with any of:
+    position    Snacks' window position for agents: "bottom" (default),
+                "top", "left", "right" or "float".
+    size        A fraction of the editor (default 0.4, as LazyVim's
+                terminal) or a number of lines or columns.
+    keys        false: no <leader>aT keys.
+    lualine     false: no agents count in LazyVim's statusline.
+Call it in lua/config/autocmds.lua (LazyVim loads it when it is ready, after
+the plugin): >lua
+    require("traika").setup({ position = "right", size = 0.4 })
+<
+A wrong value is reported and its default used. position and size apply to
+the next agent; keys = false and lualine = false also to a running plugin.
+
+                                                     *g:traika_autostart*
+g:traika_autostart Set it to |v:false| before the plugin loads to keep
+                        it from connecting. Default: it connects. >lua
+                            vim.g.traika_autostart = false
+<
+==============================================================================
+7. TROUBLESHOOTING                               *traika-troubleshooting*
+
+- Traika says the plugin is missing or outdated: install or update it in
+  Settings > Launch > Method, then restart Neovim.
+- The agent does not open: run `:checkhealth traika`. "Not connected"
+  means Traika is not running or cannot be reached; "Not started" says
+  why the plugin did not connect (not LazyVim, no UI, nested, turned off).
+  |:TraikaLog| shows refused requests.
+- The plugin does not load at all: check that both files of
+  |traika-install| are there; reinstall it from Traika otherwise.
+- In plain Neovim or another configuration the plugin stays off: it is made
+  for LazyVim. Its commands say so once.
+
+ vim:tw=78:ts=8:ft=help:norl:

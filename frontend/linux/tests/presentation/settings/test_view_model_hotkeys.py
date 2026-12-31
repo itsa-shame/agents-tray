@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from agents_toolkit.domain import hotkeys
-from agents_toolkit.domain.hotkeys import KeyChord
-from agents_toolkit.presentation.settings.models import ShortcutGroup
-from agents_toolkit.presentation.settings.page_ids import TerminalSetting
-from agents_toolkit.protocol.models import HotkeyAction, HotkeyModifiers, Hotkeys
 from presentation.settings.settings_fakes import Opened, open_settings, run, saved_config, settle, show
+from traika_client.domain import hotkeys
+from traika_client.domain.hotkeys import KeyChord
+from traika_client.presentation.settings.models import ShortcutGroup
+from traika_client.presentation.settings.page_ids import TerminalSetting
+from traika_client.protocol.models import HotkeyAction, HotkeyModifiers, Hotkeys
 
 CTRL_ALT = HotkeyModifiers.CTRL | HotkeyModifiers.ALT
 SAVED = hotkeys.with_hotkey(hotkeys.NONE, HotkeyAction.TOGGLE_CARD, hotkeys.parse("Win+Alt+A"))

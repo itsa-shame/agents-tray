@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The pages of a launch configuration's sheet (ConfigurationSheetViewModel) over the settings' own editors: Start (a new
+  one's starts as radios, then the name), Flags (the table with "Add flag…" − ↑ ↓; a known flag's value is a select or a
+  text box, an unknown one is typed), Variables (the table with "Add variable…" −), Check (the command line it adds, its
+  problems, and the variables the tray itself sets). The row editors are objects of their own, so typing never rebuilds a
+  row; the ids are the page editor's.
+-->
+<UserControl x:Class="Traika.WinUI.Components.Settings.Sheets.ConfigurationSheet"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Traika.WinUI.Common.Controls"
+             xmlns:design="using:Traika.WinUI.Design"
+             xmlns:editors="using:Traika.WinUI.Components.Settings.ViewModels.Editors"
+             xmlns:rows="using:Traika.WinUI.Components.Settings.ViewModels.Rows"
+             xmlns:settings="using:Traika.WinUI.Components.Settings"
+             xmlns:sheets="using:Traika.WinUI.Components.Settings.ViewModels.Sheets">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <!-- Start: a new one's starts, then the name. -->
+            <StackPanel Visibility="{x:Bind ViewModel.IsStartStep, Mode=OneWay}" Spacing="4">
+                <StackPanel Visibility="{x:Bind ViewModel.IsNew}" Margin="{StaticResource SettingsHelpMargin}">
+                    <TextBlock Text="{x:Bind ViewModel.T.ConfigStartField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                               Margin="{StaticResource SettingsHelpMargin}" />
+                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.StartRows), Mode=OneWay}"
+                                  AutomationProperties.AutomationId="config-starts">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="sheets:ConfigStartRow">
+                                <controls:RadioRow Text="{x:Bind Text}" IsChecked="{x:Bind IsChecked}"
+                                                   AutomationProperties.AutomationId="{x:Bind Id}"
+                                                   Run="{x:Bind Choose}" Parameter="{x:Bind Value}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <TextBlock Text="{x:Bind Settings.T.ConfigNameField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                <TextBox Text="{x:Bind Settings.ConfigName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         MaxLength="40" AutomationProperties.AutomationId="config-name" Style="{StaticResource Field}"
+                         controls:Submit.Command="{x:Bind ViewModel.PrimaryCommand}" />
+            </StackPanel>
+
+            <!-- Flags: the agent's known ones from the select, "other flag…" for any other. -->
+            <StackPanel Visibility="{x:Bind ViewModel.IsFlagsStep, Mode=OneWay}">
+                <TextBlock Text="{x:Bind Settings.T.ArgumentsField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                           Margin="{StaticResource SettingsHelpMargin}" />
+                <Border Style="{StaticResource Table}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Padding="{StaticResource TableToolbarPadding}"
+                                    Spacing="{StaticResource TableToolbarSpacing}">
+                            <controls:SelectBox Width="{StaticResource AddPickerWidth}"
+                                                AutomationProperties.AutomationId="config-add-flag"
+                                                PopupWidth="{StaticResource AddPickerListWidth}"
+                                                Placeholder="{x:Bind Settings.T.AddFlag, Mode=OneWay}"
+                                                Options="{x:Bind Settings.FlagOptions, Mode=OneWay}"
+                                                ChooseCommand="{x:Bind Settings.AddFlagCommand}" />
+                            <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Minus}"
+                                                 Command="{x:Bind Settings.RemoveFlagCommand}"
+                                                 IsEnabled="{x:Bind Settings.CanRemoveFlag, Mode=OneWay}"
+                                                 ToolTipService.ToolTip="{x:Bind Settings.T.RemoveRow, Mode=OneWay}" />
+                            <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.ArrowUp}"
+                                                 Command="{x:Bind Settings.MoveFlagUpCommand}"
+                                                 IsEnabled="{x:Bind Settings.CanRemoveFlag, Mode=OneWay}"
+                                                 ToolTipService.ToolTip="{x:Bind Settings.T.MoveUp, Mode=OneWay}" />
+                            <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.ArrowDown}"
+                                                 Command="{x:Bind Settings.MoveFlagDownCommand}"
+                                                 IsEnabled="{x:Bind Settings.CanRemoveFlag, Mode=OneWay}"
+                                                 ToolTipService.ToolTip="{x:Bind Settings.T.MoveDown, Mode=OneWay}" />
+                        </StackPanel>
+                        <Rectangle Style="{StaticResource TableLine}" Visibility="{x:Bind Settings.HasFlagRows, Mode=OneWay}" />
+                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(Settings.FlagRows), Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="editors:FlagRowEditor">
+                                    <Grid Background="{x:Bind controls:Ui.Selection(IsSelected), Mode=OneWay}"
+                                          ToolTipService.ToolTip="{x:Bind Tip, Mode=OneWay}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{StaticResource TableFlagColumn}" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="{StaticResource HitFillBrush}" Padding="{StaticResource TableCellPadding}"
+                                                controls:Tap.Command="{x:Bind SelectCommand}">
+                                            <Grid>
+                                                <TextBlock Text="{x:Bind Flag, Mode=OneWay}" Visibility="{x:Bind IsKnown, Mode=OneWay}"
+                                                           Style="{StaticResource TypeBody}"
+                                                           Foreground="{x:Bind settings:SettingsUi.CautionIf(IsDangerous), Mode=OneWay}" />
+                                                <TextBox Text="{x:Bind Flag, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Visibility="{x:Bind IsCustom, Mode=OneWay}" Style="{StaticResource Field}" />
+                                            </Grid>
+                                        </Border>
+                                        <Border Grid.Column="1" Padding="{StaticResource TableCellPadding}">
+                                            <Grid>
+                                                <TextBlock Text="—" Visibility="{x:Bind IsSwitch, Mode=OneWay}"
+                                                           Style="{StaticResource TypeBody}" Foreground="{StaticResource TextTertiaryBrush}" />
+                                                <controls:SelectBox Visibility="{x:Bind IsChoice, Mode=OneWay}" HorizontalAlignment="Stretch"
+                                                                    Options="{x:Bind Choices, Mode=OneWay}"
+                                                                    SelectedValue="{x:Bind SelectedChoice, Mode=OneWay}"
+                                                                    ChooseCommand="{x:Bind ChooseValueCommand}" />
+                                                <TextBox Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Visibility="{x:Bind IsText, Mode=OneWay}" Style="{StaticResource Field}" />
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Variables: the agent's known ones from the select, "other variable…" for any other. -->
+            <StackPanel Visibility="{x:Bind ViewModel.IsVariablesStep, Mode=OneWay}">
+                <TextBlock Text="{x:Bind Settings.T.EnvironmentField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                           Margin="{StaticResource SettingsHelpMargin}" />
+                <Border Style="{StaticResource Table}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Padding="{StaticResource TableToolbarPadding}"
+                                    Spacing="{StaticResource TableToolbarSpacing}">
+                            <controls:SelectBox Width="{StaticResource AddPickerWidth}"
+                                                AutomationProperties.AutomationId="config-add-variable"
+                                                PopupWidth="{StaticResource AddPickerListWidth}"
+                                                Placeholder="{x:Bind Settings.T.AddVariable, Mode=OneWay}"
+                                                Options="{x:Bind Settings.EnvOptions, Mode=OneWay}"
+                                                ChooseCommand="{x:Bind Settings.AddVariableCommand}" />
+                            <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Minus}"
+                                                 AutomationProperties.AutomationId="config-remove-variable"
+                                                 Command="{x:Bind Settings.RemoveVariableCommand}"
+                                                 IsEnabled="{x:Bind Settings.CanRemoveVariable, Mode=OneWay}"
+                                                 ToolTipService.ToolTip="{x:Bind Settings.T.RemoveRow, Mode=OneWay}" />
+                        </StackPanel>
+                        <Rectangle Style="{StaticResource TableLine}" Visibility="{x:Bind Settings.HasEnvRows, Mode=OneWay}" />
+                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(Settings.EnvRows), Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="editors:EnvRowEditor">
+                                    <Grid AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.EnvId(Name), Mode=OneWay}"
+                                          Background="{x:Bind controls:Ui.Selection(IsSelected), Mode=OneWay}"
+                                          ToolTipService.ToolTip="{x:Bind Help, Mode=OneWay}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{StaticResource TableFlagColumn}" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="{StaticResource HitFillBrush}" Padding="{StaticResource TableCellPadding}"
+                                                controls:Tap.Command="{x:Bind SelectCommand}">
+                                            <Grid>
+                                                <TextBlock Text="{x:Bind Name, Mode=OneWay}" Visibility="{x:Bind IsKnown, Mode=OneWay}"
+                                                           Style="{StaticResource TypeBody}" />
+                                                <TextBox Text="{x:Bind Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Visibility="{x:Bind IsCustom, Mode=OneWay}" Style="{StaticResource Field}" />
+                                            </Grid>
+                                        </Border>
+                                        <Border Grid.Column="1" Padding="{StaticResource TableCellPadding}">
+                                            <TextBox Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                     AutomationProperties.AutomationId="value" Style="{StaticResource Field}" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Check: the command line, the problems, and what the tray sets itself (read-only). -->
+            <StackPanel Visibility="{x:Bind ViewModel.IsCheckStep, Mode=OneWay}" Spacing="4">
+                <TextBlock Text="{x:Bind Settings.ConfigPreview, Mode=OneWay}" AutomationProperties.AutomationId="config-preview"
+                           Style="{StaticResource TypeWrap}" IsTextSelectionEnabled="True" />
+                <TextBlock Text="{x:Bind Settings.ConfigProblems, Mode=OneWay}"
+                           Visibility="{x:Bind Settings.HasConfigProblems, Mode=OneWay}"
+                           AutomationProperties.AutomationId="config-problems"
+                           Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}" />
+                <TextBlock Text="{x:Bind Settings.T.TrayVariablesField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                           Margin="{StaticResource SettingsSectionMargin}" />
+                <Border Style="{StaticResource Table}">
+                    <ItemsControl AutomationProperties.AutomationId="configurations-tray-variables"
+                                  ItemsSource="{x:Bind controls:Ui.Items(Settings.TrayVariableRows), Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="rows:TrayVariableRow">
+                                <StackPanel Padding="{StaticResource TableCellPadding}" ToolTipService.ToolTip="{x:Bind Help}">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind Name}" Style="{StaticResource TypeBody}"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Value}" Style="{StaticResource TypeBody}"
+                                                   Foreground="{StaticResource TextTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind Tag}" Style="{StaticResource TypeCaption}"
+                                                   Foreground="{StaticResource CautionBrush}" />
+                                    </Grid>
+                                    <TextBlock Text="{x:Bind Help}" Style="{StaticResource TypeWrap}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <TextBlock Text="{x:Bind Settings.T.TrayVariablesHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                           Margin="{StaticResource TableHelpMargin}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -5,13 +5,13 @@ agent are in the [common README](../README.md); this file resolves the placehold
 the fixtures.
 
 The app on Linux is a Python client (PyGObject: GTK 4 + libadwaita, from the distribution's packages) over the
-backend `agents-toolkit-backend` and the helper `agents-toolkit-cli`, which the archive ships as self-contained .NET. The plan
+backend `traika-backend` and the helper `traika-cli`, which the archive ships as self-contained .NET. The plan
 has run on Ubuntu 26.04 with GNOME on Wayland (its AppIndicator extension as the tray host); the first run on another
 desktop (KDE Plasma, Hyprland with Waybar) is a **Full** run, and a failure early on (the app does not start, no tray
 icon) blocks most later cases — record it and stop.
 
 > The settings database is encrypted. Wherever a case looks into `settings.db`, look into a plain copy:
-> `agents-toolkit-cli settings-export /tmp/settings-copy.db`, then `sqlite3 /tmp/settings-copy.db "…"`.
+> `traika-cli settings-export /tmp/settings-copy.db`, then `sqlite3 /tmp/settings-copy.db "…"`.
 > Make a new copy for each look and delete it afterwards.
 
 ## Files
@@ -26,13 +26,13 @@ icon) blocks most later cases — record it and stop.
 
 | Placeholder | Value |
 |---|---|
-| `<data>` | `$XDG_DATA_HOME/AgentsToolkit`, else `~/.local/share/AgentsToolkit` |
-| `<install>` | `~/.local/lib/agents-toolkit/current` (a symlink to the installed version's folder) |
-| `<app>` | `<install>/agents-toolkit` (a shell launcher: the client runs as `python3 -E -s <folder>/agents-toolkit.py`, `<folder>` the timestamped one `current` points at) |
-| `<cli>` | `<install>/agents-toolkit-cli` |
+| `<data>` | `$XDG_DATA_HOME/Traika`, else `~/.local/share/Traika` |
+| `<install>` | `~/.local/lib/traika/current` (a symlink to the installed version's folder) |
+| `<app>` | `<install>/traika` (a shell launcher: the client runs as `python3 -E -s <folder>/traika.py`, `<folder>` the timestamped one `current` points at) |
+| `<cli>` | `<install>/traika-cli` |
 | `<home>` | `~` |
-| `<work>` | `~/agents-toolkit-test` (made in Preparation) |
-| `<archive>` | `agents-toolkit-<version>-linux-x64.tar.gz` with its `.sha256` |
+| `<work>` | `~/traika-test` (made in Preparation) |
+| `<archive>` | `traika-<version>-linux-x64.tar.gz` with its `.sha256` |
 | `<server>`, `<login>`, `<password>` | a Debian or Ubuntu test server's address (`localhost` when this computer is the server), a throwaway sudo login made for the run and its password ([12-remote-agents](12-remote-agents.md)) |
 
 Shell for the steps: bash.
@@ -51,7 +51,7 @@ Shell for the steps: bash.
   `GDK_BACKEND` is set), so the card opens under the tray icon (CARD-01); `app-*.log` says at start which one it got
   (`display: X11, …` or `display: Wayland, …`). `GDK_BACKEND=wayland` keeps it on Wayland, where GNOME centres the card
   (CARD-37). On other Wayland compositors the compositor decides where the card goes (Hyprland: window rules for class
-  `app.agentstoolkit.tray`, see the project README).
+  `app.traika.tray`, see the project README).
 - The card's questions and confirmations are libadwaita alerts inside the card window; the card stays open while one
   (or the folder picker) is up.
 - The session history and the settings open in **windows of their own**, centred on the screen by GNOME; the card
@@ -70,27 +70,27 @@ Shell for the steps: bash.
 - There is no Keyboard shortcuts page; bind `<app> --show` in the compositor instead.
 - New agents open in `xdg-terminal-exec`, else `$TERMINAL`, else the first of alacritty, kitty, ghostty, foot, wezterm,
   ptyxis, gnome-terminal, kgx, konsole, xfce4-terminal, tilix, xterm; the **Terminal emulator** field of Settings → Launch → Terminal (`general_settings.terminal_app`) overrides it. The
-  terminal runs `agents-toolkit-cli run --cwd <folder> …` directly, without a shell.
+  terminal runs `traika-cli run --cwd <folder> …` directly, without a shell.
 - **Go to window** works only under Hyprland (`hyprctl`); elsewhere it reports that the window was not found.
-- Autostart is `~/.config/autostart/agents-toolkit.desktop`; the menu entry is `~/.local/share/applications/agents-toolkit.desktop`.
+- Autostart is `~/.config/autostart/traika.desktop`; the menu entry is `~/.local/share/applications/traika.desktop`.
 - The Antigravity update freeze writes `~/.config/environment.d/agents-tray.conf`.
 
 ## Preparation
 
 Once per run, before any `config` case:
 
-1. Quit the app: tray menu → **Exit**, or `~/.local/lib/agents-toolkit/current/agents-toolkit --exit`.
+1. Quit the app: tray menu → **Exit**, or `~/.local/lib/traika/current/traika --exit`.
 2. Back up the app's data (the settings database `settings.db` is in it; the app is quit, so its `-wal` is folded in) and the agents' settings:
 
    ```bash
-   d="${XDG_DATA_HOME:-$HOME/.local/share}/AgentsToolkit"
-   b="$HOME/agents-toolkit-backup-$(date +%Y%m%d-%H%M)"; mkdir -p "$b"
+   d="${XDG_DATA_HOME:-$HOME/.local/share}/Traika"
+   b="$HOME/traika-backup-$(date +%Y%m%d-%H%M)"; mkdir -p "$b"
    [ -d "$d" ] && cp -a "$d" "$b/data"
    for f in ~/.claude/settings.json ~/.gemini/antigravity-cli/settings.json ~/.codex/config.toml ~/.config/environment.d/agents-tray.conf; do
      [ -f "$f" ] && cp "$f" "$b/$(basename "$(dirname "$f")")-$(basename "$f")"; done
    ```
 
-3. Make the test folders: `mkdir -p ~/agents-toolkit-test/{site-a,site-b,"folder with spaces",проект,my_project}`
+3. Make the test folders: `mkdir -p ~/traika-test/{site-a,site-b,"folder with spaces",проект,my_project}`
 4. Write down the versions under test: the archive name, `claude --version`, `codex --version`, `agy --version`,
    `. /etc/os-release; echo $PRETTY_NAME`, `echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE GDK_BACKEND=$GDK_BACKEND`, the
    terminal used.
@@ -103,7 +103,7 @@ Once per run, before any `config` case:
 
    and, on GNOME `command -v xprop xwininfo` (package `x11-utils`, for CARD-01), `command -v sqlite3` (`sudo apt install sqlite3`; the cases read
    the settings database `<data>/settings.db` with it, also while the app runs, but edit it only with the app quit), and that the panel shows tray icons of other apps.
-6. Start the app: from the app menu (Agents Toolkit) or `~/.local/lib/agents-toolkit/current/agents-toolkit &` in a terminal of
+6. Start the app: from the app menu (Traika) or `~/.local/lib/traika/current/traika &` in a terminal of
    the desktop session.
 
 After the run: quit the app, replace `<data>` with `$b/data`, put the settings files back (remove
@@ -119,7 +119,7 @@ never made (the menus skip it); `site-b` comes twice (listed once).
 ```bash
 h=~/.claude/history.jsonl; [ -f "$h" ] && cp "$h" "$b/claude-history.jsonl"
 for f in site-b missing-folder "folder with spaces" проект my_project site-b site-a; do
-  printf '{"display":"test","timestamp":%s000,"project":"%s"}\n' "$(date +%s)" "$HOME/agents-toolkit-test/$f" >> "$h"; done
+  printf '{"display":"test","timestamp":%s000,"project":"%s"}\n' "$(date +%s)" "$HOME/traika-test/$f" >> "$h"; done
 ```
 
 Afterwards put the copy back (or delete the file if there was none).
@@ -147,15 +147,15 @@ with `sudo mv /usr/bin/xdg-terminal-exec /usr/bin/xdg-terminal-exec.off` (if it 
 
 ## Notes for an agent on Linux
 
-- Start the app, agents and `agents-toolkit-cli versions` from a terminal of the desktop session. A shell over SSH lacks
+- Start the app, agents and `traika-cli versions` from a terminal of the desktop session. A shell over SSH lacks
   the session's `WAYLAND_DISPLAY`, `DISPLAY` and D-Bus address, often `~/.local/bin` on `PATH`, and carries
   `SSH_CONNECTION` (agy then keeps its login in a file, as for a subscription besides the main one).
 - The card hides when it loses the focus, and a terminal command takes the focus: read what needs the card open with
   a delay (`sleep 5; xprop -root _NET_ACTIVE_WINDOW`, then open the card within the 5 s).
-- The app's processes: the client runs as `python3 -E -s <timestamped folder>/agents-toolkit.py` (its process name is
-  `python3`, so `pgrep` needs `-f`), the backend as `agents-toolkit-backend`. `pgrep -af agents-toolkit` also lists the
-  `agents-toolkit-cli` of agents started from the tray; `pgrep -af 'agents-toolkit(\.py|-backend)'` lists only the app.
-- The .NET runtime of the backend (and of a running `agents-toolkit-cli`) keeps `clr-debug-pipe-*` and
+- The app's processes: the client runs as `python3 -E -s <timestamped folder>/traika.py` (its process name is
+  `python3`, so `pgrep` needs `-f`), the backend as `traika-backend`. `pgrep -af traika` also lists the
+  `traika-cli` of agents started from the tray; `pgrep -af 'traika(\.py|-backend)'` lists only the app.
+- The .NET runtime of the backend (and of a running `traika-cli`) keeps `clr-debug-pipe-*` and
   `dotnet-diagnostic-*` files in `/tmp`; they are not files the installer or the app wrote.
 - Where the panel cannot show a menu entry, its content and its action can be checked over D-Bus (Evidence below) to
   narrow a failure down; the case still fails.
@@ -188,7 +188,7 @@ Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#paylo
 | the tray registration | `busctl --user call org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.freedesktop.DBus.Properties Get ss org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems` (the app's item is `org.kde.StatusNotifierItem-<pid>-1`) |
 | the tray tooltip (hosts that show none) | `busctl --user get-property org.kde.StatusNotifierItem-<pid>-1 /StatusNotifierItem org.kde.StatusNotifierItem ToolTip` |
 | the tray menu's entries | `busctl --user call org.kde.StatusNotifierItem-<pid>-1 /MenuBar com.canonical.dbusmenu GetLayout iias 0 -1 0` |
-| the app's logs | `<data>/logs/app-<yyyyMMdd>.log` (the app), `<data>/logs/backend-<yyyyMMdd>.log` (the backend) and `<data>/logs/cli-<yyyyMMdd>.log` (the CLI): a new file each day and past 1 MB (`app-<yyyyMMdd>_001.log`, `_002`, …), the last 7 of each kind kept; a line reads `<yyyy-MM-dd HH:mm:ss.fff zzz> INF\|WRN\|ERR <source>: <message>` (the source: the Python module in the app's file, e.g. `agents_toolkit.ui.controller`; the logging class in the others). The newest from bash: `ls -t <data>/logs/app-*.log \| head -1` |
+| the app's logs | `<data>/logs/app-<yyyyMMdd>.log` (the app), `<data>/logs/backend-<yyyyMMdd>.log` (the backend) and `<data>/logs/cli-<yyyyMMdd>.log` (the CLI): a new file each day and past 1 MB (`app-<yyyyMMdd>_001.log`, `_002`, …), the last 7 of each kind kept; a line reads `<yyyy-MM-dd HH:mm:ss.fff zzz> INF\|WRN\|ERR <source>: <message>` (the source: the Python module in the app's file, e.g. `traika_client.ui.controller`; the logging class in the others). The newest from bash: `ls -t <data>/logs/app-*.log \| head -1` |
 | X11 or Wayland | `app-*.log` at start: `display: X11, the card goes under the tray icon` or `display: Wayland, the compositor places it` |
 | where the card went (X11) | `app-*.log` on each show: `card: placed at <x>,<y> (X11), work area <x>,<y> <w>x<h>, click <x>,<y>` (`click unknown` without a click position) |
 | the active window (X11) | `sleep 5; xprop -root _NET_ACTIVE_WINDOW` with the card opened within the 5 s, then `xprop -id <the id> _NET_WM_NAME` (`"Agents"` for the card, `"Search sessions"` and `"Settings"` for the panel windows) |

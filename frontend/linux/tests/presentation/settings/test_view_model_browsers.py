@@ -3,13 +3,6 @@ the select for the selected subscription of this computer, Open browser, New pro
 
 from __future__ import annotations
 
-from agents_toolkit.protocol.models import (
-    AgentKind,
-    BrowserInventory,
-    BrowserKind,
-    BrowserProfile,
-    SubscriptionBrowser,
-)
 from presentation.settings.settings_fakes import (
     CODEX,
     MAIN,
@@ -21,6 +14,13 @@ from presentation.settings.settings_fakes import (
     settle,
     show,
     tile,
+)
+from traika_client.protocol.models import (
+    AgentKind,
+    BrowserInventory,
+    BrowserKind,
+    BrowserProfile,
+    SubscriptionBrowser,
 )
 
 PROFILE_2 = BrowserProfile(browser=BrowserKind.CHROME, folder="Profile 2")
@@ -111,7 +111,7 @@ def test_choosing_back_the_saved_profile_leaves_the_draft_empty() -> None:
 
 def test_a_chosen_profile_the_browser_does_not_list_stays_as_an_option_marked_not_found() -> None:
     async def scenario() -> None:
-        gone = BrowserProfile(browser=BrowserKind.CHROME, folder="AgentsToolkit-work")
+        gone = BrowserProfile(browser=BrowserKind.CHROME, folder="Traika-work")
         opened = open_settings()
         show(opened, saved_config(browsers=(SubscriptionBrowser(account_id="work", profile=gone),)))
         opened.view_model.select_row("work")
@@ -119,8 +119,8 @@ def test_a_chosen_profile_the_browser_does_not_list_stays_as_an_option_marked_no
 
         last = opened.view_model.browser_options[-1]
         assert (last.value, last.text) == (
-            "chrome/AgentsToolkit-work",
-            "Google Chrome · AgentsToolkit-work (not found)",
+            "chrome/Traika-work",
+            "Google Chrome · Traika-work (not found)",
         )
 
     run(scenario)
@@ -139,7 +139,7 @@ def test_new_profile_is_made_in_the_first_browser_and_drafted_for_the_subscripti
         await settle()
 
         assert actions.named("create_browser_profile") == [(BrowserKind.CHROME, AgentKind.CLAUDE, "work")]
-        assert view_model.selected_browser_option == "chrome/AgentsToolkit-work"
+        assert view_model.selected_browser_option == "chrome/Traika-work"
         assert len(actions.named("list_browsers")) == 2
         assert view_model.can_create_browser_profile
 

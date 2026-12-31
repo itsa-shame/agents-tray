@@ -7,18 +7,19 @@ import asyncio
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from agents_toolkit.presentation.machines.add_machine_view_model import AddMachineViewModel
-from agents_toolkit.presentation.machines.models import AddMachineEmbedding
-from agents_toolkit.presentation.subscriptions.models import (
+from presentation.machines.fakes import FakeMachineActions, settle, turn
+from traika_client.presentation.machines.add_machine_view_model import AddMachineViewModel
+from traika_client.presentation.machines.models import AddMachineEmbedding
+from traika_client.presentation.subscriptions.models import (
     NEW_SERVER,
     NO_FACTS,
     AddSubscriptionStep,
     MachineFacts,
     SubscriptionForm,
 )
-from agents_toolkit.presentation.subscriptions.view_model import AddSubscriptionViewModel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from traika_client.presentation.subscriptions.view_model import AddSubscriptionViewModel
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     AgentKind,
     BrowserInventory,
     BrowserKind,
@@ -42,7 +43,6 @@ from agents_toolkit.protocol.models import (
     SwitchPlanRun,
     SwitchPlanUnsupported,
 )
-from presentation.machines.fakes import FakeMachineActions, settle, turn
 
 EN = texts_for(Language.EN)
 RU = texts_for(Language.RU)
@@ -137,7 +137,7 @@ class FakeSubscriptionActions:
         self, browser: BrowserKind, agent: AgentKind, account_id: str
     ) -> BrowserProfile | None:
         self.created.append((browser, agent, account_id))
-        return BrowserProfile(browser=browser, folder="AgentsToolkit-" + account_id)
+        return BrowserProfile(browser=browser, folder="Traika-" + account_id)
 
     def local_account_id(self, agent: AgentKind, name: str) -> str | None:
         return name.lower()
@@ -361,7 +361,7 @@ def test_new_profile_is_made_in_the_browser_and_chosen_for_the_subscription() ->
         await settle()
 
         assert wizard.actions.created == [(BrowserKind.CHROME, AgentKind.CLAUDE, "team")]
-        assert wizard.model.selected_browser_option == "chrome/AgentsToolkit-team"
+        assert wizard.model.selected_browser_option == "chrome/Traika-team"
         assert wizard.model.can_create_browser_profile and wizard.model.can_add
 
     asyncio.run(scenario())

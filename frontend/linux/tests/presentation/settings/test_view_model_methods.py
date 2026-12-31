@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-from agents_toolkit.domain import launch_methods
-from agents_toolkit.presentation.settings import methods_page
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId
-from agents_toolkit.protocol.models import AgentKind, HelperInstallOutcome, LaunchHelperState, StopAction
 from presentation.settings.method_apps import APPS
 from presentation.settings.settings_fakes import (
     CODEX,
@@ -17,6 +13,10 @@ from presentation.settings.settings_fakes import (
     settle,
     show,
 )
+from traika_client.domain import launch_methods
+from traika_client.presentation.settings import methods_page
+from traika_client.presentation.settings.page_ids import SettingsPageId
+from traika_client.protocol.models import AgentKind, HelperInstallOutcome, LaunchHelperState, StopAction
 
 MAIN_KEY = methods_page.key_of(AgentKind.CLAUDE, "main")
 

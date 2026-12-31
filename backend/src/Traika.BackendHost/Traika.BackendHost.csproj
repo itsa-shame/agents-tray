@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          traika-backend: the backend process. A client starts it when its channel is not there and talks to it
+          over JSON-RPC (common/Traika.Protocol); it ends when no client is left. One per user and data folder.
+        -->
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Traika.BackendHost</RootNamespace>
+        <AssemblyName>traika-backend</AssemblyName>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Traika.Backend\Traika.Backend.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Traika.Backend.Tests"/>
+    </ItemGroup>
+
+    <!--
+      The IDE plugins the backend installs (BackendOptions.IdePlugins: plugins\ beside it), when their projects have
+      built them (plugins/vscode: npm run package; plugins/jetbrains: gradlew buildPlugin); the publish scripts build
+      them first. A server's package leaves them out (-p:IdePlugins=false, scripts/package-linux-server.sh): a server
+      has no IDE.
+    -->
+    <ItemGroup Condition="'$(IdePlugins)' != 'false'">
+        <None Include="..\..\..\plugins\vscode\build\traika-launcher.vsix" Link="plugins\traika-launcher.vsix"
+              CopyToOutputDirectory="PreserveNewest"
+              Condition="Exists('..\..\..\plugins\vscode\build\traika-launcher.vsix')"/>
+        <None Include="..\..\..\plugins\jetbrains\build\distributions\traika-launcher.zip"
+              Link="plugins\traika-launcher.zip" CopyToOutputDirectory="PreserveNewest"
+              Condition="Exists('..\..\..\plugins\jetbrains\build\distributions\traika-launcher.zip')"/>
+    </ItemGroup>
+
+    <!-- The Neovim plugin is Lua as it is: its folder's files, copied into plugins\traika-launcher.nvim\. -->
+    <ItemGroup Condition="Exists('..\..\..\plugins\nvim\VERSION') And '$(IdePlugins)' != 'false'">
+        <None Include="..\..\..\plugins\nvim\VERSION" Link="plugins\traika-launcher.nvim\VERSION"
+              CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\plugins\nvim\plugin\**\*" LinkBase="plugins\traika-launcher.nvim\plugin"
+              CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\plugins\nvim\lua\**\*" LinkBase="plugins\traika-launcher.nvim\lua"
+              CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\plugins\nvim\loader\**\*" LinkBase="plugins\traika-launcher.nvim\loader"
+              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+        <None Include="..\..\..\plugins\nvim\doc\**\*" LinkBase="plugins\traika-launcher.nvim\doc"
+              CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+</Project>

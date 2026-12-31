@@ -1,8 +1,8 @@
-# Agents Toolkit CI/CD on GitHub-hosted runners: only for tags (and manual runs), one OS per tag:
+# Traika CI/CD on GitHub-hosted runners: only for tags (and manual runs), one OS per tag:
 #   win/X.Y.Z  Windows    linux/X.Y.Z  Linux    mac/X.Y.Z  macOS
 # (a manual run picks the OS from a list). select checks the tag (its version must equal <Version> in
 # common/Directory.Build.props) and turns that OS's chain on: build -> package; publish then puts
-# the archive into the version's one release vX.Y.Z ("Agents Toolkit X.Y.Z"), created by the first OS.
+# the archive into the version's one release vX.Y.Z ("Traika X.Y.Z"), created by the first OS.
 # The tests run in a manual run only (build -> tests -> package, and the IDE plugins' tests): they are run on
 # the developer's machines before a tag, so a tag does not spend runner minutes on them again. In a manual
 # run a failed test stops that OS's package.
@@ -14,7 +14,7 @@
 #   Xvfb); in a manual run every package waits for it.
 # - ide-plugins (Linux, whatever the OS): the VS Code extension and the JetBrains plugin built once (the same files
 #   for every OS; Linux has Gradle's cache of the IDE platform, about 2 GB, and the cheapest minutes) into the run
-#   artifact ide-plugins, which the package job downloads instead of building them (AGENTS_TOOLKIT_PREBUILT_PLUGINS).
+#   artifact ide-plugins, which the package job downloads instead of building them (TRAIKA_PREBUILT_PLUGINS).
 # - package: the release archive (package-<os> script: app + install script; on macOS only the app,
 #   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
 #   signature and its helper), and the archive as the run artifact release-<os>. Every package carries
@@ -157,7 +157,7 @@ jobs:
       - name: Build   # the script only warns about a plugin it could not build: a release must have both
         run: |
           bash scripts/build-ide-plugins.sh
-          for plugin in plugins/vscode/build/agents-toolkit-launcher.vsix plugins/jetbrains/build/distributions/agents-toolkit-launcher.zip; do
+          for plugin in plugins/vscode/build/traika-launcher.vsix plugins/jetbrains/build/distributions/traika-launcher.zip; do
             test -f "$plugin" || { echo "::error::$plugin was not built"; exit 1; }
           done
       - uses: actions/upload-artifact@v7
@@ -165,8 +165,8 @@ jobs:
           name: ide-plugins
           # Both paths start in plugins/, which the artifact's paths are relative to.
           path: |
-            plugins/vscode/build/agents-toolkit-launcher.vsix
-            plugins/jetbrains/build/distributions/agents-toolkit-launcher.zip
+            plugins/vscode/build/traika-launcher.vsix
+            plugins/jetbrains/build/distributions/traika-launcher.zip
           if-no-files-found: error
           retention-days: 1
 
@@ -209,9 +209,9 @@ jobs:
           key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
       - name: Build
         run: |
-          dotnet build frontend\windows\src\AgentsToolkit.WinUI -c Release -p:Platform=x64
+          dotnet build frontend\windows\src\Traika.WinUI -c Release -p:Platform=x64
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet build backend\src\AgentsToolkit.Cli -c Release
+          dotnet build backend\src\Traika.Cli -c Release
 
   windows-tests:
     needs: [windows-build]
@@ -225,19 +225,19 @@ jobs:
       - *restore-sdk
       - *setup-sdk
       - name: Domain tests
-        run: dotnet test backend\tests\AgentsToolkit.Domain.Tests -c Release
+        run: dotnet test backend\tests\Traika.Domain.Tests -c Release
       - name: Core tests
-        run: dotnet test backend\tests\AgentsToolkit.Core.Tests -c Release
+        run: dotnet test backend\tests\Traika.Core.Tests -c Release
       - name: Persistence tests
-        run: dotnet test backend\tests\AgentsToolkit.Persistence.Tests -c Release
+        run: dotnet test backend\tests\Traika.Persistence.Tests -c Release
       - name: Backend tests   # the API over Core's services, the made-up backend of screenshots
-        run: dotnet test backend\tests\AgentsToolkit.Backend.Tests -c Release
+        run: dotnet test backend\tests\Traika.Backend.Tests -c Release
       - name: Protocol tests   # the models on the wire, JSON-RPC
-        run: dotnet test common\AgentsToolkit.Protocol.Tests -c Release
+        run: dotnet test common\Traika.Protocol.Tests -c Release
       - name: Client tests   # design, the components' builders (card rows, search, settings), texts
-        run: dotnet test frontend\windows\tests\AgentsToolkit.WinUI.Tests -c Release -p:Platform=x64
+        run: dotnet test frontend\windows\tests\Traika.WinUI.Tests -c Release -p:Platform=x64
       - name: CLI tests
-        run: dotnet test backend\tests\AgentsToolkit.Cli.Tests -c Release
+        run: dotnet test backend\tests\Traika.Cli.Tests -c Release
 
   windows-package:
     needs: [windows-build, windows-tests, plugins, ide-plugins]
@@ -249,7 +249,7 @@ jobs:
       contains(fromJSON('["success", "skipped"]'), needs.plugins.result) }}
     runs-on: windows-2025
     timeout-minutes: 40   # the server part: four self-contained publishes for Linux beside the client's
-    env: { MAUI_WORKLOAD: '', AGENTS_TOOLKIT_PREBUILT_PLUGINS: '1' }   # NativeAOT links with the image's MSVC tools
+    env: { MAUI_WORKLOAD: '', TRAIKA_PREBUILT_PLUGINS: '1' }   # NativeAOT links with the image's MSVC tools
     permissions:
       contents: read
       actions: write   # prune-artifacts.ps1 deletes the artifacts of earlier runs
@@ -273,11 +273,11 @@ jobs:
           [IO.File]::AppendAllText($env:GITHUB_ENV, "SERVER_DIR=$x\app\server`n")
           powershell -NoProfile -ExecutionPolicy Bypass -File "$x\install.ps1" -Target $target -NoStart
           if ($LASTEXITCODE) { throw "install.ps1 failed ($LASTEXITCODE)" }
-          if (-not (Test-Path "$target\agents-toolkit.exe")) { throw 'agents-toolkit.exe was not installed' }
-          if (@(Get-ChildItem "$target\server" -Filter 'agents-toolkit-server-*.tar.gz').Count -ne 2) { throw 'server\ with both archives was not installed' }
+          if (-not (Test-Path "$target\traika.exe")) { throw 'traika.exe was not installed' }
+          if (@(Get-ChildItem "$target\server" -Filter 'traika-server-*.tar.gz').Count -ne 2) { throw 'server\ with both archives was not installed' }
           # Mutagen's ssh and scp (the CLI's hosts under those names): a folder mapping needs both.
           foreach ($shim in 'ssh.exe', 'scp.exe') { if (-not (Test-Path "$target\mutagen-ssh\$shim")) { throw "mutagen-ssh\$shim was not installed" } }
-          if (-not (Select-String -Quiet 'agents-toolkit-cli' "$env:USERPROFILE\.claude\settings.json")) { throw 'the status line was not registered' }
+          if (-not (Select-String -Quiet 'traika-cli' "$env:USERPROFILE\.claude\settings.json")) { throw 'the status line was not registered' }
           powershell -NoProfile -ExecutionPolicy Bypass -File "$x\install.ps1" -Uninstall -Target $target
           if (Test-Path $target) { throw 'install.ps1 -Uninstall left the folder behind' }
       # The server part in the package (decision 23): both archives of this version, the three executables 0755, every
@@ -293,10 +293,10 @@ jobs:
           ls -l "$dir"
           test "$(find "$dir" -mindepth 1 -maxdepth 1 | wc -l)" -eq 2 || { echo "::error::the package's server folder does not hold exactly the two archives"; exit 1; }
           for arch in x64 arm64; do
-            archive="$dir/agents-toolkit-server-$version-linux-$arch.tar.gz"
-            test -f "$archive" || { echo "::error::no agents-toolkit-server-$version-linux-$arch.tar.gz in the package"; exit 1; }
+            archive="$dir/traika-server-$version-linux-$arch.tar.gz"
+            test -f "$archive" || { echo "::error::no traika-server-$version-linux-$arch.tar.gz in the package"; exit 1; }
             listing="$(tar -tvzf "$archive")"
-            for exe in agents-toolkit-cli agents-toolkit-server createdump; do
+            for exe in traika-cli traika-server createdump; do
               line="$(grep -E "/$exe\$" <<< "$listing" || true)"
               echo "$line"
               grep -Eq '^-rwxr-xr-x +(0/0 |[0-9]+ +0 +0 )' <<< "$line" ||
@@ -335,8 +335,8 @@ jobs:
       - *save-sdk
       - name: Build
         run: |
-          dotnet build backend/src/AgentsToolkit.Cli -c Release
-          dotnet build backend/src/AgentsToolkit.BackendHost -c Release
+          dotnet build backend/src/Traika.Cli -c Release
+          dotnet build backend/src/Traika.BackendHost -c Release
 
   linux-tests:
     needs: [linux-build]
@@ -349,17 +349,17 @@ jobs:
       - *restore-sdk
       - *setup-sdk
       - name: Domain tests
-        run: dotnet test backend/tests/AgentsToolkit.Domain.Tests -c Release --filter "Paths!=Windows"
+        run: dotnet test backend/tests/Traika.Domain.Tests -c Release --filter "Paths!=Windows"
       - name: Core tests
-        run: dotnet test backend/tests/AgentsToolkit.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
+        run: dotnet test backend/tests/Traika.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
       - name: Persistence tests
-        run: dotnet test backend/tests/AgentsToolkit.Persistence.Tests -c Release --filter "Paths!=Windows"
+        run: dotnet test backend/tests/Traika.Persistence.Tests -c Release --filter "Paths!=Windows"
       - name: Backend tests   # the API over Core's services, the made-up backend of screenshots
-        run: dotnet test backend/tests/AgentsToolkit.Backend.Tests -c Release --filter "Paths!=Windows"
+        run: dotnet test backend/tests/Traika.Backend.Tests -c Release --filter "Paths!=Windows"
       - name: Protocol tests   # the models on the wire, JSON-RPC
-        run: dotnet test common/AgentsToolkit.Protocol.Tests -c Release
+        run: dotnet test common/Traika.Protocol.Tests -c Release
       - name: UI tests   # design, the components' builders (card rows, search, settings), texts
-        run: dotnet test frontend/maui/tests/AgentsToolkit.UI.Tests -c Release --filter "Paths!=Windows"
+        run: dotnet test frontend/maui/tests/Traika.UI.Tests -c Release --filter "Paths!=Windows"
       - name: Linux client   # unit tests, strict types, lint
         working-directory: frontend/linux
         run: |
@@ -373,9 +373,9 @@ jobs:
           .venv/bin/python -m ruff check
           .venv/bin/python -m ruff format --check
       - name: CLI tests
-        run: dotnet test backend/tests/AgentsToolkit.Cli.Tests -c Release
+        run: dotnet test backend/tests/Traika.Cli.Tests -c Release
       - name: CLI integration tests   # Testcontainers: an nginx container; only Linux runners have Docker for it
-        run: dotnet test backend/tests/AgentsToolkit.Cli.IntegrationTests -c Release
+        run: dotnet test backend/tests/Traika.Cli.IntegrationTests -c Release
 
   linux-package:
     needs: [linux-build, linux-tests, plugins, ide-plugins]
@@ -387,7 +387,7 @@ jobs:
       contains(fromJSON('["success", "skipped"]'), needs.plugins.result) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    env: { MAUI_WORKLOAD: '', AGENTS_TOOLKIT_PREBUILT_PLUGINS: '1' }
+    env: { MAUI_WORKLOAD: '', TRAIKA_PREBUILT_PLUGINS: '1' }
     permissions:
       contents: read
       actions: write
@@ -404,30 +404,30 @@ jobs:
           sudo apt-get install -y -qq python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"
-          pkg="$(echo "$home"/x/agents-toolkit-*-linux-x64)"
+          pkg="$(echo "$home"/x/traika-*-linux-x64)"
           echo "SERVER_DIR=$pkg/app/server" >> "$GITHUB_ENV"
           HOME="$home" bash "$pkg/install.sh" --no-start
-          test -x "$home/.local/lib/agents-toolkit/current/agents-toolkit" || { echo "::error::agents-toolkit was not installed"; exit 1; }
-          test -f "$home/.local/lib/agents-toolkit/current/agents_toolkit/app.py" || { echo "::error::the client package is missing"; exit 1; }
-          python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import agents_toolkit.startup' \
-            "$home/.local/lib/agents-toolkit/current" || { echo "::error::the client package does not import"; exit 1; }
-          test "$(find "$home/.local/lib/agents-toolkit/current/server" -maxdepth 1 -name 'agents-toolkit-server-*.tar.gz' | wc -l)" -eq 2 ||
+          test -x "$home/.local/lib/traika/current/traika" || { echo "::error::traika was not installed"; exit 1; }
+          test -f "$home/.local/lib/traika/current/traika_client/app.py" || { echo "::error::the client package is missing"; exit 1; }
+          python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import traika_client.startup' \
+            "$home/.local/lib/traika/current" || { echo "::error::the client package does not import"; exit 1; }
+          test "$(find "$home/.local/lib/traika/current/server" -maxdepth 1 -name 'traika-server-*.tar.gz' | wc -l)" -eq 2 ||
             { echo "::error::server/ with both archives was not installed"; exit 1; }
-          test -f "$home/.local/share/applications/agents-toolkit.desktop" || { echo "::error::no desktop entry"; exit 1; }
-          grep -q agents-toolkit-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }
+          test -f "$home/.local/share/applications/traika.desktop" || { echo "::error::no desktop entry"; exit 1; }
+          grep -q traika-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }
       - *check-server
       - name: Server smoke test   # the package's x64 server part, unpacked in a scratch home, answers the machine protocol's hello through relay
         run: |
-          home="$(mktemp -d)"; mkdir -p "$home/.local/lib/agents-toolkit"
-          tar -xzf "$SERVER_DIR"/agents-toolkit-server-*-linux-x64.tar.gz -C "$home/.local/lib/agents-toolkit"
-          cli="$(echo "$home"/.local/lib/agents-toolkit/agents-toolkit-server-*-linux-x64/agents-toolkit-cli)"
+          home="$(mktemp -d)"; mkdir -p "$home/.local/lib/traika"
+          tar -xzf "$SERVER_DIR"/traika-server-*-linux-x64.tar.gz -C "$home/.local/lib/traika"
+          cli="$(echo "$home"/.local/lib/traika/traika-server-*-linux-x64/traika-cli)"
           # The server part speaks the machine protocol (docs/protocol/relay.md): a backend says machine.hello first.
           hello='{"jsonrpc":"2.0","id":1,"method":"machine.hello","params":{"protocol":1,"build":"ci"}}'
           # relay ends when its input does: the input stays open long enough for the server part's first start.
           answer="$( (printf '%s\n' "$hello"; sleep 10) | env -u XDG_DATA_HOME HOME="$home" "$cli" relay | head -n 1 )"
           echo "$answer"
           grep -q '"result":{"protocol":' <<< "$answer" || { echo "::error::the server part did not answer hello through relay"; exit 1; }
-          test "$(stat -c %a "$home/.local/share/AgentsToolkit")" = 700 || { echo "::error::the server's data folder is not 0700"; exit 1; }
+          test "$(stat -c %a "$home/.local/share/Traika")" = 700 || { echo "::error::the server's data folder is not 0700"; exit 1; }
       - id: upload
         uses: actions/upload-artifact@v7
         with:
@@ -457,7 +457,7 @@ jobs:
       - name: Build
         run: |
           swift build --package-path frontend/macos -c release
-          dotnet build backend/src/AgentsToolkit.Cli -c Release
+          dotnet build backend/src/Traika.Cli -c Release
 
   macos-tests:
     needs: [macos-build]
@@ -472,19 +472,19 @@ jobs:
       - *restore-sdk
       - *setup-sdk
       - name: Domain tests
-        run: dotnet test backend/tests/AgentsToolkit.Domain.Tests -c Release --filter "Paths!=Windows"
+        run: dotnet test backend/tests/Traika.Domain.Tests -c Release --filter "Paths!=Windows"
       - name: Core tests
-        run: dotnet test backend/tests/AgentsToolkit.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
+        run: dotnet test backend/tests/Traika.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
       - name: Persistence tests
-        run: dotnet test backend/tests/AgentsToolkit.Persistence.Tests -c Release --filter "Paths!=Windows"
+        run: dotnet test backend/tests/Traika.Persistence.Tests -c Release --filter "Paths!=Windows"
       - name: Backend tests   # the API over Core's services, the made-up backend of screenshots
-        run: dotnet test backend/tests/AgentsToolkit.Backend.Tests -c Release --filter "Paths!=Windows"
+        run: dotnet test backend/tests/Traika.Backend.Tests -c Release --filter "Paths!=Windows"
       - name: Protocol tests   # the models on the wire, JSON-RPC
-        run: dotnet test common/AgentsToolkit.Protocol.Tests -c Release
+        run: dotnet test common/Traika.Protocol.Tests -c Release
       - name: Client tests   # the Swift client: protocol models over the fixtures, JSON-RPC, the card's builders, texts
         run: swift test --package-path frontend/macos
       - name: CLI tests
-        run: dotnet test backend/tests/AgentsToolkit.Cli.Tests -c Release
+        run: dotnet test backend/tests/Traika.Cli.Tests -c Release
 
   macos-package:
     needs: [macos-build, macos-tests, plugins, ide-plugins]
@@ -498,7 +498,7 @@ jobs:
     timeout-minutes: 45
     env:
       MAUI_WORKLOAD: ''
-      AGENTS_TOOLKIT_PREBUILT_PLUGINS: '1'
+      TRAIKA_PREBUILT_PLUGINS: '1'
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     permissions:
       contents: read
@@ -514,19 +514,19 @@ jobs:
         run: |
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"
-          test "$(ls -A "$home/x")" == "Agents Toolkit.app" || { echo "::error::the archive holds more than Agents Toolkit.app:"; ls -A "$home/x"; exit 1; }
-          app="$home/x/Agents Toolkit.app"
+          test "$(ls -A "$home/x")" == "Traika.app" || { echo "::error::the archive holds more than Traika.app:"; ls -A "$home/x"; exit 1; }
+          app="$home/x/Traika.app"
           echo "SERVER_DIR=$app/Contents/Resources/server" >> "$GITHUB_ENV"
           exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
           test -x "$app/Contents/MacOS/$exe" || { echo "::error::the bundle has no executable $exe"; exit 1; }
-          helper="$app/Contents/Helpers/agents-toolkit-cli"
-          test -x "$helper" || { echo "::error::the bundle has no helper Contents/Helpers/agents-toolkit-cli"; exit 1; }
-          test -x "$app/Contents/Helpers/agents-toolkit-backend" || { echo "::error::the bundle has no backend Contents/Helpers/agents-toolkit-backend"; exit 1; }
+          helper="$app/Contents/Helpers/traika-cli"
+          test -x "$helper" || { echo "::error::the bundle has no helper Contents/Helpers/traika-cli"; exit 1; }
+          test -x "$app/Contents/Helpers/traika-backend" || { echo "::error::the bundle has no backend Contents/Helpers/traika-backend"; exit 1; }
           test ! -e "$app/Contents/Helpers/server" || { echo "::error::the server part belongs in Contents/Resources/server, not among the helpers"; exit 1; }
           codesign --verify --deep --strict --verbose=2 "$app" || { echo "::error::the bundle's signature does not verify"; exit 1; }
-          HOME="$home" "$helper" install-statusline --command-path "$home/Library/Application Support/AgentsToolkit/bin/agents-toolkit-cli" ||
+          HOME="$home" "$helper" install-statusline --command-path "$home/Library/Application Support/Traika/bin/traika-cli" ||
             { echo "::error::the helper did not run"; exit 1; }
-          grep -q agents-toolkit-cli "$home/.claude/settings.json" || { echo "::error::the helper wrote no status line"; exit 1; }
+          grep -q traika-cli "$home/.claude/settings.json" || { echo "::error::the helper wrote no status line"; exit 1; }
       - *check-server
       - id: upload
         uses: actions/upload-artifact@v7

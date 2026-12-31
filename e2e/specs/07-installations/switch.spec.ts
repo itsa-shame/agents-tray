@@ -39,11 +39,11 @@ test.describe('Installations: switching versions', () => {
       await test.step('Steps 1-2: to the newer version: the terminal runs the CLI\'s switch, which runs npm', async () => {
         await switchCodexWithNpm(page, sandbox, '0.172.0');
         const [terminal] = hub.terminalRequests();
-        expect(path.basename(terminal.program)).toBe(exe('agents-toolkit-cli'));
+        expect(path.basename(terminal.program)).toBe(exe('traika-cli'));
         expect(terminal.arguments).toEqual(['switch', '--agent', 'codex', '--install', shim, '--to', '0.172.0']);
         expect(path.resolve(terminal.folder)).toBe(path.resolve(sandbox.home));
         await waitForLog(sandbox, 'backend', 'switch: codex Npm 0.171.0 -> 0.172.0');
-        await waitForLog(sandbox, 'cli', 'Agents Toolkit: Codex (npm) 0.171.0 -> 0.172.0');
+        await waitForLog(sandbox, 'cli', 'Traika: Codex (npm) 0.171.0 -> 0.172.0');
         await waitForLog(sandbox, 'cli', `> ${npm} install --global --prefix ${npmPrefix(sandbox)} @openai/codex@0.172.0`);
         await waitForLog(sandbox, 'cli', 'Done: Codex 0.172.0.');
         await waitForLog(sandbox, 'cli', 'Press Enter to close this window.');

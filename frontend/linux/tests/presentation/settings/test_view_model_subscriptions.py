@@ -5,9 +5,6 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId
-from agents_toolkit.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
-from agents_toolkit.protocol.models import AgentKind, DefaultChoice, SettingsDraft
 from presentation.settings.settings_fakes import (
     CODEX,
     MAIN,
@@ -18,6 +15,9 @@ from presentation.settings.settings_fakes import (
     settle,
     show,
 )
+from traika_client.presentation.settings.page_ids import SettingsPageId
+from traika_client.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
+from traika_client.protocol.models import AgentKind, DefaultChoice, SettingsDraft
 
 
 def test_the_table_lists_the_shown_agent_s_subscriptions_with_their_plans() -> None:

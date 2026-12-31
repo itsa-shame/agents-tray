@@ -32,15 +32,15 @@ export const macosClient: ClientTarget = {
     absolute: { '/usr/bin/osascript': 'osascript' },
   },
 
-  executable: () => testBuildExecutable('e2e', '.build', 'macos', 'Agents Toolkit.app', 'Contents', 'MacOS', 'agents-toolkit'),
-  cli: (dataDir: string) => path.join(dataDir, 'bin', 'agents-toolkit-cli'),
-  dataFolder: (folders: DataFolders) => path.join(folders.home, 'Library', 'Application Support', 'AgentsToolkit'),
+  executable: () => testBuildExecutable('e2e', '.build', 'macos', 'Traika.app', 'Contents', 'MacOS', 'traika'),
+  cli: (dataDir: string) => path.join(dataDir, 'bin', 'traika-cli'),
+  dataFolder: (folders: DataFolders) => path.join(folders.home, 'Library', 'Application Support', 'Traika'),
   prepare: (sandbox: Sandbox) => {
-    copyExecutable(harnessBuild('cli', 'agents-toolkit-cli'), macosClient.cli(sandbox.dataDir));
-    copyExecutable(harnessBuild('backend', 'agents-toolkit-backend'),
-      path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'agents-toolkit-backend'));
-    copyExecutable(harnessBuild('server', 'agents-toolkit-server'),
-      path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'agents-toolkit-server'));
+    copyExecutable(harnessBuild('cli', 'traika-cli'), macosClient.cli(sandbox.dataDir));
+    copyExecutable(harnessBuild('backend', 'traika-backend'),
+      path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'traika-backend'));
+    copyExecutable(harnessBuild('server', 'traika-server'),
+      path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'traika-server'));
   },
   launch: (sandbox: Sandbox, options: LaunchOptions) => TrayClient.launch(macosClient, sandbox, options),
   runArguments: (_folder: string, ...rest: string[]) => ['run', ...rest],

@@ -2,12 +2,12 @@ import * as assert from 'assert/strict';
 import { backendFolder, dataFolder } from '../../src/core/dataFolder';
 import { endpointFor, pipeNameFor } from '../../src/core/endpoint';
 
-const INSTANCE = 'C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\backend';
+const INSTANCE = 'C:\\Users\\user\\AppData\\Local\\Traika\\backend';
 
 describe('endpoint', () => {
   it('names the pipe as the backend does (the contract\'s test vector)', () => {
-    assert.equal(pipeNameFor(INSTANCE), 'AgentsToolkit-515a30192c7c1ccc');
-    assert.equal(endpointFor(INSTANCE, 'win32'), '\\\\.\\pipe\\AgentsToolkit-515a30192c7c1ccc');
+    assert.equal(pipeNameFor(INSTANCE), 'Traika-fc823f837b4b4801');
+    assert.equal(endpointFor(INSTANCE, 'win32'), '\\\\.\\pipe\\Traika-fc823f837b4b4801');
   });
 
   it('keeps the pipe of an older version\'s data folder', () => {
@@ -16,33 +16,33 @@ describe('endpoint', () => {
 
   it('gives every spelling of the folder one pipe: case, trailing separators, forward slashes, . and ..', () => {
     for (const spelling of [
-      'c:\\users\\USER\\appdata\\local\\agentstoolkit\\backend',
+      'c:\\users\\USER\\appdata\\local\\traika\\backend',
       `${INSTANCE}\\`,
       `${INSTANCE}\\\\`,
-      'C:/Users/user/AppData/Local/AgentsToolkit/backend/',
-      'C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\x\\..\\backend',
+      'C:/Users/user/AppData/Local/Traika/backend/',
+      'C:\\Users\\user\\AppData\\Local\\Traika\\x\\..\\backend',
     ]) {
-      assert.equal(pipeNameFor(spelling), 'AgentsToolkit-515a30192c7c1ccc', spelling);
+      assert.equal(pipeNameFor(spelling), 'Traika-fc823f837b4b4801', spelling);
     }
   });
 
   it('upper-cases like .NET\'s ToUpperInvariant: ß stays one character', () => {
-    assert.equal(pipeNameFor('C:\\Users\\straße\\AgentsToolkit\\backend'), pipeNameFor('C:\\USERS\\STRAßE\\AGENTSTOOLKIT\\BACKEND'));
-    assert.notEqual(pipeNameFor('C:\\Users\\straße\\AgentsToolkit\\backend'), pipeNameFor('C:\\Users\\strasse\\AgentsToolkit\\backend'));
+    assert.equal(pipeNameFor('C:\\Users\\straße\\Traika\\backend'), pipeNameFor('C:\\USERS\\STRAßE\\TRAIKA\\BACKEND'));
+    assert.notEqual(pipeNameFor('C:\\Users\\straße\\Traika\\backend'), pipeNameFor('C:\\Users\\strasse\\Traika\\backend'));
   });
 
   it('uses <data>/backend/backend.sock on macOS and Linux', () => {
-    assert.equal(endpointFor('/home/user/.local/share/AgentsToolkit/backend', 'linux'),
-      '/home/user/.local/share/AgentsToolkit/backend/backend.sock');
-    assert.equal(endpointFor('/Users/user/Library/Application Support/AgentsToolkit/backend', 'darwin'),
-      '/Users/user/Library/Application Support/AgentsToolkit/backend/backend.sock');
+    assert.equal(endpointFor('/home/user/.local/share/Traika/backend', 'linux'),
+      '/home/user/.local/share/Traika/backend/backend.sock');
+    assert.equal(endpointFor('/Users/user/Library/Application Support/Traika/backend', 'darwin'),
+      '/Users/user/Library/Application Support/Traika/backend/backend.sock');
   });
 
-  it('follows AGENTS_TOOLKIT_DATA to the endpoint', () => {
-    const data = dataFolder({ env: { AGENTS_TOOLKIT_DATA: 'D:\\TrayData' }, platform: 'win32', homedir: 'C:\\Users\\user' });
+  it('follows TRAIKA_DATA to the endpoint', () => {
+    const data = dataFolder({ env: { TRAIKA_DATA: 'D:\\TrayData' }, platform: 'win32', homedir: 'C:\\Users\\user' });
     assert.equal(backendFolder(data, 'win32'), 'D:\\TrayData\\backend');
     assert.equal(endpointFor(backendFolder(data, 'win32'), 'win32'), `\\\\.\\pipe\\${pipeNameFor('D:\\TrayData\\backend')}`);
-    const linux = dataFolder({ env: { AGENTS_TOOLKIT_DATA: '/tmp/tray' }, platform: 'linux', homedir: '/home/user' });
+    const linux = dataFolder({ env: { TRAIKA_DATA: '/tmp/tray' }, platform: 'linux', homedir: '/home/user' });
     assert.equal(endpointFor(backendFolder(linux, 'linux'), 'linux'), '/tmp/tray/backend/backend.sock');
   });
 
@@ -52,6 +52,6 @@ describe('endpoint', () => {
       platform: 'win32',
       homedir: 'C:\\Users\\user',
     });
-    assert.equal(endpointFor(backendFolder(data, 'win32'), 'win32'), '\\\\.\\pipe\\AgentsToolkit-515a30192c7c1ccc');
+    assert.equal(endpointFor(backendFolder(data, 'win32'), 'win32'), '\\\\.\\pipe\\Traika-fc823f837b4b4801');
   });
 });

@@ -8,11 +8,12 @@ from datetime import timedelta
 
 import pytest
 
-from agents_toolkit.domain import accounts, sessions
-from agents_toolkit.presentation.card import card_rows
-from agents_toolkit.presentation.card.models import AccountRow, LimitLevel, LimitRow
-from agents_toolkit.presentation.texts import Texts, texts_for
-from agents_toolkit.protocol.models import (
+from presentation.card.fakes import NOW, SITE, active_session, recent_session
+from traika_client.domain import accounts, sessions
+from traika_client.presentation.card import card_rows
+from traika_client.presentation.card.models import AccountRow, LimitLevel, LimitRow
+from traika_client.presentation.texts import Texts, texts_for
+from traika_client.protocol.models import (
     Account,
     AccountsState,
     AccountUsage,
@@ -29,7 +30,6 @@ from agents_toolkit.protocol.models import (
     UsageWindow,
     WindowState,
 )
-from presentation.card.fakes import NOW, SITE, active_session, recent_session
 
 EN = texts_for(Language.EN)
 RU = texts_for(Language.RU)
@@ -452,7 +452,7 @@ def test_a_detached_server_session_says_so_after_its_folder() -> None:
 
 
 def test_a_server_session_says_how_its_folder_s_files_stand_first_where_a_narrow_card_still_shows_it() -> None:
-    copy = "/home/agents-toolkit/projects/site-0a1b2c3d"
+    copy = "/home/traika/projects/site-0a1b2c3d"
     server = dataclasses.replace(active_session(cwd=copy), machine_id="build-server", detached=True)
     problem = FolderProblem(kind=FolderProblemKind.CONNECTION, detail="unexpected EOF")
     mapped = FolderState(

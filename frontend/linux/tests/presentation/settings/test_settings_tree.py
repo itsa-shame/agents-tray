@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agents_toolkit.presentation.settings import settings_tree
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId, TerminalSetting
+from traika_client.presentation.settings import settings_tree
+from traika_client.presentation.settings.page_ids import SettingsPageId, TerminalSetting
 
 FULL = settings_tree.nodes_for(TerminalSetting.WINDOWS_TERMINAL, True)
 PLAIN = settings_tree.nodes_for(TerminalSetting.NONE, False)

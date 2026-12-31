@@ -1,8 +1,8 @@
 # Linux client — plan
 
-Stage 2 of [PLAN.md](PLAN.md): the MAUI head on the GTK4 backend (`frontend/maui/src/AgentsToolkit.App.Linux`, now
+Stage 2 of [PLAN.md](PLAN.md): the MAUI head on the GTK4 backend (`frontend/maui/src/Traika.App.Linux`, now
 removed) gives way to a native client, `frontend/linux`, written in Python on GTK 4 and libadwaita through PyGObject. The
-backend (`agents-toolkit-backend`) and the CLI (`agents-toolkit-cli`) stay C# and ship beside it as before.
+backend (`traika-backend`) and the CLI (`traika-cli`) stay C# and ship beside it as before.
 
 ## Decided
 
@@ -23,7 +23,7 @@ Decided along the way:
   asks; the card's menus and tips are drawn by the app inside the card, as the MAUI client's.
 - On wlroots compositors the card still goes where the compositor puts it (a Hyprland rule floats it); `gtk4-layer-shell`
   waits for a machine to check it on.
-- The launcher is `agents-toolkit` (a shell script) running `python3 -E -s <install>/agents-toolkit.py`, so the installer's
+- The launcher is `traika` (a shell script) running `python3 -E -s <install>/traika.py`, so the installer's
   search for a running copy still finds the install folder on its command line.
 - GTK's cairo renderer by default (`GSK_RENDERER=cairo` unless the user set one), kept from the backend so the agents'
   terminals do not inherit it: a tray card needs no GPU, and the GPU renderer's driver memory nearly doubled the
@@ -53,14 +53,14 @@ As built (the package table and the conventions: `frontend/linux/README.md`):
 ```
 frontend/linux/
   pyproject.toml            metadata; pyright, ruff and pytest settings; no run-time dependencies
-  launcher/                 agents-toolkit (shell: python3 -E -s agents-toolkit.py), agents-toolkit.py
-  src/agents_toolkit/
+  launcher/                 traika (shell: python3 -E -s traika.py), traika.py
+  src/traika_client/
     __main__.py, app.py     the start: switches (startup.py), single instance, display backend and renderer, then
                             the Adw.Application (ui/application.py)
     paths.py, logs.py       the data folder as Core's AppPaths; the log file in Serilog's text format
     instance/               <data>/instance/app.lock (flock) and app.sock (folder 0700, socket 0600), show / exit
     protocol/               models.py + api.py (docs/protocol), _wire.py (their JSON), rpc.py (JSON-RPC 2.0, a line per
-                            message, on a Unix socket), connector.py (start agents-toolkit-backend, hello, retire a backend
+                            message, on a Unix socket), connector.py (start traika-backend, hello, retire a backend
                             of another protocol or build), backend.py (the API's areas, the state mirror, notifications)
     domain/                 the C# Domain's rules over the protocol's models
     presentation/           view models, texts (tables by the keys of Strings*.resx), formatting, card rows, menus,
@@ -92,11 +92,11 @@ written, Domain's collections in their `DomainWire` shapes, the closed hierarchi
 
 | Step | What | State |
 |---|---|---|
-| L1 | Project, single instance, backend connection (generated models), tray icon and menu, the card window placed (X11 on GNOME, layer-shell on wlroots, the compositor elsewhere) with sessions and tiles; deployed to the test VM; **memory measured against the MAUI head** (RSS / PSS of `agents-toolkit`) — the checkpoint | done, verified live on the test VM (Ubuntu 26.04, GNOME on Wayland); memory below; the layer-shell path not built (Decided) |
+| L1 | Project, single instance, backend connection (generated models), tray icon and menu, the card window placed (X11 on GNOME, layer-shell on wlroots, the compositor elsewhere) with sessions and tiles; deployed to the test VM; **memory measured against the MAUI head** (RSS / PSS of `traika`) — the checkpoint | done, verified live on the test VM (Ubuntu 26.04, GNOME on Wayland); memory below; the layer-shell path not built (Decided) |
 | L2 | The card complete: menu layer, tips, the history window, dialogs, the folder picker | done, verified live |
 | L3 | The settings window | done, verified live (with the history window) |
-| L4 | The test engine (protocol 1) in Python; `e2e/services/clients/linux` starts the Python client; the e2e suite green on the test VM | engine ported (`agents_toolkit/testengine`, staged only by `stage-linux-client.sh --test-engine`), the harness starts the Python client; the e2e run on the test VM in progress |
-| L5 | Publish, package, `deploy-linux.sh`, CI (pytest, pyright, package smoke); the MAUI Linux head and its tests removed; docs (AGENTS.md, README, the Linux test plans) | done: `stage-linux-client.sh` in the package and source installers, `deploy-linux.sh` checks the packages, CI runs pytest, pyright, ruff (the generators' `--check` too until they were removed) and a smoke install with the packages; the MAUI Linux head and `AgentsToolkit.App.Linux.Tests` removed from the tree and the solution; docs updated |
+| L4 | The test engine (protocol 1) in Python; `e2e/services/clients/linux` starts the Python client; the e2e suite green on the test VM | engine ported (`traika_client/testengine`, staged only by `stage-linux-client.sh --test-engine`), the harness starts the Python client; the e2e run on the test VM in progress |
+| L5 | Publish, package, `deploy-linux.sh`, CI (pytest, pyright, package smoke); the MAUI Linux head and its tests removed; docs (AGENTS.md, README, the Linux test plans) | done: `stage-linux-client.sh` in the package and source installers, `deploy-linux.sh` checks the packages, CI runs pytest, pyright, ruff (the generators' `--check` too until they were removed) and a smoke install with the packages; the MAUI Linux head and `Traika.App.Linux.Tests` removed from the tree and the solution; docs updated |
 
 Not ported yet: `--screenshots` (the MAUI heads' screenshot run with made-up data). The switch is parsed but renders
 nothing: the client starts as usual, only without its single-instance lock.
@@ -111,13 +111,13 @@ Measured on the test VM (Ubuntu 26.04, GNOME on Wayland) with the card open, the
 | Python client, GTK's GPU renderer | 172 MB | 291 MB | 12 |
 | Python client, cairo renderer (the default) | 91 MB | 206 MB | 12 |
 
-The backend (`agents-toolkit-backend`, .NET) runs beside either at about 100–120 MB.
+The backend (`traika-backend`, .NET) runs beside either at about 100–120 MB.
 
 ## What went away with the MAUI head
 
 The workarounds for the GTK4 backend's gaps (`GtkGestureBridge`, `SizedBorderHandler`, `CardSurfaceLayout`,
 `PanelSurfaceLayout`, `LinuxQuit`, `LabelLineBreaks`, `AddedChildLayout`, `PanelFrameStyle`); the Tmds.DBus.Protocol
-dependency; `AgentsToolkit.App.Linux.Tests` (its cases moved to pytest). The UI library still carries the shared
+dependency; `Traika.App.Linux.Tests` (its cases moved to pytest). The UI library still carries the shared
 workarounds its code comments explain (path fitting in `Icons.Fitted`, arcs simplified for every system).
 
 ## Development loop
@@ -128,7 +128,7 @@ Hyprland machine checks the wlroots path.
 
 ## Working beside the other clients
 
-- `feature/winui-client` moves the protocol's JSON to source generation in `common/AgentsToolkit.Protocol`; the wire stays
+- `feature/winui-client` moves the protocol's JSON to source generation in `common/Traika.Protocol`; the wire stays
   the same, so nothing here depends on it. This branch does not edit `common/` Protocol sources.
 - `AGENTS.md`, the frontend solution and CI are updated on this branch (L5); `PLAN.md` at merge time.
 

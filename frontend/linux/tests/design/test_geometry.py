@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.design import mark_geometry
-from agents_toolkit.design._rounding import format_number, round_digits, round_half_away
-from agents_toolkit.design.badge_text import BadgeText
+from traika_client.design import mark_geometry
+from traika_client.design._rounding import format_number, round_digits, round_half_away
+from traika_client.design.badge_text import BadgeText
 
 SQUARE = ((0.0, 0.0), (2.0, 0.0), (2.0, 2.0), (0.0, 2.0))  # clockwise on screen (y down)
 

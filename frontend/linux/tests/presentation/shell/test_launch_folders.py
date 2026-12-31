@@ -9,13 +9,25 @@ import asyncio
 import dataclasses
 from datetime import timedelta
 
-from agents_toolkit.domain import accounts
-from agents_toolkit.presentation.card import pending_launches
-from agents_toolkit.presentation.card.pending_launches import PendingLaunches
-from agents_toolkit.presentation.shell.agent_actions_core import PLACEHOLDER_PREFIX
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol.models import (
+from presentation.shell.fakes import (
+    NOW,
+    Params,
+    Shell,
+    make_accounts,
+    make_config,
+    make_shell,
+    raises,
+    returns,
+    settle,
+    tile,
+)
+from traika_client.domain import accounts
+from traika_client.presentation.card import pending_launches
+from traika_client.presentation.card.pending_launches import PendingLaunches
+from traika_client.presentation.shell.agent_actions_core import PLACEHOLDER_PREFIX
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol import api
+from traika_client.protocol.models import (
     Account,
     AgentKind,
     CrlfFacts,
@@ -37,19 +49,7 @@ from agents_toolkit.protocol.models import (
     ServerAccessAnswer,
     ServerAccessOffer,
 )
-from agents_toolkit.protocol.rpc import BackendErrorCode
-from presentation.shell.fakes import (
-    NOW,
-    Params,
-    Shell,
-    make_accounts,
-    make_config,
-    make_shell,
-    raises,
-    returns,
-    settle,
-    tile,
-)
+from traika_client.protocol.rpc import BackendErrorCode
 
 EN = texts_for(Language.EN)
 RU = texts_for(Language.RU)
@@ -69,7 +69,7 @@ MAPPED = FolderMapOutcomeMapped(
     folder=FolderState(
         machine_id=SERVER,
         local_folder=SITE,
-        server_folder="/home/agents-toolkit/projects/site-0a1b2c3d",
+        server_folder="/home/traika/projects/site-0a1b2c3d",
         activity=FolderActivity.FIRST_PASS,
     )
 )

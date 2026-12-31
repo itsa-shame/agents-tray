@@ -3,7 +3,7 @@
 The Mac Catalyst head reached AppKit through `objc_msgSend` to get a menu-bar icon, a borderless card and windows of
 its own. Stage 3 replaced it with a client written for macOS: Swift, AppKit for the menu-bar icon, the menus and the
 windows, SwiftUI for what is drawn inside them. It talks to the backend over the protocol of stage 1.2 like every other
-client. The Catalyst head is removed (`frontend/maui/src/AgentsToolkit.App.Mac`, its CI jobs and its traps).
+client. The Catalyst head is removed (`frontend/maui/src/Traika.App.Mac`, its CI jobs and its traps).
 
 ## Decided
 
@@ -18,10 +18,10 @@ client. The Catalyst head is removed (`frontend/maui/src/AgentsToolkit.App.Mac`,
   (2026-12) they are kept by hand. The protocol's samples (`docs/protocol/samples.md`) are fixtures the Swift tests
   decode and write back, so both ends read each other's JSON.
 - The client's own JSON-RPC: a Unix socket in `<data>/backend/backend.sock`, one message per line, the `hello` first; the
-  backend started from `Contents/Helpers/agents-toolkit-backend --cli <data>/bin/agents-toolkit-cli` when the socket does not
+  backend started from `Contents/Helpers/traika-backend --cli <data>/bin/traika-cli` when the socket does not
   answer; a backend of another protocol or build told to exit and started again; the connection made again when it is
-  lost (`common/AgentsToolkit.Client`'s rules).
-- The view models, the card's rows, formatting and texts are written again in Swift from `frontend/maui/src/AgentsToolkit.UI`
+  lost (`common/Traika.Client`'s rules).
+- The view models, the card's rows, formatting and texts are written again in Swift from `frontend/maui/src/Traika.UI`
   (the MAUI client stays as it is for Linux until stage 2 ends). Texts: English and Russian, picked by the app's language
   setting, not the system's; `Texts.swift` holds them by the keys of `Strings.resx` / `Strings.ru.resx`, kept in step
   by hand.
@@ -34,12 +34,12 @@ client. The Catalyst head is removed (`frontend/maui/src/AgentsToolkit.App.Mac`,
 frontend/macos/
   Package.swift
   Sources/
-    AgentsToolkitProtocol/     the protocol: Models/, Api/ (method names, typed API), the JSON-RPC connection, the
+    TraikaProtocol/     the protocol: Models/, Api/ (method names, typed API), the JSON-RPC connection, the
                             Unix socket, the connector (start, hello, restart, reconnect), the state mirror
-    AgentsToolkitPresentation/ view models, rows, formatting, texts, the drawing math (palette, rings, marks): no AppKit
-    AgentsToolkitApp/          AppKit + SwiftUI: the app delegate, the status item, menus, the card panel, the history and
+    TraikaPresentation/ view models, rows, formatting, texts, the drawing math (palette, rings, marks): no AppKit
+    TraikaApp/          AppKit + SwiftUI: the app delegate, the status item, menus, the card panel, the history and
                             settings windows, the helper's setup, Automation consent, terminal focus, shortcuts
-    agents-toolkit/            the executable (main.swift)
+    traika/            the executable (main.swift)
   Tests/                    one test target per library; Fixtures/ (the JSON the C# samples write)
   scripts/                  build the bundle (app + helpers), run it from a build
 ```
@@ -69,7 +69,7 @@ Each app alone on the same Mac (Apple silicon, macOS 26), a home of its own with
 
 ## The end-to-end suite on the Swift client
 
-The harness builds the test app with `frontend/macos/scripts/build-app.sh` (`AGENTS_TOOLKIT_TEST_BUILD=1`: debug, the test
+The harness builds the test app with `frontend/macos/scripts/build-app.sh` (`TRAIKA_TEST_BUILD=1`: debug, the test
 engine compiled in, no helpers in the bundle) and the test CLI and backend as before. Run on the Mac in its logged-in
 session: 43 passed, 3 skipped (SET-42: no global shortcuts; VER-38 with WinGet and VER-21: Windows only), 5.7 minutes.
 What the Swift engine had to match in the MAUI engine's behaviour:
@@ -85,7 +85,7 @@ What the Swift engine had to match in the MAUI engine's behaviour:
 ## Package
 
 `scripts/package-macos.sh` (through `publish-macos.sh` and `build-app.sh`) built the release archive on the Mac: only
-`Agents Toolkit.app` inside, 176 MB (the backend and the CLI, self-contained single files, are 85 MB each), a sealed ad-hoc
+`Traika.app` inside, 176 MB (the backend and the CLI, self-contained single files, are 85 MB each), a sealed ad-hoc
 signature; started with a scratch home it ran the backend from the bundle with its own build string, installed the CLI
 into the data folder, set the status line and quit on `--exit` (59 MB RSS for the app).
 
@@ -102,12 +102,12 @@ Without a JDK the bundle is built without it (a JetBrains IDE then cannot get th
 - Global shortcuts (Carbon hot keys) and their recorder: none, as in the Catalyst head; the settings tree leaves the page
   out on macOS.
 - CI's macOS chain and the e2e workflow's mac job have not run on GitHub yet; the wiki still describes the Catalyst app.
-- The texts and the marks' paths are copies of `frontend/maui/src/AgentsToolkit.UI`'s, kept in step by hand.
+- The texts and the marks' paths are copies of `frontend/maui/src/Traika.UI`'s, kept in step by hand.
 
 ## Found on the way
 
-- The backend cannot listen when `<home>/Library/Application Support/AgentsToolkit/backend/backend.sock` is longer than
+- The backend cannot listen when `<home>/Library/Application Support/Traika/backend/backend.sock` is longer than
   104 bytes (macOS's limit for a Unix socket path): it ends with ArgumentOutOfRangeException, so every client fails to
   start. A long home (a test run's) hits it; a socket folder under a short path (`$TMPDIR`) would not.
 - A Catalyst app refuses a second instance of its bundle id, so the Swift app and the installed Catalyst one cannot run
-  side by side (same id `app.agentstoolkit.tray`, on purpose: the Swift app replaces it).
+  side by side (same id `app.traika.tray`, on purpose: the Swift app replaces it).

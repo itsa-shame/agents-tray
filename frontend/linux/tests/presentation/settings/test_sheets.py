@@ -3,12 +3,12 @@ the path of steps, the action on each step with the id of the page button it rep
 
 from __future__ import annotations
 
-from agents_toolkit.presentation.settings.select_option import SelectOption
-from agents_toolkit.presentation.settings.sheets.configuration_sheet import ConfigStep, ConfigurationSheet
-from agents_toolkit.presentation.settings.sheets.versions_sheet import VersionsSheet, VersionsSheetKind, Waiting
-from agents_toolkit.presentation.texts import Texts, texts_for
-from agents_toolkit.protocol.models import Language
 from presentation.settings.settings_fakes import open_settings, run, show
+from traika_client.presentation.settings.select_option import SelectOption
+from traika_client.presentation.settings.sheets.configuration_sheet import ConfigStep, ConfigurationSheet
+from traika_client.presentation.settings.sheets.versions_sheet import VersionsSheet, VersionsSheetKind, Waiting
+from traika_client.presentation.texts import Texts, texts_for
+from traika_client.protocol.models import Language
 
 EN = texts_for(Language.EN)
 

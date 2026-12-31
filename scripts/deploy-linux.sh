@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Installs an already published Agents Toolkit for Linux (the app/ folder of a release archive, or what
-# install-linux.sh builds) into ~/.local/lib/agents-toolkit, adds a desktop entry, registers the
+# Installs an already published Traika for Linux (the app/ folder of a release archive, or what
+# install-linux.sh builds) into ~/.local/lib/traika, adds a desktop entry, registers the
 # status-line helper in Claude Code's settings.json (and the Antigravity CLI's, when installed) and
 # starts it. In the release archive this script is install.sh. The client needs Python 3.12+, PyGObject,
 # GTK 4 and libadwaita (checked below); the tray icon a StatusNotifierItem host; see README.md.
 # Everything in the source is copied, the server part of remote agents (server/) included; there is no
-# uninstall here: removing ~/.local/lib/agents-toolkit by hand (the wiki's Install page) takes it all.
+# uninstall here: removing ~/.local/lib/traika by hand (the wiki's Install page) takes it all.
 #
 #   install.sh [--source <folder>] [--autostart] [--no-statusline] [--no-start]
 set -euo pipefail
@@ -27,8 +27,8 @@ done
 
 # -f, not -x: an archive packed on Windows (GNU tar in Git Bash) loses the executables' mode bits;
 # the installed copies get them below.
-if [[ ! -f "$source_dir/agents-toolkit" || ! -f "$source_dir/agents-toolkit-cli" || ! -f "$source_dir/agents-toolkit-backend" ]]; then
-  echo "No agents-toolkit, agents-toolkit-cli and agents-toolkit-backend in $source_dir" >&2
+if [[ ! -f "$source_dir/traika" || ! -f "$source_dir/traika-cli" || ! -f "$source_dir/traika-backend" ]]; then
+  echo "No traika, traika-cli and traika-backend in $source_dir" >&2
   exit 1
 fi
 # The client is Python on the system's PyGObject, GTK 4 and libadwaita; it starts only with all of them.
@@ -47,16 +47,16 @@ if ! python3 -c "$deps_check" > /dev/null 2>&1; then
   exit 1
 fi
 
-root="$HOME/.local/lib/agents-toolkit"
+root="$HOME/.local/lib/traika"
 current="$root/current"
 
 # Ask a running copy to quit (it removes its tray icon), then wait until it has gone: a start that meets
 # the old process still holding the instance lock hands itself to it and starts nothing.
-if [[ -x "$current/agents-toolkit" ]]; then
-  "$current/agents-toolkit" --exit || true
-  # The backend runs as itself; the client as python3 with its install folder's agents-toolkit.py (the MAUI client
-  # of 0.8.0 and before as agents-toolkit).
-  app_pattern="(^| )$root/[^ ]*/agents-toolkit(-backend|\.py)?( |\$)"
+if [[ -x "$current/traika" ]]; then
+  "$current/traika" --exit || true
+  # The backend runs as itself; the client as python3 with its install folder's traika.py (the MAUI client
+  # of 0.8.0 and before as traika).
+  app_pattern="(^| )$root/[^ ]*/traika(-backend|\.py)?( |\$)"
   # The backend goes with the app (asked to on its exit, else a few seconds after its last client).
   for _ in $(seq 1 40); do
     pgrep -u "$(id -u)" -f "$app_pattern" > /dev/null 2>&1 || break
@@ -77,7 +77,7 @@ fi
 if [[ -f "$old_autostart" ]]; then autostart=1; fi
 # Mutagen's daemon (folder mappings) goes with the backend; one a killed backend left is ended here. Only the tray's own:
 # its executable lives in the tray's data folder.
-pkill -u "$(id -u)" -f "^${XDG_DATA_HOME:-$HOME/.local/share}/Agents(Toolkit|Tray)/mutagen/[^ ]*/mutagen daemon run" 2>/dev/null || true
+pkill -u "$(id -u)" -f "^${XDG_DATA_HOME:-$HOME/.local/share}/(Traika|AgentsTray)/mutagen/[^ ]*/mutagen daemon run" 2>/dev/null || true
 
 # Each install goes into its own folder and "current" points at it: agents started from the tray
 # keep running from the folder they started in, and the status line always reaches current.
@@ -90,9 +90,9 @@ while [[ -e "$version" ]]; do
 done
 mkdir -p "$version"
 cp -a "$source_dir/." "$version/"
-chmod +x "$version/agents-toolkit" "$version/agents-toolkit-cli" "$version/agents-toolkit-backend"
+chmod +x "$version/traika" "$version/traika-cli" "$version/traika-backend"
 # The client's bytecode now, so its first start does not write into the install folder.
-python3 -m compileall -q "$version/agents_toolkit" > /dev/null 2>&1 || true
+python3 -m compileall -q "$version/traika_client" > /dev/null 2>&1 || true
 ln -sfn "$version" "$current"
 # Keep the two newest installs; older ones are no longer in use once their agents ended. Newest by
 # name (the timestamps sort): cp -a gives every folder the archive's mtime, so times cannot tell them
@@ -114,33 +114,33 @@ done
 echo "Installed into $version ($current)"
 
 if [[ $statusline -eq 1 ]]; then
-  "$current/agents-toolkit-cli" install-statusline --command-path "$current/agents-toolkit-cli" || echo "The status line was not installed (exit code $?)." >&2
+  "$current/traika-cli" install-statusline --command-path "$current/traika-cli" || echo "The status line was not installed (exit code $?)." >&2
   # The Antigravity CLI reports its sessions and quota the same way; only when it is installed.
   if [[ -d "$HOME/.gemini/antigravity-cli" || -x "$HOME/.local/bin/agy" ]] || command -v agy >/dev/null 2>&1; then
-    "$current/agents-toolkit-cli" install-statusline --agent antigravity --command-path "$current/agents-toolkit-cli" || echo "The Antigravity status line was not installed (exit code $?)." >&2
+    "$current/traika-cli" install-statusline --agent antigravity --command-path "$current/traika-cli" || echo "The Antigravity status line was not installed (exit code $?)." >&2
   fi
 fi
 
 # StartupWMClass is the app's GTK application id (its Wayland app_id), so the dock shows this entry's icon
 # for the card window.
-desktop="$HOME/.local/share/applications/agents-toolkit.desktop"
+desktop="$HOME/.local/share/applications/traika.desktop"
 mkdir -p "$(dirname "$desktop")"
 cat > "$desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Agents Toolkit
+Name=Traika
 Comment=Coding agents (Claude Code, Codex, Antigravity CLI): subscriptions, limits, active sessions
-Exec=$current/agents-toolkit
-Icon=$current/hicolor/scalable/apps/agents-toolkit.svg
-StartupWMClass=app.agentstoolkit.tray
+Exec=$current/traika
+Icon=$current/hicolor/scalable/apps/traika.svg
+StartupWMClass=app.traika.tray
 Terminal=false
 Categories=Development;
 DESKTOP
 
 if [[ $autostart -eq 1 ]]; then
   mkdir -p "$HOME/.config/autostart"
-  cp "$desktop" "$HOME/.config/autostart/agents-toolkit.desktop"
-  echo "Autostart: ~/.config/autostart/agents-toolkit.desktop (Hyprland: exec-once = $current/agents-toolkit)"
+  cp "$desktop" "$HOME/.config/autostart/traika.desktop"
+  echo "Autostart: ~/.config/autostart/traika.desktop (Hyprland: exec-once = $current/traika)"
 fi
 
 # The old app's entries and files; an install that running agents still use stays until they end.
@@ -155,5 +155,5 @@ if [[ -d "$old_root" ]]; then
 fi
 
 if [[ $start -eq 1 ]]; then
-  setsid "$current/agents-toolkit" > /dev/null 2>&1 < /dev/null &
+  setsid "$current/traika" > /dev/null 2>&1 < /dev/null &
 fi

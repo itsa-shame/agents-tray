@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          Cross-platform: the pieces that differ per OS sit behind interfaces in Instance\Transports\ and Services\
+          (Subscriptions\Protection\, Launch\Terminals\, Sessions\Processes\); Platform\ says which OS it is.
+        -->
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Traika.Core</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0"/>
+        <!-- Logging: Microsoft.Extensions.Logging in the code, Serilog rolling files underneath (Logging\AppLogging.cs). -->
+        <PackageReference Include="Serilog" Version="4.4.0"/>
+        <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0"/>
+        <PackageReference Include="Serilog.Sinks.File" Version="7.0.0"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Traika.Domain\Traika.Domain.csproj"/>
+        <ProjectReference Include="..\..\..\common\Traika.Transport\Traika.Transport.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The server-side scripts of a setup, an update and a clean (Services\ServerSetup\Scripts): sent through ssh. -->
+        <EmbeddedResource Include="Services\ServerSetup\Scripts\*.sh" LogicalName="Traika.ServerSetup.%(Filename)%(Extension)"/>
+        <!-- The tray's tmux configuration on a server (Services\ServerSessions\Tmux): written there by attach. -->
+        <EmbeddedResource Include="Services\ServerSessions\Tmux\tmux.conf" LogicalName="Traika.ServerSessions.tmux.conf"/>
+        <!-- The skill for the tray's MCP server (Services\AgentTools\Skill): written into the subscriptions' skills. -->
+        <EmbeddedResource Include="Services\AgentTools\Skill\SKILL.md" LogicalName="Traika.AgentTools.SKILL.md"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Traika.Core.Tests"/>
+    </ItemGroup>
+
+</Project>

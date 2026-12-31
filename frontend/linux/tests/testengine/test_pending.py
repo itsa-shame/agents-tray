@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
-from agents_toolkit.testengine.pending import PendingAnswers
+from traika_client.testengine.pending import PendingAnswers
 
 
 def test_a_request_waits_for_the_answer_and_says_what_it_is_about() -> None:

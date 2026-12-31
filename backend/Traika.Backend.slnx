@@ -1,0 +1,27 @@
+<Solution>
+    <Folder Name="/src/">
+        <Project Path="src/Traika.Backend/Traika.Backend.csproj" />
+        <Project Path="src/Traika.BackendHost/Traika.BackendHost.csproj" />
+        <Project Path="src/Traika.Cli/Traika.Cli.csproj" />
+        <Project Path="src/Traika.Core/Traika.Core.csproj" />
+        <Project Path="src/Traika.Domain/Traika.Domain.csproj" />
+        <Project Path="src/Traika.MachineHost/Traika.MachineHost.csproj" />
+        <Project Path="src/Traika.Persistence/Traika.Persistence.csproj" />
+        <Project Path="src/Traika.ServerHost/Traika.ServerHost.csproj" />
+    </Folder>
+    <Folder Name="/tests/">
+        <Project Path="tests/Traika.Backend.Tests/Traika.Backend.Tests.csproj" />
+        <Project Path="tests/Traika.Cli.IntegrationTests/Traika.Cli.IntegrationTests.csproj" />
+        <Project Path="tests/Traika.Cli.Tests/Traika.Cli.Tests.csproj" />
+        <Project Path="tests/Traika.Core.Tests/Traika.Core.Tests.csproj" />
+        <Project Path="tests/Traika.Domain.Tests/Traika.Domain.Tests.csproj" />
+        <Project Path="tests/Traika.Persistence.Tests/Traika.Persistence.Tests.csproj" />
+        <Project Path="tests/Traika.Remote.IntegrationTests/Traika.Remote.IntegrationTests.csproj" />
+    </Folder>
+    <Folder Name="/common/">
+        <Project Path="../common/Traika.Client/Traika.Client.csproj" />
+        <Project Path="../common/Traika.Protocol/Traika.Protocol.csproj" />
+        <Project Path="../common/Traika.Protocol.Tests/Traika.Protocol.Tests.csproj" />
+        <Project Path="../common/Traika.Transport/Traika.Transport.csproj" />
+    </Folder>
+</Solution>

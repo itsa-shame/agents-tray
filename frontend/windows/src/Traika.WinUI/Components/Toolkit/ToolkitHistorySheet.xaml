@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The toolkit's history in a sheet (ToolkitHistorySheetViewModel; docs/toolkit-history/PLAN.md): the changes on the
+  left, newest first, with Older changes under them; on the right the chosen change's entries, Restore this version and
+  Only this entry for the chosen entry, its diff, and what an undo would put back and leave. The sheet's action is Undo
+  this change.
+-->
+<UserControl x:Class="Traika.WinUI.Components.Toolkit.ToolkitHistorySheet"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Traika.WinUI.Common.Controls"
+             xmlns:models="using:Traika.WinUI.Components.Toolkit.Models"
+             xmlns:vm="using:Traika.WinUI.Components.Toolkit.ViewModels">
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitHistoryHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.HasFilter, Mode=OneWay}">
+                <TextBlock Text="{x:Bind ViewModel.FilterText, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}"
+                           VerticalAlignment="Center" AutomationProperties.AutomationId="toolkit-history-filter" />
+                <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="toolkit-history-widen"
+                                     Text="{x:Bind ViewModel.T.ToolkitHistoryAllEntries, Mode=OneWay}"
+                                     Command="{x:Bind ViewModel.WidenCommand}" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitHistoryEmpty, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Visibility="{x:Bind ViewModel.ShowEmpty, Mode=OneWay}" AutomationProperties.AutomationId="toolkit-history-none" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource HistoryListWidth}" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource OutputBox}" Height="Auto" Padding="2">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Records), Mode=OneWay}"
+                                      AutomationProperties.AutomationId="toolkit-history-records">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ToolkitHistoryRow">
+                                    <Button Style="{StaticResource MenuRow}" Command="{x:Bind SelectCommand}"
+                                            Background="{x:Bind controls:Ui.Selection(IsSelected), Mode=OneWay}"
+                                            AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                            AutomationProperties.Name="{x:Bind Title}">
+                                        <StackPanel>
+                                            <TextBlock Text="{x:Bind When}" Style="{StaticResource TypeCaptionTertiary}" />
+                                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeWrap}" />
+                                            <TextBlock Text="{x:Bind Entries}" Visibility="{x:Bind HasEntries}"
+                                                       Style="{StaticResource TypeCaption}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <controls:CardButton Kind="Standard" HorizontalAlignment="Left" Margin="{StaticResource SettingsEditorMargin}"
+                                             Visibility="{x:Bind ViewModel.HasMore, Mode=OneWay}"
+                                             AutomationProperties.AutomationId="toolkit-history-more"
+                                             Text="{x:Bind ViewModel.T.ToolkitHistoryMore, Mode=OneWay}"
+                                             Command="{x:Bind ViewModel.MoreCommand}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Grid Grid.Column="1" RowSpacing="6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel>
+                    <TextBlock Text="{x:Bind ViewModel.T.ToolkitHistorySelect, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                               Visibility="{x:Bind ViewModel.ShowSelectHint, Mode=OneWay}" />
+                    <!-- A change of many entries (the history's start) scrolls here; the diff keeps the rest. -->
+                    <ScrollViewer MaxHeight="{StaticResource HistoryEntriesMaxHeight}" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Entries), Mode=OneWay}"
+                                      AutomationProperties.AutomationId="toolkit-change-entries">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ToolkitEntryRow">
+                                    <Button Style="{StaticResource MenuRow}" Command="{x:Bind SelectCommand}"
+                                            Background="{x:Bind controls:Ui.Selection(IsSelected), Mode=OneWay}"
+                                            AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                            AutomationProperties.Name="{x:Bind Title}">
+                                        <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeBody}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8"
+                            Visibility="{x:Bind ViewModel.HasChange, Mode=OneWay}">
+                    <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="toolkit-restore"
+                                         Text="{x:Bind ViewModel.T.ToolkitHistoryRestore, Mode=OneWay}"
+                                         IsEnabled="{x:Bind ViewModel.CanRestore, Mode=OneWay}"
+                                         Command="{x:Bind ViewModel.RestoreCommand}" />
+                    <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="toolkit-history-narrow"
+                                         Text="{x:Bind ViewModel.T.ToolkitHistoryOnlyEntry, Mode=OneWay}"
+                                         Visibility="{x:Bind ViewModel.CanNarrow, Mode=OneWay}"
+                                         Command="{x:Bind ViewModel.NarrowCommand}" />
+                </StackPanel>
+
+                <Border Grid.Row="2" Style="{StaticResource OutputBox}" Height="Auto"
+                        Visibility="{x:Bind ViewModel.HasChange, Mode=OneWay}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Lines), Mode=OneWay}"
+                                      AutomationProperties.AutomationId="toolkit-diff">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ToolkitDiffRow">
+                                    <TextBlock Text="{x:Bind Text}" Style="{StaticResource OutputText}"
+                                               Foreground="{x:Bind controls:Ui.DiffLine(IsAdded, IsRemoved)}"
+                                               FontWeight="{x:Bind controls:Ui.Strong(IsHeader)}"
+                                               IsTextSelectionEnabled="True"
+                                               AutomationProperties.AutomationId="{x:Bind AutomationId}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <TextBlock Grid.Row="3" Text="{x:Bind ViewModel.UndoText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                           Visibility="{x:Bind ViewModel.HasUndoText, Mode=OneWay}"
+                           AutomationProperties.AutomationId="toolkit-undo-text" />
+            </Grid>
+        </Grid>
+
+        <StackPanel Grid.Row="2">
+            <TextBlock Text="{x:Bind ViewModel.Note, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasNote, Mode=OneWay}"
+                       Style="{StaticResource TypeWrap}" AutomationProperties.AutomationId="toolkit-history-note" />
+            <TextBlock Text="{x:Bind ViewModel.Error, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                       Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}" IsTextSelectionEnabled="True"
+                       AutomationProperties.AutomationId="toolkit-history-error" />
+        </StackPanel>
+    </Grid>
+</UserControl>

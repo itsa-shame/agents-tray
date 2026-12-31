@@ -10,7 +10,7 @@ Systems:
 | Name | What |
 |---|---|
 | Windows host | Windows 11, OpenSSH for Windows 9.5p2 (`System32\OpenSSH`), Git for Windows 2.56 (system `core.autocrlf=true`, as its installer sets it), git-lfs 3.8; Docker Desktop |
-| Server container | `debian:12-slim` with `openssh-server`, git 2.39.5, the service user `agents-toolkit` with a throwaway key; port 22 published on 127.0.0.1 |
+| Server container | `debian:12-slim` with `openssh-server`, git 2.39.5, the service user `traika` with a throwaway key; port 22 published on 127.0.0.1 |
 | Linux local side | a `debian:12-slim` container with `openssh-client`, on a Docker network with the server container |
 | macOS local side | a Mac (arm64, macOS 26), Mutagen's darwin build and the product's sh shim in a temp folder, the server container reached through an ssh reverse tunnel |
 | Mutagen | 0.18.1 (the latest release; February 2025), the official archives, each run with its own `MUTAGEN_DATA_DIRECTORY` in a scratch folder (never `~/.mutagen`, never a daemon of the account) |
@@ -67,10 +67,10 @@ would stop the agent's install.
 The shim (measured): a program with stdin and stdout inherited by the real ssh (not copied) and only stderr read works
 for the agent's channel. 240 runs of Windows' ssh.exe as Mutagen runs it (stdin the null device or a pipe, exit 0 and
 127) kept every code in this run; the remote code is still taken from a marker line the shim appends to the remote
-command on stderr (`<command>; printf 'agents-toolkit-exit:%d\n' "$?" >&2`), stripped before stderr reaches Mutagen. The
+command on stderr (`<command>; printf 'traika-exit:%d\n' "$?" >&2`), stripped before stderr reaches Mutagen. The
 copy needs no `scp` program: `ssh … "cat > '<name>' && [ $(wc -c < '<name>') -eq <bytes> ]"` with the file on stdin,
 the exit code reported the same way. A Windows `.exe` that is the tray's CLI: an application host in a subfolder whose
-embedded application path is `..\agents-toolkit-cli.dll` (the SDK's `CreateAppHost` task with a relative path; measured
+embedded application path is `..\traika-cli.dll` (the SDK's `CreateAppHost` task with a relative path; measured
 with a scratch program: the host in `sub\` ran the DLL one folder up, and its process name was the host's). On macOS and
 Linux two sh scripts do it (`exec /usr/bin/ssh -F <config> -o BatchMode=yes "$@"`, the same for scp): ssh's own exit code
 is reliable there (measured on the Linux side).
@@ -106,7 +106,7 @@ a full cycle and returns (25 ms on an idle session).
 | What | Seen |
 |---|---|
 | `create` with the agent's install | 10.3 s the first time on a server (copy 0.46 s, the rest 0.13 s a command); 0.2 – 0.4 s once the agent is there |
-| Labels, names | `--label agents-toolkit-mapping=<id> --name <name>` kept and listed |
+| Labels, names | `--label traika-mapping=<id> --name <name>` kept and listed |
 | `--ignore-vcs` | `.git` folders stay on their side; **a submodule's `.git` file was copied**, and git on the server then failed on everything ("not a git repository: lib/sub/../../.git/modules/lib/sub"). With an extra pattern `.git` (files and folders) the submodule's files arrive, its `.git` file stays local, and the server's `git status` is clean |
 | Changing ignores | no edit command: `flush`, `terminate`, `create` again (0.3 s). The new session has no ancestor: what one side has the other gets; a file that differs on the two sides is a conflict. A pattern removed merged both sides' formerly ignored folders (`bin/` of each side ended up on both); a pattern added left each side's copy as it was |
 | `pause` / `resume` | immediate; changes made meanwhile are taken up by the next cycle |

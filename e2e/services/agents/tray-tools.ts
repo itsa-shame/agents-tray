@@ -18,7 +18,7 @@ export interface ToolAnswer {
 }
 
 /**
- * The tray's MCP server as an agent runs it (`agents-toolkit-cli mcp`, with the arguments and the variables the tray wrote
+ * The tray's MCP server as an agent runs it (`traika-cli mcp`, with the arguments and the variables the tray wrote
  * into the agent's settings), and the agent's side of it: the calls of its tools.
  */
 export class TrayTools {

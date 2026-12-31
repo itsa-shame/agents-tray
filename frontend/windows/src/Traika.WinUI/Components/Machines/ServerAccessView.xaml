@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The question before an agent starts on a server (ServerAccessViewModel; docs/server-access/PLAN.md): what of this
+  computer's the server may have for this launch, a box each, the last answer ticked; then Start and Cancel.
+-->
+<UserControl x:Class="Traika.WinUI.Components.Machines.ServerAccessView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Traika.WinUI.Common.Controls"
+             xmlns:models="using:Traika.WinUI.Components.Machines.Models">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ChoiceRow" x:DataType="models:AccessChoice">
+            <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}" Detail="{x:Bind Detail}"
+                               IsChecked="{x:Bind IsChecked, Mode=OneWay}" Run="{x:Bind ToggleCommand}"
+                               AutomationProperties.AutomationId="{x:Bind Id}" />
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid Background="{StaticResource SurfaceFillBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="{StaticResource WizardPadding}" Spacing="6">
+                <TextBlock Text="{x:Bind ViewModel.Intro}" Style="{StaticResource TypeWrap}" Foreground="{StaticResource TextPrimaryBrush}"
+                           FontSize="{StaticResource SizeBody}" AutomationProperties.AutomationId="access-intro" />
+                <TextBlock Text="{x:Bind ViewModel.T.AccessShared}" Style="{StaticResource TypeWrap}"
+                           Foreground="{StaticResource CautionBrush}" AutomationProperties.AutomationId="access-shared" />
+                <StackPanel Visibility="{x:Bind ViewModel.HasServers}">
+                    <TextBlock Text="{x:Bind ViewModel.T.AccessServersField}" Style="{StaticResource SectionTitle}"
+                               Margin="{StaticResource SettingsSectionMargin}" />
+                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Servers)}"
+                                  ItemTemplate="{StaticResource ChoiceRow}" />
+                </StackPanel>
+                <StackPanel Visibility="{x:Bind ViewModel.HasOthers}">
+                    <TextBlock Text="{x:Bind ViewModel.T.AccessOtherField}" Style="{StaticResource SectionTitle}"
+                               Margin="{StaticResource SettingsSectionMargin}" />
+                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Others)}"
+                                  ItemTemplate="{StaticResource ChoiceRow}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Rectangle Style="{StaticResource TableLine}" />
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right"
+                        Spacing="{StaticResource FooterButtonSpacing}" Margin="{StaticResource SettingsFooterPadding}">
+                <controls:CardButton Kind="Accent" AutomationProperties.AutomationId="access-confirm"
+                                     Text="{x:Bind ViewModel.T.AccessConfirm}" Command="{x:Bind ViewModel.ConfirmCommand}"
+                                     MinWidth="{StaticResource FooterButtonWidth}" />
+                <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="access-cancel"
+                                     Text="{x:Bind ViewModel.T.Cancel}" Command="{x:Bind ViewModel.CancelCommand}"
+                                     MinWidth="{StaticResource FooterButtonWidth}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

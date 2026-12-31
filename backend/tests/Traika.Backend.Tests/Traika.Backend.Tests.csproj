@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.collector" Version="6.0.4"/>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1"/>
+        <PackageReference Include="xunit" Version="2.9.3"/>
+        <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Core's tests' logger, shared instead of copied. -->
+        <Compile Include="..\Traika.Core.Tests\ListLogger.cs" Link="ListLogger.cs"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Traika.Backend\Traika.Backend.csproj"/>
+        <ProjectReference Include="..\..\src\Traika.BackendHost\Traika.BackendHost.csproj"/>
+        <ProjectReference Include="..\..\..\common\Traika.Client\Traika.Client.csproj"/>
+    </ItemGroup>
+
+</Project>

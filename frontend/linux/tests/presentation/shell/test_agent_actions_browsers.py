@@ -7,10 +7,11 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol._wire import obj, to_json
-from agents_toolkit.protocol.models import (
+from presentation.shell.fakes import NOW, WORK, make_accounts, make_config, make_shell, raises, returns, settle
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol import api
+from traika_client.protocol._wire import obj, to_json
+from traika_client.protocol.models import (
     Account,
     AgentKind,
     BrowserInventory,
@@ -24,7 +25,6 @@ from agents_toolkit.protocol.models import (
     SettingsDraft,
     SubscriptionBrowser,
 )
-from presentation.shell.fakes import NOW, WORK, make_accounts, make_config, make_shell, raises, returns, settle
 
 T = texts_for(Language.EN)
 PROFILE = BrowserProfile(browser=BrowserKind.CHROME, folder="Profile 2")

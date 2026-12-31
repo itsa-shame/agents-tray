@@ -8,13 +8,14 @@ import dataclasses
 from collections.abc import Sequence
 from types import MappingProxyType
 
-from agents_toolkit.domain import launch
-from agents_toolkit.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
-from agents_toolkit.presentation.shell import tray_menus
-from agents_toolkit.presentation.shell.tray_menus import FolderMenuActions
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol.models import (
+from presentation.shell.fakes import HOME, Shell, make_config, make_shell, settle
+from traika_client.domain import launch
+from traika_client.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
+from traika_client.presentation.shell import tray_menus
+from traika_client.presentation.shell.tray_menus import FolderMenuActions
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol import api
+from traika_client.protocol.models import (
     AgentKind,
     AgentLaunchConfigs,
     Language,
@@ -24,7 +25,6 @@ from agents_toolkit.protocol.models import (
     TileLook,
     TileMode,
 )
-from presentation.shell.fakes import HOME, Shell, make_config, make_shell, settle
 
 T = texts_for(Language.EN)
 RU = texts_for(Language.RU)

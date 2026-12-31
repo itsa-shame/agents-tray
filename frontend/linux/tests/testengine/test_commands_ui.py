@@ -3,9 +3,9 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from agents_toolkit.testengine.driver import SelectOutcome
-from agents_toolkit.testengine.errors import RpcErrorCode
 from testengine.fakes import FakeTree, Node, Rig, node, rig, window
+from traika_client.testengine.driver import SelectOutcome
+from traika_client.testengine.errors import RpcErrorCode
 
 
 def card_tree(taps: list[str]) -> tuple[FakeTree, dict[str, Node]]:

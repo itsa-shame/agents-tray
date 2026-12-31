@@ -2,7 +2,7 @@
 
 How an end-to-end test gets "a server" for remote agents (docs/remote-agents/PLAN.md) with no network and no Linux
 machine, on Windows, macOS and Linux: what the real programs do, what the sandbox's stand-ins do instead, and how a
-spec drives and reads them. The stand-ins live in `e2e\sandbox\AgentsToolkit.Sandbox` beside the agents' (README,
+spec drives and reads them. The stand-ins live in `e2e\sandbox\Traika.Sandbox` beside the agents' (README,
 Stand-ins); the harness's side in `e2e/services/remote`, `e2e/services/backend` and `e2e/fixtures/remote.ts`.
 
 ## The design
@@ -15,7 +15,7 @@ A fake server is a folder of the test's sandbox, `<sandbox>/s/<n>/` (short names
 | `server.json` | the **scenario**, written by the harness and read again by every stand-in call: change it while the app runs |
 | `state.json` | what setup changed there (record, service user, linger, helper, packages, build, agents, jobs), written by the stand-ins |
 | `calls.jsonl` | every call a stand-in played for it (ssh logins, steps, relay, attach, git, Mutagen, a played backend's methods) |
-| `h/` | the service user's home: `.ssh/authorized_keys`, `.local/lib/agents-toolkit/<build>` + `current`, `.local/bin/` (the agents), `projects/` (the copies) |
+| `h/` | the service user's home: `.ssh/authorized_keys`, `.local/lib/traika/<build>` + `current`, `.local/bin/` (the agents), `projects/` (the copies) |
 | `sandbox.json` | the server side's own sandbox file: its processes count as the server's, never as this computer's agents |
 | `bin/` | the server's programs: the tmux stand-in |
 | `tmux/sessions/` | the tmux stand-in's sessions: record, screen, typed input, detach requests, attached clients |
@@ -33,8 +33,8 @@ runs **on the server** and the three programs the tray drives there or around it
 - **the server's backend** behind `relay`, through one seam (`Services/ServerBackend/IServerBackend`, chosen by
   `ServerBackends.For`):
   - **macOS and Linux: the real server-mode backend of this build** (`RealServerBackend`). The upload installs the test
-    build's CLI and backend as `~/.local/lib/agents-toolkit/<build>/` (links to `serverPart`) and `relay` runs that CLI
-    with the server's environment, which starts `agents-toolkit-backend --server` on the fake home. Its scans, subscriptions,
+    build's CLI and backend as `~/.local/lib/traika/<build>/` (links to `serverPart`) and `relay` runs that CLI
+    with the server's environment, which starts `traika-backend --server` on the fake home. Its scans, subscriptions,
     status lines, copies (git), `run` under tmux and stops are the product's.
   - **Windows: played** (`PlayedServerBackend`). The server-mode backend cannot serve a server there: the paths it
     reports (a copy's folder, an agent's executable) are Windows paths, which the tray refuses where a server's path is
@@ -44,7 +44,7 @@ runs **on the server** and the three programs the tray drives there or around it
     scenario's `usage`, the agents installed; a detailed scan also the scenario's `history` as its recent sessions),
     history (the same), a stop, a copy's
     folder and the copies' methods (real git on the fake home's copy, a port of `ServerCopies`); every other method is
-    `unsupported`. On Windows a server names its home `/home/agents-toolkit`, mapped to the fake home (`ServerPaths`).
+    `unsupported`. On Windows a server names its home `/home/traika`, mapped to the fake home (`ServerPaths`).
   - A scenario may ask for `played` anywhere; `real` needs `serverPart`.
 - **tmux** (`Emulators/Tools/TmuxEmulator`, `Services/Tmux`): sessions as files and a host process per session, started
   out of the caller's job (Windows: `CREATE_BREAKAWAY_FROM_JOB`) or process group (`setsid`, `setpgrp`), so a session
@@ -82,7 +82,7 @@ runs **on the server** and the three programs the tray drives there or around it
 
 | Real | Stand-in | |
 |---|---|---|
-| `wrapper.sh`: password line + N bytes, SHA-256, elevation (root, `sudo -n`, `sudo -k -S`), exit codes 90–94, `agents-toolkit-exit:N` | the same protocol and codes; sudo's measured texts for classic sudo and sudo-rs (wrong password, not in sudoers); no sudo | ✅ played |
+| `wrapper.sh`: password line + N bytes, SHA-256, elevation (root, `sudo -n`, `sudo -k -S`), exit codes 90–94, `traika-exit:N` | the same protocol and codes; sudo's measured texts for classic sudo and sudo-rs (wrong password, not in sudoers); no sudo | ✅ played |
 | `probe.sh` facts and the record's lines | from `os`, `missingPackages`, the state; `record` from `existing` (`owner: self` = this install) | ✅ played |
 | `prepare`, `service-user` (account + key), `linger` (unavailable without systemd), `install-helper`, refusals `foreign` / `user-taken` / `broken` | the same marks and refusals, kept in `state.json` | ✅ played |
 | `packages` and `agent` as jobs that survive a lost session; the same token follows the job | a job's token remembered; `steps.<step>.cutTimes` cuts the session before it reports, the retry follows the job | ✅ played |
@@ -96,7 +96,7 @@ runs **on the server** and the three programs the tray drives there or around it
 
 | Real | Stand-in | |
 |---|---|---|
-| `exec '.local/lib/agents-toolkit/current/agents-toolkit-cli' 'relay'` (missing part: 127) | the same; then the backend seam | ✅ |
+| `exec '.local/lib/traika/current/traika-cli' 'relay'` (missing part: 127) | the same; then the backend seam | ✅ |
 | A server backend of this build | macOS, Linux: the real one on the fake home; Windows: played (above) | ✅ / ⚠️ played |
 | A server part of another build | `build`, or an older part in the state (`server.installedBuild`): the real backend's welcome rewritten (`RealServerBackend.Rewritten`), the played one answers it; an update's upload makes this build current again | ✅ |
 | A server's finished sessions (`sessions.history`) | real backend: its agents' transcripts; played: the scenario's `history` | ✅ / ⚠️ played |
@@ -154,15 +154,15 @@ test('…', async ({ backend, server, sandbox }) => {
 ```
 
 - `test.use({ remote: true })` gives the sandbox the ssh and ssh-keygen stand-ins (mapped from the system's paths),
-  Mutagen's installed stand-in, the server part's archives (`AGENTS_TOOLKIT_SERVER_PACKAGES`) and, on Windows, git on
+  Mutagen's installed stand-in, the server part's archives (`TRAIKA_SERVER_PACKAGES`) and, on Windows, git on
   PATH. A spec of a client's screens uses the `app` fixture as usual; the server is there for it.
 - `server` (`services/remote/fake-server.ts`): the sandbox's first fake server, `203.0.113.10:22`, a setup login
   `admin` with the password `SETUP_PASSWORD` and sudo, Ubuntu 24.04 x86_64 without systemd, Claude to install.
   `server.update({...})` changes the scenario (`services/remote/server-scenario.ts` lists the keys); `cut()`,
   `restore()`; `state()`, `calls(program?, kind?)`; `sessions()`, `screen(launch)`, `type(launch, text)`,
   `detach(launch)`, `clients(launch)`; `serverPath(relative)` and `onDisk(serverPath)` between the server's names and
-  this disk; `dataFolder()`, the server backend's data folder on this disk (a Linux server's `~/.local/share/AgentsToolkit`;
-  on macOS the real backend keeps macOS's `~/Library/Application Support/AgentsToolkit`).
+  this disk; `dataFolder()`, the server backend's data folder on this disk (a Linux server's `~/.local/share/Traika`;
+  on macOS the real backend keeps macOS's `~/Library/Application Support/Traika`).
 - `backend` (`services/backend/backend-client.ts`): the sandbox's backend started alone, connected, hello said;
   `call(method, params)`, `waitFor(notification, test)`, its notifications. Use it where no screen exists yet.
 - `services/remote/remote-api.ts`: `addMachine`, `waitForConnection`, `mapFolder` (the review's defaults),

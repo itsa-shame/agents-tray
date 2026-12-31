@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from agents_toolkit.presentation.settings.page_ids import TerminalSetting
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import FolderPin, Language, SettingsDraft, TerminalAppChoice, TerminalTarget
 from presentation.settings.settings_fakes import FakeSettingsActions, open_settings, run, saved_config, settle, show
+from traika_client.presentation.settings.page_ids import TerminalSetting
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import FolderPin, Language, SettingsDraft, TerminalAppChoice, TerminalTarget
 
 SITE = "/home/user/projects/site"
 
@@ -154,7 +154,7 @@ def test_the_texts_follow_the_saved_language_and_the_data_folder_opens() -> None
 
         assert opened.view_model.t is texts_for(Language.RU)
         assert heard == ["t"]
-        assert opened.view_model.data_folder.endswith("AgentsToolkit")
+        assert opened.view_model.data_folder.endswith("Traika")
         assert opened.actions.named("open_data_folder") == [()]
 
     run(scenario)

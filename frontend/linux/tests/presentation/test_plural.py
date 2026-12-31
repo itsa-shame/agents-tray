@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.presentation import plural
-from agents_toolkit.protocol.models import Language
+from traika_client.presentation import plural
+from traika_client.protocol.models import Language
 
 
 @pytest.mark.parametrize(

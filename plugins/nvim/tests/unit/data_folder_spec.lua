@@ -1,5 +1,5 @@
 local t = require('harness')
-local data_folder = require('agents_toolkit.core.data_folder')
+local data_folder = require('traika.core.data_folder')
 
 local function folder(env, os, home)
   return data_folder.data_folder({
@@ -12,45 +12,45 @@ local function folder(env, os, home)
 end
 
 t.describe('data folder', function()
-  t.it('takes AGENTS_TOOLKIT_DATA first, on every OS', function()
+  t.it('takes TRAIKA_DATA first, on every OS', function()
     for _, os in ipairs({ 'windows', 'macos', 'linux' }) do
-      local env = { AGENTS_TOOLKIT_DATA = '/tmp/tray-data', LOCALAPPDATA = 'C:\\x', XDG_DATA_HOME = '/x' }
+      local env = { TRAIKA_DATA = '/tmp/tray-data', LOCALAPPDATA = 'C:\\x', XDG_DATA_HOME = '/x' }
       t.eq(folder(env, os, '/home/user'), '/tmp/tray-data', os)
     end
   end)
 
-  t.it('ignores an empty AGENTS_TOOLKIT_DATA', function()
-    local env = { AGENTS_TOOLKIT_DATA = '', LOCALAPPDATA = 'C:\\Users\\user\\AppData\\Local' }
-    t.eq(folder(env, 'windows', 'C:\\Users\\user'), 'C:\\Users\\user\\AppData\\Local\\AgentsToolkit')
+  t.it('ignores an empty TRAIKA_DATA', function()
+    local env = { TRAIKA_DATA = '', LOCALAPPDATA = 'C:\\Users\\user\\AppData\\Local' }
+    t.eq(folder(env, 'windows', 'C:\\Users\\user'), 'C:\\Users\\user\\AppData\\Local\\Traika')
   end)
 
   t.it('uses %LOCALAPPDATA% on Windows, else the profile\'s AppData\\Local', function()
-    t.eq(folder({ LOCALAPPDATA = 'D:\\Local' }, 'windows', 'C:\\Users\\user'), 'D:\\Local\\AgentsToolkit')
-    t.eq(folder({}, 'windows', 'C:\\Users\\user'), 'C:\\Users\\user\\AppData\\Local\\AgentsToolkit')
+    t.eq(folder({ LOCALAPPDATA = 'D:\\Local' }, 'windows', 'C:\\Users\\user'), 'D:\\Local\\Traika')
+    t.eq(folder({}, 'windows', 'C:\\Users\\user'), 'C:\\Users\\user\\AppData\\Local\\Traika')
   end)
 
   t.it('uses Application Support on macOS', function()
-    t.eq(folder({ XDG_DATA_HOME = '/x' }, 'macos', '/Users/user'), '/Users/user/Library/Application Support/AgentsToolkit')
+    t.eq(folder({ XDG_DATA_HOME = '/x' }, 'macos', '/Users/user'), '/Users/user/Library/Application Support/Traika')
   end)
 
   t.it('uses an absolute XDG_DATA_HOME on Linux, else ~/.local/share', function()
-    t.eq(folder({ XDG_DATA_HOME = '/data/xdg' }, 'linux', '/home/user'), '/data/xdg/AgentsToolkit')
-    t.eq(folder({ XDG_DATA_HOME = 'relative/xdg' }, 'linux', '/home/user'), '/home/user/.local/share/AgentsToolkit')
-    t.eq(folder({}, 'linux', '/home/user'), '/home/user/.local/share/AgentsToolkit')
+    t.eq(folder({ XDG_DATA_HOME = '/data/xdg' }, 'linux', '/home/user'), '/data/xdg/Traika')
+    t.eq(folder({ XDG_DATA_HOME = 'relative/xdg' }, 'linux', '/home/user'), '/home/user/.local/share/Traika')
+    t.eq(folder({}, 'linux', '/home/user'), '/home/user/.local/share/Traika')
   end)
 
   t.it('puts the backend\'s instance folder under <data>/backend', function()
-    t.eq(data_folder.backend_folder('/home/user/.local/share/AgentsToolkit', 'linux'),
-      '/home/user/.local/share/AgentsToolkit/backend')
-    t.eq(data_folder.backend_folder('C:\\Users\\user\\AppData\\Local\\AgentsToolkit', 'windows'),
-      'C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\backend')
+    t.eq(data_folder.backend_folder('/home/user/.local/share/Traika', 'linux'),
+      '/home/user/.local/share/Traika/backend')
+    t.eq(data_folder.backend_folder('C:\\Users\\user\\AppData\\Local\\Traika', 'windows'),
+      'C:\\Users\\user\\AppData\\Local\\Traika\\backend')
   end)
 
   t.it('reads this Neovim\'s environment', function()
-    local saved = vim.env.AGENTS_TOOLKIT_DATA
-    vim.env.AGENTS_TOOLKIT_DATA = 'X:\\tray'
+    local saved = vim.env.TRAIKA_DATA
+    vim.env.TRAIKA_DATA = 'X:\\tray'
     local ok, value = pcall(data_folder.current, 'windows')
-    vim.env.AGENTS_TOOLKIT_DATA = saved
+    vim.env.TRAIKA_DATA = saved
     t.truthy(ok, value)
     t.eq(value, 'X:\\tray')
   end)

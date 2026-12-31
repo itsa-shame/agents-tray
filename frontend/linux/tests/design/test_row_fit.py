@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from agents_toolkit.design import row_fit
+from traika_client.design import row_fit
 
 
 def test_items_that_fit_keep_their_natural_widths() -> None:

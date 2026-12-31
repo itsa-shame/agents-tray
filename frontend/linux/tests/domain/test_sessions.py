@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from agents_toolkit.domain import sessions
-from agents_toolkit.protocol.models import (
+from traika_client.domain import sessions
+from traika_client.protocol.models import (
     Account,
     AccountUsage,
     ActiveSession,

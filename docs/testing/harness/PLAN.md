@@ -21,7 +21,7 @@ tests keep covering the logic; the harness covers what only the running app show
 ```
 e2e  (Playwright, TypeScript)                       test build of the app (-p:TestEngine=true)
   specs ── fixtures: sandbox, app, hub, agents              ┌──────────────────────────────────────────┐
-             │              │                               │ AgentsToolkit.TestEngine                    │
+             │              │                               │ Traika.TestEngine                    │
              │              └── JSON-RPC over pipe/socket ──┤  locators, actions, waits, journal,      │
              │                                              │  tree dump, screenshots, shell decorator │
              │                                              │ Core reads the machine from the sandbox  │
@@ -31,16 +31,16 @@ e2e  (Playwright, TypeScript)                       test build of the app (-p:Te
              install sources and backends (services/hub/net)         │ starts through the sandbox terminal (wt)
    /sink     every request recorded, queryable by tests             ▼
    /control  the stand-ins' scripts ◄─────────────────────────  sandbox-emulator as claude / codex / agy,
-                                                               wt, winget (e2e/sandbox/AgentsToolkit.Sandbox): write the
+                                                               wt, winget (e2e/sandbox/Traika.Sandbox): write the
                                                                files the real ones write, call the status-line
                                                                command, talk to /net; the real npm uses /net
                                                                as its registry
 ```
 
-### 1. Test engine — `frontend/maui/src/AgentsToolkit.TestEngine`
+### 1. Test engine — `frontend/maui/src/Traika.TestEngine`
 
-Compiled only into test builds (`-p:TestEngine=true`, which defines `AGENTS_TOOLKIT_TEST_ENGINE`); a release build carries
-none of it. The heads add it with `builder.UseTestEngine()` next to `UseAgentsToolkit`.
+Compiled only into test builds (`-p:TestEngine=true`, which defines `TRAIKA_TEST_ENGINE`); a release build carries
+none of it. The heads add it with `builder.UseTestEngine()` next to `UseTraika`.
 
 - **Locators**: a window (`card`, `history`, `settings`, `dialog`, `menu`) and an `AutomationId` inside it; repeated rows
   take the domain key (`tile:<subscription-id>`, `session:<id>`). A locator that matches nothing or more than one
@@ -78,11 +78,11 @@ One folder per test. What environment variables can redirect, the harness sets i
 `USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `XDG_*`, `TEMP`, and a `PATH` of the sandbox's `bin`, the tools a test asks for
 (npm, WinGet) and the system folders, then the user's `Path` from the sandbox's user environment file, as Windows
 composes it for a new process (no `CLAUDE_CONFIG_DIR`, `CODEX_HOME` or other variable of the real user). The rest comes from `sandbox.json`,
-named by `AGENTS_TOOLKIT_SANDBOX`, which processes started from the app inherit (the CLI that a status line runs, the
+named by `TRAIKA_SANDBOX`, which processes started from the app inherit (the CLI that a status line runs, the
 agents): the known folders (Windows' `GetFolderPath` ignores the environment), the user environment store (a file
 instead of HKCU / shell profiles), URL prefixes redirected to the hub with every other URL blocked (feeds, downloads,
 install scripts), absolute program paths started as stand-ins (macOS' `/usr/bin/osascript`), and no registry reads.
-Agent processes count only when they carry `AGENTS_TOOLKIT_SANDBOX` with the same value, so the scanner never sees a real
+Agent processes count only when they carry `TRAIKA_SANDBOX` with the same value, so the scanner never sees a real
 agent session on the machine.
 
 The seam is `Machine` in Core (`Platform\Machine.cs`): `Host.HomeDirectory`, `AppPaths`, `LocatorFolders`,
@@ -91,7 +91,7 @@ The seam is `Machine` in Core (`Platform\Machine.cs`): `Host.HomeDirectory`, `Ap
 file (`SandboxFile`). The terminal needs no seam on Windows and Linux (`wt.exe` and `$TERMINAL` come from `PATH`); on
 macOS `/usr/bin/osascript` is mapped.
 
-### 3. Stand-ins — `e2e/sandbox/AgentsToolkit.Sandbox`
+### 3. Stand-ins — `e2e/sandbox/Traika.Sandbox`
 
 One .NET executable (`sandbox-emulator`, never in a release), copied as `claude`, `codex`, `agy`, `wt` or `winget` (its
 personality from its file name), so the app finds, probes, starts and inspects real processes with the real names. The
@@ -154,7 +154,7 @@ specs in the same commit. The ids and their windows are listed in `docs/testing/
 | Phase | Scope | Done when |
 |---|---|---|
 | 1 ✓ | Sandbox seam (`Machine`); engine: channel, locators, click / fill / toggle / select, waits, journal, input recorder, tree dump, screenshots, shell decorator, dialogs port; ids in the settings window; Playwright project, fixtures | `settings.spec.ts`: choose a language, OK, the database holds it; the journal lists every step and the window opened / closed; Windows |
-| 2 ✓ | Claude emulator, `/control` + `/sink`, the `wt` stand-in, process scope; status line through the real CLI | `sessions.spec.ts`: New agent → wt → `agents-toolkit-cli run` → claude; the session appears on the card, goes working → idle, title and 40 % context show, the status record is saved, exit removes it (found and fixed: an opened card's first refresh waited for the closed card's 10 s tick) |
+| 2 ✓ | Claude emulator, `/control` + `/sink`, the `wt` stand-in, process scope; status line through the real CLI | `sessions.spec.ts`: New agent → wt → `traika-cli run` → claude; the session appears on the card, goes working → idle, title and 40 % context show, the status record is saved, exit removes it (found and fixed: an opened card's first refresh waited for the closed card's 10 s tick) |
 | 3 ✓ | `/net` (every HTTPS call of the app, the stand-ins and npm to the hub under its host), the three own-installer chains, the real npm with the hub as its registry, WinGet's stand-in and source, the versions page's feeds, builds that carry their version, Claude's `install <version>` and updater; ids on the versions page; the sandbox's user environment (installers' `Path`, freezes). Homebrew moves to phase 6 | `versions.*.spec.ts`: P1 `VER-01, 05, 12, 19, 36, 39` and P2 `VER-08, 09, 20, 21, 22, 25, 26, 27, 28, 29, 33, 34, 37, 38, 40` pass without network (found and fixed: the Codex stand-in read only quoted config values) |
 | 4 ✓ | The backends' model calls with limits (Claude headers, Codex headers + `codex.rate_limits`, agy quota), telemetry recorded; sign-in: `claude setup-token`, `codex login`, agy's sign-in on start, with the hub's token endpoints; several subscriptions (token, Codex and agy folders); launch configurations reaching the agent's arguments and environment (registrations carry the environment, secrets hidden); ids on the card, its menus, the subscriptions and configurations pages and Recent | `subscriptions.spec.ts`, `configurations.spec.ts`: P1 `SUB-01, 09, 14, 26, 30, 33`, `CFG-01, 02, 09, 27` and P2 `SUB-24, 27, 28, 29, 32`, `CFG-28, 29, 30` pass |
 | 5 ✓ | Codex and agy emulators, installed through their own scripts; each emulator sends what its agent sends ([agents.md](agents.md)) | `sessions.spec.ts`, `codex.spec.ts`, `agy.spec.ts`: each agent started from the card goes working → idle with its title and context; its install chain, model call, limits and telemetry are in the hub's records |

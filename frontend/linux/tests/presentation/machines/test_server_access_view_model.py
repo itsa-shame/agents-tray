@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_toolkit.presentation.machines.server_access_view_model import ServerAccessViewModel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import Language, OfferedServer, ServerAccessAnswer, ServerAccessOffer
+from traika_client.presentation.machines.server_access_view_model import ServerAccessViewModel
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import Language, OfferedServer, ServerAccessAnswer, ServerAccessOffer
 
 EN = texts_for(Language.EN)
 NOTHING = ServerAccessAnswer(servers=(), guides=False, memory=False, agent_sessions=False)

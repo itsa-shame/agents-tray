@@ -4,8 +4,8 @@ import dataclasses
 
 import pytest
 
-from agents_toolkit.design import palette, theme_colors
-from agents_toolkit.design.rgba import Rgba
+from traika_client.design import palette, theme_colors
+from traika_client.design.rgba import Rgba
 
 BLUE = Rgba(0, 120, 212)
 

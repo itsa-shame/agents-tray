@@ -8,8 +8,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
-from agents_toolkit.events import Event
-from agents_toolkit.protocol.models import (
+from traika_client.events import Event
+from traika_client.protocol.models import (
     CleanData,
     FolderResolution,
     FolderState,
@@ -110,9 +110,7 @@ class FakeMachineActions:
         return self.keys
 
     async def create_key(self) -> PublicKeyFile:
-        return PublicKeyFile(
-            path="/home/user/.ssh/id_ed25519_agents_toolkit.pub", type="ssh-ed25519", fingerprint="SHA256:new"
-        )
+        return PublicKeyFile(path="/home/user/.ssh/id_ed25519_traika.pub", type="ssh-ed25519", fingerprint="SHA256:new")
 
     async def probe(self, login: SetupLogin) -> MachineProbe:
         self.logins.append(login)

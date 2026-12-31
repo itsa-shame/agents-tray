@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
-from agents_toolkit.testengine.rpc_params import RpcParams, UiTarget
+from traika_client.testengine.errors import EngineError, RpcErrorCode
+from traika_client.testengine.rpc_params import RpcParams, UiTarget
 
 
 def params(text: str) -> RpcParams:

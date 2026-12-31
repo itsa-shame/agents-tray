@@ -4,8 +4,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from agents_toolkit.presentation.shell.finished_turns import FinishedTurns
-from agents_toolkit.protocol.models import ActiveSession, AgentKind, SessionStatus
+from traika_client.presentation.shell.finished_turns import FinishedTurns
+from traika_client.protocol.models import ActiveSession, AgentKind, SessionStatus
 
 BUSY, IDLE = SessionStatus.BUSY, SessionStatus.IDLE
 

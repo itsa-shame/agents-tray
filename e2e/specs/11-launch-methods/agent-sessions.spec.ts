@@ -10,7 +10,7 @@ import type { Sandbox } from '../../services/sandbox/sandbox';
 
 const PROMPT = 'Fix the login page:\n"тест" and `quotes`';
 const ROW_TIMEOUT_MS = 20_000;
-const TOKEN = 'AGENTS_TOOLKIT_TOKEN';
+const TOKEN = 'TRAIKA_TOKEN';
 /** What a token's text looks like: 256 random bits after the prefix. */
 const TOKEN_TEXT = /^atk_[\w-]{43}$/;
 
@@ -19,7 +19,7 @@ function claudeEntry(sandbox: Sandbox): ToolsEntry | null {
   const files = [path.join(sandbox.home, '.claude.json'), path.join(sandbox.home, '.claude', '.claude.json')];
   for (const file of files.filter((candidate) => fs.existsSync(candidate))) {
     const settings = JSON.parse(fs.readFileSync(file, 'utf8')) as { mcpServers?: Record<string, ToolsEntry> };
-    const entry = settings.mcpServers?.['agents-toolkit'];
+    const entry = settings.mcpServers?.['traika'];
     if (entry) return { args: entry.args, env: entry.env };
   }
   return null;
@@ -29,12 +29,12 @@ function claudeEntry(sandbox: Sandbox): ToolsEntry | null {
 function codexTable(sandbox: Sandbox): string {
   const file = path.join(sandbox.home, '.codex', 'config.toml');
   const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  return text.split('\n[').find((table) => table.replace('[', '').startsWith('mcp_servers.agents-toolkit]')) ?? '';
+  return text.split('\n[').find((table) => table.replace('[', '').startsWith('mcp_servers.traika]')) ?? '';
 }
 
 /** The skill about the server among an agent's skills; null without it. */
 function skillOf(sandbox: Sandbox, agent: '.claude' | '.codex'): string | null {
-  const file = path.join(sandbox.home, agent, 'skills', 'agents-toolkit', 'SKILL.md');
+  const file = path.join(sandbox.home, agent, 'skills', 'traika', 'SKILL.md');
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
 }
 

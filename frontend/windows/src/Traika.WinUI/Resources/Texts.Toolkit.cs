@@ -1,0 +1,60 @@
+namespace Traika.WinUI.Resources;
+
+/// <summary>The shared toolkit's page and sheet (docs/shared-toolkit/PLAN.md).</summary>
+public sealed partial class Texts
+{
+    public string SettingsToolkit => Get();
+    public string ToolkitHelp => Get();
+    public string ToolkitEnable => Get();
+    public string ToolkitEntriesField => Get();
+    public string ToolkitCounts => Get();
+    public string ToolkitLastPassField => Get();
+    public string ToolkitBusy => Get();
+    public string ToolkitNever => Get();
+    public string ToolkitSubscriptionsField => Get();
+    public string ToolkitUnread => Get();
+    public string ToolkitFailed => Get();
+    public string ToolkitForeign => Get();
+    public string ToolkitFolderName => Get();
+    public string ToolkitFolderOnServer => Get();
+    public string ToolkitConflictsTitle => Get();
+    public string ToolkitConflictsHelp => Get();
+    public string ToolkitResolve => Get();
+    public string ToolkitMassRemoval => Get();
+    public string ToolkitKindSkill => Get();
+    public string ToolkitKindRule => Get();
+    public string ToolkitKindAgent => Get();
+    public string ToolkitKindServer => Get();
+    public string ToolkitEnableTitle => Get();
+    public string ToolkitJoinTitle => Get();
+    public string ToolkitResolveTitle => Get();
+    public string ToolkitStepConflicts => Get();
+    public string ToolkitStepChanges => Get();
+    public string ToolkitChooseHelp => Get();
+    public string ToolkitNoConflicts => Get();
+    public string ToolkitNoChanges => Get();
+    public string ToolkitVariantFrom => Get();
+    public string ToolkitVariantToolkit => Get();
+    public string ToolkitVariantRemoved => Get();
+    public string ToolkitVariantRemoveAll => Get();
+    public string ToolkitVariantRestore => Get();
+    public string ToolkitChangeAdded => Get();
+    public string ToolkitChangeReplaced => Get();
+    public string ToolkitChangeRemoved => Get();
+    public string ToolkitNotHereUnsupported => Get();
+    public string ToolkitNotHereProtected => Get();
+    public string ToolkitNotHereOtherOs => Get();
+    public string ToolkitNoteOwnSettings => Get();
+    public string ToolkitNoteShellInjection => Get();
+    public string ToolkitNoteAgentVariables => Get();
+    public string ToolkitNoteCodexMetadata => Get();
+    public string ToolkitNoteScopeLost => Get();
+    public string ToolkitNoteTooLarge => Get();
+    public string ToolkitEnableButton => Get();
+    public string ToolkitConnectButton => Get();
+    public string ToolkitApplyButton => Get();
+    public string ToolkitReading => Get();
+    public string ToolkitWriting => Get();
+    public string ToolkitConflictsChanged => Get();
+    public string ToolkitConnect => Get();
+}

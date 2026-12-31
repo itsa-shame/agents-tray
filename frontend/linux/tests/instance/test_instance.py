@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from agents_toolkit.instance.protocol import InstanceMessage, decode, encode
+from traika_client.instance.protocol import InstanceMessage, decode, encode
 
 linux_only = pytest.mark.skipif(sys.platform == "win32", reason="Unix sockets and flock")
 
@@ -25,7 +25,7 @@ def test_a_word_with_arguments_or_an_unknown_word_is_not_a_request() -> None:
 
 @linux_only
 def test_a_second_start_finds_the_first_and_tells_it(tmp_path: Path) -> None:
-    from agents_toolkit.instance.single_instance import SingleInstance, signal
+    from traika_client.instance.single_instance import SingleInstance, signal
 
     async def run() -> list[InstanceMessage]:
         first = SingleInstance.try_acquire(tmp_path)
@@ -47,7 +47,7 @@ def test_a_second_start_finds_the_first_and_tells_it(tmp_path: Path) -> None:
 
 @linux_only
 def test_a_crashed_app_s_socket_file_is_not_a_running_app(tmp_path: Path) -> None:
-    from agents_toolkit.instance.single_instance import SingleInstance, signal
+    from traika_client.instance.single_instance import SingleInstance, signal
 
     (tmp_path / "app.sock").write_bytes(b"")
 

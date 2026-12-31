@@ -11,12 +11,12 @@ the app's own, drawn inside the card at the pointer ([03-card.md](03-card.md), C
 their own window, centred on the screen; Esc there first stops a rename or a form, then closes the window.
 
 Limits can be fed without spending quota with the status-line payloads in [09-cli.md](09-cli.md#payloads): a Claude
-payload piped into `<cli> statusline` (with `AGENTS_TOOLKIT_ACCOUNT=<id>` in its environment for a subscription besides
+payload piped into `<cli> statusline` (with `TRAIKA_ACCOUNT=<id>` in its environment for a subscription besides
 the main one) and an Antigravity payload piped into `<cli> statusline --agent antigravity` (counts for the main
 Antigravity subscription). Codex limits come only from real Codex sessions.
 
 Every case that starts an agent or a sign-in from the app opens Terminal through AppleScript and needs the README's
-**Terminal control** (the first start raises macOS's consent "“Agents Toolkit” wants access to control “Terminal”").
+**Terminal control** (the first start raises macOS's consent "“Traika” wants access to control “Terminal”").
 
 ## Views
 
@@ -189,7 +189,7 @@ the card shows tiles.
 
 **Expect:**
 - Claude and Codex: "No limit data yet. It arrives with the first reply in a session."
-- Antigravity: "No limit data yet. It arrives once agy runs with the Agents Toolkit status line (the installer sets it up)."
+- Antigravity: "No limit data yet. It arrives once agy runs with the Traika status line (the installer sets it up)."
 - The rings show only their grey tracks; no "updated … ago".
 
 ### SUB-12 · Antigravity model pools
@@ -429,7 +429,7 @@ running.
 **Expect:**
 - Neither process has `CLAUDE_CODE_OAUTH_TOKEN`: an inherited token would replace the subscription's own sign-in, so
   the tray clears it for every Claude launch.
-- The "Work" process has `CLAUDE_CONFIG_DIR` pointing at its folder and `AGENTS_TOOLKIT_ACCOUNT=work`; the main one has no
+- The "Work" process has `CLAUDE_CONFIG_DIR` pointing at its folder and `TRAIKA_ACCOUNT=work`; the main one has no
   `CLAUDE_CONFIG_DIR`.
 - The launch markers name `main` and `work`; the sessions' rows name "Main" and "Work" (see [05](05-sessions.md)).
 - `/exit` both sessions, then remove the variable from the user's environment.
@@ -624,7 +624,7 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
   breach…", and the items **Settings (settings.json): trusted folders, model; the status line is set either way** and
   **MCP servers (mcp_config.json)**.
 - `<data>/agy/second/antigravity-cli/settings.json` exists anyway and its `statusLine` runs
-  `agents-toolkit-cli statusline --agent antigravity`; `config/mcp_config.json` was copied.
+  `traika-cli statusline --agent antigravity`; `config/mcp_config.json` was copied.
 - The terminal runs `agy --gemini_dir=<data>/agy/second` (check the process's command line); after the sign-in
   `<data>/agy/second/antigravity-cli/antigravity-oauth-token` exists.
 - The main Antigravity login still works: start the main tile's agent, it is signed in as before.

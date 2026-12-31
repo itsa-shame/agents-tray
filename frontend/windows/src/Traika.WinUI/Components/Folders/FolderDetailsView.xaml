@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The selected mapping on Settings › Machines › Folder sync (FolderDetailsViewModel): its state (and a bar while the
+  first copy goes on) with Sync now and Open folder; its facts (the copy's path, when the files were last synchronized
+  and from which side, when the git history last moved and from which side, the line endings); the conflicts and the
+  branches that moved on both sides, each with "Keep this computer's" and "Keep the server's"; the problems worded
+  with their raw detail; how many own patterns it has, with "Own patterns…" opening them and git's rules in a sheet.
+-->
+<UserControl x:Class="Traika.WinUI.Components.Folders.FolderDetailsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Traika.WinUI.Common.Controls"
+             xmlns:design="using:Traika.WinUI.Design"
+             xmlns:foldersvm="using:Traika.WinUI.Components.Folders.ViewModels">
+    <StackPanel Visibility="{x:Bind ViewModel.HasFolder, Mode=OneWay}" Spacing="4" AutomationProperties.AutomationId="folder-details">
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{x:Bind ViewModel.Status.Text, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}"
+                           Foreground="{x:Bind controls:Ui.StateBrush(ViewModel.Status.Level), Mode=OneWay}"
+                           AutomationProperties.AutomationId="folder-state" />
+                <controls:Meter Percent="{x:Bind controls:Ui.OrZero(ViewModel.Percent), Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.HasPercent, Mode=OneWay}" Fill="{StaticResource AccentFillBrush}"
+                                Margin="0,4,0,4" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+                <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="folder-exchange"
+                                     Text="{x:Bind ViewModel.T.ExchangeNow, Mode=OneWay}" Command="{x:Bind ViewModel.ExchangeCommand}" />
+                <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Folder}" AutomationProperties.AutomationId="folder-open"
+                                     Command="{x:Bind ViewModel.OpenLocalCommand}"
+                                     ToolTipService.ToolTip="{x:Bind ViewModel.T.OpenFolder, Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- The facts: where the copy is, when the files and the history last moved and from which side. -->
+        <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" RowSpacing="4" Margin="{StaticResource SettingsFormMargin}"
+              AutomationProperties.AutomationId="folder-facts">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="{x:Bind ViewModel.T.FolderCopyField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.ServerFolder, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       IsTextSelectionEnabled="True" AutomationProperties.AutomationId="folder-copy" />
+            <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.T.FolderFilesField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.FilesText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       AutomationProperties.AutomationId="folder-files" />
+            <TextBlock Grid.Row="2" Text="{x:Bind ViewModel.T.FolderHistoryField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.HistoryText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       AutomationProperties.AutomationId="folder-history" />
+            <TextBlock Grid.Row="3" Text="{x:Bind ViewModel.T.FolderLineEndingsField, Mode=OneWay}" Style="{StaticResource TypeCaption}"
+                       Visibility="{x:Bind ViewModel.HasLineEndings, Mode=OneWay}" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.LineEndingsText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Visibility="{x:Bind ViewModel.HasLineEndings, Mode=OneWay}"
+                       AutomationProperties.AutomationId="folder-line-endings" />
+        </Grid>
+
+        <!-- Conflicts and diverged branches: keep one side, the other's version moved aside. -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasConflicts, Mode=OneWay}">
+            <TextBlock Text="{x:Bind ViewModel.T.ConflictsField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                       Margin="{StaticResource TableLabelMargin}" />
+            <Border Style="{StaticResource Table}">
+                <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Conflicts), Mode=OneWay}"
+                              AutomationProperties.AutomationId="folder-conflicts">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="foldersvm:ConflictRow">
+                            <Grid Padding="{StaticResource TableCellPadding}" ColumnSpacing="8"
+                                  AutomationProperties.AutomationId="{x:Bind Id}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource TypeBody}" controls:Ellipsis.Middle="True"
+                                               ToolTipService.ToolTip="{x:Bind Name}" />
+                                    <TextBlock Text="{x:Bind Text}" Style="{StaticResource TypeWrap}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="keep-local"
+                                                         Text="{x:Bind KeepLocalText}"
+                                                         Command="{x:Bind KeepLocal}" CommandParameter="{x:Bind Key}" />
+                                    <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="keep-server"
+                                                         Text="{x:Bind KeepServerText}"
+                                                         Command="{x:Bind KeepServer}" CommandParameter="{x:Bind Key}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            <TextBlock Text="{x:Bind ViewModel.T.ConflictsHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Margin="{StaticResource TableHelpMargin}" />
+        </StackPanel>
+
+        <!-- Problems, worded, with the raw text behind each. -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasProblems, Mode=OneWay}">
+            <TextBlock Text="{x:Bind ViewModel.T.ProblemsField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                       Margin="{StaticResource TableLabelMargin}" />
+            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Problems), Mode=OneWay}"
+                          AutomationProperties.AutomationId="folder-problems">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="foldersvm:ProblemRow">
+                        <StackPanel Margin="0,0,0,6" AutomationProperties.AutomationId="{x:Bind Id}">
+                            <TextBlock Text="{x:Bind Text}" Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}" />
+                            <TextBlock Text="{x:Bind Detail}" Style="{StaticResource OutputText}" TextWrapping="Wrap"
+                                       Visibility="{x:Bind HasDetail}" IsTextSelectionEnabled="True" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- The own patterns: how many, and the button that opens them in their sheet (PatternsSheet). -->
+        <Grid ColumnSpacing="8" Margin="{StaticResource TableLabelMargin}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{x:Bind ViewModel.IgnoresSummary, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                       VerticalAlignment="Center" AutomationProperties.AutomationId="folder-patterns-summary" />
+            <controls:CardButton Grid.Column="1" Kind="Standard" AutomationProperties.AutomationId="folder-patterns-open"
+                                 Text="{x:Bind ViewModel.T.OpenIgnores, Mode=OneWay}" Command="{x:Bind ViewModel.OpenPatternsCommand}" />
+        </Grid>
+    </StackPanel>
+</UserControl>

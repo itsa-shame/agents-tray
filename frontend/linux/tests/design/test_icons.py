@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.design import icons
-from agents_toolkit.design.outline import ClosePath, CurveTo, FillRule, LineTo, MoveTo, Outline
-from agents_toolkit.protocol.models import TileMode
+from traika_client.design import icons
+from traika_client.design.outline import ClosePath, CurveTo, FillRule, LineTo, MoveTo, Outline
+from traika_client.protocol.models import TileMode
 
 
 def _points(outline: Outline) -> list[tuple[float, float]]:

@@ -3,7 +3,7 @@
 Settings › Agents › Installations: every install of Claude Code, Codex and the Antigravity CLI the scan finds, the install
 the tray starts, installing an agent that is missing, removing an install, switching an install to another version, the Antigravity CLI's
 binary swap, and freezing updates. The settings around it (draft, search) are in [06-settings.md](06-settings.md); the
-`agents-toolkit-cli switch`, `install`, `uninstall` and `versions` arguments are checked in [09-cli.md](09-cli.md).
+`traika-cli switch`, `install`, `uninstall` and `versions` arguments are checked in [09-cli.md](09-cli.md).
 
 Installs, version switches and freezes change the agents on this machine: their cases are `system`, and most also
 `net`. Before them, write down each agent's version and freeze state (`<cli> versions`) so they can be put back at the
@@ -171,17 +171,17 @@ down what gets installed (agent, method, the path the terminal reports) so it ca
 **Expect:**
 - Step 1: a new terminal window (`xdg-terminal-exec`, `$TERMINAL`, the Terminal emulator of Settings → Launch → Terminal or a known terminal, as
   for **Switch…**) opens in `<home>`, running
-  `<install>/agents-toolkit-cli install --agent <claude|codex|antigravity> --method <native|standalone|script>` directly;
+  `<install>/traika-cli install --agent <claude|codex|antigravity> --method <native|standalone|script>` directly;
   `<data>/logs/backend-*.log` has `install: <agent> with <method>`.
-- It prints `Agents Toolkit: installing <Agent> (<method name>)` (for example
-  `Agents Toolkit: installing Claude (native installer)`), then `> <the command the page showed>`, then the
+- It prints `Traika: installing <Agent> (<method name>)` (for example
+  `Traika: installing Claude (native installer)`), then `> <the command the page showed>`, then the
   installer's own output, questions and progress, in sight (an installer that exits with an error adds
   `<program> exited with code <n>.`).
 - Then `Done: <Agent> <version> at <path>. The tray shows it within a minute.`, or, where the agent landed in a folder
   the scan does not see yet, `No install of <Agent> was found yet. If the installer asked to open a new terminal or to
   add a folder to PATH, do that; the tray looks again by itself.`; then `Press Enter to close this window.`
-  `<data>/logs/cli-*.log` holds the same lines under `AgentsToolkit.Cli.Commands.InstallCommand` (the installer's own
-  output aside), e.g. `INF AgentsToolkit.Cli.Commands.InstallCommand: Done: <Agent> <version> at <path>. …`.
+  `<data>/logs/cli-*.log` holds the same lines under `Traika.Cli.Commands.InstallCommand` (the installer's own
+  output aside), e.g. `INF Traika.Cli.Commands.InstallCommand: Done: <Agent> <version> at <path>. …`.
 - Step 3: the sheet's **Install** step reads, with a spinner, `A terminal is installing it. The table shows it once
   the scan finds it.`, then within about 5 s of the install `<Agent> <version> is installed.` After **Close** the page
   shows the new install in the table, the select no longer marks the agent `(not installed)`, **Switch version…** and
@@ -223,13 +223,13 @@ Write down the agent's settings folder (for example `<home>/.claude`, `<home>/.c
 - Step 1: the sheet `Uninstall <Agent>?` over the settings window with `<Agent> at <path> is removed in a terminal.
   Its settings, sign-ins and sessions stay.`, VER-39's line and **Uninstall** / **Cancel**; Cancel starts nothing. No
   other question follows.
-- Step 2: a new terminal window opens in `<home>`, running `agents-toolkit-cli uninstall --agent <agent> --install <path>`; `<data>/logs/app-*.log` has
+- Step 2: a new terminal window opens in `<home>`, running `traika-cli uninstall --agent <agent> --install <path>`; `<data>/logs/app-*.log` has
   `uninstall: <agent> <Method> <path>` (the method as in `versions`: `Native`, `Npm`…).
-- It prints `Agents Toolkit: uninstalling <Agent> <version> (<method name>)` and the path, then either `> <command>` and the
+- It prints `Traika: uninstalling <Agent> <version> (<method name>)` and the path, then either `> <command>` and the
   package manager's own output, or `Removed <path>` for each path the line named (`Already gone: <path>` for one that
   was not there); then `Done: <Agent> is no longer installed at <path>.` and `Press Enter to close this window.`
-  `<data>/logs/cli-*.log` holds the same lines under `AgentsToolkit.Cli.Commands.UninstallCommand` (the package manager's
-  output aside), e.g. `INF AgentsToolkit.Cli.Commands.UninstallCommand: Done: <Agent> is no longer installed at <path>.`
+  `<data>/logs/cli-*.log` holds the same lines under `Traika.Cli.Commands.UninstallCommand` (the package manager's
+  output aside), e.g. `INF Traika.Cli.Commands.UninstallCommand: Done: <Agent> is no longer installed at <path>.`
 - Step 4: the sheet reads `<Agent> at <path> is removed.` once the scan no longer finds it; within about 5 s the row
   is gone from the table; with no install left the select marks the agent `(not installed)` and **Install…** is
   enabled. The settings folder written down is still there, and so is
@@ -372,8 +372,8 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 
 **Expect:**
 - A new terminal window (`xdg-terminal-exec`, `$TERMINAL`, the Terminal emulator setting or a known terminal) opens in `<home>`, running
-  `agents-toolkit-cli switch --agent codex --install <path> --to <version>`.
-- It prints `Agents Toolkit: Codex (npm) <old> -> <new>`, the path, `> <the npm command>`, npm's own output, then
+  `traika-cli switch --agent codex --install <path> --to <version>`.
+- It prints `Traika: Codex (npm) <old> -> <new>`, the path, `> <the npm command>`, npm's own output, then
   `Done: Codex <new>.` and `Press Enter to close this window.`
 - Without closing the settings, the sheet reads `Codex is at <new> now.` and the table shows the new version within
   about 10 s; `logs/app-*.log` has `switch: codex Npm <old> -> <new>`.
@@ -442,7 +442,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 **Expect:**
 - The line reads `Writes DISABLE_AUTOUPDATER=1 into <home>/.claude/settings.json; switching versions keeps working.`
 - The tick is drafted (Apply enabled) and written on OK: `settings.json` has `"env": {"DISABLE_AUTOUPDATER": "1"}`, the rest
-  of the file as before, and a backup `settings.json.bak-agents-toolkit-<yyyyMMdd-HHmmss>` (at most one a day).
+  of the file as before, and a backup `settings.json.bak-traika-<yyyyMMdd-HHmmss>` (at most one a day).
 - `agent_versions.pinned` for `claude` = the tray install's version; `app-*.log` has `versions: claude updates frozen at <version>`.
 
 ### VER-26 · Thaw Claude Code
@@ -539,7 +539,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 
 ## The CLI agrees
 
-### VER-34 · `agents-toolkit-cli versions` prints what the page shows
+### VER-34 · `traika-cli versions` prints what the page shows
 `P2` · `safe`
 
 1. Run `<cli> versions`. Compare with the page for each agent.

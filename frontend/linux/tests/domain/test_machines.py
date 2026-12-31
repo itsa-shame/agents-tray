@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.domain import machines
+from traika_client.domain import machines
 
 
 @pytest.mark.parametrize(
@@ -43,7 +43,7 @@ def test_an_address_ssh_would_read_otherwise_is_refused(address: str | None) -> 
 @pytest.mark.parametrize(
     ("user", "valid"),
     [
-        ("agents-toolkit", True),
+        ("traika", True),
         ("_svc", True),
         ("root", True),
         ("-root", False),

@@ -6,9 +6,9 @@ from __future__ import annotations
 import dataclasses
 from datetime import UTC, datetime, timedelta
 
-from agents_toolkit.domain import config, installations, version_prefs
-from agents_toolkit.domain.installations import UpdateOwner
-from agents_toolkit.protocol.models import (
+from traika_client.domain import config, installations, version_prefs
+from traika_client.domain.installations import UpdateOwner
+from traika_client.protocol.models import (
     AgentFeed,
     AgentInstall,
     AgentInstalls,

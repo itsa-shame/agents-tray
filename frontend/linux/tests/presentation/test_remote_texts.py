@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.presentation import formatting
-from agents_toolkit.presentation.text_folders import ref_name
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from traika_client.presentation import formatting
+from traika_client.presentation.text_folders import ref_name
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     AgentKind,
     ExistingInstall,
     ExistingInstallKind,

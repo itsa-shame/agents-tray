@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from agents_toolkit.presentation.settings import launch_folder_sorts
-from agents_toolkit.presentation.settings.launch_folder_sorts import LaunchFolderSort
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId
-from agents_toolkit.presentation.settings.rows import LaunchFolderRow
 from presentation.settings.settings_fakes import open_settings, run, saved_config, show
+from traika_client.presentation.settings import launch_folder_sorts
+from traika_client.presentation.settings.launch_folder_sorts import LaunchFolderSort
+from traika_client.presentation.settings.page_ids import SettingsPageId
+from traika_client.presentation.settings.rows import LaunchFolderRow
 
 HOME = "/home/user"
 SITE = "/home/user/projects/site"

@@ -5,11 +5,11 @@ from __future__ import annotations
 import dataclasses
 from datetime import UTC, datetime, timedelta
 
-from agents_toolkit.presentation.card.pending_launches import MAX_AGE
-from agents_toolkit.presentation.card.view_model import CardViewModel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import Language
 from presentation.card.fakes import FakeActions, FakeSettings, FakeState, snapshot
+from traika_client.presentation.card.pending_launches import MAX_AGE
+from traika_client.presentation.card.view_model import CardViewModel
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import Language
 
 EN = texts_for(Language.EN)
 RU = texts_for(Language.RU)

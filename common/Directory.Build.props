@@ -8,7 +8,7 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-        <Product>Agents Toolkit</Product>
+        <Product>Traika</Product>
         <Version>0.14.0</Version>
         <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
         <!-- One MAUI version for every project: the workload's on Windows/macOS, a NuGet package for the UI library and the Linux head. -->
@@ -17,11 +17,11 @@
 
     <!--
       A test build for the end-to-end harness (docs/testing/harness): dotnet build -p:TestEngine=true. It compiles the
-      sandbox and the test engine in (AGENTS_TOOLKIT_TEST_ENGINE) and keeps its output apart from the ordinary build's, so
+      sandbox and the test engine in (TRAIKA_TEST_ENGINE) and keeps its output apart from the ordinary build's, so
       switching between the two rebuilds neither and a test build is never mistaken for a release.
     -->
     <PropertyGroup Condition="'$(TestEngine)' == 'true'">
-        <DefineConstants>$(DefineConstants);AGENTS_TOOLKIT_TEST_ENGINE</DefineConstants>
+        <DefineConstants>$(DefineConstants);TRAIKA_TEST_ENGINE</DefineConstants>
         <BaseIntermediateOutputPath>obj\test-engine\</BaseIntermediateOutputPath>
         <BaseOutputPath>bin\test-engine\</BaseOutputPath>
         <!-- The ordinary build's obj\ and bin\ hold generated sources and XAML copies this build must not compile. -->

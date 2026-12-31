@@ -6,13 +6,14 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 
-from agents_toolkit.presentation.folders import folder_states, ignore_lines
-from agents_toolkit.presentation.folders.details_view_model import FolderDetailsViewModel
-from agents_toolkit.presentation.folders.models import FolderStatus
-from agents_toolkit.presentation.folders.review_view_model import FolderReviewViewModel
-from agents_toolkit.presentation.state_level import StateLevel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from presentation.machines.fakes import NOW, FakeFoldersActions
+from traika_client.presentation.folders import folder_states, ignore_lines
+from traika_client.presentation.folders.details_view_model import FolderDetailsViewModel
+from traika_client.presentation.folders.models import FolderStatus
+from traika_client.presentation.folders.review_view_model import FolderReviewViewModel
+from traika_client.presentation.state_level import StateLevel
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     CrlfFacts,
     FolderActivity,
     FolderAnswers,
@@ -31,7 +32,6 @@ from agents_toolkit.protocol.models import (
     Language,
     LineEndingChoice,
 )
-from presentation.machines.fakes import NOW, FakeFoldersActions
 
 EN = texts_for(Language.EN)
 RU = texts_for(Language.RU)
@@ -44,7 +44,7 @@ def folder(activity: FolderActivity, **changes: object) -> FolderState:
     state = FolderState(
         machine_id="build-box",
         local_folder="/home/user/Projects/site",
-        server_folder="/home/agents-toolkit/projects/site-1",
+        server_folder="/home/traika/projects/site-1",
         activity=activity,
     )
     return dataclasses.replace(state, **changes)
@@ -226,7 +226,7 @@ def test_the_details_facts_name_the_copy_line_endings_and_the_last_exchange() ->
         details.open_local()
         details.unmap()
 
-        assert details.facts.split("\n")[:2] == ["/home/agents-toolkit/projects/site-1", EN.line_endings_lf]
+        assert details.facts.split("\n")[:2] == ["/home/traika/projects/site-1", EN.line_endings_lf]
         assert len(details.facts.split("\n")) == 3
         assert details.has_git_rules
         assert (actions.exchanged, actions.unmapped) == ([state], [state])

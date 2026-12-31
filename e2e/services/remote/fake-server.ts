@@ -17,7 +17,7 @@ export interface ServerSession {
 }
 
 /** The service user's home as a fake server on Windows names it (ServerPaths.WindowsHome). */
-const WINDOWS_HOME = '/home/agents-toolkit';
+const WINDOWS_HOME = '/home/traika';
 
 /**
  * Whether the fake servers' backend is played (Windows) rather than this build's real server-mode backend (macOS,
@@ -29,7 +29,7 @@ export const PLAYED_BACKEND = isWindows;
 const DEFAULT_HOST_KEY = { type: 'ssh-ed25519', base64: 'AAAAC3NzaC1lZDI1NTE5AAAAIBERERERERERERERERERERERERERERERERERERERERER' };
 
 /**
- * A fake server of a sandbox (`<sandbox>/s/<n>/`, e2e/sandbox/AgentsToolkit.Sandbox/Storage/Servers): the scenario the
+ * A fake server of a sandbox (`<sandbox>/s/<n>/`, e2e/sandbox/Traika.Sandbox/Storage/Servers): the scenario the
  * stand-ins follow (change it at any time), the state setup left, the calls they played, the service user's home and the
  * tmux stand-in's sessions — their screens, typed input, detaching. docs/testing/harness/remote.md.
  */
@@ -176,13 +176,13 @@ export class FakeServer {
   }
 
   /**
-   * The server backend's data folder on this disk (its `folders/aside`…): a Linux server's `~/.local/share/AgentsToolkit`,
+   * The server backend's data folder on this disk (its `folders/aside`…): a Linux server's `~/.local/share/Traika`,
    * as the played backend (Windows) and Linux's real one keep it; on macOS the real server-mode backend runs on the Mac
-   * and keeps macOS's `~/Library/Application Support/AgentsToolkit` (AppPaths).
+   * and keeps macOS's `~/Library/Application Support/Traika` (AppPaths).
    */
   dataFolder(): string {
     const base = process.platform === 'darwin' ? ['Library', 'Application Support'] : ['.local', 'share'];
-    return path.join(this.home, ...base, 'AgentsToolkit');
+    return path.join(this.home, ...base, 'Traika');
   }
 
   /** The file on this disk that a server path names. */

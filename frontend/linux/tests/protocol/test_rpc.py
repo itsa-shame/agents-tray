@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol._wire import INT, NONE, STR, list_of, obj, to_json
-from agents_toolkit.protocol.backend import RemoteBackend
-from agents_toolkit.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_toolkit.protocol.models import HelperSilence, Language, LaunchSettled, LaunchSettlement, PublishedState
-from agents_toolkit.protocol.rpc import BackendError, BackendErrorCode, RpcConnection
 from support.fake_backend import NO_ANSWER, FakeBackend, hello_answer, welcome
+from traika_client.protocol import api
+from traika_client.protocol._wire import INT, NONE, STR, list_of, obj, to_json
+from traika_client.protocol.backend import RemoteBackend
+from traika_client.protocol.connector import BackendClientOptions, BackendConnector, Channel
+from traika_client.protocol.models import HelperSilence, Language, LaunchSettled, LaunchSettlement, PublishedState
+from traika_client.protocol.rpc import BackendError, BackendErrorCode, RpcConnection
 
 LAUNCH = "0123456789abcdef0123456789abcdef"
 
@@ -109,12 +109,12 @@ def test_notifications_arrive_in_order_and_a_request_is_answered_as_unknown() ->
     asyncio.run(run())
 
 
-def _options(executable: Path | None = Path("/opt/agents-toolkit/agents-toolkit-backend")) -> BackendClientOptions:
+def _options(executable: Path | None = Path("/opt/traika/traika-backend")) -> BackendClientOptions:
     return BackendClientOptions(
-        instance_dir=Path("/home/user/.local/share/AgentsToolkit/backend"),
-        client_name="agents-toolkit",
+        instance_dir=Path("/home/user/.local/share/Traika/backend"),
+        client_name="traika",
         executable=executable,
-        arguments=("--cli", "/opt/agents-toolkit/agents-toolkit-cli"),
+        arguments=("--cli", "/opt/traika/traika-cli"),
         start_timeout=2.0,
         build="b1",
     )
@@ -136,12 +136,10 @@ def test_a_missing_backend_is_started_and_waited_for_then_greeted() -> None:
         connector = BackendConnector(_options(), open_channel, start)
         connection, answer = await connector.connect(lambda _method, _params: None)
 
-        assert started == [
-            (Path("/opt/agents-toolkit/agents-toolkit-backend"), ("--cli", "/opt/agents-toolkit/agents-toolkit-cli"))
-        ]
+        assert started == [(Path("/opt/traika/traika-backend"), ("--cli", "/opt/traika/traika-cli"))]
         assert answer.build == "b1"
         assert backend is not None
-        assert backend.received[0]["params"] == {"protocol": api.VERSION, "client": "agents-toolkit", "build": "b1"}
+        assert backend.received[0]["params"] == {"protocol": api.VERSION, "client": "traika", "build": "b1"}
         await connection.close()
 
     asyncio.run(run())
@@ -166,7 +164,7 @@ def test_a_backend_of_another_build_is_told_to_exit_and_started_again() -> None:
         connection, answer = await connector.connect(lambda _method, _params: None)
 
         assert [request["method"] for request in old.received] == [api.HELLO, api.EXIT]
-        assert started == [Path("/opt/agents-toolkit/agents-toolkit-backend")]
+        assert started == [Path("/opt/traika/traika-backend")]
         assert answer.build == "b1"
         await connection.close()
 

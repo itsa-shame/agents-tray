@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-labelledby="title desc">
-  <title id="title">Agents Toolkit on one computer</title>
+  <title id="title">Traika on one computer</title>
   <desc id="desc">The client talks to the backend over a local channel. The backend opens a terminal tab, or asks an IDE plugin to open one; the runner in that tab starts the agent and stays attached to the backend. The backend learns about sessions by scanning the files the agents write. Only the agent talks to the model providers.</desc>
   <style>
     .bg { fill: #f3f5f7; }
@@ -76,7 +76,7 @@
 
   <rect class="box" x="380" y="296" width="240" height="60" rx="8"/>
   <text class="t" x="500" y="322" text-anchor="middle">Runner</text>
-  <text class="m" x="500" y="341" text-anchor="middle">agents-toolkit-cli run</text>
+  <text class="m" x="500" y="341" text-anchor="middle">traika-cli run</text>
 
   <rect class="box-a" x="700" y="296" width="240" height="60" rx="8"/>
   <text class="t" x="820" y="322" text-anchor="middle">Agent</text>

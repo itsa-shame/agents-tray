@@ -5,11 +5,11 @@ import json
 import os
 from pathlib import Path
 
-from agents_toolkit.testengine.command_table import CommandTable
-from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
-from agents_toolkit.testengine.rpc_params import RpcParams
-from agents_toolkit.testengine.server import ANNOUNCEMENT, write_announcement
-from agents_toolkit.testengine.session import respond
+from traika_client.testengine.command_table import CommandTable
+from traika_client.testengine.errors import EngineError, RpcErrorCode
+from traika_client.testengine.rpc_params import RpcParams
+from traika_client.testengine.server import ANNOUNCEMENT, write_announcement
+from traika_client.testengine.session import respond
 
 
 async def echo(params: RpcParams) -> object:

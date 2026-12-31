@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import asyncio
 
-from agents_toolkit.presentation.machines.machines_view_model import MachinesViewModel
-from agents_toolkit.presentation.machines.update_sheet import UpdateSheet
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId
-from agents_toolkit.presentation.sheets.sheet_view_model import SheetViewModel
-from agents_toolkit.presentation.state_level import StateLevel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from presentation.machines.fakes import NOW, FakeFoldersActions, FakeMachineActions, turn
+from traika_client.presentation.machines.machines_view_model import MachinesViewModel
+from traika_client.presentation.machines.update_sheet import UpdateSheet
+from traika_client.presentation.settings.page_ids import SettingsPageId
+from traika_client.presentation.sheets.sheet_view_model import SheetViewModel
+from traika_client.presentation.state_level import StateLevel
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     LOCAL_MACHINE_ID,
     FolderActivity,
     FolderState,
@@ -23,21 +24,20 @@ from agents_toolkit.protocol.models import (
     ServerProblem,
     SshEndpoint,
 )
-from presentation.machines.fakes import NOW, FakeFoldersActions, FakeMachineActions, turn
 
 EN = texts_for(Language.EN)
 KEY = "/home/user/.ssh/id_ed25519"
 BUILD = Machine(
     id="build-box",
     name="build box",
-    endpoint=SshEndpoint(address="203.0.113.10", port=22, user="agents-toolkit", identity_file=KEY),
+    endpoint=SshEndpoint(address="203.0.113.10", port=22, user="traika", identity_file=KEY),
     known_build="0.10.0+abc1234",
     connection=MachineConnection(state=MachineConnectionState.CONNECTED, since=NOW),
 )
 LAB = Machine(
     id="lab",
     name="lab",
-    endpoint=SshEndpoint(address="198.51.100.7", port=2222, user="agents-toolkit"),
+    endpoint=SshEndpoint(address="198.51.100.7", port=2222, user="traika"),
     connection=MachineConnection(
         state=MachineConnectionState.UNREACHABLE, since=NOW, problem=ServerProblem.UNREACHABLE
     ),
@@ -69,8 +69,8 @@ def test_the_table_lists_this_computer_first_then_each_server_with_address_and_s
     assert [row.name for row in model.rows] == ["This computer (workstation)", "build box", "lab"]
     assert [row.address for row in model.rows] == [
         "",
-        "agents-toolkit@203.0.113.10",
-        "agents-toolkit@198.51.100.7:2222",
+        "traika@203.0.113.10",
+        "traika@198.51.100.7:2222",
     ]
     assert [row.state for row in model.rows] == ["—", "connected", "unreachable"]
     assert [row.level for row in model.rows] == [StateLevel.NORMAL, StateLevel.NORMAL, StateLevel.CRITICAL]
@@ -164,13 +164,9 @@ def test_the_folders_of_the_selected_server_list_with_their_state_and_a_card_ope
     model = page(FakeMachineActions())
     model.show_folders(
         (
-            mapping(
-                "build-box", "/home/user/Projects/site", "/home/agents-toolkit/projects/site-1", FolderActivity.IN_STEP
-            ),
-            mapping(
-                "build-box", "/home/user/Projects/api", "/home/agents-toolkit/projects/api-2", FolderActivity.PAUSED
-            ),
-            mapping("lab", "/home/user/Projects/docs", "/home/agents-toolkit/projects/docs-3", FolderActivity.IN_STEP),
+            mapping("build-box", "/home/user/Projects/site", "/home/traika/projects/site-1", FolderActivity.IN_STEP),
+            mapping("build-box", "/home/user/Projects/api", "/home/traika/projects/api-2", FolderActivity.PAUSED),
+            mapping("lab", "/home/user/Projects/docs", "/home/traika/projects/docs-3", FolderActivity.IN_STEP),
         )
     )
 

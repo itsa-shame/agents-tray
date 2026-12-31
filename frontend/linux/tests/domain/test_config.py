@@ -7,8 +7,8 @@ import dataclasses
 
 import pytest
 
-from agents_toolkit.domain import agents, config, launch, launch_presets, version_prefs
-from agents_toolkit.protocol.models import AgentKind, AgentVersionPref, Language, TerminalTarget, TileMode
+from traika_client.domain import agents, config, launch, launch_presets, version_prefs
+from traika_client.protocol.models import AgentKind, AgentVersionPref, Language, TerminalTarget, TileMode
 
 HOME = "/home/user"
 

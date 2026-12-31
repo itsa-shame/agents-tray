@@ -16,7 +16,7 @@ export function settingsDatabase(sandbox: Sandbox): string {
 
 /**
  * One query on the sandbox's settings database (<data>/settings.db). It is encrypted, so the CLI writes a plain copy
- * (agents-toolkit-cli settings-export) for the query; the copy goes right after.
+ * (traika-cli settings-export) for the query; the copy goes right after.
  */
 export function querySettings<T>(sandbox: Sandbox, sql: string, ...params: (string | number | null)[]): T[] {
   if (!fs.existsSync(settingsDatabase(sandbox))) return [];

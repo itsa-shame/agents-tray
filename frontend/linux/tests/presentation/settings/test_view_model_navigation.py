@@ -4,10 +4,10 @@ C# has no tests of the view model; these follow its comments."""
 
 from __future__ import annotations
 
-from agents_toolkit.presentation.card.settings_port import CardSettings
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId, TerminalSetting
-from agents_toolkit.presentation.settings.view_model import SettingsViewModel
 from presentation.settings.settings_fakes import open_settings, run, settle, show
+from traika_client.presentation.card.settings_port import CardSettings
+from traika_client.presentation.settings.page_ids import SettingsPageId, TerminalSetting
+from traika_client.presentation.settings.view_model import SettingsViewModel
 
 LINUX_PAGES = [
     SettingsPageId.APPEARANCE,

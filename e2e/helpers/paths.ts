@@ -8,7 +8,7 @@ export const isWindows = process.platform === 'win32';
 export const isMac = process.platform === 'darwin';
 
 /**
- * The sandbox's stand-ins as one single-file build (e2e/sandbox/AgentsToolkit.Sandbox; scripts/build-app.mjs publishes it here):
+ * The sandbox's stand-ins as one single-file build (e2e/sandbox/Traika.Sandbox; scripts/build-app.mjs publishes it here):
  * copied as claude, codex, agy, wt or winget, it plays that program. The client's own build and CLI: services/clients.
  */
 export function sandboxEmulatorExecutable(): string {

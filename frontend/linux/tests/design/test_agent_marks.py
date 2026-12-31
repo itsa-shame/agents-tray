@@ -5,9 +5,9 @@ import math
 
 import pytest
 
-from agents_toolkit.design import agent_marks, icons
-from agents_toolkit.design.rgba import Rgba
-from agents_toolkit.protocol.models import AgentKind
+from traika_client.design import agent_marks, icons
+from traika_client.design.rgba import Rgba
+from traika_client.protocol.models import AgentKind
 
 
 def _is_finite_number(token: str) -> bool:

@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-  Installs an already published Agents Toolkit (see publish-windows.ps1) into
-  %LOCALAPPDATA%\Programs\AgentsToolkit, registers its status-line helper in Claude Code's settings.json
+  Installs an already published Traika (see publish-windows.ps1) into
+  %LOCALAPPDATA%\Programs\Traika, registers its status-line helper in Claude Code's settings.json
   (and in the Antigravity CLI's, when that is installed) and starts it; or uninstalls it.
   Used by install.ps1; in the release archive this script is install.ps1 itself. See README.md.
 
 .PARAMETER Source
-  Folder with the published app and agents-toolkit-cli.exe (default: app\ beside this script, as in the
+  Folder with the published app and traika-cli.exe (default: app\ beside this script, as in the
   release archive). Everything in it is copied, server\ (the server part of remote agents) included;
   an update removes the old files first, so server\ holds this version's archives only.
 
@@ -20,7 +20,7 @@
   Do not start the app after installing.
 
 .PARAMETER Target
-  Install somewhere else (default: %LOCALAPPDATA%\Programs\AgentsToolkit).
+  Install somewhere else (default: %LOCALAPPDATA%\Programs\Traika).
 
 .PARAMETER Uninstall
   Remove the status lines, the Startup shortcut and the installed files (server\ with them). The data
@@ -33,22 +33,22 @@ param(
     [Parameter(ParameterSetName = 'Install')][switch]$NoStatusLine,
     [Parameter(ParameterSetName = 'Install')][switch]$NoStart,
     [Parameter(Mandatory, ParameterSetName = 'Uninstall')][switch]$Uninstall,
-    [string]$Target = (Join-Path $env:LOCALAPPDATA 'Programs\AgentsToolkit')
+    [string]$Target = (Join-Path $env:LOCALAPPDATA 'Programs\Traika')
 )
 
 $ErrorActionPreference = 'Stop'
 # Windows PowerShell leaves $PSScriptRoot empty in parameter defaults, so the default is set here.
 if (-not $Source) { $Source = Join-Path $PSScriptRoot 'app' }
-$appExe = Join-Path $Target 'agents-toolkit.exe'
-$cliExe = Join-Path $Target 'agents-toolkit-cli.exe'
-$shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Agents Toolkit.lnk'
+$appExe = Join-Path $Target 'traika.exe'
+$cliExe = Join-Path $Target 'traika-cli.exe'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Traika.lnk'
 # The app was Agents Tray until 0.13.0: an install into the usual place takes over from the one there.
-$usualTarget = Join-Path $env:LOCALAPPDATA 'Programs\AgentsToolkit'
+$usualTarget = Join-Path $env:LOCALAPPDATA 'Programs\Traika'
 $oldTarget = Join-Path $env:LOCALAPPDATA 'Programs\AgentsTray'
 $oldShortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Agents Tray.lnk'
 
 # Ask a running copy to quit (it removes its tray icon), then wait for it.
-function Stop-App([string]$Folder = $Target, [string]$Name = 'agents-toolkit') {
+function Stop-App([string]$Folder = $Target, [string]$Name = 'traika') {
     $exe = Join-Path $Folder "$Name.exe"
     if (Test-Path $exe) {
         $exit = Start-Process -FilePath $exe -ArgumentList '--exit' -PassThru
@@ -65,7 +65,7 @@ function Stop-App([string]$Folder = $Target, [string]$Name = 'agents-toolkit') {
     # Mutagen's daemon (folder mappings) goes with the backend, a killed one too (a job ends it); one left over by an
     # older build is ended here. Only the tray's own: its executable lives in the tray's data folder.
     foreach ($process in Get-Process -Name 'mutagen' -ErrorAction SilentlyContinue) {
-        foreach ($data in 'AgentsToolkit', 'AgentsTray') {
+        foreach ($data in 'Traika', 'AgentsTray') {
             $mutagen = Join-Path $env:LOCALAPPDATA "$data\mutagen\"
             if ($process.Path -and $process.Path.StartsWith($mutagen, [StringComparison]::OrdinalIgnoreCase)) {
                 Write-Warning "Mutagen's daemon of the tray (pid $($process.Id)) is still running; stopping it."
@@ -75,7 +75,7 @@ function Stop-App([string]$Folder = $Target, [string]$Name = 'agents-toolkit') {
     }
 }
 
-# Every agent started from the tray keeps an agents-toolkit-cli process (and its DLLs) loaded. Loaded
+# Every agent started from the tray keeps a traika-cli process (and its DLLs) loaded. Loaded
 # files cannot be overwritten or deleted, but they can be moved: park them in .replaced\ so new
 # copies can be written; the running processes keep using the parked ones. Everything else goes, so
 # files of an older version do not linger.
@@ -137,7 +137,7 @@ function Remove-OwnShortcut {
 # The client is NativeAOT and needs no runtime; the CLI and the backend are framework-dependent: they need the .NET 10
 # runtime (the .NET 10 SDK and the Desktop Runtime carry it too).
 function Assert-DotnetRuntime {
-    $help = 'Agents Toolkit needs the .NET 10 Runtime: winget install Microsoft.DotNet.Runtime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).'
+    $help = 'Traika needs the .NET 10 Runtime: winget install Microsoft.DotNet.Runtime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).'
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw $help }
     $runtimes = & dotnet --list-runtimes 2>$null
     if (-not ($runtimes -match '^Microsoft\.NETCore\.App 10\.')) { throw $help }
@@ -167,7 +167,7 @@ if ($Uninstall) {
     return
 }
 
-if (-not (Test-Path (Join-Path $Source 'agents-toolkit.exe'))) { throw "No agents-toolkit.exe in $Source" }
+if (-not (Test-Path (Join-Path $Source 'traika.exe'))) { throw "No traika.exe in $Source" }
 Assert-DotnetRuntime
 $takesOver = Test-OldInstall
 if ($takesOver) {

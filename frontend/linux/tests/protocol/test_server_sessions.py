@@ -1,6 +1,6 @@
 """A server's sessions in the tray's tmux (protocol 4, fields and a method added without a version change): a session's
 launch and detached mark, the local runner's process in a focus outcome, `sessions.attach`
-(Common/AgentsToolkit.Protocol.Tests/Json/Samples.cs: the sessions and focusOutcomes samples)."""
+(Common/Traika.Protocol.Tests/Json/Samples.cs: the sessions and focusOutcomes samples)."""
 
 from __future__ import annotations
 
@@ -12,14 +12,14 @@ from typing import Any, cast
 
 import pytest
 
-from agents_toolkit.domain import sessions
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol._wire import from_json, list_of, obj, to_json
-from agents_toolkit.protocol.backend import RemoteBackend
-from agents_toolkit.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_toolkit.protocol.models import ActiveSession, LaunchOutcomeStarted, SessionFocusOutcome, SessionsSnapshot
-from agents_toolkit.protocol.rpc import BackendError, BackendErrorCode
 from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
+from traika_client.domain import sessions
+from traika_client.protocol import api
+from traika_client.protocol._wire import from_json, list_of, obj, to_json
+from traika_client.protocol.backend import RemoteBackend
+from traika_client.protocol.connector import BackendClientOptions, BackendConnector, Channel
+from traika_client.protocol.models import ActiveSession, LaunchOutcomeStarted, SessionFocusOutcome, SessionsSnapshot
+from traika_client.protocol.rpc import BackendError, BackendErrorCode
 
 FIXTURES: dict[str, dict[str, Any]] = json.loads(
     (Path(__file__).parent.parent / "fixtures" / "protocol.json").read_text(encoding="utf-8")
@@ -58,8 +58,8 @@ def test_a_focus_outcome_names_the_local_runner_s_process_only_when_the_client_b
 
 def _options() -> BackendClientOptions:
     return BackendClientOptions(
-        instance_dir=Path("/home/user/.local/share/AgentsToolkit/backend"),
-        client_name="agents-toolkit",
+        instance_dir=Path("/home/user/.local/share/Traika/backend"),
+        client_name="traika",
         executable=None,
         arguments=(),
         start_timeout=2.0,

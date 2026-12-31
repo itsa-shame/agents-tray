@@ -4,11 +4,6 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_toolkit.domain import agent_tokens
-from agents_toolkit.presentation.settings import tokens_page
-from agents_toolkit.presentation.settings.sheets.token_sheet import TokenSheet
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import AgentSessions, AgentToken, Language
 from presentation.settings.settings_fakes import (
     CODEX,
     MAIN,
@@ -19,6 +14,11 @@ from presentation.settings.settings_fakes import (
     settle,
     show,
 )
+from traika_client.domain import agent_tokens
+from traika_client.presentation.settings import tokens_page
+from traika_client.presentation.settings.sheets.token_sheet import TokenSheet
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import AgentSessions, AgentToken, Language
 
 T = texts_for(Language.EN)
 TILES = (MAIN, WORK, CODEX, dataclasses.replace(MAIN, machine_id="build"))

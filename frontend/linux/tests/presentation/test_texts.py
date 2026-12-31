@@ -8,9 +8,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from agents_toolkit.presentation.text_base import MissingTextError
-from agents_toolkit.presentation.texts import FolderFormTexts, state_texts, texts_for
-from agents_toolkit.protocol.models import (
+from traika_client.presentation.text_base import MissingTextError
+from traika_client.presentation.texts import FolderFormTexts, state_texts, texts_for
+from traika_client.protocol.models import (
     Account,
     AccountError,
     AgentKind,
@@ -237,7 +237,7 @@ def test_agent_default_names_the_configuration_or_none() -> None:
 def test_tray_variables_say_what_they_are_for_and_when() -> None:
     folder = TrayVariable("CLAUDE_CONFIG_DIR", "<subscription folder>", When.OTHER_SUBSCRIPTION)
     frozen = TrayVariable("AGY_CLI_DISABLE_AUTO_UPDATE", "true", When.FROZEN)
-    always = TrayVariable("AGENTS_TOOLKIT_ACCOUNT", "<subscription>", When.ALWAYS)
+    always = TrayVariable("TRAIKA_ACCOUNT", "<subscription>", When.ALWAYS)
 
     assert EN.tray_variable_help(folder) == (
         "The subscription's own Claude Code folder: its sign-in, settings and sessions. "

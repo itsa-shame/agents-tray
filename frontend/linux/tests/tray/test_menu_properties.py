@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agents_toolkit.presentation.menu import MenuCommand, MenuSeparator, SubMenu
-from agents_toolkit.tray.menu_properties import MENU_PROPERTIES, ROOT_PROPERTIES, item_properties
+from traika_client.presentation.menu import MenuCommand, MenuSeparator, SubMenu
+from traika_client.tray.menu_properties import MENU_PROPERTIES, ROOT_PROPERTIES, item_properties
 
 
 def _noop() -> None:

@@ -3,7 +3,7 @@
     {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/site",
-      "serverFolder": "/home/agents-toolkit/projects/site-0a1b2c3d",
+      "serverFolder": "/home/traika/projects/site-0a1b2c3d",
       "activity": "inStep",
       "conflicts": [
         {
@@ -69,7 +69,7 @@
     {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/shop-api",
-      "serverFolder": "/home/agents-toolkit/projects/shop-api-9f8e7d6c",
+      "serverFolder": "/home/traika/projects/shop-api-9f8e7d6c",
       "activity": "firstPass",
       "progress": {
         "files": 6000,
@@ -93,7 +93,7 @@
     {
       "machineId": "build-server",
       "localFolder": "/home/user/notes",
-      "serverFolder": "/home/agents-toolkit/projects/notes-12345678",
+      "serverFolder": "/home/traika/projects/notes-12345678",
       "activity": "paused",
       "conflicts": [],
       "problems": [
@@ -133,7 +133,7 @@
     {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/tools",
-      "serverFolder": "/home/agents-toolkit/projects/tools-a1b2c3d4",
+      "serverFolder": "/home/traika/projects/tools-a1b2c3d4",
       "activity": "preparing",
       "preparing": "download",
       "progress": {

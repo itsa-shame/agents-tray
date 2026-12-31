@@ -5,11 +5,11 @@ from __future__ import annotations
 import dataclasses
 from datetime import UTC, datetime, timedelta
 
-from agents_toolkit.domain import accounts
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.presentation.tips import tooltips
-from agents_toolkit.presentation.tips.models import TipFact
-from agents_toolkit.protocol.models import ActiveSession, AgentKind, Language, RecentSession, SessionStatus
+from traika_client.domain import accounts
+from traika_client.presentation.texts import texts_for
+from traika_client.presentation.tips import tooltips
+from traika_client.presentation.tips.models import TipFact
+from traika_client.protocol.models import ActiveSession, AgentKind, Language, RecentSession, SessionStatus
 
 SITE = "/home/user/projects/site"
 EN = texts_for(Language.EN)

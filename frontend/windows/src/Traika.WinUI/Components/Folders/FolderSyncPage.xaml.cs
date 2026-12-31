@@ -1,0 +1,26 @@
+using Microsoft.UI.Xaml.Controls;
+using Traika.WinUI.Components.Folders.ViewModels;
+
+namespace Traika.WinUI.Components.Folders;
+
+public sealed partial class FolderSyncPage : UserControl
+{
+    private FolderSyncViewModel? _viewModel;
+
+    public FolderSyncPage()
+    {
+        InitializeComponent();
+    }
+
+    /// <summary>The page's view model; set once by the settings view.</summary>
+    public FolderSyncViewModel ViewModel
+    {
+        get => _viewModel ?? throw new InvalidOperationException("The folder sync page has no view model yet.");
+        set
+        {
+            _viewModel = value;
+            FolderDetails.ViewModel = value.Details;
+            Bindings.Update();
+        }
+    }
+}

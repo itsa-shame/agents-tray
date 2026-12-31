@@ -16,6 +16,9 @@ The app was Agents Tray until 0.13.0. These names live outside the repository an
   of Mutagen's sessions, the ssh aliases `agents-tray-<id>`, the memory store's users `agents-tray-<id>`, the freeze's
   marks and `agents-tray.conf`, `agents-tray.db` (the plain database a first start converts).
 
+The source was called Agents Toolkit for a few days before 0.14.0. No release carried that name, so nothing recognises it: a
+build of those days is uninstalled by hand before this one is installed.
+
 ## The agents
 
 - **Inherited session variables (Windows).** A process started inside a Claude Code session carries `CLAUDECODE`,
@@ -119,7 +122,7 @@ The app was Agents Tray until 0.13.0. These names live outside the repository an
   `WM_NCLBUTTONDBLCLK` and `SC_MAXIMIZE`.
 - **`AppWindow.ResizeClient` without a title bar** makes the client 31 px taller; `CardWindow.ResizeClientExactly`
   takes it back off.
-- **A namespace `AgentsToolkit.Windows`** would hide WinRT's `Windows.*`, hence the root namespace `AgentsToolkit.WinUI`.
+- **A namespace `Traika.Windows`** would hide WinRT's `Windows.*`, hence the root namespace `Traika.WinUI`.
 - **SVG arcs with a radius a hair short** turn into NaN, Direct2D fails with `D2DERR_BAD_NUMBER` and the app dies:
   every mark goes through `SvgPathData.Simplify` (arcs become cubic curves).
 - **NativeAOT and WinRT**: an `ItemsSource` set to a generic .NET list fails (E_INVALIDARG), and any object handed to
@@ -128,7 +131,7 @@ The app was Agents Tray until 0.13.0. These names live outside the repository an
 - **`AppWindow.Presenter is OverlappedPresenter` is false under NativeAOT**: the windows create and set their own.
 - **NativeAOT publish** finds the linker through vswhere on PATH: `publish-windows.ps1` adds the Visual Studio
   Installer folder.
-- **An unpackaged WinUI publish needs `EnableMsixTooling`**, or `agents-toolkit.pri` is missing and the first window
+- **An unpackaged WinUI publish needs `EnableMsixTooling`**, or `traika.pri` is missing and the first window
   fails with "XAML parsing failed"; WinRT's real message is in `Exception.Data["RestrictedDescription"]`, which App
   logs.
 - **Acrylic follows the window's activation**: a card shown without the focus looked dimmed, so `FlyoutAcrylic` keeps
@@ -173,7 +176,7 @@ The app was Agents Tray until 0.13.0. These names live outside the repository an
   `app.main` first, and the single instance even earlier, without a display.
 - **GLib names the program after `argv[0]` (`python3`)**, which breaks `StartupWMClass`: `app.main` sets the program
   name to the application id.
-- **The process name is `python3`**: match the command line (`pgrep -f agents-toolkit.py`).
+- **The process name is `python3`**: match the command line (`pgrep -f traika.py`).
 - **GNOME's AppIndicator extension** needs `Activate` in `Introspect`, opens the menu on a click and sends `Activate`
   on a double click, and merges a new menu layout into its items by id. Ids are kept stable per item
   (`tray/layout.py`), and only the root is rebuilt. Its top bar is dark in the light style too.

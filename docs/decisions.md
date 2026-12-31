@@ -168,7 +168,7 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
 
 ## Launching and sessions
 
-- **`agents-toolkit-cli run` is the session's runner, attached to the backend while the agent runs.** The process that
+- **`traika-cli run` is the session's runner, attached to the backend while the agent runs.** The process that
   started the agent knows its console, window and process tree. The open connection is the heartbeat; a runner never
   starts or retires a backend.
 - **Launch methods: a terminal or an IDE per subscription, else the default, else the system's terminal.** Only apps
@@ -215,7 +215,7 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
   get installed several ways at once. Only the Antigravity CLI and unknown binaries are run with `--version`, once per
   file.
 - **Version lists come from public feeds when the page opens, cached an hour.** Nothing runs in the background.
-- **Install, switch and uninstall run the method's own command in a visible terminal through `agents-toolkit-cli`.**
+- **Install, switch and uninstall run the method's own command in a visible terminal through `traika-cli`.**
   Questions, progress and errors stay in sight, and the app asks for no administrator rights. The CLI scans again and
   acts only on an install it finds; an own installer's files are removed only inside home, links but never their
   targets.
@@ -232,10 +232,10 @@ decision gets its entry rewritten. The remote agents' own decisions are numbered
 - **Protocol 4: the local backend merges the servers' data into its answers and routes calls to them; settings name a
   subscription by its key (`<machineId>/<id>` on a server).** Ids are unique per machine only. An answer about this
   computer never waits for a server.
-- **A server is reached by the system's `ssh` running `agents-toolkit-cli relay`, with the tray's own SSH
+- **A server is reached by the system's `ssh` running `traika-cli relay`, with the tray's own SSH
   configuration**: a Host entry per server, then `Match all` and an `Include` of `~/.ssh/config`. No port is opened to
   the network, and the relay, terminals and Mutagen share one description; the user's files are never written.
-- **A server runs `agents-toolkit-server` (the machine protocol over MachineHost), not the backend in a server mode.**
+- **A server runs `traika-server` (the machine protocol over MachineHost), not the backend in a server mode.**
   One mode per program, and the machine code is the same on both sides.
 - **A server's sign-ins and CLI installs run in a terminal here through `ssh -t`, with the server's own command.**
   Its CLIs need a person at a terminal, and an SSH login lacks `~/.local/bin` on PATH.
@@ -331,7 +331,7 @@ The plan with every decision: [shared-toolkit/PLAN.md](shared-toolkit/PLAN.md).
 
 - **Releases are archives on one GitHub release per version**: Windows and Linux with the app and its install script,
   macOS with the app only; no package feed. Installing needs no SDK, clone, package manager or administrator rights.
-- **The macOS archive holds only `Agents Toolkit.app`.** The app copies its CLI to `<data>/bin` and writes the status
+- **The macOS archive holds only `Traika.app`.** The app copies its CLI to `<data>/bin` and writes the status
   lines after a copy, so dragging it into Applications is the whole install. Cost: an ad-hoc signature, so macOS may
   ask about Terminal again after an update.
 - **Windows: the client NativeAOT, the CLI and backend framework-dependent (.NET 10 Runtime); Linux and macOS
@@ -354,7 +354,7 @@ The plan with every decision: [shared-toolkit/PLAN.md](shared-toolkit/PLAN.md).
   script refuses to run as root.
 - **The installer asks macOS's Terminal question right away** (`--request-automation`, started through `open`). The
   question otherwise came in the middle of work.
-- **The source install signs with a self-signed identity of its own, "Agents Toolkit Local Signing".** TCC keeps the
+- **The source install signs with a self-signed identity of its own, "Traika Local Signing".** TCC keeps the
   Terminal grant per designated requirement; an ad-hoc signature's changes with every build, a certificate's does not.
   Any failure falls back to ad hoc with a warning. Cost: a program running as the user could sign itself with that key.
 

@@ -6,10 +6,10 @@ from __future__ import annotations
 import dataclasses
 from functools import reduce
 
-from agents_toolkit.domain import pinned, sessions
-from agents_toolkit.presentation.card import recent_list
-from agents_toolkit.protocol.models import PinnedSession, RecentSession
 from presentation.card.fakes import recent_session
+from traika_client.domain import pinned, sessions
+from traika_client.presentation.card import recent_list
+from traika_client.protocol.models import PinnedSession, RecentSession
 
 
 def pins(*recent: RecentSession) -> tuple[PinnedSession, ...]:

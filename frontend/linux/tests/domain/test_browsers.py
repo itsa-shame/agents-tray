@@ -6,15 +6,15 @@ import dataclasses
 
 import pytest
 
-from agents_toolkit.domain import browsers, draft
-from agents_toolkit.domain.config import defaults
-from agents_toolkit.protocol.models import BrowserKind, BrowserProfile, SettingsDraft, SubscriptionBrowser
+from traika_client.domain import browsers, draft
+from traika_client.domain.config import defaults
+from traika_client.protocol.models import BrowserKind, BrowserProfile, SettingsDraft, SubscriptionBrowser
 
 WORK = BrowserProfile(browser=BrowserKind.CHROME, folder="Profile 2")
 EDGE = BrowserProfile(browser=BrowserKind.EDGE, folder="Default")
 
 
-@pytest.mark.parametrize("folder", ["Default", "Profile 2", "AgentsToolkit-work", "x" * 100])
+@pytest.mark.parametrize("folder", ["Default", "Profile 2", "Traika-work", "x" * 100])
 def test_a_profile_folder_is_one_plain_path_segment(folder: str) -> None:
     assert browsers.is_folder(folder)
 

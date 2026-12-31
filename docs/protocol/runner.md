@@ -3,8 +3,8 @@
 How the CLI's `run` (the runner: the process that starts an agent in its terminal tab and waits for it) and the backend
 talk. The clients never speak it: they ask the backend (`sessions.focus`, `sessions.stop` in [methods.md](methods.md)),
 and the backend asks the session's runner. C#: `RunnerProtocol` and `Models/Runner*.cs` in
-`common/AgentsToolkit.Protocol`, the runner in `backend/src/AgentsToolkit.Cli/Runner`, the backend's side in
-`backend/src/AgentsToolkit.Backend/Runners`.
+`common/Traika.Protocol`, the runner in `backend/src/Traika.Cli/Runner`, the backend's side in
+`backend/src/Traika.Backend/Runners`.
 
 ## The connection
 
@@ -104,8 +104,8 @@ protocol:
 
 - **The local runner**, `run --machine <id> --launch <launch id> [--new --server-cwd <folder>]`, in the launch method's
   terminal or IDE here. Its program is not an agent but `ssh -F <the tray's SSH configuration> -t -o
-  ServerAliveInterval=5 -o ServerAliveCountMax=3 agents-toolkit-<id> -- exec .local/lib/agents-toolkit/current/agents-toolkit-cli
-  attach <launch id> [--new --cwd <folder>] --agent … --account … [--config …] [--resume …]` ([relay.md](relay.md#agents-toolkit-cli-attach)),
+  ServerAliveInterval=5 -o ServerAliveCountMax=3 traika-<id> -- exec .local/lib/traika/current/traika-cli
+  attach <launch id> [--new --cwd <folder>] --agent … --account … [--config …] [--resume …]` ([relay.md](relay.md#traika-cli-attach)),
   wrapped as an agent is: the Windows job holds ssh, the Unix process group is the runner's, it attaches to the local
   backend with `machine` and `launch` set and `agentPid` = ssh's process. Like an IDE's terminal it first uses up the
   launch's one-time pass (`<data>/ide/launches/<id>`, written by the backend for every launch on a server): a terminal

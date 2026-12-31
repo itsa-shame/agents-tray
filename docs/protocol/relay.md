@@ -3,17 +3,17 @@
 How the tray reaches a server (`docs/remote-agents/PLAN.md`): the local backend runs the system's OpenSSH client with
 the tray's own SSH configuration; on the server, the CLI's `relay` carries the machine protocol
 ([below](#the-machine-protocol)) unchanged between ssh's stdin and stdout and that user's server part, a process of
-its own (`agents-toolkit-server`). The clients never speak any of it: they talk to their local backend only.
+its own (`traika-server`). The clients never speak any of it: they talk to their local backend only.
 
-C#: the SSH layer in `backend/src/AgentsToolkit.Core/Services/Remote` (`RemoteService`), the local side in
-`backend/src/AgentsToolkit.Backend/Machines` (`ServerConnector`, `SshRelayConnector`), the commands in
-`backend/src/AgentsToolkit.Cli/Commands` (`RelayCommand`, `AskpassCommand`), the server part in
-`backend/src/AgentsToolkit.ServerHost` over `backend/src/AgentsToolkit.MachineHost` (the machine contract, its local side,
-its wire), the protocol's names in `common/AgentsToolkit.Protocol/MachineProtocol.cs`.
+C#: the SSH layer in `backend/src/Traika.Core/Services/Remote` (`RemoteService`), the local side in
+`backend/src/Traika.Backend/Machines` (`ServerConnector`, `SshRelayConnector`), the commands in
+`backend/src/Traika.Cli/Commands` (`RelayCommand`, `AskpassCommand`), the server part in
+`backend/src/Traika.ServerHost` over `backend/src/Traika.MachineHost` (the machine contract, its local side,
+its wire), the protocol's names in `common/Traika.Protocol/MachineProtocol.cs`.
 
 ```
-local backend ── ssh -F <data>/ssh/config … agents-toolkit-<id> ──▶ sshd ──▶ agents-toolkit-cli relay ──▶ backend.sock
-   (the machine protocol over ssh's stdin and stdout)                      (starts agents-toolkit-server)
+local backend ── ssh -F <data>/ssh/config … traika-<id> ──▶ sshd ──▶ traika-cli relay ──▶ backend.sock
+   (the machine protocol over ssh's stdin and stdout)                      (starts traika-server)
 ```
 
 ## The tray's SSH configuration
@@ -23,7 +23,7 @@ local backend ── ssh -F <data>/ssh/config … agents-toolkit-<id> ──▶ 
 saved change alters the stored servers (it writes only when the text would change; a tray that has no servers and no
 file yet gets none); a relay writes it first too, with its server in it. A screenshot run writes none.
 
-- One `Host` entry per stored server, named `agents-toolkit-<machine id>`: `HostName`, `Port`, `User`, `IdentityFile` with
+- One `Host` entry per stored server, named `traika-<machine id>`: `HostName`, `Port`, `User`, `IdentityFile` with
   `IdentitiesOnly yes` when a key file is stored (none: the SSH agent and the user's configuration choose),
   `UserKnownHostsFile` (the tray's `<data>/ssh/known_hosts`, then the user's `~/.ssh/known_hosts`),
   `StrictHostKeyChecking yes`, `ServerAliveInterval 15`, `ServerAliveCountMax 3`, `ConnectTimeout 10`.
@@ -42,17 +42,17 @@ file yet gets none); a relay writes it first too, with its server in it. A scree
 For a server with id `build` at `203.0.113.10`, the service user and a key, on Linux:
 
 ```
-# Agents Toolkit's SSH configuration: one Host entry per server it reaches. The tray writes this file again
+# Traika's SSH configuration: one Host entry per server it reaches. The tray writes this file again
 # whenever its servers change, so edits here are lost. Your own configuration is included at the end, for
 # every host, and never edited by the tray.
 
 Host agents-tray-build
     HostName 203.0.113.10
     Port 22
-    User agents-toolkit
+    User traika
     IdentityFile /home/user/.ssh/id_ed25519
     IdentitiesOnly yes
-    UserKnownHostsFile /home/user/.local/share/AgentsToolkit/ssh/known_hosts ~/.ssh/known_hosts
+    UserKnownHostsFile /home/user/.local/share/Traika/ssh/known_hosts ~/.ssh/known_hosts
     StrictHostKeyChecking yes
     ServerAliveInterval 15
     ServerAliveCountMax 3
@@ -80,7 +80,7 @@ Include ~/.ssh/config
 The local side (`ServerConnector`) runs, without a window, its stdin and stdout redirected:
 
 ```
-ssh -F <data>/ssh/config -T -o BatchMode=yes agents-toolkit-<id> -- "exec '.local/lib/agents-toolkit/current/agents-toolkit-cli' 'relay'"
+ssh -F <data>/ssh/config -T -o BatchMode=yes traika-<id> -- "exec '.local/lib/traika/current/traika-cli' 'relay'"
 ```
 
 - ssh never asks anything (`BatchMode`): a host key that is not trusted, or a key the server refuses, fails at once.
@@ -105,20 +105,20 @@ ssh -F <data>/ssh/config -T -o BatchMode=yes agents-toolkit-<id> -- "exec '.loca
   ([The shared memory on a server](#the-shared-memory-on-a-server)). No other ssh of the tray carries it. A forward
   the server refuses (its port is taken) does not end the relay.
 - An agent on the server runs in a terminal here whose program is the local runner; its ssh is
-  `ssh -F <config> -t -o ServerAliveInterval=5 -o ServerAliveCountMax=3 agents-toolkit-<id> -- "exec '.local/lib/agents-toolkit/current/agents-toolkit-cli' 'attach' …"`
-  ([`attach`](#agents-toolkit-cli-attach), [runner.md](runner.md#a-servers-session)).
+  `ssh -F <config> -t -o ServerAliveInterval=5 -o ServerAliveCountMax=3 traika-<id> -- "exec '.local/lib/traika/current/traika-cli' 'attach' …"`
+  ([`attach`](#traika-cli-attach), [runner.md](runner.md#a-servers-session)).
 - A terminal for a server (a sign-in, a CLI's install, switch or uninstall) is a second ssh of the
-  same configuration: `ssh -F <config> -t agents-toolkit-<id> -- "cd <home> && exec env <variables> <program> <args>"`, the
+  same configuration: `ssh -F <config> -t traika-<id> -- "cd <home> && exec env <variables> <program> <args>"`, the
   command being what the server answered to `machine.commands.*`.
 
-## `agents-toolkit-cli relay`
+## `traika-cli relay`
 
 ```
-agents-toolkit-cli relay
+traika-cli relay
 ```
 
 - Run on the server by ssh. Connects to the server part's channel (`<data>/backend/backend.sock`); when nothing
-  listens, starts `agents-toolkit-server` from beside the CLI, with none of relay's stdin, stdout and stderr (they are
+  listens, starts `traika-server` from beside the CLI, with none of relay's stdin, stdout and stderr (they are
   the SSH channel, which the server part would otherwise hold open), and tries the channel every 100 ms for up to
   20 s.
 - Copies bytes both ways, each chunk flushed at once, until either side closes: the local side's end of ssh's input, or
@@ -127,10 +127,10 @@ agents-toolkit-cli relay
   be started) is also one line on stderr, which ssh hands to the local side, and the exit code 1; else 0.
 - The data folder is made 0700 before anything is written there, the log included.
 
-## `agents-toolkit-cli attach`
+## `traika-cli attach`
 
 ```
-agents-toolkit-cli attach <launch id> [--new [--detached] --cwd <folder>] [--agent claude|codex|antigravity] [--account <id>]
+traika-cli attach <launch id> [--new [--detached] --cwd <folder>] [--agent claude|codex|antigravity] [--account <id>]
     [--config <id>] [--resume <id>]
 ```
 
@@ -163,12 +163,12 @@ agents-toolkit-cli attach <launch id> [--new [--detached] --cwd <folder>] [--age
 ## The server part
 
 ```
-agents-toolkit-server [--cli <path>] [--instance <folder>]
+traika-server [--cli <path>] [--instance <folder>]
 ```
 
 Started by `relay`, never by a tray client. It is not the backend: it serves no client, opens no terminal and reaches no
 other machine. It answers the machine protocol over this machine's side of the machine contract
-(`AgentsToolkit.MachineHost`: the same code the desktop's backend runs in its own process for its own computer) and keeps
+(`Traika.MachineHost`: the same code the desktop's backend runs in its own process for its own computer) and keeps
 the runners of the sessions in the tray's tmux.
 
 | | |
@@ -180,7 +180,7 @@ the runners of the sessions in the tray's tmux.
 | OpenSSL missing (no `libssl.so.3`) | an error in the log at the start; downloads refuse as `unsupported` instead of aborting the process |
 | PATH | `~/.local/bin` first (the agents the tray installed win over a machine's own copies); the CLI named by its path through `current` |
 | The agents' status lines | written at its start (Claude Code always, the Antigravity CLI when it is there), naming the CLI through `current`, where the block is free or the tray's already |
-| The agents' MCP entry | `agents-toolkit` in the subscriptions' settings while `machine.settings.setAgentSessions` allows something: `agents-toolkit-cli mcp --server …`, whose tools ask this part and reach this server only |
+| The agents' MCP entry | `traika` in the subscriptions' settings while `machine.settings.setAgentSessions` allows something: `traika-cli mcp --server …`, whose tools ask this part and reach this server only |
 | Refused calls | each answered `BackendException` leaves a warning in `server-*.log` (method, kind, message; never a secret) |
 | Lock and channel | `<data>/backend/backend.lock` and `<data>/backend/backend.sock`, as a desktop's backend: the server's runners attach there |
 
@@ -282,7 +282,7 @@ first, the Antigravity CLI's carry its freeze, and Codex signs in through its re
 | `machine.copies.prepare` | the copy's full path, `~/projects/<name>` of the service user, made (0700) when missing; with `setup.repository` git there (`git init`, `receive.shallowUpdate=true`, the identity, `core.autocrlf=true` for `crlf`) |
 | `machine.copies.refs` | [CopyRefs](types.md#copyrefs): the copy's refs, and what is open there |
 | `machine.copies.moveRefs` | [RefMovesOutcome](types.md#refmovesoutcome): each ref moved with its old value as a guard (`HEAD` with `symbolic-ref`), `reset --mixed` when the checked-out branch or `HEAD` moved, then the executable bit set on the files git records as executable (Mutagen copies Windows' files without it); every git there without hooks |
-| `machine.copies.setAside` | where the path went, `~/.local/share/AgentsToolkit/folders/aside/<name>/<time>/<path>` |
+| `machine.copies.setAside` | where the path went, `~/.local/share/Traika/folders/aside/<name>/<time>/<path>` |
 | `machine.copies.remove` | the copy deleted |
 
 ### The shared memory on a server
@@ -293,7 +293,7 @@ store answers `machine.memory.state` with nothing and refuses the rest (`unsuppo
 
 | Method | What the server's part does |
 |---|---|
-| `machine.memory.state` | [MachineMemory](types.md#machinememory): the store's build unpacked in `~/.local/share/AgentsToolkit/memory/<version>/`, whether the link's files are there, whether `/healthz` of the store answers through the link's port (2 s), and the release archive of the server's own system by its file name |
+| `machine.memory.state` | [MachineMemory](types.md#machinememory): the store's build unpacked in `~/.local/share/Traika/memory/<version>/`, whether the link's files are there, whether `/healthz` of the store answers through the link's port (2 s), and the release archive of the server's own system by its file name |
 | `machine.memory.install` | unpacks that archive from `stagedFolder` (where an upload kept it), checking its pinned SHA-256 once more, and removes the uploaded file |
 | `machine.memory.connect` | writes the link into `…/memory/data/`, for the owner alone: `config.toml` with `server_url = "http://127.0.0.1:<port>"`, and the machine's key in `auth-token` and `auth-header`, which the store's hooks and bridge read. Without a `key` only the port changes, and a machine that holds no key refuses (`invalidArgument`). Then the routes as `machine.memory.setRoutes`, and the store's entries in the folders of the server's connected subscriptions, the same ones as on a desktop |
 | `machine.memory.setRoutes` | the service user's `~/.ai-memory.toml`: a `[routes.path."<folder>"]` table with `route_workspace` and `route_project` per [MemoryRoute](types.md#memoryroute), so a folder copy's sessions go to the local folder's project; removed when there are none. A file there that the tray did not write stays |
@@ -310,7 +310,7 @@ leave the skill's folder is refused).
 | `machine.toolkit.read` | reads the subscription's folder through its agent's stores: each entry with its key (`kind/name`), its JSON, its native and neutral hashes, and the agent's formats |
 | `machine.toolkit.apply` | writes and removes as asked, with the server's OS (a program named by a Windows path is not written: `notHere` `otherOs`), copying what it replaces or removes first into its own `sync-backups/toolkit-<label>/`; `label` must be `yyyyMMdd-HHmmss` |
 | `machine.toolkit.check` | what the folder would make of each entry, nothing written |
-| `machine.toolkit.claim` | the install id of the computer whose toolkit the server follows, kept in `…/AgentsToolkit/toolkit/owner`: the asking one's when it follows none yet. Another computer's toolkit leaves the server's folders alone |
+| `machine.toolkit.claim` | the install id of the computer whose toolkit the server follows, kept in `…/Traika/toolkit/owner`: the asking one's when it follows none yet. Another computer's toolkit leaves the server's folders alone |
 | `machine.toolkit.owner` | whose toolkit the server follows, without claiming it: a preview of the first merge asks this, so that opening the sheet changes nothing there |
 | `machine.toolkit.setEnabled` | the server's own setting: while a toolkit follows it, its syncs with a master and a new folder's copy leave the toolkit's kinds alone. Disabled by its owner, the server lets the owner go: the next computer that links it claims it |
 
@@ -323,8 +323,8 @@ The local backend follows each connected server while shared memory is enabled a
 2. A server without the pinned build gets it: the archive of the server's system is taken from the tray's memory
    folder (downloaded there once) and sent with an ssh command of the service user, as the server part's own archive
    goes (`memory-upload.sh`: stdin is the archive, its size and SHA-256 are arguments, the file is kept in
-   `~/.cache/agents-toolkit/memory/`), then `machine.memory.install`.
-3. A server without the link gets a key of its own: the store's user `agents-toolkit-<machine id>` and an `aim_…`
+   `~/.cache/traika/memory/`), then `machine.memory.install`.
+3. A server without the link gets a key of its own: the store's user `traika-<machine id>` and an `aim_…`
    credential, issued by the store's program here with the root token, which never leaves this computer. The
    credential's id is kept in `<data>/memory/servers.json` with the server's port; the key itself only on the server.
 4. `machine.memory.connect` with the port, the key and the routes; later syncs send the port and the routes alone.
@@ -344,18 +344,18 @@ tray's CLI for it:
   on disk, never in a log; it is reachable by the ticket's random reference (256 bits, hex) until the ticket is
   disposed, 30 minutes at most.
 - The ssh it starts (`RemoteService.PasswordCommand`) gets `SSH_ASKPASS=<the CLI itself>` (the Windows client starts no
-  script), `SSH_ASKPASS_REQUIRE=force`, `AGENTS_TOOLKIT_ASKPASS=<reference>` and `AGENTS_TOOLKIT_INSTANCE=<the backend's
+  script), `SSH_ASKPASS_REQUIRE=force`, `TRAIKA_ASKPASS=<reference>` and `TRAIKA_INSTANCE=<the backend's
   channel folder>`, and on the command line `-o StrictHostKeyChecking=yes`, both known-hosts files, keep-alive
   (15 s × 3), `-o BatchMode=no -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive
   -o NumberOfPasswordPrompts=1` (the password method first: its prompt is the client's own, the same on every server).
   A setup login with a key file or "as in my SSH configuration" (`RemoteService.KeyCommand`) gets no askpass variables:
   `-o BatchMode=yes`, the key with `-o IdentitiesOnly=yes` (or none: the user's configuration, which the tray's includes,
   and agent decide), password methods off; so does the service user before its machine is stored.
-- ssh runs the CLI with the prompt as its only argument. With `AGENTS_TOOLKIT_ASKPASS` set and no command of the CLI named,
+- ssh runs the CLI with the prompt as its only argument. With `TRAIKA_ASKPASS` set and no command of the CLI named,
   the CLI is the askpass helper (`askpass <prompt>`). It answers a login's password prompt only (`user@host's password:`,
   keyboard-interactive's `Password:`), never a key's passphrase, a host key question, a new password or a one-time
   code (a prompt with `one-time`, `verification` or the word `OTP`).
-- It connects to the backend's channel (the folder from `AGENTS_TOOLKIT_INSTANCE`, else the data folder's), says hello and
+- It connects to the backend's channel (the folder from `TRAIKA_INSTANCE`, else the data folder's), says hello and
   asks `askpass.password` with `{"reference": string, "prompt": string}`; the result is the password (a string), or an
   `invalidArgument` error for a reference the backend does not hold. 10 s for the answer.
 - It prints the password and a newline on stdout and exits 0; anything else (another prompt, no answer) prints nothing
@@ -364,15 +364,15 @@ tray's CLI for it:
   as one `sh -c` argument with the script's size, SHA-256 and mode) and whose stdin is the password line and then the
   script (`RootWrapper`): the wrapper feeds the line to `sudo -k -S -p ''` only, the script's stdin is `/dev/null`, so
   the password is in no command line, file or environment on either side. Every step's output ends with
-  `agents-toolkit-exit:<code>`, which `SshProcess.RunStreamingAsync` reads: the Windows client (9.5) now and then crashes at
+  `traika-exit:<code>`, which `SshProcess.RunStreamingAsync` reads: the Windows client (9.5) now and then crashes at
   its exit once the session ended (0xC0000005, 0xC0000374) and loses the code it would have passed on. A step without
   that line lost its session; long steps run as jobs on the server, so the same step run again follows its job.
 
 ## Where the server part lives
 
-On the server, everything belongs to the service user (`agents-toolkit`), relative to its home: the server part and the CLI in
-`.local/lib/agents-toolkit/<build>/`, `current` linked to the one in use (what the relay's command runs); the data folder
-`.local/share/AgentsToolkit/` (or under `XDG_DATA_HOME`). The package is `agents-toolkit-server-<version>-linux-<x64|arm64>.tar.gz`
+On the server, everything belongs to the service user (`traika`), relative to its home: the server part and the CLI in
+`.local/lib/traika/<build>/`, `current` linked to the one in use (what the relay's command runs); the data folder
+`.local/share/Traika/` (or under `XDG_DATA_HOME`). The package is `traika-server-<version>-linux-<x64|arm64>.tar.gz`
 (`scripts/package-linux-server.sh`: owner 0, the executables 0755, the rest 0644, whatever OS builds it): the
-self-contained `agents-toolkit-server` and CLI, no client, no IDE plugins. Setup sends it through ssh's stdin with its SHA-256, unpacks
-it into `.local/lib/agents-toolkit/<build>/` (the tray's own build) and switches `current` (`upload.sh`).
+self-contained `traika-server` and CLI, no client, no IDE plugins. Setup sends it through ssh's stdin with its SHA-256, unpacks
+it into `.local/lib/traika/<build>/` (the tray's own build) and switches `current` (`upload.sh`).

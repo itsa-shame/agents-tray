@@ -10,7 +10,7 @@ import { toolLayout, type ToolName } from './tools';
 
 /**
  * One test's machine: a folder tree that stands in for the user's home, application data, program files and temp,
- * the sandbox file the test build reads (AGENTS_TOOLKIT_SANDBOX, see Machine and SandboxFile in Core), and the
+ * the sandbox file the test build reads (TRAIKA_SANDBOX, see Machine and SandboxFile in Core), and the
  * environment the app is started with. Nothing of the real user's profile, PATH or agents is visible inside.
  */
 export interface Sandbox {
@@ -34,7 +34,7 @@ export interface Sandbox {
 }
 
 export interface SandboxOptions {
-  /** The harness hub programs in the sandbox reach (AGENTS_TOOLKIT_HUB). */
+  /** The harness hub programs in the sandbox reach (TRAIKA_HUB). */
   readonly hubUrl?: string;
   /** URL prefixes redirected to local stand-ins; every other URL is blocked. */
   readonly urls?: Readonly<Record<string, string>>;
@@ -44,7 +44,7 @@ export interface SandboxOptions {
   readonly tools?: readonly ToolName[];
   /**
    * Remote agents (docs/testing/harness/remote.md): the system's ssh and ssh-keygen mapped to the stand-ins in `bin`, the
-   * server part's archives named for the backend (AGENTS_TOOLKIT_SERVER_PACKAGES), git on PATH on Windows.
+   * server part's archives named for the backend (TRAIKA_SERVER_PACKAGES), git on PATH on Windows.
    */
   readonly remote?: boolean;
 }
@@ -52,7 +52,7 @@ export interface SandboxOptions {
 /**
  * Where this run's sandboxes go. On macOS the real /tmp (/private/tmp: processes see real paths) rather than the
  * per-user temp folder (/var/folders/…/T), with short names: a Unix socket's path is limited to 104 bytes there, and the
- * app's instance socket lies deep in the sandbox's data folder (…/home/Library/Application Support/AgentsToolkit/instance).
+ * app's instance socket lies deep in the sandbox's data folder (…/home/Library/Application Support/Traika/instance).
  */
 const runRoot = isMac
   ? path.join(fs.realpathSync('/tmp'), 'at-e2e', `${process.pid.toString(36)}${Date.now().toString(36).slice(-4)}`)

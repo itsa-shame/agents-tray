@@ -1,0 +1,15 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Traika.Persistence.Entities.Launch;
+
+namespace Traika.Persistence.Configurations.Launch;
+
+internal sealed class LaunchMethodEntityConfiguration : IEntityTypeConfiguration<LaunchMethodEntity>
+{
+    public void Configure(EntityTypeBuilder<LaunchMethodEntity> builder)
+    {
+        builder.ToTable("launch_methods");
+        builder.HasKey(row => new { row.Agent, row.MachineId, row.AccountId });
+        builder.Property(row => row.MachineId).HasDefaultValue(Domain.Config.Machines.MachineIds.Local);
+    }
+}

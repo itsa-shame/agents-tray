@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.design import tile_tints
-from agents_toolkit.design.rgba import Rgba
-from agents_toolkit.protocol.models import TileColor
+from traika_client.design import tile_tints
+from traika_client.design.rgba import Rgba
+from traika_client.protocol.models import TileColor
 
 
 @pytest.mark.parametrize("color", list(TileColor))

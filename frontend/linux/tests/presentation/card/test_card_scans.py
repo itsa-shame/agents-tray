@@ -10,14 +10,14 @@ from typing import Any
 
 import pytest
 
-from agents_toolkit.domain import sessions
-from agents_toolkit.presentation.card.card_scans import CardScans, connected_ids, newly_connected
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol._wire import from_json, list_of, obj, to_json
-from agents_toolkit.protocol.backend import RemoteBackend
-from agents_toolkit.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_toolkit.protocol.models import AgentKind, Machine, MachineConnectionState, PublishedState, SessionsSnapshot
 from support.fake_backend import FakeBackend, hello_answer, welcome
+from traika_client.domain import sessions
+from traika_client.presentation.card.card_scans import CardScans, connected_ids, newly_connected
+from traika_client.protocol import api
+from traika_client.protocol._wire import from_json, list_of, obj, to_json
+from traika_client.protocol.backend import RemoteBackend
+from traika_client.protocol.connector import BackendClientOptions, BackendConnector, Channel
+from traika_client.protocol.models import AgentKind, Machine, MachineConnectionState, PublishedState, SessionsSnapshot
 
 FIXTURES: dict[str, dict[str, Any]] = json.loads(
     (Path(__file__).parent.parent.parent / "fixtures" / "protocol.json").read_text(encoding="utf-8")
@@ -42,8 +42,8 @@ def _snapshot(with_server: bool) -> dict[str, Any]:
 
 def _options() -> BackendClientOptions:
     return BackendClientOptions(
-        instance_dir=Path("/home/user/.local/share/AgentsToolkit/backend"),
-        client_name="agents-toolkit",
+        instance_dir=Path("/home/user/.local/share/Traika/backend"),
+        client_name="traika",
         executable=None,
         arguments=(),
         start_timeout=2.0,

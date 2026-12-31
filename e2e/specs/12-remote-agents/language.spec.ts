@@ -85,7 +85,7 @@ test.describe('Remote agents: Russian', () => {
         expect((await app.windowInfo('clean-machine'))?.title).toBe(`Очистка ${NAME}`);
         await cleanMachine.form.intro.waitFor({ contains: `Очистка останавливает сессии агентов на ${NAME}` });
         expect((await cleanMachine.form.box('sign-ins').query())?.texts).toContain('Входы агентов и подписки сервера');
-        await cleanMachine.form.allNote.waitFor({ text: 'Если отмечено всё, удаляется и учётная запись агентов (agents-toolkit).' });
+        await cleanMachine.form.allNote.waitFor({ text: 'Если отмечено всё, удаляется и учётная запись агентов (traika).' });
         await cleanMachine.form.confirm.waitFor({ text: `Очистить ${NAME}` });
         expect(await cleanMachine.form.clean()).toBe(`${NAME} очищен. Трей его забыл.`);
       });

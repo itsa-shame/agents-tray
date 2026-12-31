@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agents_toolkit.presentation.menus.models import MenuFrame
-from agents_toolkit.presentation.menus.placement import place
+from traika_client.presentation.menus.models import MenuFrame
+from traika_client.presentation.menus.placement import place
 
 CHROME = 10.0
 EDGE = 8.0

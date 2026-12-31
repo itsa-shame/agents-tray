@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Installs an already published Agents Toolkit for macOS (a folder with "Agents Toolkit.app", its helper inside, as
+# Installs an already published Traika for macOS (a folder with "Traika.app", its helper inside, as
 # install-macos.sh builds it from source): the app into /Applications (sudo only for the steps that write there, when
-# the folder or an older copy is not yours), signed with a local code-signing identity ("Agents Toolkit Local Signing",
+# the folder or an older copy is not yours), signed with a local code-signing identity ("Traika Local Signing",
 # made once in your login keychain) so that macOS keeps the app's permission to control Terminal across updates, else
 # ad hoc; has macOS ask now whether the app may control Terminal; starts the app as you. The app itself, when it
-# starts, copies its helper agents-toolkit-cli to ~/Library/Application Support/AgentsToolkit/bin and points Claude Code's
+# starts, copies its helper traika-cli to ~/Library/Application Support/Traika/bin and points Claude Code's
 # status line (and the Antigravity CLI's, when installed) at it. A copy that 0.7.0 put into ~/Applications is quit
 # and removed. The release archive holds only the app, without this script. See README.md.
 #
@@ -40,20 +40,20 @@ if [[ $(id -u) -eq 0 ]]; then
   exit 1
 fi
 
-data="$HOME/Library/Application Support/AgentsToolkit"
+data="$HOME/Library/Application Support/Traika"
 # The app was Agents Tray until 0.13.0: its data folder is used further, and an install takes over from its bundle.
 old_data="$HOME/Library/Application Support/AgentsTray"
 if [[ ! -d "$data" && -d "$old_data" ]]; then data="$old_data"; fi
-app="$apps/Agents Toolkit.app"
+app="$apps/Traika.app"
 legacy_app="$HOME/Applications/Agents Tray.app" # where 0.7.0 installed
-cli="$data/bin/agents-toolkit-cli" # the app copies its helper there when it starts
-bundle_id="app.agentstoolkit.tray" # CFBundleIdentifier: only a bundle carrying it is replaced or removed
+cli="$data/bin/traika-cli" # the app copies its helper there when it starts
+bundle_id="app.traika.tray" # CFBundleIdentifier: only a bundle carrying it is replaced or removed
 launch_agent="$HOME/Library/LaunchAgents/$bundle_id.plist"
 old_bundle_id="app.agentstray.tray"
 old_app="$apps/Agents Tray.app"
 old_launch_agent="$HOME/Library/LaunchAgents/$old_bundle_id.plist"
 admin="" # "sudo" once a step in $apps needs it
-identity="Agents Toolkit Local Signing"
+identity="Traika Local Signing"
 keychain="$HOME/Library/Keychains/login.keychain-db"
 signing_hash="" # SHA-1 of the local identity once it is valid
 
@@ -129,7 +129,7 @@ at_the_mac() { [[ -t 0 && -z "${SSH_CONNECTION:-}${SSH_CLIENT:-}${SSH_TTY:-}" ]]
 # --- Local code-signing identity --------------------------------------------------------------------------------
 # macOS keeps "may control Terminal" (TCC) per app and checks it against the app's designated requirement. Signed ad
 # hoc, that requirement is the build's hash, so every update asks again; signed with this certificate it is
-# `identifier "app.agentstoolkit.tray" and certificate leaf = H"<certificate hash>"`, the same for every build.
+# `identifier "app.traika.tray" and certificate leaf = H"<certificate hash>"`, the same for every build.
 
 # SHA-1 of the valid (trusted, unexpired) code-signing identity named $identity in the login keychain, if any.
 valid_identity() {
@@ -258,7 +258,7 @@ remove_signing_identity() {
 
 # --- Terminal permission -----------------------------------------------------------------------------------------
 # macOS asks now whether the app may control Terminal (and iTerm2), not at the first "New agent" or "Go to window".
-# The app starts through LaunchServices (`open`) so that macOS names Agents Toolkit in the question (started from this
+# The app starts through LaunchServices (`open`) so that macOS names Traika in the question (started from this
 # shell it would count as Terminal); a new instance (-n) asks about each target not decided yet, writes a line per
 # target into the answers file and quits; -W waits for it. Whether macOS asks is known only to the app, so the text
 # before it says "if".
@@ -271,7 +271,7 @@ request_automation() {
     echo "opens Terminal. To ask later, in Terminal on the Mac: open -n -W \"$app\" --args --request-automation"
     return 0
   fi
-  echo "Checking whether Agents Toolkit may control $targets (it opens agents there and brings a session's tab to the"
+  echo "Checking whether Traika may control $targets (it opens agents there and brings a session's tab to the"
   echo "front). If macOS asks, answer Allow (OK)."
   : > "$answers"
   if open -n -W -g "$app" --args --request-automation --answers "$answers"; then
@@ -290,7 +290,7 @@ executable_name() {
     name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Contents/Info.plist" 2>/dev/null)" || continue
     [[ -n "$name" ]] && { echo "$name"; return 0; }
   done
-  echo "agents-toolkit"
+  echo "traika"
 }
 
 # Whether a process runs the app from the bundle $1 (also one already deleted). pgrep finds candidates by the
@@ -320,8 +320,8 @@ wait_until_backend_stopped() {
   local tries=$(($2 * 5)) pid running
   while true; do
     running=''
-    for pid in $(pgrep -x agents-toolkit-backend 2>/dev/null || true); do
-      [[ "$(ps -o command= -p "$pid" 2>/dev/null)" == "$1/Contents/Helpers/agents-toolkit-backend"* ]] && running=1
+    for pid in $(pgrep -x traika-backend 2>/dev/null || true); do
+      [[ "$(ps -o command= -p "$pid" 2>/dev/null)" == "$1/Contents/Helpers/traika-backend"* ]] && running=1
     done
     [[ -z "$running" ]] && return 0
     ((tries-- > 0)) || return 1
@@ -397,7 +397,7 @@ remove_old() {
 start_app() {
   local attempt
   if ! wait_until_stopped "$legacy_app" 10 || ! wait_until_stopped "$app" 10; then
-    echo "Warning: an earlier copy still runs, so the new one may not start: quit Agents Toolkit from its menu, then open" >&2
+    echo "Warning: an earlier copy still runs, so the new one may not start: quit Traika from its menu, then open" >&2
     echo "  \"$app\"." >&2
   fi
   for attempt in 1 2 3 4 5; do
@@ -450,13 +450,13 @@ PLIST
 # moved aside and brought back when the second rename fails or the script is interrupted (cleanup). So a failed copy
 # never leaves the folder without an app, as removing the old copy before copying the new one could.
 swap_in() {
-  swap="$(in_apps mktemp -d "$apps/.agents-toolkit-install.XXXXXX")"
-  in_apps ditto "$staged" "$swap/Agents Toolkit.app"
+  swap="$(in_apps mktemp -d "$apps/.traika-install.XXXXXX")"
+  in_apps ditto "$staged" "$swap/Traika.app"
   if [[ -e "$app" ]]; then
     in_apps mv "$app" "$swap/previous.app"
     previous_aside=1
   fi
-  in_apps mv "$swap/Agents Toolkit.app" "$app"
+  in_apps mv "$swap/Traika.app" "$app"
   previous_aside=0
   in_apps rm -rf "$swap"
   swap=""
@@ -481,7 +481,7 @@ if [[ $uninstall -eq 1 ]]; then
   fi
   remove_legacy
   rm -f "$launch_agent" "$cli"
-  echo "Agents Toolkit is uninstalled. Its settings and logs stay in $data; delete that folder to remove them too."
+  echo "Traika is uninstalled. Its settings and logs stay in $data; delete that folder to remove them too."
   if [[ $remove_identity -eq 1 ]]; then
     remove_signing_identity || true
   elif [[ -n "$(certificate_hashes)" ]]; then
@@ -492,12 +492,12 @@ if [[ $uninstall -eq 1 ]]; then
 fi
 
 if [[ -z "$source_dir" ]]; then
-  echo "Which build to install: --source <folder with \"Agents Toolkit.app\"> (scripts/install-macos.sh builds one)." >&2
+  echo "Which build to install: --source <folder with \"Traika.app\"> (scripts/install-macos.sh builds one)." >&2
   exit 2
 fi
-if [[ ! -x "$source_dir/Agents Toolkit.app/Contents/Helpers/agents-toolkit-cli" ||
-      ! -x "$source_dir/Agents Toolkit.app/Contents/Helpers/agents-toolkit-backend" ]]; then
-  echo "No \"Agents Toolkit.app\" with its helpers (Contents/Helpers/agents-toolkit-cli, agents-toolkit-backend) in $source_dir" >&2
+if [[ ! -x "$source_dir/Traika.app/Contents/Helpers/traika-cli" ||
+      ! -x "$source_dir/Traika.app/Contents/Helpers/traika-backend" ]]; then
+  echo "No \"Traika.app\" with its helpers (Contents/Helpers/traika-cli, traika-backend) in $source_dir" >&2
   exit 1
 fi
 
@@ -507,8 +507,8 @@ fi
 # signature).
 refuse_foreign "$app"
 
-staged="$work/Agents Toolkit.app"
-ditto "$source_dir/Agents Toolkit.app" "$staged"
+staged="$work/Traika.app"
+ditto "$source_dir/Traika.app" "$staged"
 xattr -dr com.apple.quarantine "$staged" 2>/dev/null || true
 sign_bundle "$staged"
 
@@ -530,7 +530,7 @@ fi
 remove_old
 
 echo
-echo "Installed Agents Toolkit: $app"
+echo "Installed Traika: $app"
 echo "When it starts, the app copies its helper (status line, agents) to $cli and sets the status lines up."
 if [[ $start -eq 1 ]]; then
   request_automation
@@ -538,4 +538,4 @@ if [[ $start -eq 1 ]]; then
 else
   echo "Not started (--no-start)."
 fi
-echo "To open it later: Spotlight or Launchpad, \"Agents Toolkit\"; or open \"$app\"."
+echo "To open it later: Spotlight or Launchpad, \"Traika\"; or open \"$app\"."

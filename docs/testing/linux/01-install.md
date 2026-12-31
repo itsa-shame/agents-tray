@@ -14,26 +14,26 @@ terminal of the desktop session (see the README's notes for an agent).
 
 **Needs:** `<archive>` and `<archive>.sha256` downloaded from the release into an empty folder.
 
-1. `sha256sum -c agents-toolkit-<version>-linux-x64.tar.gz.sha256`
-2. `tar -xzf agents-toolkit-<version>-linux-x64.tar.gz`; `ls -l agents-toolkit-<version>-linux-x64 agents-toolkit-<version>-linux-x64/app | head -20`
+1. `sha256sum -c traika-<version>-linux-x64.tar.gz.sha256`
+2. `tar -xzf traika-<version>-linux-x64.tar.gz`; `ls -l traika-<version>-linux-x64 traika-<version>-linux-x64/app | head -20`
 
 **Expect:**
-- Step 1 prints `agents-toolkit-<version>-linux-x64.tar.gz: OK`.
-- The folder holds an executable `install.sh` and `app/`; `app/` holds the client (the launcher `agents-toolkit`,
-  `agents-toolkit.py` and the Python package `agents_toolkit/`, without `agents_toolkit/testengine`), the icon under `hicolor/`,
-  and the executables `agents-toolkit-cli` and `agents-toolkit-backend` with their own .NET runtime (no system .NET needed).
+- Step 1 prints `traika-<version>-linux-x64.tar.gz: OK`.
+- The folder holds an executable `install.sh` and `app/`; `app/` holds the client (the launcher `traika`,
+  `traika.py` and the Python package `traika_client/`, without `traika_client/testengine`), the icon under `hicolor/`,
+  and the executables `traika-cli` and `traika-backend` with their own .NET runtime (no system .NET needed).
 
 ### INS-02 · A fresh install with the defaults
 `P1` · `system`
 
-**Needs:** the app not installed (`~/.local/lib/agents-toolkit` absent); the client's packages (Python 3.12+, PyGObject
+**Needs:** the app not installed (`~/.local/lib/traika` absent); the client's packages (Python 3.12+, PyGObject
 3.50+, GTK 4, libadwaita, pycairo: see the README's Preparation); a StatusNotifierItem host; Claude Code installed;
 INS-01 done.
 
-1. `bash agents-toolkit-<version>-linux-x64/install.sh`
+1. `bash traika-<version>-linux-x64/install.sh`
 
 **Expect:**
-- The script prints `Installed into <home>/.local/lib/agents-toolkit/<yyyyMMddHHmmss> (<install>)` and
+- The script prints `Installed into <home>/.local/lib/traika/<yyyyMMddHHmmss> (<install>)` and
   `Status line added to <home>/.claude/settings.json: …`, and ends without an error.
 - The app starts by itself, detached from the terminal (closing the terminal leaves it running): its icon appears in
   the panel's tray.
@@ -44,14 +44,14 @@ INS-01 done.
 
 **Needs:** INS-02 done.
 
-1. `ls -l ~/.local/lib/agents-toolkit`; `readlink ~/.local/lib/agents-toolkit/current`
-2. `cat ~/.local/share/applications/agents-toolkit.desktop`
+1. `ls -l ~/.local/lib/traika`; `readlink ~/.local/lib/traika/current`
+2. `cat ~/.local/share/applications/traika.desktop`
 
 **Expect:**
-- `~/.local/lib/agents-toolkit` holds one folder named by the install time and the symlink `current` pointing at it.
-- The desktop entry has `Name=Agents Toolkit`, `Exec=<home>/.local/lib/agents-toolkit/current/agents-toolkit`,
-  `Icon=<home>/.local/lib/agents-toolkit/current/hicolor/scalable/apps/agents-toolkit.svg`,
-  `StartupWMClass=app.agentstoolkit.tray`, `Terminal=false`, `Categories=Development;`; the app shows up in the
+- `~/.local/lib/traika` holds one folder named by the install time and the symlink `current` pointing at it.
+- The desktop entry has `Name=Traika`, `Exec=<home>/.local/lib/traika/current/traika`,
+  `Icon=<home>/.local/lib/traika/current/hicolor/scalable/apps/traika.svg`,
+  `StartupWMClass=app.traika.tray`, `Terminal=false`, `Categories=Development;`; the app shows up in the
   desktop's app launcher with the robot icon (on GNOME the card itself stays out of the dock).
 - No `sudo` was asked for; nothing was written outside `~` (the backend's .NET runtime keeps its own
   `clr-debug-pipe-*` and `dotnet-diagnostic-*` files in `/tmp`; they do not count).
@@ -66,24 +66,24 @@ one with the README's recipe; INS-02 covers the missing file); the app not insta
 2. Open `<home>/.claude/settings.json`.
 
 **Expect:**
-- `"statusLine": { "type": "command", "command": "/home/<user>/.local/lib/agents-toolkit/current/agents-toolkit-cli statusline" }`:
+- `"statusLine": { "type": "command", "command": "/home/<user>/.local/lib/traika/current/traika-cli statusline" }`:
   through `current`, not the timestamped folder (the installer passes `--command-path`), so later installs keep it
   working.
-- Every other key is unchanged; a `settings.json.bak-agents-toolkit-<yyyyMMdd-HHmmss>` file holds the old content.
+- Every other key is unchanged; a `settings.json.bak-traika-<yyyyMMdd-HHmmss>` file holds the old content.
 
 ### INS-05 · The Antigravity status line is set only when agy is installed
 `P2` · `system`
 
 **Needs:** two runs: one with the Antigravity CLI installed (`<home>/.gemini/antigravity-cli` exists, or
 `<home>/.local/bin/agy`, or `agy` on PATH), one on an account without any of them. For the second, a scratch home
-keeps the real install alone: `s=~/agents-toolkit-test/scratch-home; mkdir -p "$s"`.
+keeps the real install alone: `s=~/traika-test/scratch-home; mkdir -p "$s"`.
 
 1. With agy installed: run the installer; open `<home>/.gemini/antigravity-cli/settings.json`.
-2. Without agy: `env -i HOME="$s" PATH=/usr/bin:/bin bash agents-toolkit-<version>-linux-x64/install.sh --no-start`
+2. Without agy: `env -i HOME="$s" PATH=/usr/bin:/bin bash traika-<version>-linux-x64/install.sh --no-start`
    (no `~/.local/bin` on PATH, no second app started); look for `$s/.gemini`. Remove `$s` afterwards.
 
 **Expect:**
-- Step 1: `statusLine` is `{ "type": "command", "command": "'/home/<user>/.local/lib/agents-toolkit/current/agents-toolkit-cli' statusline --agent antigravity", "stack_with_default": true }`
+- Step 1: `statusLine` is `{ "type": "command", "command": "'/home/<user>/.local/lib/traika/current/traika-cli' statusline --agent antigravity", "stack_with_default": true }`
   (single quotes: agy runs it through `sh -c`); a backup exists when the file existed before.
 - Step 2: nothing about Antigravity is printed and no `$s/.gemini` folder is created.
 
@@ -115,7 +115,7 @@ keeps the real install alone: `s=~/agents-toolkit-test/scratch-home; mkdir -p "$
 
 **Needs:** the app not installed; note `sha256sum` of both `settings.json` files.
 
-1. `bash agents-toolkit-<version>-linux-x64/install.sh --no-statusline`
+1. `bash traika-<version>-linux-x64/install.sh --no-statusline`
 
 **Expect:**
 - Both files have the same checksum as before; no backup appears. The app is installed and started.
@@ -123,24 +123,24 @@ keeps the real install alone: `s=~/agents-toolkit-test/scratch-home; mkdir -p "$
 ### INS-09 · --no-start installs without starting
 `P2` · `system`
 
-1. Quit the app; `bash agents-toolkit-<version>-linux-x64/install.sh --no-start`
+1. Quit the app; `bash traika-<version>-linux-x64/install.sh --no-start`
 
 **Expect:**
-- `pgrep -af 'agents-toolkit(\.py|-backend)'` prints nothing afterwards; no tray icon. Starting `<app> &` afterwards works.
+- `pgrep -af 'traika(\.py|-backend)'` prints nothing afterwards; no tray icon. Starting `<app> &` afterwards works.
 
 ### INS-10 · --autostart starts the app with the session
 `P2` · `system`
 
 **Needs:** a desktop that runs XDG autostart entries (GNOME, KDE Plasma; on Hyprland use `exec-once` instead, see
-the project README); no `~/.config/autostart/agents-toolkit.desktop`.
+the project README); no `~/.config/autostart/traika.desktop`.
 
 1. Install with `--autostart`.
-2. `cat ~/.config/autostart/agents-toolkit.desktop`
+2. `cat ~/.config/autostart/traika.desktop`
 3. Log out and log in again.
 
 **Expect:**
-- The script prints `Autostart: ~/.config/autostart/agents-toolkit.desktop (Hyprland: exec-once = <install>/agents-toolkit)`.
-- The autostart file is a copy of the desktop entry (`Exec=<install>/agents-toolkit`).
+- The script prints `Autostart: ~/.config/autostart/traika.desktop (Hyprland: exec-once = <install>/traika)`.
+- The autostart file is a copy of the desktop entry (`Exec=<install>/traika`).
 - After logging in, the tray icon appears without starting the app by hand.
 
 ### INS-13 · Missing client packages stop the install with the command that installs them
@@ -155,7 +155,7 @@ the project README); no `~/.config/autostart/agents-toolkit.desktop`.
 - It prints `The app needs Python 3.12+, PyGObject 3.50+, GTK 4, libadwaita and pycairo (Ubuntu 26.04 and later have them):`
   and the install command for Debian/Ubuntu (`sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1`),
   Fedora and Arch, on stderr; exit code 1.
-- Nothing was installed or stopped: no new folder under `~/.local/lib/agents-toolkit`, a running app keeps running.
+- Nothing was installed or stopped: no new folder under `~/.local/lib/traika`, a running app keeps running.
 
 ### INS-14 · Updating while the app runs
 `P1` · `system`
@@ -164,7 +164,7 @@ the project README); no `~/.config/autostart/agents-toolkit.desktop`.
 with some settings (change one first, for example Settings → Tiles → **Icons** → **OK**) and, once a subscription
 changed (rename one in the settings), some `accounts` rows. `sqlite3` installed (`sudo apt install sqlite3`).
 
-1. `sqlite3 ~/.local/share/AgentsToolkit/settings.db ".dump general_settings" > /tmp/before.sql` (read-only
+1. `sqlite3 ~/.local/share/Traika/settings.db ".dump general_settings" > /tmp/before.sql` (read-only
    while the app runs); also `".dump accounts"` into `/tmp/before-accounts.sql`.
 2. Run the newer archive's `install.sh`.
 
@@ -186,7 +186,7 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 
 **Expect:**
 - The install finishes; the session's timestamped folder stays in place (the folder in use is never pruned) and the
-  session's `agents-toolkit-cli run` keeps running (`pgrep -af agents-toolkit-cli` still lists it).
+  session's `traika-cli run` keeps running (`pgrep -af traika-cli` still lists it).
 - The session's reply writes a new record into `<data>/status/` (its status line goes through `current`).
 - The new agent starts from the new folder.
 
@@ -194,11 +194,11 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 `P3` · `system`
 
 1. Run the installer three times in a row (a second apart).
-2. `ls ~/.local/lib/agents-toolkit`
+2. `ls ~/.local/lib/traika`
 
 **Expect:**
 - Two timestamped folders (the newest two by name) and `current`, pointing at the newest; every install printed
-  `Status line already set …` (none failed with a missing `current/agents-toolkit-cli`).
+  `Status line already set …` (none failed with a missing `current/traika-cli`).
 
 ### INS-18 · Uninstall by hand
 `P2` · `system`
@@ -208,16 +208,16 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 1. Run, from the README's Uninstall section:
 
    ```bash
-   ~/.local/lib/agents-toolkit/current/agents-toolkit-cli uninstall-statusline --command-path ~/.local/lib/agents-toolkit/current/agents-toolkit-cli
-   ~/.local/lib/agents-toolkit/current/agents-toolkit-cli uninstall-statusline --agent antigravity --command-path ~/.local/lib/agents-toolkit/current/agents-toolkit-cli
-   ~/.local/lib/agents-toolkit/current/agents-toolkit --exit
-   rm -rf ~/.local/lib/agents-toolkit ~/.local/share/applications/agents-toolkit.desktop ~/.config/autostart/agents-toolkit.desktop
+   ~/.local/lib/traika/current/traika-cli uninstall-statusline --command-path ~/.local/lib/traika/current/traika-cli
+   ~/.local/lib/traika/current/traika-cli uninstall-statusline --agent antigravity --command-path ~/.local/lib/traika/current/traika-cli
+   ~/.local/lib/traika/current/traika --exit
+   rm -rf ~/.local/lib/traika ~/.local/share/applications/traika.desktop ~/.config/autostart/traika.desktop
    ```
 
 **Expect:**
 - The first two print `Status line removed from …`; each file gets a backup and has no `statusLine` any more. (Without
   `--command-path` they would print `The status line is not this helper's; nothing removed.`, see CLI-26.)
-- `--exit` removes the tray icon; no app process is left (`pgrep -af 'agents-toolkit(\.py|-backend)'` prints nothing).
+- `--exit` removes the tray icon; no app process is left (`pgrep -af 'traika(\.py|-backend)'` prints nothing).
 - `<data>` stays; the app is gone from the launcher.
 
 ### INS-21 · The source installer
@@ -236,7 +236,7 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 ### INS-22 · An unknown installer option is refused
 `P3` · `safe`
 
-1. `bash agents-toolkit-<version>-linux-x64/install.sh --autostrat; echo $?`
+1. `bash traika-<version>-linux-x64/install.sh --autostrat; echo $?`
 
 **Expect:**
 - `Unknown option: --autostrat` on stderr, exit code 2; nothing was installed or stopped.
@@ -246,11 +246,11 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 
 **Needs:** the app running, the card closed.
 
-1. `<app> &`, or start Agents Toolkit again from the launcher.
+1. `<app> &`, or start Traika again from the launcher.
 
 **Expect:**
-- The running app's card opens; no second tray icon; after a moment `pgrep -af 'agents-toolkit(\.py|-backend)'` lists one
-  client (`python3 -E -s …/agents-toolkit.py`) and one `agents-toolkit-backend`.
+- The running app's card opens; no second tray icon; after a moment `pgrep -af 'traika(\.py|-backend)'` lists one
+  client (`python3 -E -s …/traika.py`) and one `traika-backend`.
 
 ### INS-24 · --show opens the card
 `P2` · `safe`
@@ -272,17 +272,17 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 2. Run it again with nothing running.
 
 **Expect:**
-- Step 1: the tray icon goes away; no app process remains (`pgrep -af 'agents-toolkit(\.py|-backend)'` prints nothing);
+- Step 1: the tray icon goes away; no app process remains (`pgrep -af 'traika(\.py|-backend)'` prints nothing);
   `app-*.log` ends with `exit`. Agents started from the tray keep running.
 - Step 2: returns at once; no app starts.
 
 ### INS-26 · --render-icons writes every icon state
 `P3` · `safe`
 
-1. `<app> --render-icons ~/agents-toolkit-test/icons`
+1. `<app> --render-icons ~/traika-test/icons`
 
 **Expect:**
-- `~/agents-toolkit-test/icons/tray-icons.png`: ten columns (no sessions; 3 idle; 3 with 1 working at three moments
+- `~/traika-test/icons/tray-icons.png`: ten columns (no sessions; 3 idle; 3 with 1 working at three moments
   of the rolling eyes; 3 and 12 sessions with one that waits, a yellow lamp; a finished turn, a green lamp; two
   monochrome macOS template states) at 16, 24 and 32 px, light panel above, dark below.
 - The process ends by itself; a running app keeps its icon.
@@ -293,7 +293,7 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 **Not on Linux yet:** the Python client parses `--screenshots` but renders nothing; it starts as a normal tray app
 without its single-instance lock. Do not run the step; record the case as not run.
 
-1. `<app> --screenshots ~/agents-toolkit-test/shots` (a card window shows while it runs).
+1. `<app> --screenshots ~/traika-test/shots` (a card window shows while it runs).
 
 **Expect:**
 - `tray-icons.png` and the card PNGs are written; the process quits by itself within a minute; `<data>/settings.db`
@@ -316,7 +316,7 @@ without its single-instance lock. Do not run the step; record the case as not ru
 hotkey) and `<data>/accounts.json` with a second subscription; no `<data>/settings.db`. Back up `<data>` first.
 `sqlite3` installed (`sudo apt install sqlite3`).
 
-1. Start the new version (the app, or `agents-toolkit-cli` first: whichever starts first imports).
+1. Start the new version (the app, or `traika-cli` first: whichever starts first imports).
 2. `ls <data>`; `sqlite3 <data>/settings.db "select language, pinned_folder from general_settings"`;
    `sqlite3 <data>/settings.db "select account_id, name from accounts"`; read the newest `<data>/logs/app-*.log`.
 3. Quit the app. Write a new `<data>/config.json` by hand (`{ "language": "en" }`), start the app again.

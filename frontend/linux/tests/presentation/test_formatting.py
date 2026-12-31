@@ -6,8 +6,8 @@ from datetime import timedelta
 
 import pytest
 
-from agents_toolkit.presentation import formatting
-from agents_toolkit.protocol.models import Language
+from traika_client.presentation import formatting
+from traika_client.protocol.models import Language
 
 
 @pytest.mark.parametrize(

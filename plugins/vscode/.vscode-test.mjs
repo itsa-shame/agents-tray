@@ -11,11 +11,11 @@ export default defineConfig({
   workspaceFolder: fixture.workspace,
   launchArgs: ['--disable-extensions'],
   env: {
-    AGENTS_TOOLKIT_DATA: fixture.data,
-    AGENTS_TOOLKIT_TEST_CLI: fixture.cli,
-    AGENTS_TOOLKIT_TEST_WORKSPACE: fixture.workspace,
+    TRAIKA_DATA: fixture.data,
+    TRAIKA_TEST_CLI: fixture.cli,
+    TRAIKA_TEST_WORKSPACE: fixture.workspace,
     // ide.close runs this command (registered by the tests, it counts calls) instead of closing the test window.
-    AGENTS_TOOLKIT_TEST_CLOSE_COMMAND: 'agentsToolkitTest.closeWindow',
+    TRAIKA_TEST_CLOSE_COMMAND: 'traikaTest.closeWindow',
   },
   mocha: { ui: 'bdd', timeout: 30000 },
 });

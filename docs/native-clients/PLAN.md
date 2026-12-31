@@ -1,6 +1,6 @@
 # Native clients — plan
 
-Agents Toolkit was one MAUI app with three heads (WinUI 3, Mac Catalyst, GTK 4 through a community backend); each OS now
+Traika was one MAUI app with three heads (WinUI 3, Mac Catalyst, GTK 4 through a community backend); each OS now
 has a native client: WinUI 3 without MAUI on Windows (stage W), Python on GTK 4 on Linux (stage 2), Swift on macOS
 (stage 3). Each head fought the framework for tray icons, borderless panels, placement and focus (`docs/traps.md`).
 The plan:
@@ -15,7 +15,7 @@ frontend/linux (GTK 4)     frontend/macos (AppKit)     frontend/windows
                                     |
 backend: per-user process — Domain + Core + Persistence: scans, history, subscriptions, settings, installations,
          launches; owns the data folder, the database and the single-instance lock
-agents-toolkit-cli: statusline, run, switch, install, uninstall — asks the backend where it asks the app today
+traika-cli: statusline, run, switch, install, uninstall — asks the backend where it asks the app today
 ```
 
 ## Stages
@@ -51,7 +51,7 @@ business), and the texts it shows (the backend sends domain data).
 ### Process model
 
 The backend runs as the user, never as a system service: it opens terminals in the user's session and reads the
-user's HKCU, DPAPI keys, Keychain and Secret Service. Decided: `agents-toolkit-backend`, an executable of its own, started
+user's HKCU, DPAPI keys, Keychain and Secret Service. Decided: `traika-backend`, an executable of its own, started
 by the tray app when its channel is not there (one per user and data folder: `<data>/backend/backend.lock`, its
 channel beside it), ended when the tray asks on its exit or a few seconds after its last client went. The CLI never
 starts it: without one, `run` reads the database as before. An OS user agent (Task Scheduler, a LaunchAgent, a systemd
@@ -59,7 +59,7 @@ user unit) can start the same executable later without a change to it.
 
 ### Protocol (recommendation)
 
-JSON-RPC 2.0 over the transports the app already had (now `common/AgentsToolkit.Transport`: a named pipe open to the current
+JSON-RPC 2.0 over the transports the app already had (now `common/Traika.Transport`: a named pipe open to the current
 user on Windows, a 0600 Unix socket on macOS/Linux), one message per line:
 
 - requests for actions and reads (`subscriptions.rename`, `settings.apply`, `installations.planSwitch`, …);
@@ -75,7 +75,7 @@ and a C ABI that would wrap C++ anyway. The test engine already speaks JSON-RPC 
 ### Client library
 
 The C# client (transport, framing, request/response matching, notifications, reconnect) compiled with NativeAOT into
-`libagents_toolkit_client.so` / `.dylib` / `agents_toolkit_client.dll` with a C header: open, call (JSON in, JSON out),
+`libtraika_client.so` / `.dylib` / `traika_client.dll` with a C header: open, call (JSON in, JSON out),
 subscribe (callback), close, free. A C# client (a WinUI one, today's MAUI app, the CLI, the tests) uses the managed
 assembly directly.
 
@@ -84,11 +84,11 @@ assembly directly.
 1. **API in-process** (done). A backend facade the UI uses instead of the services: the same calls the protocol will
    carry, with serializable models only (no `IAgent`, `Stream`, `ILogger`, `AppPaths` across it). The UI keeps
    running in one process; unit tests and e2e stay green. Most of the work is here.
-2. **Backend host** (done). `backend/src/AgentsToolkit.BackendHost` (`agents-toolkit-backend`): the API behind a JSON-RPC
-   server (`Backend/Rpc`) on a local channel (`common/AgentsToolkit.Transport`, moved out of Core); the CLI's `launch`
+2. **Backend host** (done). `backend/src/Traika.BackendHost` (`traika-backend`): the API behind a JSON-RPC
+   server (`Backend/Rpc`) on a local channel (`common/Traika.Transport`, moved out of Core); the CLI's `launch`
    question moved into it (`launch.settings`), the app's instance channel keeps show / exit.
-3. **Protocol and client** (done, but the schema and the C library). `common/AgentsToolkit.Protocol`: the method names,
-   the JSON of every model (round-trip tests), the RPC connection; `common/AgentsToolkit.Client`: `RemoteBackend`, the
+3. **Protocol and client** (done, but the schema and the C library). `common/Traika.Protocol`: the method names,
+   the JSON of every model (round-trip tests), the RPC connection; `common/Traika.Client`: `RemoteBackend`, the
    backend started on demand, a backend of another protocol or build restarted, a lost connection made again. The
    schema file (OpenRPC / JSON Schema) and the NativeAOT library with its header come with the first native client.
 4. **Today's app as a client** (done). The MAUI app talks to the backend through the client only; a screenshot run
@@ -99,13 +99,13 @@ assembly directly.
 
 Projects:
 
-- `common/AgentsToolkit.Protocol` (net10.0, references Domain only): the API the clients see. One interface per area —
+- `common/Traika.Protocol` (net10.0, references Domain only): the API the clients see. One interface per area —
   `ISessionsApi`, `ISubscriptionsApi`, `ISettingsApi`, `IInstallationsApi`, `ILaunchApi`, `IAppApi` — and
   `IBackendState` (the settings and subscriptions as last published, with `Changed`); `BackendException` with an error
   code (storage, token protection, network, not found, refused) in place of Core's exceptions; the protocol's JSON
   options. Every call is asynchronous (a remote call must not block the UI thread); the state is read synchronously
   from the mirror the backend keeps up to date.
-- `backend/src/AgentsToolkit.Backend` (a library now, the process in step 2): the API over Core's services and the
+- `backend/src/Traika.Backend` (a library now, the process in step 2): the API over Core's services and the
   database — opening the state, the services' wiring, error translation; the made-up backend of a `--screenshots`
   run (today's `DemoData`, `DemoVersions`, `DemoInstallationService`), so screenshots go through the same API.
 - Domain takes the models the API carries (sessions, usage, recent sessions, installs, feeds, plans as the client
@@ -114,7 +114,7 @@ Projects:
 
 Sessions stay pulled in step 1: the UI's timer (10 s, 2 s with the card open) asks `sessions.scan`; the scan itself,
 recent folders, history, stopping a session (the process tree) and housekeeping are the backend's. The UI ends with
-no reference to `AgentsToolkit.Core.Services.*` or Persistence: an architecture test in UI.Tests checks it (Core's
+no reference to `Traika.Core.Services.*` or Persistence: an architecture test in UI.Tests checks it (Core's
 platform, paths, logging and instance code stay allowed until step 2 moves the instance channel).
 
 ## W — the Windows client (WinUI 3, no MAUI)
@@ -125,11 +125,11 @@ published with NativeAOT, keeps WinUI and drops MAUI, the JIT and most of the ru
 
 Decided:
 
-- `frontend/windows/src/AgentsToolkit.WinUI` (`agents-toolkit.exe`; not `AgentsToolkit.Windows`, which would hide WinRT's
+- `frontend/windows/src/Traika.WinUI` (`traika.exe`; not `Traika.Windows`, which would hide WinRT's
   `Windows.*`), tests in `frontend/windows/tests`, both in
-  `AgentsToolkit.Frontend.slnx`. Windows App SDK 2.x, unpackaged (`WindowsPackageType=None`), the SDK carried in the app
+  `Traika.Frontend.slnx`. Windows App SDK 2.x, unpackaged (`WindowsPackageType=None`), the SDK carried in the app
   (`WindowsAppSDKSelfContained`), x64.
-- The client copies what it needs from `frontend/maui/src/AgentsToolkit.UI` (view models, texts, formatting, the drawing
+- The client copies what it needs from `frontend/maui/src/Traika.UI` (view models, texts, formatting, the drawing
   math of `Design`, the menu model) instead of sharing a library with it: the MAUI client keeps serving macOS and Linux
   unchanged until stages 2 and 3 replace it, and the copy is free to drop MAUI's types (`Command`, `Window`, `Page`,
   `Dispatcher`) for its own.

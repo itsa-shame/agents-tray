@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  Settings › Agents › Shared toolkit (ToolkitViewModel; docs/shared-toolkit/PLAN.md): the help, the switch (on opens
+  the first merge in a sheet), what the toolkit holds and when it last checked, the conflicts that wait for a choice with
+  Resolve…, which opens them in the sheet, every subscription with its own box, and the newest changes of its history
+  (docs/toolkit-history/PLAN.md), whose All changes… and Clear history… stand on top.
+-->
+<UserControl x:Class="Traika.WinUI.Components.Toolkit.ToolkitPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Traika.WinUI.Common.Controls"
+             xmlns:vm="using:Traika.WinUI.Components.Toolkit.ViewModels">
+    <StackPanel>
+        <TextBlock Text="{x:Bind ViewModel.T.ToolkitHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                   Margin="{StaticResource SettingsHelpMargin}" />
+        <controls:RadioRow IsCheckBox="True" AutomationProperties.AutomationId="toolkit-enable"
+                           Text="{x:Bind ViewModel.T.ToolkitEnable, Mode=OneWay}"
+                           IsChecked="{x:Bind ViewModel.IsEnabled, Mode=OneWay}"
+                           IsEnabled="{x:Bind ViewModel.CanToggle, Mode=OneWay}"
+                           Run="{x:Bind ViewModel.ToggleCommand}" />
+        <TextBlock Text="{x:Bind ViewModel.Error, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                   Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}" IsTextSelectionEnabled="True"
+                   AutomationProperties.AutomationId="toolkit-error" Margin="{StaticResource SettingsEditorMargin}" />
+
+        <Grid Visibility="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" ColumnSpacing="{StaticResource FormLabelSpacing}"
+              RowSpacing="4" Margin="{StaticResource SettingsSectionMargin}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitEntriesField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.CountsText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       AutomationProperties.AutomationId="toolkit-counts" />
+            <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.T.ToolkitLastPassField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.LastPassText, Mode=OneWay}"
+                       Style="{StaticResource TypeWrap}" AutomationProperties.AutomationId="toolkit-last-pass" />
+        </Grid>
+
+        <!-- The history's buttons stand here, over whatever grows; its newest changes are the page's last lines. -->
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="{StaticResource SettingsEditorMargin}"
+                    Visibility="{x:Bind ViewModel.HasInfo, Mode=OneWay}">
+            <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="toolkit-history-all"
+                                 Text="{x:Bind ViewModel.T.ToolkitHistoryAll, Mode=OneWay}"
+                                 IsEnabled="{x:Bind ViewModel.HasHistory, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.AllChangesCommand}" MinWidth="{StaticResource FormButtonWidth}" />
+            <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="toolkit-history-clear"
+                                 Text="{x:Bind ViewModel.T.ToolkitHistoryClear, Mode=OneWay}"
+                                 IsEnabled="{x:Bind ViewModel.HasHistory, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.ClearHistoryCommand}" MinWidth="{StaticResource FormButtonWidth}" />
+        </StackPanel>
+
+        <!-- What waits for a choice comes first: it is why the page was opened. -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasConflicts, Mode=OneWay}" Margin="{StaticResource SettingsSectionMargin}"
+                    AutomationProperties.AutomationId="toolkit-conflicts">
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitConflictsTitle, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitConflictsHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Margin="{StaticResource SettingsEditorMargin}" />
+            <TextBlock Text="{x:Bind ViewModel.ConflictsText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       AutomationProperties.AutomationId="toolkit-conflicts-list" />
+            <controls:CardButton Kind="Standard" HorizontalAlignment="Left" Margin="{StaticResource SettingsEditorMargin}"
+                                 AutomationProperties.AutomationId="toolkit-resolve"
+                                 Text="{x:Bind ViewModel.T.ToolkitResolve, Mode=OneWay}"
+                                 Command="{x:Bind ViewModel.ResolveCommand}" MinWidth="{StaticResource FormButtonWidth}" />
+        </StackPanel>
+
+        <!-- Every subscription of every machine: connected or not; a tick while the toolkit is on opens its merge. -->
+        <StackPanel Margin="{StaticResource SettingsSectionMargin}" AutomationProperties.AutomationId="toolkit-subscriptions">
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitSubscriptionsField, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
+            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Subscriptions), Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ToolkitSubscriptionRow">
+                        <StackPanel>
+                            <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
+                                               AutomationProperties.AutomationId="{x:Bind Id}"
+                                               IsChecked="{x:Bind IsChecked}" Run="{x:Bind ToggleCommand}" />
+                            <TextBlock Text="{x:Bind Note}" Visibility="{x:Bind HasNote}" Style="{StaticResource TypeWrap}"
+                                       Foreground="{StaticResource CautionBrush}" Margin="{StaticResource TableHelpMargin}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- The newest changes of the history (also while the toolkit is off); a row or All changes… opens the sheet.
+             Last on the page: a longer list must not push a setting out of the window. -->
+        <StackPanel Visibility="{x:Bind ViewModel.HasInfo, Mode=OneWay}" Margin="{StaticResource SettingsSectionMargin}"
+                    AutomationProperties.AutomationId="toolkit-history">
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitHistoryField, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
+            <TextBlock Text="{x:Bind ViewModel.T.ToolkitHistoryEmpty, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Visibility="{x:Bind ViewModel.ShowHistoryEmpty, Mode=OneWay}"
+                       AutomationProperties.AutomationId="toolkit-history-empty" />
+            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.HistoryRows), Mode=OneWay}"
+                          AutomationProperties.AutomationId="toolkit-history-list">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ToolkitHistoryRow">
+                        <Button Style="{StaticResource MenuRow}" Command="{x:Bind SelectCommand}"
+                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                AutomationProperties.Name="{x:Bind Title}">
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind When}" Style="{StaticResource TypeCaptionTertiary}" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeWrap}" />
+                                    <TextBlock Text="{x:Bind Entries}" Visibility="{x:Bind HasEntries}"
+                                               Style="{StaticResource TypeCaption}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

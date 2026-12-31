@@ -54,7 +54,7 @@ test.describe('Shared memory: a subscription\'s own switch', () => {
         const server = JSON.parse(fs.readFileSync(files.claudeJson, 'utf8')).mcpServers['ai-memory'];
         expect(server.type).toBe('stdio');
         // Through the tray's CLI, which records who writes a page (docs/memory-browser/PLAN.md).
-        expect(path.basename(server.command)).toMatch(/^agents-toolkit-cli(\.exe)?$/);
+        expect(path.basename(server.command)).toMatch(/^traika-cli(\.exe)?$/);
         expect(server.args.slice(0, 6)).toEqual(['memory-bridge', '--agent', 'claude', '--account', 'main', '--']);
         expect(server.args[6].startsWith(memoryFolder(sandbox.dataDir))).toBe(true);
         expect(server.args.slice(7)).toEqual(['mcp-bridge', '--data-dir', path.join(memoryFolder(sandbox.dataDir), 'data')]);

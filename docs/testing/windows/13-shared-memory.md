@@ -105,7 +105,7 @@ computer; a folder kept in step with the server (REM-15).
 1. With shared memory off, open **Machines** and select the server. Read **Shared memory**.
 2. On **Agents › Memory** tick **Shared memory on this computer**, wait for `running`, go back to **Machines**. Then start
    an agent on the server from the card and tick **Shared memory** in the window that asks (REM-32); leave it running.
-3. On the server, as the service user: `ls -l ~/.local/share/AgentsToolkit/memory/data`, `cat ~/.ai-memory.toml`,
+3. On the server, as the service user: `ls -l ~/.local/share/Traika/memory/data`, `cat ~/.ai-memory.toml`,
    `grep -c ai-memory ~/.codex/config.toml ~/.codex/hooks.json`.
 4. Start an agent on the server's Codex subscription in the mapped folder and ask it to call `memory_query` for
    something a session on this computer wrote down. Ask it to write a page.

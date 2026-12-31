@@ -1,9 +1,9 @@
 local t = require('harness')
-local data_folder = require('agents_toolkit.core.data_folder')
-local endpoint = require('agents_toolkit.core.endpoint')
+local data_folder = require('traika.core.data_folder')
+local endpoint = require('traika.core.endpoint')
 
-local INSTANCE = 'C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\backend'
-local VECTOR = 'AgentsToolkit-515a30192c7c1ccc'
+local INSTANCE = 'C:\\Users\\user\\AppData\\Local\\Traika\\backend'
+local VECTOR = 'Traika-fc823f837b4b4801'
 
 t.describe('endpoint', function()
   t.it('names the pipe as the backend does (the contract\'s test vector)', function()
@@ -13,33 +13,33 @@ t.describe('endpoint', function()
 
   t.it('gives every spelling of the folder one pipe: case, trailing separators, forward slashes, . and ..', function()
     for _, spelling in ipairs({
-      'c:\\users\\USER\\appdata\\local\\agentstoolkit\\backend',
+      'c:\\users\\USER\\appdata\\local\\traika\\backend',
       INSTANCE .. '\\',
       INSTANCE .. '\\\\',
-      'C:/Users/user/AppData/Local/AgentsToolkit/backend/',
-      'C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\x\\..\\backend',
-      'C:\\Users\\user\\.\\AppData\\Local\\\\AgentsToolkit\\backend',
+      'C:/Users/user/AppData/Local/Traika/backend/',
+      'C:\\Users\\user\\AppData\\Local\\Traika\\x\\..\\backend',
+      'C:\\Users\\user\\.\\AppData\\Local\\\\Traika\\backend',
     }) do
       t.eq(endpoint.pipe_name(spelling), VECTOR, spelling)
     end
   end)
 
   t.it('resolves a relative folder from the working folder', function()
-    t.eq(endpoint.pipe_name('AgentsToolkit\\backend', 'C:\\Users\\user\\AppData\\Local'), VECTOR)
-    t.eq(endpoint.pipe_name('..\\AgentsToolkit\\backend', 'C:\\Users\\user\\AppData\\Local\\Temp'), VECTOR)
+    t.eq(endpoint.pipe_name('Traika\\backend', 'C:\\Users\\user\\AppData\\Local'), VECTOR)
+    t.eq(endpoint.pipe_name('..\\Traika\\backend', 'C:\\Users\\user\\AppData\\Local\\Temp'), VECTOR)
   end)
 
   t.it('matches pipe names .NET computed for non-ASCII and UNC paths', function()
     -- NamedPipeTransport.NameFor's rule run on .NET 10 (ICU) for these folders.
     local vectors = {
-      ['C:\\Users\\stra\195\159e\\AppData\\Local\\AgentsToolkit\\backend'] = 'AgentsToolkit-31111dffcb734c5f',
-      ['C:\\Users\\J\195\188rgen \195\150lmann\\AppData\\Local\\AgentsToolkit\\backend'] = 'AgentsToolkit-ad36c376556f41b4',
-      ['C:\\Users\\\199\134emal \196\177\197\161\196\177k\\AppData\\Local\\AgentsToolkit\\backend'] =
-        'AgentsToolkit-e796cb35d582bade',
-      ['C:\\Users\\\208\148\208\188\208\184\209\130\209\128\208\184\208\185\\AppData\\Local\\AgentsToolkit\\backend'] =
-        'AgentsToolkit-f478e7fe08a7bd2f',
-      ['D:\\TrayData\\backend'] = 'AgentsToolkit-e13dbe510c4187b1',
-      ['\\\\server\\share\\AgentsToolkit\\backend'] = 'AgentsToolkit-bae5ebb54fd19ae5',
+      ['C:\\Users\\stra\195\159e\\AppData\\Local\\Traika\\backend'] = 'Traika-f101903198c04b14',
+      ['C:\\Users\\J\195\188rgen \195\150lmann\\AppData\\Local\\Traika\\backend'] = 'Traika-8df958c51fa9abff',
+      ['C:\\Users\\\199\134emal \196\177\197\161\196\177k\\AppData\\Local\\Traika\\backend'] =
+        'Traika-5ae6ef0ae5ab083f',
+      ['C:\\Users\\\208\148\208\188\208\184\209\130\209\128\208\184\208\185\\AppData\\Local\\Traika\\backend'] =
+        'Traika-51a2a5ac1595980b',
+      ['D:\\TrayData\\backend'] = 'Traika-e13dbe510c4187b1',
+      ['\\\\server\\share\\Traika\\backend'] = 'Traika-077fdb569a1b0065',
     }
     for folder, name in pairs(vectors) do
       t.eq(endpoint.pipe_name(folder), name, folder)
@@ -58,21 +58,21 @@ t.describe('endpoint', function()
   end)
 
   t.it('uses <data>/backend/backend.sock on macOS and Linux', function()
-    t.eq(endpoint.for_folder('/home/user/.local/share/AgentsToolkit/backend', 'linux'),
-      '/home/user/.local/share/AgentsToolkit/backend/backend.sock')
-    t.eq(endpoint.for_folder('/Users/user/Library/Application Support/AgentsToolkit/backend', 'macos'),
-      '/Users/user/Library/Application Support/AgentsToolkit/backend/backend.sock')
+    t.eq(endpoint.for_folder('/home/user/.local/share/Traika/backend', 'linux'),
+      '/home/user/.local/share/Traika/backend/backend.sock')
+    t.eq(endpoint.for_folder('/Users/user/Library/Application Support/Traika/backend', 'macos'),
+      '/Users/user/Library/Application Support/Traika/backend/backend.sock')
   end)
 
-  t.it('follows AGENTS_TOOLKIT_DATA to the endpoint', function()
+  t.it('follows TRAIKA_DATA to the endpoint', function()
     local function source(env, os, home)
       return { getenv = function(name) return env[name] end, os = os, home = home }
     end
-    local windows = data_folder.data_folder(source({ AGENTS_TOOLKIT_DATA = 'D:\\TrayData' }, 'windows', 'C:\\Users\\user'))
+    local windows = data_folder.data_folder(source({ TRAIKA_DATA = 'D:\\TrayData' }, 'windows', 'C:\\Users\\user'))
     t.eq(data_folder.backend_folder(windows, 'windows'), 'D:\\TrayData\\backend')
     t.eq(endpoint.for_folder(data_folder.backend_folder(windows, 'windows'), 'windows'),
-      '\\\\.\\pipe\\AgentsToolkit-e13dbe510c4187b1')
-    local linux = data_folder.data_folder(source({ AGENTS_TOOLKIT_DATA = '/tmp/tray/' }, 'linux', '/home/user'))
+      '\\\\.\\pipe\\Traika-e13dbe510c4187b1')
+    local linux = data_folder.data_folder(source({ TRAIKA_DATA = '/tmp/tray/' }, 'linux', '/home/user'))
     t.eq(endpoint.for_folder(data_folder.backend_folder(linux, 'linux'), 'linux'), '/tmp/tray/backend/backend.sock')
   end)
 

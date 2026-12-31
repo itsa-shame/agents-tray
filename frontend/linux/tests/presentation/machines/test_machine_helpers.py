@@ -8,10 +8,11 @@ from datetime import UTC, timedelta
 
 import pytest
 
-from agents_toolkit.presentation.machines import existing_choices, machine_states, probe_findings
-from agents_toolkit.presentation.machines.models import ExistingAction, ProbeFinding
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from presentation.machines.fakes import NOW
+from traika_client.presentation.machines import existing_choices, machine_states, probe_findings
+from traika_client.presentation.machines.models import ExistingAction, ProbeFinding
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     LOCAL_MACHINE_ID,
     AgentKind,
     ExistingInstall,
@@ -26,11 +27,10 @@ from agents_toolkit.protocol.models import (
     ServerProblem,
     SshEndpoint,
 )
-from presentation.machines.fakes import NOW
 
 EN = texts_for(Language.EN)
 RU = texts_for(Language.RU)
-ENDPOINT = SshEndpoint(address="203.0.113.10", port=22, user="agents-toolkit")
+ENDPOINT = SshEndpoint(address="203.0.113.10", port=22, user="traika")
 
 
 def server(connection: MachineConnection | None) -> Machine:
@@ -60,7 +60,7 @@ def test_this_computer_is_always_available_and_has_no_state_or_problem() -> None
 
 def test_a_server_s_memory_reads_as_its_link_stands() -> None:
     def server(memory: MachineMemory | None) -> Machine:
-        endpoint = SshEndpoint(address="203.0.113.10", port=22, user="agents-toolkit")
+        endpoint = SshEndpoint(address="203.0.113.10", port=22, user="traika")
         return Machine(id="build-server", name="build box", endpoint=endpoint, memory=memory)
 
     text = machine_states.memory_text
@@ -114,9 +114,9 @@ def test_a_server_of_another_build_names_it_and_asks_for_an_update() -> None:
 @pytest.mark.parametrize(
     ("address", "port", "text"),
     [
-        ("203.0.113.10", 22, "agents-toolkit@203.0.113.10"),
-        ("server.example", 2222, "agents-toolkit@server.example:2222"),
-        ("2001:db8::1", 22, "agents-toolkit@[2001:db8::1]"),
+        ("203.0.113.10", 22, "traika@203.0.113.10"),
+        ("server.example", 2222, "traika@server.example:2222"),
+        ("2001:db8::1", 22, "traika@[2001:db8::1]"),
     ],
 )
 def test_the_address_reads_as_ssh_names_it(address: str, port: int, text: str) -> None:
@@ -141,7 +141,7 @@ def test_a_probe_lists_the_system_root_space_and_what_setup_installs() -> None:
         ProbeFinding("Free in /home:", "50.3 GB"),
         ProbeFinding(
             "Will install:",
-            "packages: tmux, bubblewrap; the tray's server part (account agents-toolkit); Claude, Codex",
+            "packages: tmux, bubblewrap; the tray's server part (account traika); Claude, Codex",
         ),
     )
 
@@ -149,7 +149,7 @@ def test_a_probe_lists_the_system_root_space_and_what_setup_installs() -> None:
 def test_what_a_probe_could_not_tell_is_left_out() -> None:
     assert probe_findings.system_text(probe(os_id="debian", os_version="12")) == "debian 12"
     assert probe_findings.system_text(probe(cpu="aarch64")) == "aarch64"
-    assert probe_findings.install_text(probe(), (), RU) == "серверная часть трея (учётная запись agents-toolkit)"
+    assert probe_findings.install_text(probe(), (), RU) == "серверная часть трея (учётная запись traika)"
     assert len(probe_findings.of(probe(), (), EN)) == 1
 
 

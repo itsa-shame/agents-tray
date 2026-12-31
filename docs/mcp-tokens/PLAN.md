@@ -10,10 +10,10 @@ Agents › MCP server.
 | # | Decision | Why |
 |---|----------|-----|
 | 1 | The user ticks subscriptions in a token, and the tray writes it into their settings itself. A token can also be copied for another program. | Different subscriptions can have different rights without anyone editing a settings file. |
-| 2 | A subscription has one token or none; ticked in another token it moves there. | Its settings hold one entry named `agents-toolkit`. |
+| 2 | A subscription has one token or none; ticked in another token it moves there. | Its settings hold one entry named `traika`. |
 | 3 | A token allows up to three things: open a session whose prompt the user sends; also send that prompt, in the open terminal; run an agent without a terminal. Sending needs opening. | The three differ in what starts without the user and in what the user sees. |
 | 4 | The backend checks the token at every call. The entry's flags only choose the tools an agent is shown. | A deleted token stops working at once, in sessions that run too; an old entry gives no right. |
-| 5 | The token stands in the entry's variables (`AGENTS_TOOLKIT_TOKEN`), never on a command line. | Every program of the machine can read a command line. |
+| 5 | The token stands in the entry's variables (`TRAIKA_TOKEN`), never on a command line. | Every program of the machine can read a command line. |
 | 6 | The token's text stays in the backend and its encrypted database. The published settings carry the tokens without it; `settings.agentToken` gives it for a copy, the logs never do. | Every client and every state change would carry it otherwise. |
 | 7 | A copy between subscriptions (a new one, a sync with the master) leaves the tray's own entry out; the shared toolkit already did. | It would give one subscription the token of another. |
 | 8 | A removed subscription leaves its token. | A new one may get the same id. |
@@ -40,10 +40,10 @@ Checked on Windows on 2026-12-30 with the runner's own code and the real agents,
 ## The skill
 
 `Services/AgentTools/Skill/SKILL.md` in Core, one text for the three agents, embedded in the backend. It is written to
-`skills/agents-toolkit/SKILL.md` of the subscriptions (Antigravity: `config/skills/agents-toolkit/`), beside the server's
+`skills/traika/SKILL.md` of the subscriptions (Antigravity: `config/skills/traika/`), beside the server's
 entry and only where that entry is the tray's.
 
-- Its frontmatter has `metadata: managed-by: agents-toolkit`. With that line the tray updates and removes the file;
+- Its frontmatter has `metadata: managed-by: traika`. With that line the tray updates and removes the file;
   without it the skill is the user's, so whoever wants to change the text deletes the line.
 - Only `SKILL.md` is written and removed. Other files in the folder stay, and with them the folder.
 - A copy between subscriptions and the shared toolkit leave the skill out, as they do the entry: whether a subscription
@@ -72,7 +72,7 @@ Codex 0.178.0 and Antigravity CLI 1.6.6 list the skill with its description and 
 - `ToolsConnections` writes each subscription's entry with its token, or removes it, when the tokens or the
   subscriptions change, and at the backend's start; `ToolsSkill` does the same with the skill. `ToolsEntryJsonParts` and
   `ToolsEntryCodexParts` keep the entry out of copies.
-- `agents-toolkit-cli mcp` reads the variable and sends the token with `launch.openSession` and `launch.runHeadless`.
+- `traika-cli mcp` reads the variable and sends the token with `launch.openSession` and `launch.runHeadless`.
   `AgentPermissions` finds the token by its text (every one is compared, in constant time) and checks its rights.
 - On a server `AppConfig.AgentSessions` holds what the computer that links it allowed; its entry has no token
   (`mcp --server`).

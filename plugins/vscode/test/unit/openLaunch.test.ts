@@ -41,7 +41,7 @@ describe('parseOpenParams', () => {
     ['a launch that is not an id', { launch: 'ABC' }],
     ['no folder', { folder: undefined }],
     ['no command', { command: undefined }],
-    ['a command that is not a list of strings', { command: ['/opt/agents-toolkit/agents-toolkit-cli', 1] }],
+    ['a command that is not a list of strings', { command: ['/opt/traika/traika-cli', 1] }],
     ['a title that is not a string', { title: 5 }],
   ] as const) {
     it(`rejects ${what}`, () => assert.equal(parseOpenParams(openFields(overrides)).ok, false));
@@ -75,7 +75,7 @@ describe('openLaunch', () => {
 
   it('answers refused for a command that is not the tray CLI with run, or a launch that is not an id', () => {
     const { open, started } = setup();
-    for (const overrides of [{ command: ['/bin/sh', '-c', 'echo'] }, { command: ['/opt/agents-toolkit/agents-toolkit-cli', 'login'] }, { launch: 'nope' }]) {
+    for (const overrides of [{ command: ['/bin/sh', '-c', 'echo'] }, { command: ['/opt/traika/traika-cli', 'login'] }, { launch: 'nope' }]) {
       const result = open(openFields(overrides));
       assert.equal(!result.opened && result.reason, 'refused', JSON.stringify(overrides));
       assert.ok(!result.opened && result.message.length > 0);

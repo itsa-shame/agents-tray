@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.domain import hotkeys
-from agents_toolkit.domain.hotkeys import HotkeyCheck, HotkeyProblem, KeyChord
-from agents_toolkit.protocol.models import Hotkey, HotkeyAction, HotkeyModifiers
+from traika_client.domain import hotkeys
+from traika_client.domain.hotkeys import HotkeyCheck, HotkeyProblem, KeyChord
+from traika_client.protocol.models import Hotkey, HotkeyAction, HotkeyModifiers
 
 CTRL_ALT_A = Hotkey(modifiers=HotkeyModifiers.CTRL | HotkeyModifiers.ALT, key="A")
 

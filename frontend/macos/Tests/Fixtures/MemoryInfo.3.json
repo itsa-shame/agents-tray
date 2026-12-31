@@ -3,8 +3,8 @@
   "enabled": true,
   "state": "failed",
   "installed": false,
-  "executable": "/home/user/.local/share/AgentsToolkit/memory/3.7.5/ai-memory",
-  "dataFolder": "/home/user/.local/share/AgentsToolkit/memory/data",
+  "executable": "/home/user/.local/share/Traika/memory/3.7.5/ai-memory",
+  "dataFolder": "/home/user/.local/share/Traika/memory/data",
   "problem": "hashMismatch",
   "error": "ai-memory-linux-x86_64.tar.gz.part has SHA-256 00ff, not the pinned e957"
 }

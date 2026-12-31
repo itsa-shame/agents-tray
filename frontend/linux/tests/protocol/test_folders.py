@@ -11,11 +11,12 @@ from typing import Any, cast
 
 import pytest
 
-from agents_toolkit.protocol import _wire, api
-from agents_toolkit.protocol._wire import enum_of, from_json, list_of, obj, to_json
-from agents_toolkit.protocol.backend import RemoteBackend
-from agents_toolkit.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_toolkit.protocol.models import (
+from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
+from traika_client.protocol import _wire, api
+from traika_client.protocol._wire import enum_of, from_json, list_of, obj, to_json
+from traika_client.protocol.backend import RemoteBackend
+from traika_client.protocol.connector import BackendClientOptions, BackendConnector, Channel
+from traika_client.protocol.models import (
     FOLDER_MAP_OUTCOME_CODEC,
     LAUNCH_OUTCOME_CODEC,
     CrlfFacts,
@@ -42,7 +43,6 @@ from agents_toolkit.protocol.models import (
     OfferedServer,
     ServerAccessAnswer,
 )
-from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
 
 FIXTURES: dict[str, dict[str, Any]] = json.loads(
     (Path(__file__).parent.parent / "fixtures" / "protocol.json").read_text(encoding="utf-8")
@@ -168,8 +168,8 @@ def test_a_launch_nobody_was_asked_about_carries_what_the_server_could_have() ->
 
 def _options() -> BackendClientOptions:
     return BackendClientOptions(
-        instance_dir=Path("/home/user/.local/share/AgentsToolkit/backend"),
-        client_name="agents-toolkit",
+        instance_dir=Path("/home/user/.local/share/Traika/backend"),
+        client_name="traika",
         executable=None,
         arguments=(),
         start_timeout=2.0,

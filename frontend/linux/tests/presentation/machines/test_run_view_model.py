@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_toolkit.presentation.machines import run_steps
-from agents_toolkit.presentation.machines.models import RunStep
-from agents_toolkit.presentation.machines.run_view_model import RunViewModel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from traika_client.presentation.machines import run_steps
+from traika_client.presentation.machines.models import RunStep
+from traika_client.presentation.machines.run_view_model import RunViewModel
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     AgentKind,
     Language,
     MachineProgress,

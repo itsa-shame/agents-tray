@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from agents_toolkit.domain import hotkeys
-from agents_toolkit.domain.hotkeys import KeyChord
-from agents_toolkit.presentation.settings import shortcut_tree
-from agents_toolkit.presentation.settings.models import ShortcutGroup
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import Hotkey, HotkeyAction, HotkeyModifiers, Language
+from traika_client.domain import hotkeys
+from traika_client.domain.hotkeys import KeyChord
+from traika_client.presentation.settings import shortcut_tree
+from traika_client.presentation.settings.models import ShortcutGroup
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import Hotkey, HotkeyAction, HotkeyModifiers, Language
 
 KEYS = hotkeys.with_hotkey(
     hotkeys.with_hotkey(hotkeys.NONE, HotkeyAction.TOGGLE_CARD, hotkeys.parse("Win+Alt+A")),

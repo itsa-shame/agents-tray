@@ -1,5 +1,5 @@
 local t = require('harness')
-local placement = require('agents_toolkit.core.placement')
+local placement = require('traika.core.placement')
 
 t.describe('placement', function()
   t.it('defaults to the bottom panel, 0.4 high', function()

@@ -10,9 +10,9 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const image = 'agents-toolkit-e2e-linux';
-const container = 'agents-toolkit-e2e-linux';
-const workdir = '/home/tester/agents-toolkit';
+const image = 'traika-e2e-linux';
+const container = 'traika-e2e-linux';
+const workdir = '/home/tester/traika';
 const results = path.join(repoRoot, 'e2e', 'test-results-linux');
 const args = process.argv.slice(2);
 
@@ -71,8 +71,8 @@ must('docker', ['build', '-t', image, 'e2e/docker/linux']);
 const state = containerState();
 if (state === 'missing') {
   must('docker', ['run', '-d', '--name', container, '--init',
-    '-v', 'agents-toolkit-e2e-nuget:/home/tester/.nuget',
-    '-v', 'agents-toolkit-e2e-pnpm:/home/tester/.local/share/pnpm',
+    '-v', 'traika-e2e-nuget:/home/tester/.nuget',
+    '-v', 'traika-e2e-pnpm:/home/tester/.local/share/pnpm',
     image, 'sleep', 'infinity']);
 } else if (state === 'stopped') {
   must('docker', ['start', container]);

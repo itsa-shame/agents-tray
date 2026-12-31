@@ -6,12 +6,12 @@ from __future__ import annotations
 import asyncio
 import math
 
-from agents_toolkit.design import icons
-from agents_toolkit.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
-from agents_toolkit.presentation.menus import folder_menu, menu_rows
-from agents_toolkit.presentation.menus.menu_rows import MenuRowKind
-from agents_toolkit.presentation.menus.menu_state import CHROME, EDGE, MenuState
-from agents_toolkit.presentation.menus.models import MenuFrame
+from traika_client.design import icons
+from traika_client.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
+from traika_client.presentation.menus import folder_menu, menu_rows
+from traika_client.presentation.menus.menu_rows import MenuRowKind
+from traika_client.presentation.menus.menu_state import CHROME, EDGE, MenuState
+from traika_client.presentation.menus.models import MenuFrame
 
 
 def nothing() -> None:

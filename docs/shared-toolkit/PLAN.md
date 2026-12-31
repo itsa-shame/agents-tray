@@ -20,7 +20,7 @@ on this computer and on servers.
 | U5 | **Servers take part from the start**: a server's subscriptions follow the toolkit through the relay. What would not run on the other OS is not written there and the preview says so. **Changed 2026-12-30** ([server-access](../server-access/PLAN.md)): a server only receives, and only the entries the user ticked for a launch there. |
 | U6 | **Copy to another agent…** and the sources list of the Add subscription window are removed: the toolkit replaces them. The sync with a master stays for the rest (settings, instructions, commands, output styles, prompts). |
 | U7 | Unticking a subscription, or disabling the toolkit, leaves every folder as it is: what came from the toolkit stays the folder's own. Nothing is removed. |
-| U8 | No per-entry exclusions in the first version: whatever a connected folder holds is shared. Left out automatically: the tray's own entries (the `ai-memory` and `agents-toolkit` MCP servers, the skill about the latter) and what the transfer already never copies (skills synced from claude.ai, `.trash`, `.system`). |
+| U8 | No per-entry exclusions in the first version: whatever a connected folder holds is shared. Left out automatically: the tray's own entries (the `ai-memory` and `traika` MCP servers, the skill about the latter) and what the transfer already never copies (skills synced from claude.ai, `.trash`, `.system`). |
 
 ### Technical, proposed with this plan
 

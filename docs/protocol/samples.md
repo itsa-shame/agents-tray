@@ -1,6 +1,6 @@
 # Samples
 
-The protocol's samples as the backend writes them: `Samples` in `common/AgentsToolkit.Protocol.Tests/Json/Samples.cs`.
+The protocol's samples as the backend writes them: `Samples` in `common/Traika.Protocol.Tests/Json/Samples.cs`.
 The clients' tests read the same JSON (`frontend/linux/tests/fixtures/protocol.json`, `frontend/macos/Tests/Fixtures/`);
 a change to a sample changes them by hand, in the same change.
 
@@ -18,7 +18,7 @@ a change to a sample changes them by hand, in the same change.
     "endpoint": {
       "address": "203.0.113.10",
       "port": 22,
-      "user": "agents-toolkit",
+      "user": "traika",
       "identityFile": "/home/user/.ssh/id_ed25519"
     },
     "knownBuild": "0.10.0+0123456789abcdef",
@@ -92,7 +92,7 @@ a change to a sample changes them by hand, in the same change.
       "agent": "codex",
       "accountId": "codex",
       "title": "Port the importer",
-      "cwd": "/home/agents-toolkit/projects/importer",
+      "cwd": "/home/traika/projects/importer",
       "lastActivity": "2026-11-17T11:03:20+00:00",
       "machineId": "build-server"
     }
@@ -378,7 +378,7 @@ a change to a sample changes them by hand, in the same change.
 {
   "profile": {
     "browser": "edge",
-    "folder": "AgentsToolkit-work"
+    "folder": "Traika-work"
   },
   "outcome": {
     "kind": "started"
@@ -475,7 +475,7 @@ a change to a sample changes them by hand, in the same change.
       "kind": "removed"
     }
   ],
-  "backupFolder": "/home/user/.local/share/AgentsToolkit/sync-backups/20261215-120000-claude-work",
+  "backupFolder": "/home/user/.local/share/Traika/sync-backups/20261215-120000-claude-work",
   "items": []
 }
 ```
@@ -1110,7 +1110,7 @@ a change to a sample changes them by hand, in the same change.
       "endpoint": {
         "address": "203.0.113.10",
         "port": 22,
-        "user": "agents-toolkit",
+        "user": "traika",
         "identityFile": "/home/user/.ssh/id_ed25519"
       },
       "knownBuild": "0.10.0+0123456789abcdef"
@@ -1182,7 +1182,7 @@ a change to a sample changes them by hand, in the same change.
       "endpoint": {
         "address": "203.0.113.10",
         "port": 22,
-        "user": "agents-toolkit",
+        "user": "traika",
         "identityFile": "/home/user/.ssh/id_ed25519"
       },
       "knownBuild": "0.10.0+0123456789abcdef",
@@ -1258,7 +1258,7 @@ a change to a sample changes them by hand, in the same change.
         "agent": "codex",
         "accountId": "codex",
         "title": "Port the importer",
-        "cwd": "/home/agents-toolkit/projects/importer",
+        "cwd": "/home/traika/projects/importer",
         "lastActivity": "2026-11-17T11:03:20+00:00",
         "machineId": "build-server"
       }
@@ -1615,7 +1615,7 @@ a change to a sample changes them by hand, in the same change.
 [
   {
     "spec": {
-      "fileName": "/home/agents-toolkit/.local/lib/agents-toolkit/current/agents-toolkit-cli",
+      "fileName": "/home/traika/.local/lib/traika/current/traika-cli",
       "arguments": [
         "run",
         "--agent",
@@ -1624,15 +1624,15 @@ a change to a sample changes them by hand, in the same change.
         "--device-auth"
       ],
       "environment": {
-        "PATH": "/home/agents-toolkit/.local/bin:/usr/local/bin:/usr/bin:/bin"
+        "PATH": "/home/traika/.local/bin:/usr/local/bin:/usr/bin:/bin"
       },
-      "workingDirectory": "/home/agents-toolkit"
+      "workingDirectory": "/home/traika"
     }
   },
   {
     "refusal": {
       "kind": "cliMissing",
-      "path": "/home/agents-toolkit/.local/lib/agents-toolkit/current/agents-toolkit-cli"
+      "path": "/home/traika/.local/lib/traika/current/traika-cli"
     }
   }
 ]
@@ -1645,7 +1645,7 @@ a change to a sample changes them by hand, in the same change.
   {
     "machineId": "build-server",
     "localFolder": "/home/user/Projects/site",
-    "serverFolder": "/home/agents-toolkit/projects/site-0a1b2c3d",
+    "serverFolder": "/home/traika/projects/site-0a1b2c3d",
     "activity": "inStep",
     "conflicts": [
       {
@@ -1711,7 +1711,7 @@ a change to a sample changes them by hand, in the same change.
   {
     "machineId": "build-server",
     "localFolder": "/home/user/Projects/shop-api",
-    "serverFolder": "/home/agents-toolkit/projects/shop-api-9f8e7d6c",
+    "serverFolder": "/home/traika/projects/shop-api-9f8e7d6c",
     "activity": "firstPass",
     "progress": {
       "files": 6000,
@@ -1735,7 +1735,7 @@ a change to a sample changes them by hand, in the same change.
   {
     "machineId": "build-server",
     "localFolder": "/home/user/notes",
-    "serverFolder": "/home/agents-toolkit/projects/notes-12345678",
+    "serverFolder": "/home/traika/projects/notes-12345678",
     "activity": "paused",
     "conflicts": [],
     "problems": [
@@ -1775,7 +1775,7 @@ a change to a sample changes them by hand, in the same change.
   {
     "machineId": "build-server",
     "localFolder": "/home/user/Projects/tools",
-    "serverFolder": "/home/agents-toolkit/projects/tools-a1b2c3d4",
+    "serverFolder": "/home/traika/projects/tools-a1b2c3d4",
     "activity": "preparing",
     "preparing": "download",
     "progress": {
@@ -1802,8 +1802,8 @@ a change to a sample changes them by hand, in the same change.
     "enabled": true,
     "state": "downloading",
     "installed": false,
-    "executable": "C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\memory\\3.7.5\\ai-memory.exe",
-    "dataFolder": "C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\memory\\data",
+    "executable": "C:\\Users\\user\\AppData\\Local\\Traika\\memory\\3.7.5\\ai-memory.exe",
+    "dataFolder": "C:\\Users\\user\\AppData\\Local\\Traika\\memory\\data",
     "downloadedBytes": 12582912,
     "downloadBytes": 30041099
   },
@@ -1812,8 +1812,8 @@ a change to a sample changes them by hand, in the same change.
     "enabled": true,
     "state": "running",
     "installed": true,
-    "executable": "/home/user/.local/share/AgentsToolkit/memory/3.7.5/ai-memory",
-    "dataFolder": "/home/user/.local/share/AgentsToolkit/memory/data",
+    "executable": "/home/user/.local/share/Traika/memory/3.7.5/ai-memory",
+    "dataFolder": "/home/user/.local/share/Traika/memory/data",
     "url": "http://127.0.0.1:49374",
     "dataBytes": 1048576
   },
@@ -1822,8 +1822,8 @@ a change to a sample changes them by hand, in the same change.
     "enabled": true,
     "state": "failed",
     "installed": false,
-    "executable": "/home/user/.local/share/AgentsToolkit/memory/3.7.5/ai-memory",
-    "dataFolder": "/home/user/.local/share/AgentsToolkit/memory/data",
+    "executable": "/home/user/.local/share/Traika/memory/3.7.5/ai-memory",
+    "dataFolder": "/home/user/.local/share/Traika/memory/data",
     "problem": "hashMismatch",
     "error": "ai-memory-linux-x86_64.tar.gz.part has SHA-256 00ff, not the pinned e957"
   }
@@ -1865,12 +1865,12 @@ a change to a sample changes them by hand, in the same change.
 {
   "version": "0.18.1",
   "installed": true,
-  "executable": "/home/user/.local/share/AgentsToolkit/mutagen/0.18.1/mutagen",
-  "dataFolder": "/home/user/.local/share/AgentsToolkit/mutagen/data",
+  "executable": "/home/user/.local/share/Traika/mutagen/0.18.1/mutagen",
+  "dataFolder": "/home/user/.local/share/Traika/mutagen/data",
   "daemonRunning": true,
   "sessions": [
     {
-      "name": "agents-toolkit-site",
+      "name": "traika-site",
       "identifier": "sync_GrmJ9cPQ4Tn2xVb7Lk0aWz5uYe3dHf8sRi6oMq1C",
       "status": "watching",
       "machineId": "build-server",
@@ -1885,7 +1885,7 @@ a change to a sample changes them by hand, in the same change.
       "serverBytes": 18402117
     },
     {
-      "name": "agents-toolkit-shop-api",
+      "name": "traika-shop-api",
       "identifier": "sync_Xp2Lw8Qe5Rt1Yu4Io7Pa0Sd3Fg6Hj9Kz2Xc5Vb8N",
       "status": "staging-beta",
       "machineId": "build-server",
@@ -1900,7 +1900,7 @@ a change to a sample changes them by hand, in the same change.
       "serverBytes": 925575213
     },
     {
-      "name": "agents-toolkit-old",
+      "name": "traika-old",
       "identifier": "sync_Aa1Bb2Cc3Dd4Ee5Ff6Gg7Hh8Ii9Jj0Kk1Ll2Mm3N",
       "status": "halted-on-root-deletion",
       "paused": true,
@@ -1925,7 +1925,7 @@ a change to a sample changes them by hand, in the same change.
     {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/site",
-      "serverFolder": "/home/agents-toolkit/projects/site-0a1b2c3d",
+      "serverFolder": "/home/traika/projects/site-0a1b2c3d",
       "activity": "inStep",
       "conflicts": [
         {
@@ -1991,7 +1991,7 @@ a change to a sample changes them by hand, in the same change.
     {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/shop-api",
-      "serverFolder": "/home/agents-toolkit/projects/shop-api-9f8e7d6c",
+      "serverFolder": "/home/traika/projects/shop-api-9f8e7d6c",
       "activity": "firstPass",
       "progress": {
         "files": 6000,
@@ -2015,7 +2015,7 @@ a change to a sample changes them by hand, in the same change.
     {
       "machineId": "build-server",
       "localFolder": "/home/user/notes",
-      "serverFolder": "/home/agents-toolkit/projects/notes-12345678",
+      "serverFolder": "/home/traika/projects/notes-12345678",
       "activity": "paused",
       "conflicts": [],
       "problems": [
@@ -2055,7 +2055,7 @@ a change to a sample changes them by hand, in the same change.
     {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/tools",
-      "serverFolder": "/home/agents-toolkit/projects/tools-a1b2c3d4",
+      "serverFolder": "/home/traika/projects/tools-a1b2c3d4",
       "activity": "preparing",
       "preparing": "download",
       "progress": {
@@ -2139,7 +2139,7 @@ a change to a sample changes them by hand, in the same change.
     "folder": {
       "machineId": "build-server",
       "localFolder": "/home/user/Projects/shop-api",
-      "serverFolder": "/home/agents-toolkit/projects/shop-api-9f8e7d6c",
+      "serverFolder": "/home/traika/projects/shop-api-9f8e7d6c",
       "activity": "firstPass",
       "progress": {
         "files": 6000,

@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import type { Sandbox } from '../services/sandbox/sandbox';
 import { readJsonFiles } from './files';
 
-/** A Claude status-line record (<data>/status/<session>.json), as agents-toolkit-cli statusline saved it. */
+/** A Claude status-line record (<data>/status/<session>.json), as traika-cli statusline saved it. */
 export interface StatusRecord {
   readonly sessionId: string;
   readonly accountId: string;

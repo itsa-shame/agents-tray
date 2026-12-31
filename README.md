@@ -2,12 +2,12 @@
 
 <img src="assets/appicon.svg" alt="" width="96">
 
-# Agents Toolkit
+# Traika
 
 **Claude Code, Codex CLI and Antigravity CLI in your system tray.**<br>
 Start agents, watch every subscription's limits, see every running session.
 
-[![Release](https://img.shields.io/github/v/release/itsa-shame/agents-toolkit?label=release)](../../releases/latest)
+[![Release](https://img.shields.io/github/v/release/itsa-shame/traika?label=release)](../../releases/latest)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-informational)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE.md)
 
@@ -71,25 +71,25 @@ Download the archive for your system from [Releases](../../releases/latest) and 
 
 | System | Archive | Needs |
 |---|---|---|
-| Windows 10/11, x64 | `agents-toolkit-<version>-win-x64.zip` | [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0): `winget install Microsoft.DotNet.Runtime.10` |
-| macOS 14+, Apple silicon | `agents-toolkit-<version>-macos-arm64.tar.gz` | nothing else |
-| Linux, x64 | `agents-toolkit-<version>-linux-x64.tar.gz` | Python 3.12+, PyGObject 3.50+, GTK 4 and libadwaita from the distribution (Ubuntu 26.04 and later); a tray |
+| Windows 10/11, x64 | `traika-<version>-win-x64.zip` | [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0): `winget install Microsoft.DotNet.Runtime.10` |
+| macOS 14+, Apple silicon | `traika-<version>-macos-arm64.tar.gz` | nothing else |
+| Linux, x64 | `traika-<version>-linux-x64.tar.gz` | Python 3.12+, PyGObject 3.50+, GTK 4 and libadwaita from the distribution (Ubuntu 26.04 and later); a tray |
 
 **Windows**
 
 ```powershell
-Expand-Archive .\agents-toolkit-<version>-win-x64.zip .\agents-toolkit
-powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-toolkit\install.ps1
+Expand-Archive .\traika-<version>-win-x64.zip .\traika
+powershell -NoProfile -ExecutionPolicy Bypass -File .\traika\install.ps1
 ```
 
-**macOS**: unpack the archive, drag `Agents Toolkit.app` into Applications and open it. The app has no Developer ID, so
+**macOS**: unpack the archive, drag `Traika.app` into Applications and open it. The app has no Developer ID, so
 macOS refuses the first open until System Settings → Privacy & Security → **Open Anyway**.
 
 **Linux**
 
 ```bash
-tar -xzf agents-toolkit-<version>-linux-x64.tar.gz
-bash agents-toolkit-<version>-linux-x64/install.sh   # names the packages to install when one is missing
+tar -xzf traika-<version>-linux-x64.tar.gz
+bash traika-<version>-linux-x64/install.sh   # names the packages to install when one is missing
 ```
 
 The app installs for your user only and points Claude Code's and the Antigravity CLI's status line at its helper, with a

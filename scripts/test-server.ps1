@@ -12,7 +12,7 @@
   The address the port is open on (default 127.0.0.1: this computer only; 0.0.0.0 lets other machines in, a virtual
   machine for one, with the password printed here).
 .PARAMETER Name
-  The container's name (default agents-toolkit-test-server).
+  The container's name (default traika-test-server).
 .PARAMETER User
   The login (default admin). Its sudo asks for its password.
 .PARAMETER Remove
@@ -20,13 +20,13 @@
 .EXAMPLE
   .\scripts\test-server.ps1
 .EXAMPLE
-  .\scripts\test-server.ps1 -Base debian:12-slim -Port 2223 -Name agents-toolkit-debian
+  .\scripts\test-server.ps1 -Base debian:12-slim -Port 2223 -Name traika-debian
 #>
 param(
     [string]$Base = 'ubuntu:24.04',
     [ValidateRange(1, 65535)][int]$Port = 2222,
     [string]$Listen = '127.0.0.1',
-    [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$')][string]$Name = 'agents-toolkit-test-server',
+    [ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$')][string]$Name = 'traika-test-server',
     [ValidatePattern('^[a-z_][a-z0-9_-]{0,31}$')][string]$User = 'admin',
     [switch]$Remove
 )
@@ -99,7 +99,7 @@ if (Test-ContainerExists $Name) {
 }
 if ($Remove) { Write-Host 'Removed.'; return }
 
-$image = 'agents-toolkit-test-server:' + ($Base -replace '[^a-zA-Z0-9_.-]', '-')
+$image = 'traika-test-server:' + ($Base -replace '[^a-zA-Z0-9_.-]', '-')
 Write-Host "Building $image from $Base (the first time takes a minute)..."
 # Docker's own progress stays on the console: a failed apt shows why.
 Invoke-Docker 'build the image' @('build', '--tag', $image, '--build-arg', "BASE=$Base",
@@ -144,4 +144,4 @@ Write-Host ''
 Write-Host "  ssh -p $Port $User@$probeHost"
 if ($Listen -eq '0.0.0.0') { Write-Host "  Other machines reach it at this computer's address, port $Port." }
 Write-Host '  A new machine on the same address and port has new host keys: the app shows the key as changed.'
-Write-Host "  Remove it: $($MyInvocation.MyCommand.Path) -Remove$(if ($Name -ne 'agents-toolkit-test-server') { " -Name $Name" })"
+Write-Host "  Remove it: $($MyInvocation.MyCommand.Path) -Remove$(if ($Name -ne 'traika-test-server') { " -Name $Name" })"

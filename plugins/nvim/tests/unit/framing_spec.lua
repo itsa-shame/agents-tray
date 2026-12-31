@@ -1,5 +1,5 @@
 local t = require('harness')
-local framing = require('agents_toolkit.core.rpc.framing')
+local framing = require('traika.core.rpc.framing')
 
 local LIMIT = 1024
 

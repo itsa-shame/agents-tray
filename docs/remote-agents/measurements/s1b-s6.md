@@ -71,41 +71,41 @@ Design (f), the wrapper as measured (965 chars as sent):
 ```sh
 umask 077
 n=$1 h=$2
-d=$(mktemp -d) || { echo "agents-toolkit-exit:90"; exit 90; }
-trap 'rc=$?; rm -rf "$d"; echo "agents-toolkit-exit:$rc"' EXIT
-IFS= read -r pw || { echo "agents-toolkit: no password line" >&2; exit 91; }
+d=$(mktemp -d) || { echo "traika-exit:90"; exit 90; }
+trap 'rc=$?; rm -rf "$d"; echo "traika-exit:$rc"' EXIT
+IFS= read -r pw || { echo "traika: no password line" >&2; exit 91; }
 head -c "$n" > "$d/setup.sh"
-[ "$(sha256sum < "$d/setup.sh" | cut -d' ' -f1)" = "$h" ] || { echo "agents-toolkit: script damaged in transit" >&2; exit 92; }
+[ "$(sha256sum < "$d/setup.sh" | cut -d' ' -f1)" = "$h" ] || { echo "traika: script damaged in transit" >&2; exit 92; }
 if [ "$(id -u)" -eq 0 ]; then
-  echo "agents-toolkit-elevation: root"
+  echo "traika-elevation: root"
   pw=; sh "$d/setup.sh" </dev/null
 elif ! command -v sudo >/dev/null 2>&1; then
-  echo "agents-toolkit: no sudo" >&2; exit 93
+  echo "traika: no sudo" >&2; exit 93
 elif sudo -n true 2>/dev/null; then
-  echo "agents-toolkit-elevation: sudo-nopasswd"
+  echo "traika-elevation: sudo-nopasswd"
   pw=; sudo -n sh "$d/setup.sh" </dev/null
 else
-  echo "agents-toolkit-elevation: sudo-password"
-  printf '%s\n' "$pw" | sudo -k -S -p '' sh -c 'exec sh "$1" </dev/null' agents-toolkit-setup "$d/setup.sh"
+  echo "traika-elevation: sudo-password"
+  printf '%s\n' "$pw" | sudo -k -S -p '' sh -c 'exec sh "$1" </dev/null' traika-setup "$d/setup.sh"
 fi
 ```
 
-Sent as `exec sh -c '<wrapper, POSIX-quoted>' agents-toolkit-wrapper <N> <sha256>`; stdin = `<password>\n` + the script's N
+Sent as `exec sh -c '<wrapper, POSIX-quoted>' traika-wrapper <N> <sha256>`; stdin = `<password>\n` + the script's N
 bytes (UTF-8, LF). For a root login the first line is ignored (an empty line is fine).
 
 | What was run (design f) | Result | Where |
 |---|---|---|
-| sudo user with password | PASS: `agents-toolkit-elevation: sudo-password`, script as uid 0, script's stdin `/dev/null`, 0 bytes readable, `agents-toolkit-exit:0` | Windows client → deb12, deb13, u2204, u2404, u2604 (sudo-rs); Linux client → the five + VM (sudo-rs); Windows → VM (sudo-rs) |
+| sudo user with password | PASS: `traika-elevation: sudo-password`, script as uid 0, script's stdin `/dev/null`, 0 bytes readable, `traika-exit:0` | Windows client → deb12, deb13, u2204, u2404, u2604 (sudo-rs); Linux client → the five + VM (sudo-rs); Windows → VM (sudo-rs) |
 | NOPASSWD user | PASS: `sudo-nopasswd`, exit 0 | the five, Windows and Linux clients |
 | root login (password through askpass) | PASS: `root`, exit 0 | the five + deb12 without sudo, Windows client |
-| user not in sudoers | marker `sudo-password`, no script output, `agents-toolkit-exit:1` + the A2 text | the five, both clients |
-| wrong sudo password | no script output, `agents-toolkit-exit:1` + the A2 one-line-then-EOF text (2.2–3.9 s) | the five + VM, both clients |
-| script exits 7 | `agents-toolkit-exit:7` | the five, Windows client |
-| server without sudo, non-root login | `agents-toolkit: no sudo`, `agents-toolkit-exit:93` | deb12 without sudo, Windows client |
-| hash mismatch | `agents-toolkit: script damaged in transit`, exit 92 | the five, Linux client |
+| user not in sudoers | marker `sudo-password`, no script output, `traika-exit:1` + the A2 text | the five, both clients |
+| wrong sudo password | no script output, `traika-exit:1` + the A2 one-line-then-EOF text (2.2–3.9 s) | the five + VM, both clients |
+| script exits 7 | `traika-exit:7` | the five, Windows client |
+| server without sudo, non-root login | `traika: no sudo`, `traika-exit:93` | deb12 without sudo, Windows client |
+| hash mismatch | `traika: script damaged in transit`, exit 92 | the five, Linux client |
 | 30 KB and 300 KB scripts | PASS (hash checked) | Windows client → the five, Windows → VM (30 KB) |
 
-The marker `agents-toolkit-elevation: …` on stdout says which path ran; a setup script's own first line (e.g. `setup: start`)
+The marker `traika-elevation: …` on stdout says which path ran; a setup script's own first line (e.g. `setup: start`)
 says whether sudo let it run; sudo's exit code 1 alone cannot be told from the script's own 1 without that.
 
 ### A4. Special-character password, visibility
@@ -113,7 +113,7 @@ says whether sudo let it run; sudo's exit code 1 alone cannot be told from the s
 | What was run | Result | Where |
 |---|---|---|
 | Password `<token> a b'c"d\e$f!g Пароль` (space, both quotes, backslash, `$`, `!`, Cyrillic) set with `chpasswd`, used for the ssh login (askpass) and for sudo (stdin) | PASS | Windows client (askpass .exe writing UTF-8 bytes, as the repo's `AskpassCommand` does) and Linux client → the five |
-| During a 4 s script: every `/proc/*/cmdline` and `/proc/*/environ` on the server searched for a token of that password, as root with ptrace rights | **no process carries it** (the wrapper's argv is the fixed wrapper text; sudo's argv is `sudo -S -p  sh -c exec sh "$1" </dev/null agents-toolkit-setup /tmp/tmp.XXXX/setup.sh`) | deb13, u2604 (sudo-rs); deb12 without ptrace rights showed the same argv |
+| During a 4 s script: every `/proc/*/cmdline` and `/proc/*/environ` on the server searched for a token of that password, as root with ptrace rights | **no process carries it** (the wrapper's argv is the fixed wrapper text; sudo's argv is `sudo -S -p  sh -c exec sh "$1" </dev/null traika-setup /tmp/tmp.XXXX/setup.sh`) | deb13, u2604 (sudo-rs); deb12 without ptrace rights showed the same argv |
 
 Inferred: the password lives only in the wrapper shell's memory (`pw`, not exported) and in the pipe to sudo.
 
@@ -147,7 +147,7 @@ Launcher writes N random bytes to `StandardInput.BaseStream` (no BOM), then clos
 - **Stdin delivery is reliable up to 1 MB** (110/110 runs whole); EOF always arrived in these runs; no hang.
 - **ssh.exe's exit code is not**: it crashed at exit in 98 of 110 runs, independent of size and of when stdin closed; every
   run printed `close - IO is still pending on closed socket. read:1, write:1, io:<address>` on stderr. In the
-  end-to-end runs (A3): 63 of 82 crashed. Keep reading the exit code in-band (`agents-toolkit-exit:N`).
+  end-to-end runs (A3): 63 of 82 crashed. Keep reading the exit code in-band (`traika-exit:N`).
 - Design (f) reads exactly N bytes (`head -c`), so it does not depend on EOF arriving at all.
 - Observed once: a long (≈20 s) helper session from this Windows host to the VM ended early and the remote script
   stopped with it (no exit code captured); runs started detached on the server (`setsid`, log file) were not affected.
@@ -199,23 +199,23 @@ server allows `PasswordAuthentication`.
 
 OpenSSH 10.2p1 (Ubuntu 26.04).
 
-### B2. Relay through a tray-shaped config (`user` → `agents-toolkit@localhost`)
+### B2. Relay through a tray-shaped config (`user` → `traika@localhost`)
 
-Account `agents-toolkit` did not exist and was created for this (then removed). Server package unpacked under
-`~agents-toolkit/.local/lib/agents-toolkit/agents-toolkit-server-0.10.0-linux-x64`, `current` linked. Config as in the R2 sample
-(Host `agents-toolkit-s1b`, `IdentityFile`, `IdentitiesOnly yes`, `UserKnownHostsFile <temp> ~/.ssh/known_hosts`,
+Account `traika` did not exist and was created for this (then removed). Server package unpacked under
+`~traika/.local/lib/traika/traika-server-0.10.0-linux-x64`, `current` linked. Config as in the R2 sample
+(Host `traika-s1b`, `IdentityFile`, `IdentitiesOnly yes`, `UserKnownHostsFile <temp> ~/.ssh/known_hosts`,
 `StrictHostKeyChecking yes`, ServerAlive, `Include ~/.ssh/config`); the missing `~/.ssh/known_hosts` and
 `~/.ssh/config` of the local user were no problem.
 
 | What was run | Result |
 |---|---|
-| First relay attempt | **FAIL: `bash: line 1: …/current/agents-toolkit-cli: Permission denied`** — the archive built on Windows has no executable bits (`-rw-r--r--` for `agents-toolkit-backend`, `agents-toolkit-cli`, `createdump`) and carries the build machine's user name and numeric id as file owner. Inferred exit code 126 |
-| After `chmod 755 agents-toolkit-backend agents-toolkit-cli createdump` | relay started the backend |
-| `hello` (protocol 3, no build) | answer in 2.15 s (first start, database created), 1.0–1.3 s afterwards; `protocol=3`, `build=0.10.0+ea8f066…`, `info.dataDir=/home/agents-toolkit/.local/share/AgentsToolkit` |
+| First relay attempt | **FAIL: `bash: line 1: …/current/traika-cli: Permission denied`** — the archive built on Windows has no executable bits (`-rw-r--r--` for `traika-backend`, `traika-cli`, `createdump`) and carries the build machine's user name and numeric id as file owner. Inferred exit code 126 |
+| After `chmod 755 traika-backend traika-cli createdump` | relay started the backend |
+| `hello` (protocol 3, no build) | answer in 2.15 s (first start, database created), 1.0–1.3 s afterwards; `protocol=3`, `build=0.10.0+ea8f066…`, `info.dataDir=/home/traika/.local/share/Traika` |
 | `sessions.scan` | 42–51 ms, keys `detailed, installed, now, recent, recentFolders, sessions, signedIn, usage` |
 | Linux `ssh` exit code when stdin closes | **0**, 0.02 s after the close, stderr empty (3 of 3 runs) |
 | Backend exit after the connection closed | **3.26 s and 3.27 s** after the close (connection held 5 s and 40 s; log `backend: exiting (no clients)` 3.1 s after `disconnected`). **Surprise:** a connection that closed 0.13 s after the hello left the backend running until **30.06 s after its start** (the no-client start timeout), not 3 s |
-| Data folder | `AgentsToolkit` 0700, `backend/` 0700, `backend.sock` 0600; inside: db 0644, `logs/` 0775, `backend.lock` 0664 (Ubuntu's umask 002); unreachable for others through the 0700 folder |
+| Data folder | `Traika` 0700, `backend/` 0700, `backend.sock` 0600; inside: db 0644, `logs/` 0775, `backend.lock` 0664 (Ubuntu's umask 002); unreachable for others through the 0700 folder |
 | Backend's cgroup | the relay's login session (`session-N.scope`); after it exited, the session ended and the user manager stopped |
 
 ---
@@ -226,16 +226,16 @@ Account `agents-toolkit` did not exist and was created for this (then removed). 
 
 | What was run | Result |
 |---|---|
-| As `agents-toolkit` over ssh (no terminal): three tmux servers with a counting loop: `-L at-s1b` (socket `/tmp/tmux-1002/at-s1b`), `-S /run/user/1002/at-s1b.sock`, and `systemd-run --user --scope tmux -L …` (cgroup `user@1002.service/app.slice/…`); the first two in the ssh session's `session-N.scope` | started |
+| As `traika` over ssh (no terminal): three tmux servers with a counting loop: `-L at-s1b` (socket `/tmp/tmux-1002/at-s1b`), `-S /run/user/1002/at-s1b.sock`, and `systemd-run --user --scope tmux -L …` (cgroup `user@1002.service/app.slice/…`); the first two in the ssh session's `session-N.scope` | started |
 | Log out of every session, wait 3.5 min | **all three alive and counting** (218 s → 221 s); user `State=closing`, `user@1002.service` active, **`/run/user/1002` kept** (a session with processes left is "closing", not gone) |
 | Log in again | `tmux ls` shows all three; a client attached through a pty (`script`) and detached. The first try, with the `TERM=dumb` an `ssh -T` session has, attached no client; with `TERM=xterm-256color` it worked (R5's `ssh -t` passes the local `TERM`) |
 | All tmux servers stopped, nothing of the user left | user gone (`not logged in or lingering`), `user@1002` inactive, **`/run/user/1002` removed** within 15 s |
 | Backend started by relay | lives in the relay's session scope; exited by its own rule (B2); nothing killed it early, nothing kept it |
-| **`KillUserProcesses=yes` for this user only** (logind drop-in `KillOnlyUsers=agents-toolkit`, `systemctl reload systemd-logind`), no linger, log out, 30 s | session-scope tmux **killed at logout** (loop stopped at 3); `systemd-run --user --scope` tmux killed ~10 s later with the user manager (loop stopped at 13); `/run/user/1002` removed |
+| **`KillUserProcesses=yes` for this user only** (logind drop-in `KillOnlyUsers=traika`, `systemctl reload systemd-logind`), no linger, log out, 30 s | session-scope tmux **killed at logout** (loop stopped at 3); `systemd-run --user --scope` tmux killed ~10 s later with the user manager (loop stopped at 13); `/run/user/1002` removed |
 | same **with `loginctl enable-linger`** | session-scope tmux **killed**; `systemd-run --user --scope` tmux **survived** (counting, attachable after re-login); `State=lingering`, user manager kept |
 | Cleanup | drop-in removed, logind reloaded (`b false` again), `disable-linger`, `/var/lib/systemd/linger` empty |
 
-Recommendation for the socket: under the service user's data folder, e.g. `tmux -S ~/.local/share/AgentsToolkit/tmux/<name>`
+Recommendation for the socket: under the service user's data folder, e.g. `tmux -S ~/.local/share/Traika/tmux/<name>`
 (0700): `/run/user/<uid>` disappears when nothing of the user runs (measured), `/tmp/tmux-<uid>` is subject to
 `systemd-tmpfiles` age cleaning (inferred, not waited for). Debian on a real logind system: **not measured** (its
 default is also `KillUserProcesses=no`: inferred from the package build options).
@@ -245,7 +245,7 @@ default is also `KillUserProcesses=no`: inferred from the package build options)
 ## D. The agents' installers as the service user, no terminal (VM)
 
 Commands exactly as the tray uses on Linux (`InstallPlans.OwnInstaller`), run as
-`exec sh -c 'timeout 900 sh -c "<cmd>"; echo agents-toolkit-exit:$?'` over `ssh -T` (BatchMode, key) as `agents-toolkit`:
+`exec sh -c 'timeout 900 sh -c "<cmd>"; echo traika-exit:$?'` over `ssh -T` (BatchMode, key) as `traika`:
 
 | Agent | Command | Exit / time | Landed | Size | `--version` (absolute path) | Dotfiles |
 |---|---|---|---|---|---|---|
@@ -270,7 +270,7 @@ PATH for a non-interactive ssh command (login shell bash, `TERM=dumb`):
 
 Ubuntu's `~/.bashrc` returns early for non-interactive shells, so Codex's PATH block there has no effect over ssh.
 
-| Sandbox check (as `agents-toolkit`) | Result |
+| Sandbox check (as `traika`) | Result |
 |---|---|
 | `bwrap --ro-bind / / true` | rc 0 (bubblewrap 0.11.1; `kernel.apparmor_restrict_unprivileged_userns = 1`; profile `bwrap-userns-restrict` present) |
 | `bwrap … --unshare-user --unshare-pid --unshare-net --die-with-parent true` | rc 0 |
@@ -310,7 +310,7 @@ One ssh call per root step, password login through askpass, design (f) above. Th
 
 1. **Root login** (`id -u` = 0): run the script directly, `</dev/null`. The password line is read and dropped.
 2. **Passwordless sudo** (`sudo -n true` succeeds): `sudo -n sh <script> </dev/null`.
-3. **Sudo with a password**: `printf '%s\n' "$pw" | sudo -k -S -p '' sh -c 'exec sh "$1" </dev/null' agents-toolkit-setup <script>`.
+3. **Sudo with a password**: `printf '%s\n' "$pw" | sudo -k -S -p '' sh -c 'exec sh "$1" </dev/null' traika-setup <script>`.
    `-k`: sudo always reads the line, even with a valid timestamp; `exec </dev/null`: nothing the script runs can read a
    leftover password line; `-p ''`: no prompt text (sudo-rs still prints one empty line on stderr — ignore it).
 4. **No sudo** (exit 93): tell the user to use a root login or install sudo. Possible later: `su -c` with root's password
@@ -327,7 +327,7 @@ rights before anything is installed (classic sudo cannot tell "not in sudoers" f
 ### Script delivery
 
 - stdin = `<password>\n` + the script (UTF-8, LF); the command line = the fixed wrapper + byte count + SHA-256. Reads
-  exactly N bytes: no dependence on stdin EOF. Exit code in-band (`agents-toolkit-exit:N` printed by the wrapper's EXIT
+  exactly N bytes: no dependence on stdin EOF. Exit code in-band (`traika-exit:N` printed by the wrapper's EXIT
   trap; `RemoteExit.Read` already parses it). `SshProcess.RunAsync` needs a variant that writes this payload first;
   closing stdin after the write or keeping it open both worked.
 - Never put the password in the command line, the script, a file or the environment (measured: not in any process's argv
@@ -359,7 +359,7 @@ rights before anything is installed (classic sudo cannot tell "not in sudoers" f
 
 - After unpacking, `chmod 755` the backend, the CLI and `createdump` (the Windows-built archive has no executable bits);
   the packaging script should also write numeric owner 0 (`--owner=0 --group=0 --numeric-owner`) and the modes.
-- Create the service user with `useradd -m -s /bin/bash agents-toolkit` (Ubuntu 26.04's `useradd` default shell is
+- Create the service user with `useradd -m -s /bin/bash traika` (Ubuntu 26.04's `useradd` default shell is
   `/bin/sh`; home mode 0750 from `HOME_MODE`).
 - Install the agents as the service user in a separate ssh call with the user's key (measured path), not under sudo.
 
@@ -370,16 +370,16 @@ environment. A plain ssh command does not see `~/.local/bin`, and a system-wide 
 
 ### tmux socket and linger
 
-- Socket: `tmux -S ~/.local/share/AgentsToolkit/tmux/<name>` (0700 folder), not `/run/user/<uid>` and not `/tmp`.
+- Socket: `tmux -S ~/.local/share/Traika/tmux/<name>` (0700 folder), not `/run/user/<uid>` and not `/tmp`.
 - On Debian/Ubuntu defaults (`KillUserProcesses=no`) sessions survive the last logout without linger (measured, Ubuntu).
-- To survive an admin's `KillUserProcesses=yes` too: setup runs `loginctl enable-linger agents-toolkit` (root), and R5 starts
+- To survive an admin's `KillUserProcesses=yes` too: setup runs `loginctl enable-linger traika` (root), and R5 starts
   the tmux server with `systemd-run --user --scope --quiet tmux …` (only that combination survived). Clean runs
   `loginctl disable-linger`. Inferred: with `KillUserProcesses=yes` a relay-started backend in the session scope is killed
   when that ssh session ends; R5's backend kept by a runner needs the same treatment.
 
 ### Clean
 
-`loginctl terminate-user agents-toolkit` before `userdel -r`; also remove `/tmp/codex-daemon-<uid>`,
+`loginctl terminate-user traika` before `userdel -r`; also remove `/tmp/codex-daemon-<uid>`,
 `/tmp/codex-bwrap-synthetic-mount-targets-<uid>`, `/tmp/tmux-<uid>`. The installers' dotfile edits live in the
 service user's home and go with it.
 

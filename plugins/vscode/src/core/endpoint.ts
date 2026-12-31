@@ -14,7 +14,7 @@ function upperInvariant(text: string): string {
 }
 
 /**
- * The Windows pipe name of the backend's instance folder: `AgentsToolkit-` and the first 8 bytes, lower-case hex, of the
+ * The Windows pipe name of the backend's instance folder: `Traika-` and the first 8 bytes, lower-case hex, of the
  * SHA-256 of the folder's full path (UTF-8, no trailing separator, upper-cased); `NamedPipeTransport.NameFor`.
  * Resolving gives the full path with `\` separators and no trailing one (a drive's root keeps its own).
  */
@@ -27,7 +27,7 @@ export function pipeNameFor(instanceFolder: string): string {
 }
 
 /**
- * Where the backend listens: the named pipe `\\.\pipe\AgentsToolkit-<hex>` on Windows, the Unix socket
+ * Where the backend listens: the named pipe `\\.\pipe\Traika-<hex>` on Windows, the Unix socket
  * `<instance folder>/backend.sock` elsewhere.
  */
 export function endpointFor(instanceFolder: string, platform: NodeJS.Platform): string {

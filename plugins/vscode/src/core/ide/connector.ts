@@ -66,7 +66,7 @@ export function startConnector(options: ConnectorOptions): Connector {
     try {
       transport = await options.connect();
     } catch (error) {
-      outage(`No Agents Toolkit backend at ${options.endpoint} (${describeError(error)})`);
+      outage(`No Traika backend at ${options.endpoint} (${describeError(error)})`);
       return RECONNECT_DELAY_MS;
     }
     if (stopped) {
@@ -81,20 +81,20 @@ export function startConnector(options: ConnectorOptions): Connector {
     const sent = helper.attachParams();
     try {
       const welcome = await current.request(Methods.attach, sent, ATTACH_TIMEOUT_MS);
-      logger.info(`Attached to the Agents Toolkit backend${describeWelcome(welcome)}.`);
+      logger.info(`Attached to the Traika backend${describeWelcome(welcome)}.`);
       quiet = false;
       state = 'attached';
       helper.attached(current, sent);
       await ended;
       helper.attached(undefined);
       state = 'connecting';
-      if (!stopped) outage('The connection to the Agents Toolkit backend ended');
+      if (!stopped) outage('The connection to the Traika backend ended');
       return RECONNECT_DELAY_MS;
     } catch (error) {
       current.close();
       if (error instanceof RpcError && error.kind === INVALID_ARGUMENT_KIND) {
         logger.error(`The backend refused protocol ${PROTOCOL_VERSION} (${error.message}); `
-          + 'this window tries again only after VS Code restarts. Update Agents Toolkit or this extension.');
+          + 'this window tries again only after VS Code restarts. Update Traika or this extension.');
         state = 'refused';
         return undefined;
       }

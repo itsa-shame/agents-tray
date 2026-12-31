@@ -11,9 +11,9 @@ export interface DataFolderSource {
 }
 
 /**
- * The tray's data folder: AGENTS_TOOLKIT_DATA when set, else `%LOCALAPPDATA%\AgentsToolkit` (Windows),
- * `~/Library/Application Support/AgentsToolkit` (macOS), `$XDG_DATA_HOME/AgentsToolkit` when that is absolute, else
- * `~/.local/share/AgentsToolkit` (Linux and the rest); the backend's AppPaths. A folder an older version made
+ * The tray's data folder: TRAIKA_DATA when set, else `%LOCALAPPDATA%\Traika` (Windows),
+ * `~/Library/Application Support/Traika` (macOS), `$XDG_DATA_HOME/Traika` when that is absolute, else
+ * `~/.local/share/Traika` (Linux and the rest); the backend's AppPaths. A folder an older version made
  * under its old name is used while there is no new one.
  */
 export function dataFolder({ env, platform, homedir, exists = () => false }: DataFolderSource): string {

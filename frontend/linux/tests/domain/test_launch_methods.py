@@ -6,10 +6,10 @@ import dataclasses
 
 import pytest
 
-from agents_toolkit.domain import config as config_rules
-from agents_toolkit.domain import draft as drafts
-from agents_toolkit.domain import launch_methods
-from agents_toolkit.protocol.models import AgentKind, LaunchAppsSnapshot, LaunchMethodChoice, SettingsDraft
+from traika_client.domain import config as config_rules
+from traika_client.domain import draft as drafts
+from traika_client.domain import launch_methods
+from traika_client.protocol.models import AgentKind, LaunchAppsSnapshot, LaunchMethodChoice, SettingsDraft
 
 
 def test_a_subscription_follows_the_default_until_it_has_its_own() -> None:

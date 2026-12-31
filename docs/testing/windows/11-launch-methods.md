@@ -38,7 +38,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 
 **Expect:**
 - **Windows Terminal** is checked.
-- A Windows Terminal window opens running `agents-toolkit-cli run`, as before this feature.
+- A Windows Terminal window opens running `traika-cli run`, as before this feature.
 - Each tile shows the Windows Terminal icon in its top-right corner; its tooltip ends with `Starts in: Windows Terminal`.
 
 ### LCH-03 · A new agent in another terminal
@@ -100,15 +100,15 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 ### LCH-07 · The VS Code extension from the page
 `P1` · `system`
 
-**Needs:** VS Code installed, the extension not (`<vscode-ext>` has no `agentstoolkit.agents-toolkit-launcher-*` folder).
+**Needs:** VS Code installed, the extension not (`<vscode-ext>` has no `traika.traika-launcher-*` folder).
 
 1. On the page click **Install Plugin** next to Visual Studio Code. Wait.
 
 **Expect:**
 - The button reads **Installing…**, then goes away; the line reads **Plugin installed**.
-- `<vscode-ext>\agentstoolkit.agents-toolkit-launcher-<version>\` exists; `<data>\ide\agents-toolkit-launcher-<version>.vsix`
+- `<vscode-ext>\traika.traika-launcher-<version>\` exists; `<data>\ide\traika-launcher-<version>.vsix`
   was written.
-- VS Code's Extensions view lists **Agents Toolkit Launcher** (an open window needs no reload).
+- VS Code's Extensions view lists **Traika Launcher** (an open window needs no reload).
 
 ### LCH-08 · A new agent in VS Code's terminal
 `P1` · `agent` `config`
@@ -134,8 +134,8 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 
 **Expect:**
 - The line reads **Plugin installed** and "Restart <IDE> to load the plugin." under it.
-- `<jb-plugins>\agents-toolkit-launcher\lib\agents-toolkit-launcher.jar` exists.
-- After a restart of the IDE, **Settings › Plugins › Installed** lists **Agents Toolkit Launcher**.
+- `<jb-plugins>\traika-launcher\lib\traika-launcher.jar` exists.
+- After a restart of the IDE, **Settings › Plugins › Installed** lists **Traika Launcher**.
 
 ### LCH-10 · A new agent in a JetBrains IDE's terminal
 `P1` · `agent` `config`
@@ -166,7 +166,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 ### LCH-12 · A method that is gone
 `P2` · `config`
 
-1. Quit the app. `sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" "update general_settings set launch_app = 'alacritty'"`
+1. Quit the app. `sqlite3 "$env:LOCALAPPDATA\Traika\settings.db" "update general_settings set launch_app = 'alacritty'"`
    on a machine without Alacritty. Start the app; click **New agent**.
 
 **Expect:**
@@ -176,7 +176,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 ### LCH-13 · An IDE launch no plugin took
 `P3` · `agent`
 
-**Needs:** VS Code chosen with the extension disabled in VS Code (Extensions › Agents Toolkit Launcher › Disable).
+**Needs:** VS Code chosen with the extension disabled in VS Code (Extensions › Traika Launcher › Disable).
 
 1. Click **New agent**. Wait a minute.
 
@@ -232,7 +232,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 
 1. On Agents › MCP server press "+": a token **Work** that may open sessions, with the Claude subscription ticked; **Add**,
    **OK**. There was no token before. The box for the skill was ticked: the subscription's skills now have the folder
-   `agents-toolkit`.
+   `traika`.
 2. Start Claude Code from the tray and ask: "Hand over to a new Codex session in this folder: list the three largest
    files, change nothing." Allow the tool `open_session`.
    - A Codex session opens in the subscription's launch method; within seconds the prompt stands in its input and is
@@ -242,7 +242,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 4. Allow the token to run agents without a terminal too, **OK**, start a new Claude Code session and ask for a second
    opinion by Codex. Allow `run_headless`: no window opens and the answer comes back into the conversation.
 5. Delete the token, **OK**. The running session's next call is refused with a word on the deleted token; a new session
-   has no tools of `agents-toolkit`, and the entry and the skill are gone from the agent's folder.
+   has no tools of `traika`, and the entry and the skill are gone from the agent's folder.
 
 ### LCH-18 · A run without a terminal on the card
 `P2` · `agent` `config`
@@ -296,8 +296,8 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
    subscription that may only run agents without a terminal, without the skill; **Apply**.
 2. Select a token, press **Copy the token**, then **Copy JSON**, and paste each into an editor.
 3. Open the second token and tick the Claude subscription too; **Done**, **OK**.
-4. Look at `agents-toolkit` in the settings and among the skills of both subscriptions and of a third one.
-5. Put a `SKILL.md` of your own into `skills/agents-toolkit` of the third one, then tick that subscription and the skill
+4. Look at `traika` in the settings and among the skills of both subscriptions and of a third one.
+5. Put a `SKILL.md` of your own into `skills/traika` of the third one, then tick that subscription and the skill
    in a token; **OK**. Delete the token; **OK**.
 
 **Expect:**

@@ -1,7 +1,7 @@
 {
   "machineId": "build-server",
   "localFolder": "/home/user/Projects/site",
-  "serverFolder": "/home/agents-toolkit/projects/site-0a1b2c3d",
+  "serverFolder": "/home/traika/projects/site-0a1b2c3d",
   "activity": "inStep",
   "conflicts": [
     {

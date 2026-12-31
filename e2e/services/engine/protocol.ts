@@ -3,7 +3,7 @@
  * answers with. The wire itself is engine-client.ts; locators are locator.ts.
  */
 
-/** An entry of a menu the app showed (MenuData in AgentsToolkit.TestEngine). */
+/** An entry of a menu the app showed (MenuData in Traika.TestEngine). */
 export interface MenuItem {
   readonly type: 'command' | 'submenu' | 'separator';
   readonly text?: string;

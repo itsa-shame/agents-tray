@@ -45,7 +45,7 @@ export interface ShellTools {
 }
 
 /**
- * One OS's client of Agents Toolkit as the tests see it: how its test build is found, started and stopped, where it keeps
+ * One OS's client of Traika as the tests see it: how its test build is found, started and stopped, where it keeps
  * its data and CLI, which OS programs it drives, and what it offers that the specs check differently per OS. Specs ask
  * the current client (`CLIENT`, services/clients/index.ts) instead of testing the OS when the difference is the client's.
  */
@@ -63,9 +63,9 @@ export interface ClientTarget {
   readonly knownIssues: Readonly<Record<string, string>>;
   readonly shellTools: ShellTools;
 
-  /** The test build's executable (AGENTS_TOOLKIT_E2E_APP when set). */
+  /** The test build's executable (TRAIKA_E2E_APP when set). */
   executable(): string;
-  /** The agents-toolkit-cli the client in a sandbox runs (its status line, terminals). */
+  /** The traika-cli the client in a sandbox runs (its status line, terminals). */
   cli(dataDir: string): string;
   dataFolder(folders: DataFolders): string;
   /** Puts in place what the client's own setup would before its first start (macOS: the CLI helper). */

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from agents_toolkit.domain import hotkeys
-from agents_toolkit.presentation.settings import settings_keys as keys
-from agents_toolkit.presentation.settings import settings_search, settings_tree
-from agents_toolkit.presentation.settings.models import SettingsMatch
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId, TerminalSetting
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import HotkeyAction, Language
+from traika_client.domain import hotkeys
+from traika_client.presentation.settings import settings_keys as keys
+from traika_client.presentation.settings import settings_search, settings_tree
+from traika_client.presentation.settings.models import SettingsMatch
+from traika_client.presentation.settings.page_ids import SettingsPageId, TerminalSetting
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import HotkeyAction, Language
 
 EN = texts_for(Language.EN)
 RU = texts_for(Language.RU)

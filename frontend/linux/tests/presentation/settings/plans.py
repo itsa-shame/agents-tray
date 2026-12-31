@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from agents_toolkit.domain import installations
-from agents_toolkit.protocol.models import (
+from traika_client.domain import installations
+from traika_client.protocol.models import (
     AgentInstall,
     InstallMethod,
     SwitchBlock,

@@ -7,9 +7,21 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId
-from agents_toolkit.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
-from agents_toolkit.protocol.models import (
+from presentation.settings.settings_fakes import (
+    MAIN,
+    NOW,
+    WORK,
+    FakeSettingsActions,
+    Opened,
+    open_settings,
+    run,
+    settle,
+    show,
+    tile,
+)
+from traika_client.presentation.settings.page_ids import SettingsPageId
+from traika_client.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
+from traika_client.protocol.models import (
     LOCAL_MACHINE_ID,
     AgentFeed,
     AgentInstall,
@@ -29,23 +41,11 @@ from agents_toolkit.protocol.models import (
     VersionList,
     VersionsSnapshot,
 )
-from presentation.settings.settings_fakes import (
-    MAIN,
-    NOW,
-    WORK,
-    FakeSettingsActions,
-    Opened,
-    open_settings,
-    run,
-    settle,
-    show,
-    tile,
-)
 
 SERVER = "build-box"
 SINCE = datetime(2026, 11, 17, 11, 0, tzinfo=UTC)
 HERE = Machine(id=LOCAL_MACHINE_ID, name="workstation")
-ENDPOINT = SshEndpoint(address="203.0.113.10", port=22, user="agents-toolkit")
+ENDPOINT = SshEndpoint(address="203.0.113.10", port=22, user="traika")
 CONNECTED = Machine(
     id=SERVER,
     name="build box",
@@ -63,7 +63,7 @@ UNREACHABLE = Machine(
 SERVER_MAIN = tile("main", "Main", machine_id=SERVER, machine_name="build box", can_remove=False, plan_name="Pro")
 SERVER_CODEX = tile("codex", "Main", AgentKind.CODEX, machine_id=SERVER, machine_name="build box", can_remove=False)
 SERVER_SCAN = ServerScan(machine_id=SERVER, read_at=NOW, installed=(AgentKind.CLAUDE, AgentKind.CODEX))
-SERVER_CLAUDE = "/home/agents-toolkit/.local/bin/claude"
+SERVER_CLAUDE = "/home/traika/.local/bin/claude"
 SERVER_INSTALLS = VersionsSnapshot(
     installs=(
         AgentInstalls(
@@ -81,7 +81,7 @@ SERVER_INSTALLS = VersionsSnapshot(
             machine_id=SERVER,
         ),
     ),
-    freezes={AgentKind.CLAUDE: FreezeState(is_frozen=False, places=("/home/agents-toolkit/.claude/settings.json",))},
+    freezes={AgentKind.CLAUDE: FreezeState(is_frozen=False, places=("/home/traika/.claude/settings.json",))},
 )
 SERVER_FEED = AgentFeed(
     agent=AgentKind.CLAUDE,
@@ -308,7 +308,7 @@ def test_the_settings_open_on_a_machine_and_on_a_folder() -> None:
         folder = FolderState(
             machine_id=SERVER,
             local_folder="/home/user/Projects/site",
-            server_folder="/home/agents-toolkit/projects/site-0a1b2c3d",
+            server_folder="/home/traika/projects/site-0a1b2c3d",
             activity=FolderActivity.IN_STEP,
         )
         view_model.show_folders((folder,))

@@ -7,9 +7,9 @@ import json
 from collections.abc import Callable
 from typing import Any, cast
 
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol._wire import obj, to_json
-from agents_toolkit.protocol.models import (
+from traika_client.protocol import api
+from traika_client.protocol._wire import obj, to_json
+from traika_client.protocol.models import (
     AccountsState,
     AgentKind,
     AppConfig,
@@ -74,7 +74,7 @@ def welcome(protocol: int = api.VERSION, build: str | None = "b1", language: Lan
     )
     return BackendWelcome(
         protocol=protocol,
-        info=BackendInfo(data_dir="/home/user/.local/share/AgentsToolkit", saves_changes=True),
+        info=BackendInfo(data_dir="/home/user/.local/share/Traika", saves_changes=True),
         state=PublishedState(config=config(language), accounts=accounts),
         build=build,
     )

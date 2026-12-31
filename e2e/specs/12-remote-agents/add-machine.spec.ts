@@ -107,7 +107,7 @@ test.describe('Remote agents: Add machine', () => {
         const original = fs.readFileSync(userKey.publicFile, 'utf8');
         await addMachine.newKey.click();
         await addMachine.waitIdle();
-        const made = path.join(sandbox.home, '.ssh', 'id_ed25519_agents_toolkit.pub');
+        const made = path.join(sandbox.home, '.ssh', 'id_ed25519_traika.pub');
         await addMachine.key.waitFor({ match: { selectedValue: made } });
         expect(fs.existsSync(made)).toBe(true);
         expect(fs.readFileSync(userKey.publicFile, 'utf8')).toBe(original);
@@ -169,7 +169,7 @@ test.describe('Remote agents: Add machine', () => {
         expect(server.calls('ssh', 'step').filter((call) => call.user === SETUP_USER).map((call) => call.step))
           .toEqual(expect.arrayContaining(['prepare', 'packages', 'serviceUser', 'helper', 'record']));
         for (const call of [...server.calls('ssh', 'step'), ...server.calls('ssh', 'relay'), ...server.calls('ssh', 'upload')]) {
-          expect([call.user, call.auth]).toEqual(call.user === SETUP_USER ? [SETUP_USER, 'password'] : ['agents-toolkit', 'publickey']);
+          expect([call.user, call.auth]).toEqual(call.user === SETUP_USER ? [SETUP_USER, 'password'] : ['traika', 'publickey']);
         }
         expect(server.calls('ssh', 'relay').length).toBeGreaterThan(0);
       });
@@ -180,9 +180,9 @@ test.describe('Remote agents: Add machine', () => {
         await machines.row(MACHINE).waitFor({ match: { 'model.IsSelected': true } });
         await machines.waitForState(MACHINE, 'connected');
         const row = (await machines.rows()).find((found) => found.Id === MACHINE);
-        expect(row).toMatchObject({ Name: NAME, Address: `agents-toolkit@${server.address}` });
-        await machines.address.waitFor({ text: `agents-toolkit@${server.address}` });
-        await machines.key.waitFor({ text: path.join(sandbox.home, '.ssh', 'id_ed25519_agents_toolkit') });
+        expect(row).toMatchObject({ Name: NAME, Address: `traika@${server.address}` });
+        await machines.address.waitFor({ text: `traika@${server.address}` });
+        await machines.key.waitFor({ text: path.join(sandbox.home, '.ssh', 'id_ed25519_traika') });
         await machines.build.waitFor({ text: server.state().build ?? '' });
         await machines.connection.waitFor({ text: 'connected' });
       });
@@ -193,8 +193,8 @@ test.describe('Remote agents: Add machine', () => {
         expect(rows).toHaveLength(1);
         const stored = JSON.stringify(rows[0]);
         expect(stored).toContain(server.address);
-        expect(stored).toContain('agents-toolkit');
-        expect(stored).toContain('id_ed25519_agents_toolkit');
+        expect(stored).toContain('traika');
+        expect(stored).toContain('id_ed25519_traika');
         expect(stored).not.toContain('PRIVATE KEY');
         expect(stored).not.toContain(SETUP_PASSWORD);
       });

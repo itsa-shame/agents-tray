@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.testengine import tree_dump
-from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
-from agents_toolkit.testengine.finder import find, find_all, find_one, matches_id
-from agents_toolkit.testengine.rpc_params import UiTarget
-from agents_toolkit.testengine.tree import is_shown, path_of, window_name_of
 from testengine.fakes import FakeTree, node, window
+from traika_client.testengine import tree_dump
+from traika_client.testengine.errors import EngineError, RpcErrorCode
+from traika_client.testengine.finder import find, find_all, find_one, matches_id
+from traika_client.testengine.rpc_params import UiTarget
+from traika_client.testengine.tree import is_shown, path_of, window_name_of
 
 
 def settings_tree() -> FakeTree:

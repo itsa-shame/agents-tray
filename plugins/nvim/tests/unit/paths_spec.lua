@@ -1,5 +1,5 @@
 local t = require('harness')
-local paths = require('agents_toolkit.core.paths')
+local paths = require('traika.core.paths')
 
 t.describe('paths', function()
   t.it('tells absolute paths per OS', function()
@@ -15,10 +15,10 @@ t.describe('paths', function()
   end)
 
   t.it('takes the last part of a path', function()
-    t.eq(paths.basename('C:\\Tray\\agents-toolkit-cli.exe', 'windows'), 'agents-toolkit-cli.exe')
-    t.eq(paths.basename('C:/Tray/agents-toolkit-cli.exe', 'windows'), 'agents-toolkit-cli.exe')
-    t.eq(paths.basename('/opt/tray/agents-toolkit-cli', 'linux'), 'agents-toolkit-cli')
-    t.eq(paths.basename('/opt/tray\\agents-toolkit-cli', 'linux'), 'tray\\agents-toolkit-cli')
+    t.eq(paths.basename('C:\\Tray\\traika-cli.exe', 'windows'), 'traika-cli.exe')
+    t.eq(paths.basename('C:/Tray/traika-cli.exe', 'windows'), 'traika-cli.exe')
+    t.eq(paths.basename('/opt/tray/traika-cli', 'linux'), 'traika-cli')
+    t.eq(paths.basename('/opt/tray\\traika-cli', 'linux'), 'tray\\traika-cli')
   end)
 
   t.it('makes full paths', function()

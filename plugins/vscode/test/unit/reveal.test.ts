@@ -3,7 +3,7 @@ import { createRevealer, RevealOptions } from '../../src/core/reveal';
 import { FakeClock, FakeHost, FakeLogger, FakeTerminal, flushPromises } from './fakes';
 
 const options: RevealOptions = { retryDelaysMs: [1000, 3000], windowMs: 30_000 };
-const SPEC = { name: 'Claude', shellPath: '/opt/agents-toolkit/agents-toolkit-cli', shellArgs: ['run'], cwd: '/', isTransient: true } as const;
+const SPEC = { name: 'Claude', shellPath: '/opt/traika/traika-cli', shellArgs: ['run'], cwd: '/', isTransient: true } as const;
 
 function setup() {
   const host = new FakeHost();

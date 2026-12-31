@@ -5,10 +5,10 @@ import zlib
 
 import pytest
 
-from agents_toolkit.design import png_encoder, tray_icon_raster
-from agents_toolkit.design.icon_bitmap import IconBitmap
-from agents_toolkit.design.rgba import Rgba
-from agents_toolkit.design.tray_icon_state import TrayIconState
+from traika_client.design import png_encoder, tray_icon_raster
+from traika_client.design.icon_bitmap import IconBitmap
+from traika_client.design.rgba import Rgba
+from traika_client.design.tray_icon_state import TrayIconState
 
 ACCENT = Rgba(0x00, 0x5F, 0xB8)
 

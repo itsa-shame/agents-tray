@@ -1,0 +1,21 @@
+using Traika.Backend.Rpc;
+using Traika.Domain.Accounts;
+using Traika.Domain.Agents;
+using Traika.Protocol;
+using Traika.Protocol.Api;
+using Traika.Protocol.Rpc;
+
+namespace Traika.Backend.Subscriptions.Endpoints;
+
+/// <summary><c>subscriptions.seedChoices</c>: <see cref="ISubscriptionsApi" />'s SeedChoicesAsync.</summary>
+internal sealed class SubscriptionsSeedChoicesEndpoint(ISubscriptionsApi subscriptions)
+    : RpcEndpoint<IReadOnlyList<SeedItem>>
+{
+    public override string Method => BackendProtocol.SubscriptionsSeedChoices;
+
+    protected override Task<IReadOnlyList<SeedItem>> ExecuteAsync(RpcParams parameters, CancellationToken cancel)
+    {
+        return subscriptions.SeedChoicesAsync(MachineParameter.Of(parameters), parameters.Get<AgentKind>("agent"),
+            parameters.Optional<bool?>("sharedToolkit") ?? true);
+    }
+}

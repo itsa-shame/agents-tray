@@ -6,10 +6,10 @@ and keeps the project's files in step with a copy on the server. A server is set
 (password or key), the way a self-hosted VPN client sets up its server: the tray installs everything the agents need
 and can remove it again.
 
-Since the stages below were written, the server part became a process of its own: `agents-toolkit-server`
-(`backend/src/AgentsToolkit.ServerHost`), which answers the machine protocol (`machine.*`,
+Since the stages below were written, the server part became a process of its own: `traika-server`
+(`backend/src/Traika.ServerHost`), which answers the machine protocol (`machine.*`,
 [docs/protocol/relay.md](../protocol/relay.md#the-machine-protocol)) over the same socket; the backend has one mode
-and no `--server` switch. Where the stages say "the server-mode backend", "`agents-toolkit-backend --server`" or name
+and no `--server` switch. Where the stages say "the server-mode backend", "`traika-backend --server`" or name
 a server-only method of the clients' protocol (`launch.*Command`, `launch.prepareFolder`, the copies' `folders.*`),
 read the server part and its `machine.commands.*` and `machine.copies.*`: the stages are a record of what was built
 and measured then and are left as written. The folders' pages of the settings (Machines › Folder sync and
@@ -48,7 +48,7 @@ repository's conventions and applies to all of it.
 | Machine | Where agents run: this computer, or a server added in Settings |
 | Server part | What the tray installs on a server: its own backend and CLI in server mode, the agents' CLIs, tmux and the tools they need, all under one dedicated user |
 | Setup login | The login typed into the Add machine form (root or a sudo user). Used during setup, never stored |
-| Service user | The dedicated server user (`agents-toolkit`) that owns the server part and runs the agents |
+| Service user | The dedicated server user (`traika`) that owns the server part and runs the agents |
 | Folder mapping | A local folder and its copy on a machine, kept in step |
 
 ## Scope of the first version
@@ -67,14 +67,14 @@ sharing one server, other server OSes, a server that reaches the local machine.
 | 2 | Server OS: Debian and Ubuntu, x64 and arm64. Targets: Debian 12+, Ubuntu 22.04+ (the backend needs glibc 2.34: S7) | One package manager, one init system, the versions the three agents and .NET support |
 | 3 | The vendors' own CLIs, unmodified, signed in on the server through each CLI's own remote flow (a link opened in the local browser, a code pasted into the terminal) | The providers allow their own CLI with the user's own subscription; they do not allow another app to offer their sign-in or to route requests through subscription credentials |
 | 4 | A server has its own list of subscriptions. A subscription belongs to one machine; its tile names the machine. The tray copies no tokens or sign-in folders between machines | Nothing secret travels; a server subscription keeps working whatever happens to the local sign-ins |
-| 5 | The server part is the backend's own code for one machine (Core and `AgentsToolkit.MachineHost`) and the CLI, published self-contained for Linux as `agents-toolkit-server`: no terminals, no launch-app scans, no keyring, no exit while runners are attached. At first it was the backend itself in a server mode | The scanners, subscriptions, installs and the runner already work on Linux. A second implementation would drift |
-| 6 | The channel is the system's OpenSSH: the local backend runs `ssh <target> agents-toolkit-cli relay` and speaks JSON-RPC over its stdin and stdout; `relay` bridges to the server backend's Unix socket and starts that backend when needed | No port is opened on either side and nothing listens on the network. Measured: 1.5 – 2.2 ms a round trip on a local network (S2) |
+| 5 | The server part is the backend's own code for one machine (Core and `Traika.MachineHost`) and the CLI, published self-contained for Linux as `traika-server`: no terminals, no launch-app scans, no keyring, no exit while runners are attached. At first it was the backend itself in a server mode | The scanners, subscriptions, installs and the runner already work on Linux. A second implementation would drift |
+| 6 | The channel is the system's OpenSSH: the local backend runs `ssh <target> traika-cli relay` and speaks JSON-RPC over its stdin and stdout; `relay` bridges to the server backend's Unix socket and starts that backend when needed | No port is opened on either side and nothing listens on the network. Measured: 1.5 – 2.2 ms a round trip on a local network (S2) |
 | 7 | The clients talk to the local backend only. It adds the machines' data to its own answers; the protocol gets a machine id (version 3) | Three native clients stay free of SSH; one place owns connections, retries and versions |
 | 8 | Every `ssh` the tray starts (relay, terminals, Mutagen's) uses a configuration file the tray writes in its data folder (`-F`), with one `Host` entry per machine and an `Include` of the user's own `~/.ssh/config` | One description of a machine for all three uses; the user's SSH files are never edited |
 | 9 | SSH access after setup is the user's own key. The tray stores the address, port, user and the path of the identity file (or nothing, for the SSH agent): never a key's content, never a password | The key stays where the user keeps it and under the protection they chose |
 | 10 | The setup login's password is asked in the form, kept in memory for the setup run, used to authorize the user's public key for the service user and to run the installer with `sudo`, then dropped. It reaches `ssh` through an askpass helper (the tray's CLI) | Address plus login is enough to set a server up; nothing reusable is left on the local machine. Works with the Windows client (S1) |
-| 11 | Everything of the server part belongs to the service user `agents-toolkit`; the agents run as that user, never as root | An agent gets no more rights than it needs, the user's own `~/.claude`, `~/.codex`, `~/.gemini` on that server are not touched, and cleaning is exact |
-| 12 | A root-owned helper (`/usr/local/lib/agents-toolkit-remote/`) with one `sudoers` rule for the service user does the root parts later: package updates and cleaning | Updates and cleaning need no password again. The helper can only maintain or remove the server part |
+| 11 | Everything of the server part belongs to the service user `traika`; the agents run as that user, never as root | An agent gets no more rights than it needs, the user's own `~/.claude`, `~/.codex`, `~/.gemini` on that server are not touched, and cleaning is exact |
+| 12 | A root-owned helper (`/usr/local/lib/traika-remote/`) with one `sudoers` rule for the service user does the root parts later: package updates and cleaning | Updates and cleaning need no password again. The helper can only maintain or remove the server part |
 | 13 | A session runs inside tmux, on the tray's own tmux socket with the tray's own configuration file | It outlives a lost connection or a sleeping laptop; the user's own tmux, if any, is not affected |
 | 14 | The local runner wraps the `ssh` that attaches to the session's tmux | Focus, Stop and the launch methods (terminals, IDEs) work on a remote session as they do on a local one |
 | 15 | Files: Mutagen, two-way-safe, between the local folder and a copy under the service user's home, over the same SSH access | Chosen over Unison after measuring both (below): 40 – 75 ms a change against 0.6 – 0.9 s, native watching on all three local OSes, its own agent on the server, sessions that reconnect. Chosen over a mount: both sides work at disk speed and the agent keeps working while the link is down |
@@ -96,16 +96,16 @@ A simplified picture of this, next to the one of a single computer: [docs/archit
 ```
 local machine                                        server (Debian / Ubuntu)
 ┌────────────────────────────────────┐               ┌──────────────────────────────────────────────┐
-│ client (WinUI / AppKit / GTK)      │               │ user agents-toolkit                             │
+│ client (WinUI / AppKit / GTK)      │               │ user traika                             │
 │   │ JSON-RPC, protocol 3           │               │                                              │
-│ backend ── machines, folders,      │               │ agents-toolkit-server                           │
+│ backend ── machines, folders,      │               │ traika-server                           │
 │   │        launch                  │   ssh (stdio) │   scans sessions, subscriptions, installs,   │
-│   ├─ ssh … agents-toolkit-cli relay ──┼───────────────┼─▶ relay ─▶ backend.sock      runs git there  │
+│   ├─ ssh … traika-cli relay ──┼───────────────┼─▶ relay ─▶ backend.sock      runs git there  │
 │   ├─ mutagen daemon ───────────────┼── ssh ────────┼─▶ mutagen agent ─▶ ~/projects/<folder>       │
 │   ├─ git push / fetch ─────────────┼── ssh ────────┼─▶ ~/projects/<folder>/.git                   │
 │   │                                │               │                                              │
-│ terminal / IDE terminal            │               │ tmux -L agents-toolkit                          │
-│   agents-toolkit-cli run --machine …  │   ssh -t      │   agents-toolkit-cli run … (runner)             │
+│ terminal / IDE terminal            │               │ tmux -L traika                          │
+│   traika-cli run --machine …  │   ssh -t      │   traika-cli run … (runner)             │
 │     (runner: focus, tab, ssh) ─────┼───────────────┼─▶   claude / codex / agy                     │
 └────────────────────────────────────┘               └──────────────────────────────────────────────┘
 ```
@@ -113,18 +113,18 @@ local machine                                        server (Debian / Ubuntu)
 ## Server layout
 
 ```
-/home/agents-toolkit/
-  .local/lib/agents-toolkit/<build>/        the backend and the CLI (self-contained)
-  .local/share/AgentsToolkit/               the server part's data folder (0700): database, status files, backend socket,
+/home/traika/
+  .local/lib/traika/<build>/        the backend and the CLI (self-contained)
+  .local/share/Traika/               the server part's data folder (0700): database, status files, backend socket,
                                          token.key, logs (AppPaths, as on a desktop)
   .local/bin/                            claude, codex, agy (each vendor's own installer)
   .claude/  .codex/  .gemini/            the agents' own folders: main sign-ins, transcripts
   .mutagen/                              Mutagen's agent, put there by Mutagen
   projects/<name>-<id>/                  copies of local folders, each with its own .git
   .ssh/authorized_keys                   the user's public key
-/usr/local/lib/agents-toolkit-remote/       root-owned helper: update packages, clean
-/etc/sudoers.d/agents-toolkit-remote        the service user may run that helper, nothing else
-/var/lib/agents-toolkit-remote/install.json the install record: build, the tray install that owns it, packages added,
+/usr/local/lib/traika-remote/       root-owned helper: update packages, clean
+/etc/sudoers.d/traika-remote        the service user may run that helper, nothing else
+/var/lib/traika-remote/install.json the install record: build, the tray install that owns it, packages added,
                                          whether the user was created
 ```
 
@@ -160,7 +160,7 @@ and a status the tray follows and can pick up again.
 The server part's archive comes from the local machine (decision 23): the tray's packages ship both archives in a folder
 `server/` beside the backend (in the macOS bundle `Contents/Resources/server`, sealed by the bundle's signature); the
 local backend takes the one of the server's architecture from there, or from a folder named by an override for
-development and tests (`AGENTS_TOOLKIT_SERVER_PACKAGES`), and sends it through ssh with its hash.
+development and tests (`TRAIKA_SERVER_PACKAGES`), and sends it through ssh with its hash.
 
 ## Launching
 
@@ -168,9 +168,9 @@ development and tests (`AGENTS_TOOLKIT_SERVER_PACKAGES`), and sends it through s
 2. The backend finds the folder's mapping and waits for its first pass and first history exchange (the button shows
    it; a large folder takes its time once). A folder without a mapping answers the launch with its review
    (`folderNotMapped`): the client confirms it with `folders.map`, then launches again.
-3. It opens the launch method's terminal with `agents-toolkit-cli run --machine <id> --launch <id> …`.
-4. That runner starts `ssh -t <target> agents-toolkit-cli attach <launch id> …`; on the server `attach` creates or joins
-   the tmux session of that launch, whose program is the server's `agents-toolkit-cli run --cwd <copy> --account …`.
+3. It opens the launch method's terminal with `traika-cli run --machine <id> --launch <id> …`.
+4. That runner starts `ssh -t <target> traika-cli attach <launch id> …`; on the server `attach` creates or joins
+   the tmux session of that launch, whose program is the server's `traika-cli run --cwd <copy> --account …`.
 5. The server runner attaches to the server backend, the local runner to the local one. The card's session comes
    from the server's scan; its identity is machine + pid.
 
@@ -230,28 +230,28 @@ Paths from a survey of the code on 2026-12-10; check each before relying on it.
 
 | Area | Where |
 |---|---|
-| Launch | `backend/src/AgentsToolkit.Core/Services/Launch/LaunchService.cs` (checks the folder and the executable locally, picks the method), `Terminals/*Commands.cs` (a terminal's command line per OS), `Run/RunPlanner.cs`, `Commands/AgentCommand.cs` (the agent's command and environment) |
-| Runner | `backend/src/AgentsToolkit.Cli/Commands/RunCommand.cs`, `Cli/Runner/` (`RunnerSession`, platforms); backend side `backend/src/AgentsToolkit.Backend/Runners/`, `Sessions/SessionStopper.cs`, `Launch/LaunchWatch.cs` |
+| Launch | `backend/src/Traika.Core/Services/Launch/LaunchService.cs` (checks the folder and the executable locally, picks the method), `Terminals/*Commands.cs` (a terminal's command line per OS), `Run/RunPlanner.cs`, `Commands/AgentCommand.cs` (the agent's command and environment) |
+| Runner | `backend/src/Traika.Cli/Commands/RunCommand.cs`, `Cli/Runner/` (`RunnerSession`, platforms); backend side `backend/src/Traika.Backend/Runners/`, `Sessions/SessionStopper.cs`, `Launch/LaunchWatch.cs` |
 | Sessions | `Core/Services/Sessions/` (a scanner per agent: local files and processes, a pid as the identity), `Backend/Sessions/LiveSessionSource.cs` |
 | Subscriptions | `Core/Services/Subscriptions/` (`Protection/TokenProtectors.cs`: DPAPI, Keychain, Secret Service) |
 | Installs | `Core/Services/Installations/` (plans are functions of the OS; scans, probes and freezes read the local machine directly) |
-| Transport | `common/AgentsToolkit.Transport/`, `common/AgentsToolkit.Client/BackendConnector.cs`, `common/AgentsToolkit.Protocol/BackendProtocol.cs`; lifetime `backend/src/AgentsToolkit.BackendHost/BackendLifetime.cs` (exits 3 s after the last client; runners do not count) |
-| Persistence | `backend/src/AgentsToolkit.Persistence/` (`AppDatabase.SchemaVersion`, migrations) |
-| Settings pages | Windows `frontend/windows/src/AgentsToolkit.WinUI/Components/Settings/`, macOS `frontend/macos/Sources/AgentsToolkitPresentation/Settings/`, Linux `frontend/linux/src/agents_toolkit/presentation/settings/` |
-| Stand-ins for tests | `e2e/sandbox/AgentsToolkit.Sandbox/Emulators/EmulatorRoles.cs`; remote agents (R10): `Emulators/Tools/{Ssh,SshKeygen,Tmux,Mutagen}Emulator.cs`, `Storage/Servers/`, `Services/{Ssh,ServerSide,ServerSetup,ServerBackend,Tmux,Mutagen}/`; the harness's `e2e/services/remote/`, `e2e/services/backend/`, `e2e/fixtures/remote.ts`; docs/testing/harness/remote.md |
-| Machines (R1) | `backend/src/AgentsToolkit.Domain/Config/Machines/` (Machine, SshEndpoint, MachineIds, StoredMachines, FolderMapping(s)); `AppConfig.Machines` / `FolderMappings`; `Machines/` under `backend/src/AgentsToolkit.Persistence/` `Entities`, `Configurations` and `Repositories`, migration `AddMachines`; `common/AgentsToolkit.Protocol/Api/IMachinesApi.cs`, `Json/WireOmissions.cs`; `backend/src/AgentsToolkit.Backend/Api/MachinesApi.cs`, `Machines/MachineGuard.cs` (the one place that refused another machine; replaced by `MachineRouter` in R4) |
+| Transport | `common/Traika.Transport/`, `common/Traika.Client/BackendConnector.cs`, `common/Traika.Protocol/BackendProtocol.cs`; lifetime `backend/src/Traika.BackendHost/BackendLifetime.cs` (exits 3 s after the last client; runners do not count) |
+| Persistence | `backend/src/Traika.Persistence/` (`AppDatabase.SchemaVersion`, migrations) |
+| Settings pages | Windows `frontend/windows/src/Traika.WinUI/Components/Settings/`, macOS `frontend/macos/Sources/TraikaPresentation/Settings/`, Linux `frontend/linux/src/traika_client/presentation/settings/` |
+| Stand-ins for tests | `e2e/sandbox/Traika.Sandbox/Emulators/EmulatorRoles.cs`; remote agents (R10): `Emulators/Tools/{Ssh,SshKeygen,Tmux,Mutagen}Emulator.cs`, `Storage/Servers/`, `Services/{Ssh,ServerSide,ServerSetup,ServerBackend,Tmux,Mutagen}/`; the harness's `e2e/services/remote/`, `e2e/services/backend/`, `e2e/fixtures/remote.ts`; docs/testing/harness/remote.md |
+| Machines (R1) | `backend/src/Traika.Domain/Config/Machines/` (Machine, SshEndpoint, MachineIds, StoredMachines, FolderMapping(s)); `AppConfig.Machines` / `FolderMappings`; `Machines/` under `backend/src/Traika.Persistence/` `Entities`, `Configurations` and `Repositories`, migration `AddMachines`; `common/Traika.Protocol/Api/IMachinesApi.cs`, `Json/WireOmissions.cs`; `backend/src/Traika.Backend/Api/MachinesApi.cs`, `Machines/MachineGuard.cs` (the one place that refused another machine; replaced by `MachineRouter` in R4) |
 
-| SSH layer, relay, server mode (R2) | `backend/src/AgentsToolkit.Core/Services/Remote/` (RemoteService: Config\ the tray's SSH configuration, Ssh\ the command lines, SshProcess, failures, HostKeys\, Askpass\, Models\ ServerLayout); `backend/src/AgentsToolkit.Backend/Machines/` (ServerConnector, SshRelayConnector, ServerLink, SshConfigSync), `Api/ServerLaunchApi.cs`, `BackendMode.cs`; `backend/src/AgentsToolkit.BackendHost/` (`--server`, StopSignals, BackendLifetime); `backend/src/AgentsToolkit.Cli/Commands/RelayCommand.cs`, `AskpassCommand.cs`, `Relay/`, `Runner/Unix/ProcTable.cs`; `common/AgentsToolkit.Client/` (IBackendConnector, BackendChannel, BackendHandshake); `scripts/package-linux-server.sh`; `docs/protocol/relay.md`; `backend/tests/AgentsToolkit.Remote.IntegrationTests/` |
+| SSH layer, relay, server mode (R2) | `backend/src/Traika.Core/Services/Remote/` (RemoteService: Config\ the tray's SSH configuration, Ssh\ the command lines, SshProcess, failures, HostKeys\, Askpass\, Models\ ServerLayout); `backend/src/Traika.Backend/Machines/` (ServerConnector, SshRelayConnector, ServerLink, SshConfigSync), `Api/ServerLaunchApi.cs`, `BackendMode.cs`; `backend/src/Traika.BackendHost/` (`--server`, StopSignals, BackendLifetime); `backend/src/Traika.Cli/Commands/RelayCommand.cs`, `AskpassCommand.cs`, `Relay/`, `Runner/Unix/ProcTable.cs`; `common/Traika.Client/` (IBackendConnector, BackendChannel, BackendHandshake); `scripts/package-linux-server.sh`; `docs/protocol/relay.md`; `backend/tests/Traika.Remote.IntegrationTests/` |
 
-| Setup, update, clean (R3) | `backend/src/AgentsToolkit.Core/Services/ServerSetup/` (ServerSetupService; Scripts\ the server-side sh, embedded; Steps\, Flows\, Probe\, Records\, Archives\, Keys\, Sessions\, Failures\, Abstractions\); `backend/src/AgentsToolkit.Domain/Machines/` (the API's types); `common/AgentsToolkit.Protocol/Api/IMachinesApi.cs`, `common/AgentsToolkit.Client/Api/RemoteMachinesApi.cs`; `backend/src/AgentsToolkit.Backend/Api/MachinesApi.cs`, `Machines/` (MachineStore, MachinesWatch, ServerVerifier); `frontend/linux/src/agents_toolkit/protocol/` (models, api, backend); `frontend/macos/Sources/AgentsToolkitProtocol/Models/MachineSetup.swift`, `MachineRuns.swift`; `docs/protocol/methods.md` (Adding, updating and cleaning a server); `backend/tests/AgentsToolkit.Remote.IntegrationTests/` (Setup*Tests, TestBackend, SetupServer, ServerSnapshot) |
+| Setup, update, clean (R3) | `backend/src/Traika.Core/Services/ServerSetup/` (ServerSetupService; Scripts\ the server-side sh, embedded; Steps\, Flows\, Probe\, Records\, Archives\, Keys\, Sessions\, Failures\, Abstractions\); `backend/src/Traika.Domain/Machines/` (the API's types); `common/Traika.Protocol/Api/IMachinesApi.cs`, `common/Traika.Client/Api/RemoteMachinesApi.cs`; `backend/src/Traika.Backend/Api/MachinesApi.cs`, `Machines/` (MachineStore, MachinesWatch, ServerVerifier); `frontend/linux/src/traika_client/protocol/` (models, api, backend); `frontend/macos/Sources/TraikaProtocol/Models/MachineSetup.swift`, `MachineRuns.swift`; `docs/protocol/methods.md` (Adding, updating and cleaning a server); `backend/tests/Traika.Remote.IntegrationTests/` (Setup*Tests, TestBackend, SetupServer, ServerSnapshot) |
 
-| Links, merging, routing (R4) | `backend/src/AgentsToolkit.Backend/Machines/` (MachineLinks, ServerConnection, ServerData, ServerStamps, ServerScanPart, MachineRouter, ServerTerminals, IServerConnector), `State/MergedState.cs`, `Sessions/ScanMerge.cs`; `backend/src/AgentsToolkit.Domain/Accounts/SubscriptionKeys.cs`, `Machines/MachineConnection.cs`, `Sessions/ServerScan.cs`, `Launch/LaunchCommand.cs`; `common/AgentsToolkit.Protocol/Models/ServerSettings.cs`, `BackendStateViews.cs`; `backend/src/AgentsToolkit.Core/Services/Launch/Commands/MachineCommands.cs`, `Remote/Models/RemoteCommand.cs` (Of), `Remote/Ssh/SshCommandLine.cs` (Terminal); migration `AddMachineKeys`; `backend/tests/AgentsToolkit.Remote.IntegrationTests/RemoteAgentsTests.cs`, `RealRemoteAgentsTests.cs` |
+| Links, merging, routing (R4) | `backend/src/Traika.Backend/Machines/` (MachineLinks, ServerConnection, ServerData, ServerStamps, ServerScanPart, MachineRouter, ServerTerminals, IServerConnector), `State/MergedState.cs`, `Sessions/ScanMerge.cs`; `backend/src/Traika.Domain/Accounts/SubscriptionKeys.cs`, `Machines/MachineConnection.cs`, `Sessions/ServerScan.cs`, `Launch/LaunchCommand.cs`; `common/Traika.Protocol/Models/ServerSettings.cs`, `BackendStateViews.cs`; `backend/src/Traika.Core/Services/Launch/Commands/MachineCommands.cs`, `Remote/Models/RemoteCommand.cs` (Of), `Remote/Ssh/SshCommandLine.cs` (Terminal); migration `AddMachineKeys`; `backend/tests/Traika.Remote.IntegrationTests/RemoteAgentsTests.cs`, `RealRemoteAgentsTests.cs` |
 
-| Launch on a server, tmux, detached sessions (R5) | `backend/src/AgentsToolkit.Core/Services/ServerSessions/` (Tmux\ TrayTmux, TmuxConfiguration + `tmux.conf`, UserScope, AttachEnvironment; AttachCommands, ServerProjects), `Services/Launch/Models/ServerRun.cs`, `LaunchService.LaunchOnServer`, `OpenCommand` with a launch method, `Terminals/*` (`RunArguments` with a server run), `Remote/Ssh/SshCommandLine.cs` (Attach); `backend/src/AgentsToolkit.Cli/Commands/AttachCommand.cs`, `RunCommand.cs` (`--machine`, `--server-launch`), `Runner/Remote/` (ServerSessionRun, RemoteRunnerPlatform); `backend/src/AgentsToolkit.Backend/Machines/ServerLaunches.cs`, `IFolderSync.cs` + `NoFolderSync.cs` (R6's seam), `Runners/RunnerRegistry.cs` (FindRemote, ServerLaunchOf), `RunnerActions.cs` (FocusRemoteAsync, StopRemoteAsync), `Api/SessionsApi.cs` (launch names, detached marks, attach), `Api/ServerLaunchApi.cs` (`launch.prepareFolder`), `Rpc/BackendServer.cs` (DesktopIdle); `backend/src/AgentsToolkit.Domain/Config/Machines/ServerFolders.cs`; `backend/tests/AgentsToolkit.Remote.IntegrationTests/RemoteSessionsTests.cs`, `RealRemoteSessionsTests.cs`, `PseudoConsole.cs`, `SessionDriver.cs`; `docs/remote-agents/measurements/s3-tmux.md` |
+| Launch on a server, tmux, detached sessions (R5) | `backend/src/Traika.Core/Services/ServerSessions/` (Tmux\ TrayTmux, TmuxConfiguration + `tmux.conf`, UserScope, AttachEnvironment; AttachCommands, ServerProjects), `Services/Launch/Models/ServerRun.cs`, `LaunchService.LaunchOnServer`, `OpenCommand` with a launch method, `Terminals/*` (`RunArguments` with a server run), `Remote/Ssh/SshCommandLine.cs` (Attach); `backend/src/Traika.Cli/Commands/AttachCommand.cs`, `RunCommand.cs` (`--machine`, `--server-launch`), `Runner/Remote/` (ServerSessionRun, RemoteRunnerPlatform); `backend/src/Traika.Backend/Machines/ServerLaunches.cs`, `IFolderSync.cs` + `NoFolderSync.cs` (R6's seam), `Runners/RunnerRegistry.cs` (FindRemote, ServerLaunchOf), `RunnerActions.cs` (FocusRemoteAsync, StopRemoteAsync), `Api/SessionsApi.cs` (launch names, detached marks, attach), `Api/ServerLaunchApi.cs` (`launch.prepareFolder`), `Rpc/BackendServer.cs` (DesktopIdle); `backend/src/Traika.Domain/Config/Machines/ServerFolders.cs`; `backend/tests/Traika.Remote.IntegrationTests/RemoteSessionsTests.cs`, `RealRemoteSessionsTests.cs`, `PseudoConsole.cs`, `SessionDriver.cs`; `docs/remote-agents/measurements/s3-tmux.md` |
 
-| Folders (R6) | `backend/src/AgentsToolkit.Core/Services/FolderSync/` (Mutagen\, Git\, History\, Copies\, Helpers\, Models\), `Processes/KillOnCloseJob.cs`, `Paths/AppPaths.cs` (MutagenDir, FoldersDir); `backend/src/AgentsToolkit.Domain/Folders/`; `common/AgentsToolkit.Protocol/Api/IFoldersApi.cs`, `common/AgentsToolkit.Client/Api/RemoteFoldersApi.cs`; `backend/src/AgentsToolkit.Backend/Folders/` (FolderSync, FolderWorker, FolderWork, HistoryExchange, MutagenHost, FolderReviews, TurnEnds), `Api/FoldersApi.cs`, `Api/ServerFoldersApi.cs`, `Machines/IFolderSync.cs`; `backend/src/AgentsToolkit.Cli/Shim/` + the project's `mutagen-ssh` hosts; the clients' folder models and marks (`frontend/windows/.../Card/Helpers/FolderMarks.cs`, `frontend/linux/src/agents_toolkit/protocol/models/folders.py` + `domain/folders.py`, `frontend/macos/Sources/AgentsToolkitProtocol/Models/Folders.swift` + `FolderMapping.swift`, `AgentsToolkitPresentation/Card/FolderMarks.swift`); `backend/tests/AgentsToolkit.Remote.IntegrationTests/FolderSyncTests.cs`, `RealFolderSyncTests.cs`; `docs/remote-agents/measurements/s4-s5-folders.md` |
+| Folders (R6) | `backend/src/Traika.Core/Services/FolderSync/` (Mutagen\, Git\, History\, Copies\, Helpers\, Models\), `Processes/KillOnCloseJob.cs`, `Paths/AppPaths.cs` (MutagenDir, FoldersDir); `backend/src/Traika.Domain/Folders/`; `common/Traika.Protocol/Api/IFoldersApi.cs`, `common/Traika.Client/Api/RemoteFoldersApi.cs`; `backend/src/Traika.Backend/Folders/` (FolderSync, FolderWorker, FolderWork, HistoryExchange, MutagenHost, FolderReviews, TurnEnds), `Api/FoldersApi.cs`, `Api/ServerFoldersApi.cs`, `Machines/IFolderSync.cs`; `backend/src/Traika.Cli/Shim/` + the project's `mutagen-ssh` hosts; the clients' folder models and marks (`frontend/windows/.../Card/Helpers/FolderMarks.cs`, `frontend/linux/src/traika_client/protocol/models/folders.py` + `domain/folders.py`, `frontend/macos/Sources/TraikaProtocol/Models/Folders.swift` + `FolderMapping.swift`, `TraikaPresentation/Card/FolderMarks.swift`); `backend/tests/Traika.Remote.IntegrationTests/FolderSyncTests.cs`, `RealFolderSyncTests.cs`; `docs/remote-agents/measurements/s4-s5-folders.md` |
 
-| The Windows client's screens (R7) | `frontend/windows/src/AgentsToolkit.WinUI/Components/Machines/` (MachinesPage, AddMachineView, CleanMachineView + CleanWindowView, RunStepsView, MachinesUi; ViewModels\ MachinesViewModel, AddMachineViewModel.*, CleanMachineViewModel, RunViewModel, IMachinesActions; Helpers\ MachineStates, RunSteps, ProbeFindings, ExistingInstallChoices), `Components/Folders/` (FolderReviewView, FolderDetailsView; ViewModels\, Helpers\ FolderStates, IgnoreLines), `Components/Settings/ViewModels/SettingsViewModel.Machines.cs`, `Components/Card/Helpers/RecentPlaces.cs`, `CardViewModel.Machines.cs`, `Common/Shell/AgentActions.Machines.cs`, `AgentActions.Folders.cs`, `TrayController.Machines.cs`, `Demo/DemoMachines.cs`, `Resources/Texts.Machines.cs`, `Texts.Folders.cs`; tests under `frontend/windows/tests/AgentsToolkit.WinUI.Tests/Components/{Machines,Folders}/`; `docs/remote-agents/ui.md`; `docs/testing/windows/12-remote-agents.md` |
+| The Windows client's screens (R7) | `frontend/windows/src/Traika.WinUI/Components/Machines/` (MachinesPage, AddMachineView, CleanMachineView + CleanWindowView, RunStepsView, MachinesUi; ViewModels\ MachinesViewModel, AddMachineViewModel.*, CleanMachineViewModel, RunViewModel, IMachinesActions; Helpers\ MachineStates, RunSteps, ProbeFindings, ExistingInstallChoices), `Components/Folders/` (FolderReviewView, FolderDetailsView; ViewModels\, Helpers\ FolderStates, IgnoreLines), `Components/Settings/ViewModels/SettingsViewModel.Machines.cs`, `Components/Card/Helpers/RecentPlaces.cs`, `CardViewModel.Machines.cs`, `Common/Shell/AgentActions.Machines.cs`, `AgentActions.Folders.cs`, `TrayController.Machines.cs`, `Demo/DemoMachines.cs`, `Resources/Texts.Machines.cs`, `Texts.Folders.cs`; tests under `frontend/windows/tests/Traika.WinUI.Tests/Components/{Machines,Folders}/`; `docs/remote-agents/ui.md`; `docs/testing/windows/12-remote-agents.md` |
 
 Every path above was checked on 2026-12-10 (R1, and R2's row after R2) and 2026-12-11 (R3's to R7's rows): each
 exists.
@@ -365,7 +365,7 @@ Open for later stages:
 
 What is in place (the details in `docs/protocol/relay.md`):
 
-- **The tray's SSH configuration** (decision 8): `<data>/ssh/config` (0600, folder 0700), one `Host agents-toolkit-<id>`
+- **The tray's SSH configuration** (decision 8): `<data>/ssh/config` (0600, folder 0700), one `Host traika-<id>`
   per stored server (HostName, Port, User, IdentityFile + IdentitiesOnly when stored, UserKnownHostsFile = the tray's
   `<data>/ssh/known_hosts` then `~/.ssh/known_hosts`, StrictHostKeyChecking yes, ServerAlive 15 × 3, ConnectTimeout
   10), then `Match all` and `Include ~/.ssh/config` (the user's file for every host; R10); written by the desktop backend at its start and whenever a saved change alters the
@@ -373,7 +373,7 @@ What is in place (the details in `docs/protocol/relay.md`):
   are never written.
 - **Targets and command lines** (`Core/Services/Remote`): `SshTarget`, `RemoteCommand` (exec + POSIX-quoted words),
   `SshExecutable` (System32\OpenSSH, /usr/bin, PATH), `SshCommandLine.Batch` (the relay: `-F … -T -o BatchMode=yes
-  agents-toolkit-<id> -- "exec '.local/lib/agents-toolkit/current/agents-toolkit-cli' 'relay'"`), `SshCommandLine.WithPassword`
+  traika-<id> -- "exec '.local/lib/traika/current/traika-cli' 'relay'"`), `SshCommandLine.WithPassword`
   (the setup login through askpass); `SshProcess` (no window, stdio redirected, stderr kept and logged, closed input then
   a kill after 3 s; `RunAsync` runs a command to its end, stdin open until ssh exits), `RemoteCommand.Reporting` +
   `RemoteExit` (the exit code as the output's last line: the Windows client crashed at exit in 4 of the first 6
@@ -383,9 +383,9 @@ What is in place (the details in `docs/protocol/relay.md`):
   ssh-keyscan (the Windows build offers a key exchange it does not support); fingerprint as ssh shows it; a confirmed
   key replaces the host's lines in the tray's `known_hosts`.
 - **Askpass** (decision 10): `AskpassVault` (passwords in memory by a 256-bit reference, until the ticket is disposed or
-  30 min), the CLI as `SSH_ASKPASS` (`SSH_ASKPASS_REQUIRE=force`, `AGENTS_TOOLKIT_ASKPASS`, `AGENTS_TOOLKIT_INSTANCE`), which
+  30 min), the CLI as `SSH_ASKPASS` (`SSH_ASKPASS_REQUIRE=force`, `TRAIKA_ASKPASS`, `TRAIKA_INSTANCE`), which
   asks the backend `askpass.password`; password prompts only.
-- **CLI `relay`**: the user's backend channel, starting `agents-toolkit-backend --server` (without relay's stdio) when none
+- **CLI `relay`**: the user's backend channel, starting `traika-backend --server` (without relay's stdio) when none
   listens, bytes both ways until either side closes, nothing else on stdout, a failure on stderr; the data folder 0700
   before its log. On Linux the runner reads `/proc` instead of `ps`.
 - **Server mode** (`--server`, `BackendMode.Server`): a runner counts as company; SIGTERM / SIGINT stop it cleanly; the
@@ -397,7 +397,7 @@ What is in place (the details in `docs/protocol/relay.md`):
   build checked) → `ServerLink` (the C# client's `RemoteBackend` over the ssh process, reconnecting with a new ssh). A
   failure is `machineUnavailable` with a `ServerConnectException` (`ServerProblem`) inside. Nothing routes there yet:
   `MachineGuard` refuses every other machine.
-- **Server package**: `scripts/package-linux-server.sh` → `agents-toolkit-server-<version>-linux-<x64|arm64>.tar.gz`
+- **Server package**: `scripts/package-linux-server.sh` → `traika-server-<version>-linux-<x64|arm64>.tar.gz`
   (backend + CLI self-contained, `-p:IdePlugins=false`); CI's Linux package job builds both, checks that the x64 one
   answers hello through relay, uploads `release-linux-server`, and the release lists them.
 
@@ -405,7 +405,7 @@ What was verified, on Windows only (OpenSSH for Windows 9.5p2): every .NET test 
 clients (Domain 201, Core 734, Persistence 96, Backend 94, Protocol 19, CLI 86, WinUI 274, UI 255, TestEngine 29,
 Sandbox 101, the CLI's Docker tests 5); the Linux client's pytest (1103, 3 skipped), ruff and pyright (strict); the
 WinUI client's build; `package-linux-server.sh x64` (the archive holds the backend and the CLI only); and
-`AgentsToolkit.Remote.IntegrationTests` against debian:12-slim, ubuntu:22.04, ubuntu:24.04 and ubuntu:26.04 containers
+`Traika.Remote.IntegrationTests` against debian:12-slim, ubuntu:22.04, ubuntu:24.04 and ubuntu:26.04 containers
 with a hand-installed linux-x64 server part: an untrusted host key refused, the key read through ssh and trusted, hello
 and `sessions.scan` through relay with the build check, the data folder 0700, `launch.apps` refused and logged, the
 backend gone 3 s after the last connection, a clean SIGTERM stop, and a password login through the CLI as askpass.
@@ -446,11 +446,11 @@ run); no e2e run; no client was started against the new backend.
 
 Open for later stages:
 
-- **R3**: the installer must put the server part into `~/.local/lib/agents-toolkit/<build>/` and link `current` (the path
-  the relay runs; `ServerLayout`); the package's folder is `agents-toolkit-server-<version>-linux-<arch>`. Setup commands
+- **R3**: the installer must put the server part into `~/.local/lib/traika/<build>/` and link `current` (the path
+  the relay runs; `ServerLayout`); the package's folder is `traika-server-<version>-linux-<arch>`. Setup commands
   run as `RemoteCommand.Reporting` through `RemoteService.PasswordCommand` + `SshProcess.RunAsync` (ssh's own exit code
   is unreliable on Windows); the key-file and "as in my SSH configuration" logins have no command line yet; a
-  password piped to `sudo -S` is unmeasured (S1b); the host-key probe logs in as `agents-toolkit` with no method (a failed
+  password piped to `sudo -S` is unmeasured (S1b); the host-key probe logs in as `traika` with no method (a failed
   attempt in the server's log; fail2ban may count it). Verify step: `StartRelay` writes the machine into the
   configuration even before it is stored.
 - **R4**: route through `ServerLink`s (one per connected server), stamp the machine id on merged items; the server's
@@ -459,32 +459,32 @@ Open for later stages:
 - **R5**: the CLI's `run` on a server must use `TokenProtectors.ForServer` and check OpenSSL before it decrypts (it
   uses the key ring today, and would abort without libssl); whether the server's backend and tmux survive the last
   logout without linger (S6).
-- The server layout above said `.local/share/agents-toolkit/`; the code (AppPaths) uses `.local/share/AgentsToolkit/`, as on
+- The server layout above said `.local/share/traika/`; the code (AppPaths) uses `.local/share/Traika/`, as on
   a desktop, and the layout now says so.
 
 ### R3 — done 2026-12-11
 
 What is in place:
 
-- **Server-side scripts** (`backend/src/AgentsToolkit.Core/Services/ServerSetup/Scripts/`, POSIX sh, LF, embedded in Core):
+- **Server-side scripts** (`backend/src/Traika.Core/Services/ServerSetup/Scripts/`, POSIX sh, LF, embedded in Core):
 
 | File | Runs as | What |
 |---|---|---|
-| `wrapper.sh` | the setup login | design (f) of the measurements, the one ssh command argument (`exec sh -c '<wrapper>' agents-toolkit-wrapper <N> <sha256> <root\|user>`); stdin = password line (empty without one) + the script's N bytes. Prints `agents-toolkit-elevation: root\|sudo-nopasswd\|sudo-password`; exits 90 mktemp, 91 no password line, 92 damaged, 93 no sudo, 94 sudo needs a password but the line was empty; `user` mode runs the script as the login; the EXIT trap prints `agents-toolkit-exit:N`; HUP, INT, PIPE and TERM (a terminated session) remove its folder and print no exit line, so the tray takes the session for lost and follows the step's job |
-| `lib.sh` | — | after every script's preamble: marks (`agents-toolkit-<kind>: <text>`), the install record (one key a line, read back by sed: `version, owner, build, state (installing\|installed\|cleaned), packagesAdded, userCreated, lingerSet, updatedAt`; 0644 in `/var/lib/agents-toolkit-remote/`), packages (`at_missing_packages`: libssl3 counts when libssl3t64 is there; `at_ensure_packages`: `dpkg --configure -a` (dpkg itself never waits for its lock: `at_dpkg` runs it again while it says the lock is taken, up to 5 min, as apt's `DPkg::Lock::Timeout=300` does), the names into the record before apt, `apt-get update` and `install` tried again together up to 5 times with pauses of 10 – 40 s, then the set added = installed now − the list before **this job** (`packages-before`, taken once per job token); `at_purge_packages`: `dpkg --purge` passes with `SUDO_FORCE_REMOVE=yes` (through `at_dpkg`), a package something now needs kept and named `agents-toolkit-kept:`), the service user's processes from /proc, the ancestry, and jobs |
-| `probe.sh` | setup login, `user` mode | facts (`agents-toolkit-fact: name=value`: os-id, os-version, os-name, machine, glibc, free-kb of /home, systemd, sudo, service-user, missing, record yes\|no\|unreadable) and the record's lines |
+| `wrapper.sh` | the setup login | design (f) of the measurements, the one ssh command argument (`exec sh -c '<wrapper>' traika-wrapper <N> <sha256> <root\|user>`); stdin = password line (empty without one) + the script's N bytes. Prints `traika-elevation: root\|sudo-nopasswd\|sudo-password`; exits 90 mktemp, 91 no password line, 92 damaged, 93 no sudo, 94 sudo needs a password but the line was empty; `user` mode runs the script as the login; the EXIT trap prints `traika-exit:N`; HUP, INT, PIPE and TERM (a terminated session) remove its folder and print no exit line, so the tray takes the session for lost and follows the step's job |
+| `lib.sh` | — | after every script's preamble: marks (`traika-<kind>: <text>`), the install record (one key a line, read back by sed: `version, owner, build, state (installing\|installed\|cleaned), packagesAdded, userCreated, lingerSet, updatedAt`; 0644 in `/var/lib/traika-remote/`), packages (`at_missing_packages`: libssl3 counts when libssl3t64 is there; `at_ensure_packages`: `dpkg --configure -a` (dpkg itself never waits for its lock: `at_dpkg` runs it again while it says the lock is taken, up to 5 min, as apt's `DPkg::Lock::Timeout=300` does), the names into the record before apt, `apt-get update` and `install` tried again together up to 5 times with pauses of 10 – 40 s, then the set added = installed now − the list before **this job** (`packages-before`, taken once per job token); `at_purge_packages`: `dpkg --purge` passes with `SUDO_FORCE_REMOVE=yes` (through `at_dpkg`), a package something now needs kept and named `traika-kept:`), the service user's processes from /proc, the ancestry, and jobs |
+| `probe.sh` | setup login, `user` mode | facts (`traika-fact: name=value`: os-id, os-version, os-name, machine, glibc, free-kb of /home, systemd, sudo, service-user, missing, record yes\|no\|unreadable) and the record's lines |
 | `root-check.sh` | `root` mode | the probe's second call: `uid=0` once elevation worked |
-| `prepare.sh` | root | another install's record refused (`foreign`, 70), an account `agents-toolkit` with no record (`user-taken`, 71), a record that does not read (`broken`, 72); else the first record (state `installing`) |
+| `prepare.sh` | root | another install's record refused (`foreign`, 70), an account `traika` with no record (`user-taken`, 71), a record that does not read (`broken`, 72); else the first record (state `installing`) |
 | `packages.sh` | root, job | `at_ensure_packages` (the plan's list + sudo when missing) |
-| `service-user.sh` | root | `useradd -m -s /bin/bash agents-toolkit` when missing (the record's `userCreated` first); the key appended to `authorized_keys` by the service user itself (`runuser`) |
-| `linger.sh` | root | `loginctl enable-linger` + record; without systemd `agents-toolkit-result: unavailable`, exit 0 |
-| `install-helper.sh` | root | the helper's text after `# ==== the helper follows ====`; installed 0755 root at `/usr/local/lib/agents-toolkit-remote/agents-toolkit-remote`, the rule `agents-toolkit ALL=(root) NOPASSWD: <helper>` (0440) in `/etc/sudoers.d/agents-toolkit-remote` after `visudo -cf` |
-| `agents-toolkit-remote.sh` | root (sudo by the service user, or a setup login) | **the helper**: `update <token>` (packages ensured, the build `current` names recorded, state `installed`) and `clean <token> [sign-ins] [transcripts] [projects]` (the service user's processes stopped but the caller's ancestry, its /tmp and /var/tmp entries removed, the user-clean part as the service user when not all three kinds, linger off, helper + rule removed, the record's packages purged; all three: the account expired first (no login can start a process between the stop and `userdel`), `userdel -r` tried up to 3 times, the group, `/etc/*-` backups refreshed, deferred until the service user's own spared processes have ended when that user's session asked (`user-removal-pending`), then the record directory; fewer: the record kept as `cleaned` with the owner and `userCreated`, so the account left stays this install's; 20 s after the status `/run/agents-toolkit-remote` goes). Placeholders `# @lib` and `# @args` (through a setup login: `[ "${1:-}" = --job ] \|\| set -- <words>`: the job, a copy of the script, keeps its own arguments) |
-| `agent.sh` | service user (key), job | the dotfiles saved once, `timeout 900 sh -c 'curl -fsSL "$url" \| "$runner"'` with `CODEX_NON_INTERACTIVE=1`, tried up to 3 times (a vendor's download was cut short once), `~/.local/bin/$command` checked, `agents-toolkit-version:` |
-| `upload.sh` | service user (key) | the ssh command argument (`… agents-toolkit-upload <N> <sha256> <build> <folder>`), stdin = the archive: N bytes, hash checked (`refused: damaged`, 92), unpacked into `~/.local/lib/agents-toolkit/<build>/`, 0755 on the executables, `current` switched atomically, backends of other builds sent SIGTERM, other build folders removed |
+| `service-user.sh` | root | `useradd -m -s /bin/bash traika` when missing (the record's `userCreated` first); the key appended to `authorized_keys` by the service user itself (`runuser`) |
+| `linger.sh` | root | `loginctl enable-linger` + record; without systemd `traika-result: unavailable`, exit 0 |
+| `install-helper.sh` | root | the helper's text after `# ==== the helper follows ====`; installed 0755 root at `/usr/local/lib/traika-remote/traika-remote`, the rule `traika ALL=(root) NOPASSWD: <helper>` (0440) in `/etc/sudoers.d/traika-remote` after `visudo -cf` |
+| `traika-remote.sh` | root (sudo by the service user, or a setup login) | **the helper**: `update <token>` (packages ensured, the build `current` names recorded, state `installed`) and `clean <token> [sign-ins] [transcripts] [projects]` (the service user's processes stopped but the caller's ancestry, its /tmp and /var/tmp entries removed, the user-clean part as the service user when not all three kinds, linger off, helper + rule removed, the record's packages purged; all three: the account expired first (no login can start a process between the stop and `userdel`), `userdel -r` tried up to 3 times, the group, `/etc/*-` backups refreshed, deferred until the service user's own spared processes have ended when that user's session asked (`user-removal-pending`), then the record directory; fewer: the record kept as `cleaned` with the owner and `userCreated`, so the account left stays this install's; 20 s after the status `/run/traika-remote` goes). Placeholders `# @lib` and `# @args` (through a setup login: `[ "${1:-}" = --job ] \|\| set -- <words>`: the job, a copy of the script, keeps its own arguments) |
+| `agent.sh` | service user (key), job | the dotfiles saved once, `timeout 900 sh -c 'curl -fsSL "$url" \| "$runner"'` with `CODEX_NON_INTERACTIVE=1`, tried up to 3 times (a vendor's download was cut short once), `~/.local/bin/$command` checked, `traika-version:` |
+| `upload.sh` | service user (key) | the ssh command argument (`… traika-upload <N> <sha256> <build> <folder>`), stdin = the archive: N bytes, hash checked (`refused: damaged`, 92), unpacked into `~/.local/lib/traika/<build>/`, 0755 on the executables, `current` switched atomically, backends of other builds sent SIGTERM, other build folders removed |
 
-  Jobs (long steps): `at_job <name> <token>` copies the script into the job folder (root `/run/agents-toolkit-remote/jobs/`,
-  0700; the service user `~/.local/lib/agents-toolkit/jobs/`), starts it detached with `--job` (root: `systemd-run
+  Jobs (long steps): `at_job <name> <token>` copies the script into the job folder (root `/run/traika-remote/jobs/`,
+  0700; the service user `~/.local/lib/traika/jobs/`), starts it detached with `--job` (root: `systemd-run
   --collect` where systemd runs; user: `systemd-run --user`; else `setsid`) and follows `<name>.log` until
   `<name>.status` says `done <code>`. The same token again follows a running job, reports a finished one, restarts a dead
   one once; another token waits for a running job, then starts a new one. Followers never delete job files.
@@ -500,7 +500,7 @@ What is in place:
   refused; every text scrubbed; cancellation kills the step's ssh), SetupTarget (setup login: askpass or key/config;
   service user before it is stored; stored server), StepLimits, ProbeFlow, SetUpFlow + SetUpPlan, UpdateFlow, CleanFlow,
   SharedSteps, SetupContext; `Probe\` ProbeFacts, ServerSupport; `Records\` InstallRecord, ExistingInstalls, InstallId
-  (`<data>/install-id`); `Archives\` ServerArchives (`server/` beside the backend or `AGENTS_TOOLKIT_SERVER_PACKAGES`) +
+  (`<data>/install-id`); `Archives\` ServerArchives (`server/` beside the backend or `TRAIKA_SERVER_PACKAGES`) +
   ServerArchive; `Keys\` PublicKeys, KeyMaker; `Sessions\` SetupSessions + SetupSession; `Failures\` StepFailures,
   SecretScrubber, SetupFailedException; `Abstractions\` IServerVerifier, IMachineStore, ISshRunner. In `Remote\`:
   `SshCommandLine.WithKey`, `PreferredAuthentications=password,keyboard-interactive` and keep-alive on the setup login,
@@ -530,7 +530,7 @@ The API as it ended up (protocol 3, added without a version change):
 | `machines.hostKey` | address, port → HostKeyOffer `{address, port, trusted, keyType?, fingerprint?, failure?}` |
 | `machines.trustHostKey` | address, port, fingerprint → HostKeyOffer (trusted only while the server still presents that key) |
 | `machines.publicKeys` | → PublicKeyFile[] `{path, type, fingerprint, comment?, identityFile?}` |
-| `machines.createKey` | → PublicKeyFile (`id_ed25519_agents_toolkit[_N]`, never overwriting) |
+| `machines.createKey` | → PublicKeyFile (`id_ed25519_traika[_N]`, never overwriting) |
 | `machines.probe` | login: SetupLogin `{address, port, user, auth: password\|keyFile\|sshConfig, identityFile?, password?}` → MachineProbe `{session?, failure?, osId?, osVersion?, osName?, cpu?, architecture?, rootAccess?, freeMegabytes, glibc?, systemd, missingPackages[], existing?: {kind, build?, userCreated, packagesAdded[]}}` |
 | `machines.setUp` | run, session, request `{name, publicKey, agents[]}` → MachineRunOutcome `{machine?, failure?, keptPackages[]}` |
 | `machines.update` | run, machineId → MachineRunOutcome |
@@ -591,7 +591,7 @@ Bash (modes and owners checked, and its archive is the one the integration runs 
 a .NET 10 SDK container (Alpine, 10.0.403) as a non-root user on a copy of the tree: Domain 207, Core 892, Persistence
 94, Backend 103 (`Paths!=Windows`), Protocol 23, CLI 86.
 
-`AgentsToolkit.Remote.IntegrationTests` through the backend's API (a desktop backend of this build on scratch folders,
+`Traika.Remote.IntegrationTests` through the backend's API (a desktop backend of this build on scratch folders,
 served on a scratch channel, driven by the C# client; the CLI of this build as askpass helper), containers with sshd and
 no systemd, compared with a snapshot taken before setup (accounts and groups, packages by name and state, linger,
 processes by user, files under /etc /usr/local /var/lib /home /tmp /root with mode, owner and content hash; left out:
@@ -607,7 +607,7 @@ libssl3t64 on Ubuntu 24.04 and 26.04, openssl-provider-legacy and perl-base on 2
 | debian:13-slim | the setup login's sshd session killed (`kill -9`) while apt printed: the step tried again with the same token, followed the job (`packages.status` = `done 0`), setup done; full clean through the helper; snapshot identical | passed |
 | ubuntu:24.04 | setup, then the record's owner changed: probe `foreign` + `foreignInstall` + a session, `machines.update` refused `foreignInstall`, clean through the session; snapshot identical | passed |
 | ubuntu:26.04 with sudo-rs | probe `sudoPassword` through sudo-rs, setUp, update, full clean through the helper (sudo-rs runs the rule); snapshot identical | passed in round 2; round 1 met the account-removal race (the confirm step's login landed while the helper removed the account), fixed |
-| ubuntu:24.04 (`AGENTS_TOOLKIT_TEST_AGENTS=1`) | setUp with Claude Code, Codex and Antigravity by their vendors' installers, the three in `~/.local/bin`, full clean; snapshot identical | passed in round 2 (about 7½ min); round 1: Claude's download was cut short (`curl: (18)`), reported as `stepFailed` with the installer's text; the installer is tried up to 3 times since |
+| ubuntu:24.04 (`TRAIKA_TEST_AGENTS=1`) | setUp with Claude Code, Codex and Antigravity by their vendors' installers, the three in `~/.local/bin`, full clean; snapshot identical | passed in round 2 (about 7½ min); round 1: Claude's download was cut short (`curl: (18)`), reported as `stepFailed` with the installer's text; the installer is tried up to 3 times since |
 | debian:12-slim, ubuntu:22.04 / 24.04 / 26.04 | R2's relay checks, the part installed by hand from the script-built archive | passed; Debian 12 once missed its "backend gone 15 s after the last connection" check under the run's load and passed when run again (R2's path, untouched by R3) |
 | debian:12-slim, ubuntu:24.04 | another package manager's run holds dpkg's lock (`BusyDpkg`: a local package whose postinst sleeps 25 s) while setup's packages step and the clean's purge run: both wait ("dpkg is busy …"), nothing kept; snapshot identical | passed; before the fix setup failed in `packages` (`stepFailed`, "dpkg frontend lock was locked by another process") |
 | debian:12-slim, ubuntu:24.04 | the wrapper running a step, its process group sent SIGTERM (as `terminate-user` does): no `/tmp/tmp.*` left, no exit line | passed; before the fix the folder stayed |
@@ -629,8 +629,8 @@ Seen, with run 5's timings:
 |---|---|
 | Probe | every fact as the machine says (`ubuntu` 26.04, x86_64, glibc 2.43, free space, systemd); `sudoPassword` through askpass and the wrapper with that password; missing: tmux; 7 s with the host key read and a key made |
 | setUp, three agents | 78 s: prepare 4, packages 7 (tmux and libevent), service user 2, linger 2, helper 4, upload 4, Claude 24, Codex 14, Antigravity 9, record 6, verify 1 |
-| Root jobs | transient system units `agents-toolkit-<job>-<pid>.service` in `system.slice`, audit session unset (outside every login session); log and status in `/run/agents-toolkit-remote/jobs/` (0700); `--collect` leaves no unit |
-| The service user's jobs | `systemd-run --user` units `agents-toolkit-agent-<cli>-<pid>.service` in `user@<uid>.service/app.slice`. Before linger the new account had no manager and no `/run/user/<uid>`; `enable-linger` started both at once (`State=lingering`), before any login. `systemd-run --user` needs only `XDG_RUNTIME_DIR` (the manager's private socket): without `DBUS_SESSION_BUS_ADDRESS`, or with it pointing nowhere, it works; with neither it exits 1 ("… not defined") and the job falls back to `setsid` |
+| Root jobs | transient system units `traika-<job>-<pid>.service` in `system.slice`, audit session unset (outside every login session); log and status in `/run/traika-remote/jobs/` (0700); `--collect` leaves no unit |
+| The service user's jobs | `systemd-run --user` units `traika-agent-<cli>-<pid>.service` in `user@<uid>.service/app.slice`. Before linger the new account had no manager and no `/run/user/<uid>`; `enable-linger` started both at once (`State=lingering`), before any login. `systemd-run --user` needs only `XDG_RUNTIME_DIR` (the manager's private socket): without `DBUS_SESSION_BUS_ADDRESS`, or with it pointing nowhere, it works; with neither it exits 1 ("… not defined") and the job falls back to `setsid` |
 | Linger, helper, rule | `Linger=yes`; `visudo -c` (sudo-rs's) parses; `sudo -n -l` as the service user lists exactly `(root) NOPASSWD: <helper>`; the helper runs without a password, `sudo -n true` is refused |
 | Modes | helper folder and helper 0755 root, rule 0440 root, record folder 0755 and record 0644 root, root job folder 0700 root, home 0750 (`HOME_MODE`), `.ssh` 0700, `authorized_keys` 0600, data folder 0700, the executables 0755, the user job folder 0700; record `installed`, the build, `userCreated` and `lingerSet` true |
 | Verify | as the service user with the key: each agent's `--version` by absolute path, `bwrap --ro-bind / / true`; through relay: hello with the build check, `sessions.scan`, `installations` of each agent (Claude native, Codex standalone and the machine's own npm copy in `/usr/local/bin`, which is first on the server backend's PATH, Antigravity script) |
@@ -667,7 +667,7 @@ Follow-ups done the same day (not committed):
 - **Packaging (decision 23)**: every package carries both archives, built by `package-linux-server.sh` from the same
   checkout in the same run: `server/` beside the backend in the Windows (`app\server\`) and Linux (`app/server/`)
   packages and the source installers' folders, `Contents/Resources/server` in the macOS bundle (`build-app.sh`, release
-  builds, with the bundle's own build string through `AGENTS_TOOLKIT_BUILD`; Resources is sealed by the bundle's signature,
+  builds, with the bundle's own build string through `TRAIKA_BUILD`; Resources is sealed by the bundle's signature,
   `Contents/Helpers` would need one per data file). `ServerArchives` looks there when `server/` is not beside the
   backend. `publish-windows.ps1` runs the script through Git for Windows' bash (never `bash` from PATH, which may be
   WSL's) and stops with a clear error without it, so one script writes the layout, modes and owner on every OS. The
@@ -678,7 +678,7 @@ Follow-ups done the same day (not committed):
   (one anchored bash step), Linux's also that the package's x64 part answers hello through relay; the separate
   `release-linux-server` artifact and its release row are gone (every package carries the part). A Debug run has no
   `server/`: setup fails at once with `archiveMissing` (step `upload`, the architecture's archive named in the detail),
-  covered by a Core test; docs/testing/development.md says how to point `AGENTS_TOOLKIT_SERVER_PACKAGES` at archives of
+  covered by a Core test; docs/testing/development.md says how to point `TRAIKA_SERVER_PACKAGES` at archives of
   the same build.
   Verified: on Windows, `package-windows.ps1` (both archives in `app\server\`; 236 entries each: the folder 0755, three
   executables 0755, 232 files 0644, all 0/0, listed with GNU tar and Windows' bsdtar; the archives' build string equal to
@@ -708,7 +708,7 @@ Open for later stages:
   change yet).
 - "As in my SSH configuration" takes the address as a real host name: a `Host` alias of the user's configuration is not
   resolved for the host key read or the stored machine.
-- `/run/agents-toolkit-remote/jobs` keeps finished jobs until a clean or a reboot; a clean through the helper whose ssh dies
+- `/run/traika-remote/jobs` keeps finished jobs until a clean or a reboot; a clean through the helper whose ssh dies
   after the rule is gone is confirmed only by a probe with a setup login.
 
 ### R4 — done 2026-12-11
@@ -748,7 +748,7 @@ What is in place:
   the link goes), `ServerStamps`, `ServerScanPart`, `MachineRouter` (replaces `MachineGuard`: this computer's calls here,
   a stored server's to its backend with a 60 s limit and its own typed errors, a lost link or no answer
   `machineUnavailable`, an unknown id or a server not connected `machineUnavailable` before anything runs),
-  `ServerTerminals` (asks the server's `launch.*Command`, wraps the answer as `ssh -F <config> -t agents-toolkit-<id> --
+  `ServerTerminals` (asks the server's `launch.*Command`, wraps the answer as `ssh -F <config> -t traika-<id> --
   "cd <home> && exec env <vars> <program> <args>"` and opens the system's terminal with it), `IServerConnector`
   (`ServerConnector`; `RemoteBackend` connects without reconnecting by itself for a link). `State/MergedState` (published
   state: this computer's, then each server's subscriptions and settings as last published in this run),
@@ -922,8 +922,8 @@ What is in place:
   Neovim through the helpers, unchanged (the IDE launch's id is the server launch's) — with the local runner `run
   --machine <id> --launch <id> --new --server-cwd <copy> <agent words>`; the launch watch settles it by its id.
   **`ServerSessionRun`** (`Cli/Runner/Remote`): uses the pass up (a restored terminal starts nothing), runs `ssh -F <the
-  tray's config> -t -o ServerAliveInterval=5 -o ServerAliveCountMax=3 agents-toolkit-<id> -- "exec
-  '.local/lib/agents-toolkit/current/agents-toolkit-cli' 'attach' …"` in the Windows job / Unix process group the system's
+  tray's config> -t -o ServerAliveInterval=5 -o ServerAliveCountMax=3 traika-<id> -- "exec
+  '.local/lib/traika/current/traika-cli' 'attach' …"` in the Windows job / Unix process group the system's
   platform prepares (`RemoteRunnerPlatform` over it), attaches to the local backend with `machine` and `launch`, and ends
   with 0 on ssh's 0 or a stop, with ssh's code after a lost connection (a line says the agent goes on there; no "Press
   Enter": the runner never waits on a dead terminal), or as a failure that keeps its window when the session was gone
@@ -952,7 +952,7 @@ What is in place:
 - **Protocol** (4, added without a version change): `ActiveSession.launch` and `detached`, `SessionFocusOutcome.localPid`,
   `sessions.attach`, `launch.prepareFolder` (a server's backend only), the runner's `machine` and `serverLaunch`; the
   samples and the clients' fixtures; `docs/protocol` (README, methods, types, runner "A server's session", relay
-  "agents-toolkit-cli attach", ide-helpers, samples).
+  "traika-cli attach", ide-helpers, samples).
 
 Decisions taken here (nothing settled them before):
 
@@ -1064,7 +1064,7 @@ What is in place:
 - **Mutagen in the product** (`Core/Services/FolderSync/Mutagen`). Version 0.18.1 pinned with the SHA-256 of each of the
   six archives (Windows, macOS, Linux; x64 and arm64), downloaded from Mutagen's GitHub release on the first mapping
   (resumable with HTTP ranges, given up after a minute without bytes, progress in the folder's state), or taken from the
-  folder `AGENTS_TOOLKIT_MUTAGEN_ARCHIVES` names (tests, machines without GitHub). Only the CLI and its agents bundle are
+  folder `TRAIKA_MUTAGEN_ARCHIVES` names (tests, machines without GitHub). Only the CLI and its agents bundle are
   unpacked, into `<data>/mutagen/<version>` (a `.new` folder moved into place, then a marker). The daemon runs as the
   backend's child (`daemon run`, a kill-on-close job on Windows) with its own `MUTAGEN_DATA_DIRECTORY`
   (`<data>/mutagen/data`), `MUTAGEN_DISABLE_AUTOSTART=1`, `MUTAGEN_SSH_PATH` = the shim; a daemon left by a killed
@@ -1167,7 +1167,7 @@ What was verified:
   after the cut, in step 71 s after it (24 s after the drop ended: Mutagen's and the connection's retries), the file
   made meanwhile carried; unmap with the copy deleted; full clean through the helper, the machine compared with its
   snapshot: nothing of the tray's left. The first run of it found the tracked-file gap (` D tests/.coveragerc` on the
-  server), fixed above. Afterwards: no `agents-toolkit` account, no install record, no throwaway login, no nft table or
+  server), fixed above. Afterwards: no `traika` account, no install record, no throwaway login, no nft table or
   timer of the run.
 
 What was not verified:
@@ -1178,7 +1178,7 @@ What was not verified:
 - macOS and Linux as the local side through the backend itself (the backend's Unix code ran in unit tests on both; S4
   drove Mutagen with the product's shim script on both, outside the backend).
 - Mutagen downloaded by the product from GitHub in a full flow: every flow above took the archive from a folder
-  (`AGENTS_TOOLKIT_MUTAGEN_ARCHIVES`). The installer alone ran against GitHub on this host: the first attempt stalled at 86
+  (`TRAIKA_MUTAGEN_ARCHIVES`). The installer alone ran against GitHub on this host: the first attempt stalled at 86
   of 97 MiB and ended as a download problem after a minute without bytes; the next resumed with a range request and
   finished in 1.4 s, the hash checked, the staging folder left empty.
 - A laptop's sleep; an IDE open on a watched tree; a slow or lossy network (only the LAN VM and loopback containers);
@@ -1262,7 +1262,7 @@ Verified:
   package (build without warnings, tests 55 + 65) for `machines.rename`; the .NET units also in a Linux SDK container
   (Alpine, filtered as CI does): Domain 254, Core 988, Persistence 96, Backend 131, Protocol 29, Cli 100.
 - The WinUI client builds without warnings (Debug, test build); `publish-windows.ps1` (NativeAOT): no warning, trimming
-  ones included, `agents-toolkit.exe` 19.8 MB native, `mutagen-ssh\ssh.exe` and `scp.exe` in the output (the package zips
+  ones included, `traika.exe` 19.8 MB native, `mutagen-ssh\ssh.exe` and `scp.exe` in the output (the package zips
   that output whole).
 - The walk on a Windows 11 VM (this branch's test build in a sandbox of its own: home, data folder, keys) against an
   Ubuntu 26.04 VM with a throwaway sudo login, Console window as the method, English light and Russian dark, 100 % and
@@ -1304,8 +1304,8 @@ and texts ([ui.md](ui.md); its part "The macOS client (R8)" lists the files and 
   choices drafted, written by OK / Apply), Add machine, Clean, the folder review, a server's tiles and sessions on the
   card, as R7 has them (U1 – U21), with U19 (the folder mark after the server's name, "detached" last, also after a
   subscription's name), U20 (Recent and Resume through the mapping) and U21 (a run's result above its steps).
-- Models and helpers in `AgentsToolkitPresentation` (no AppKit) with the WinUI client's tests ported; views, the three
-  windows (`add-machine`, `clean-machine`, `folder-review`) and the shell's calls in `AgentsToolkitApp`. The password is an
+- Models and helpers in `TraikaPresentation` (no AppKit) with the WinUI client's tests ported; views, the three
+  windows (`add-machine`, `clean-machine`, `folder-review`) and the shell's calls in `TraikaApp`. The password is an
   `NSSecureTextField` the window's holder owns: the model gets a read and a clear function only, the test engine reports
   `isEmpty`.
 - Texts: the 268 remote keys of `Strings.resx` / `Strings.ru.resx` under the same names (`RemoteTexts(+Russian).swift`),
@@ -1400,7 +1400,7 @@ Verified:
   each, every one looked at: REM-01 – 07, 11, 12's way in, 14 – 16, 18 – 24; the repository's images come from it.
 - The real-server walk on the same VM through `localhost` (a throwaway sudo login made and removed by root; the client
   in the harness's sandbox with Ptyxis as terminal; the merged tree's server part 0.10.0 and the pinned Mutagen archive
-  through `AGENTS_TOOLKIT_SERVER_PACKAGES` / `AGENTS_TOOLKIT_MUTAGEN_ARCHIVES`), one pass from end to end (14 min): REM-10
+  through `TRAIKA_SERVER_PACKAGES` / `TRAIKA_MUTAGEN_ARCHIVES`), one pass from end to end (14 min): REM-10
   (a part an earlier pass left, another install's now: Clean first in place, then a new Add), Add machine with all
   nine steps → connected; REM-13 (Claude switched 2.1.346 → 2.1.332 through `ssh -t`); REM-12's way in
   (`claude setup-token` running on the server, closed where a person signs in); REM-15 (review, first copy, the agent
@@ -1416,7 +1416,7 @@ Verified:
   gone). In an earlier pass, REM-08's Retry (the password asked again) after the backend race below.
 - After it the server's snapshot (accounts, groups, packages, sudoers.d, `/usr/local/lib`, linger, the record, homes,
   units, sshd, iptables, ip6tables) equals the one before except `packagekit.service` now loaded (apt's purge starts
-  it); the checksums of `user`'s `~/.local/share/AgentsToolkit`, `~/.claude`, `~/.gemini` and `~/.claude.json` are
+  it); the checksums of `user`'s `~/.local/share/Traika`, `~/.claude`, `~/.gemini` and `~/.claude.json` are
   unchanged; `~/.codex` changed under that user's own Codex app-server daemon (`HOME=/home/user`, started with the
   desktop session, not by the harness's sandbox); nothing of this branch is left on the VM.
 
@@ -1431,7 +1431,7 @@ Known problems and notes for the merge:
   one edit (the function, its call, `FALLBACK_RESCAN_DELAYS`). The scan at the connection stays: it starts the
   backend's read of the server.
 - A setup started within 20 s of a clean lost its jobs folder ("Install record": `cp: cannot create regular file
-  '/run/agents-toolkit-remote/jobs/update.sh'`; Retry sets it up): fixed on the main branch; walks wait 30 s after a clean.
+  '/run/traika-remote/jobs/update.sh'`; Retry sets it up): fixed on the main branch; walks wait 30 s after a clean.
 - Retry shows "Enter the password again to retry." twice, under the box and as the step's error, as WinUI does (R7).
 - A capture right after a click can catch GTK's 200 ms check-box animation (an unticked box still filled).
 - The real walk's helper scripts (the root steps, the checkpoints) stay outside the repository; their shape: the
@@ -1463,7 +1463,7 @@ What is in place:
   upload (size, hash, layout, `current`), the root helper's update and clean, git's pack programs on the copy, a
   server terminal's command, the server CLI's `attach` (played: the real one needs a pseudo terminal).
 - **The relay, one seam** (`IServerBackend`): on macOS and Linux the **real server-mode backend of this build** runs on
-  the fake home (the upload links the test build as `~/.local/lib/agents-toolkit/<build>`); on Windows it is **played**
+  the fake home (the upload links the test build as `~/.local/lib/traika/<build>`); on Windows it is **played**
   with the protocol's own models and JSON (hello, scan with the tmux sessions and the scenario's usage, history, stop,
   a copy's folder, the copies' methods with real git; the rest `unsupported`). The server-mode backend cannot serve on
   Windows: the paths it reports are Windows paths, which the tray refuses where a server's path is due
@@ -1607,11 +1607,11 @@ Found and fixed:
   mapping's details; `IgnoreLines`).
 - The Windows client's settings tree in the harness lacked Machines (SET-10).
 - Reported by the Linux client's walk on a real Ubuntu 26.04: the root helper's clean job removed the whole
-  `/run/agents-toolkit-remote` 20 s after its status, so a setup started meanwhile (Clean first, Close, Add machine again)
+  `/run/traika-remote` 20 s after its status, so a setup started meanwhile (Clean first, Close, Add machine again)
   lost its jobs' folder under it ("Install record": `cp: cannot create regular file
-  '/run/agents-toolkit-remote/jobs/update.sh'`). Now the clean's late tidy (`at_job_tidy`, lib.sh) removes only its own
+  '/run/traika-remote/jobs/update.sh'`). Now the clean's late tidy (`at_job_tidy`, lib.sh) removes only its own
   files (unless another run of its name took them), those of jobs that ended before it started and the folders when
-  empty, under a lock (`flock` on `/run/lock/agents-toolkit-remote.lock`) that a root job's start takes too; a job's files
+  empty, under a lock (`flock` on `/run/lock/traika-remote.lock`) that a root job's start takes too; a job's files
   are written into a folder made again (`at_job_files`), so Retry of a step works after any removal; a full clean's
   deferred removal of the service user leaves the account to a setup that has claimed the server meanwhile (its record
   is there again). The service user's jobs folder has no late removal. Tests: `JobFilesTests` (Core: lib.sh's
@@ -1640,7 +1640,7 @@ Verified:
   notification fix, the smoke checks and the remote specs once more: 28 passed, 2 skipped (6.8 min; REM-07 9.8 s
   instead of 15.0, REM-12 13.1 s instead of 16.9). The agents' folders on that VM were as before the runs.
 - **.NET on Windows**: Domain 258, Core 1042 (`JobFilesTests` return at once there), Persistence 102, Backend 134 (with
-  the fix), Protocol 29, CLI 100, Sandbox 156, WinUI 360; `AgentsToolkit.Backend.slnx` with Core.Tests and
+  the fix), Protocol 29, CLI 100, Sandbox 156, WinUI 360; `Traika.Backend.slnx` with Core.Tests and
   Remote.IntegrationTests builds with 0 warnings and 0 errors; the e2e project's typecheck is clean.
 - **.NET on Linux** (a container of the harness's Ubuntu 26.04 image, 4 CPUs, 8 GB, a non-root user, `/bin/sh` is dash;
   CI's `Paths!=Windows` for Domain, Core, Persistence and Backend): Domain 254, Core 1005 (the four `JobFilesTests`
@@ -1800,7 +1800,7 @@ emulation, on Debian 12).
 | Lifetime | exits 31.5 s after a start with no client and 3 s after the last one, code 0; a second copy for the same user exits at once, also with 0; after `kill -9` the next start replaces the stale socket; on SIGTERM it exits with 143, logs nothing and leaves the socket file |
 | Token protection | with no `secret-tool` or no session bus `subscriptions.addWithToken` fails (`tokenProtection`): a server cannot add a Claude token subscription until the key has a file source |
 | Launch parts | `launch.launch`, `launch.openFolder`, `launch.openDataFolder` return a failure and log an error with a stack trace; `launch.automaticTerminal` answers `xterm` and `launch.apps` lists it though it is not installed |
-| Data folder | `~/.local/share/AgentsToolkit` (or under `XDG_DATA_HOME`) is created 0755 and the database and logs 0644 under umask 022: readable by other users of the server. `backend/` is 0700, the socket 0600 |
+| Data folder | `~/.local/share/Traika` (or under `XDG_DATA_HOME`) is created 0755 and the database and logs 0644 under umask 022: readable by other users of the server. `backend/` is 0700, the socket 0600 |
 | Refused calls | an answer that is a `BackendException` leaves no line in the backend's log |
 
 So the server mode needs, beyond what the plan already says: a clean stop on SIGTERM; a start that loads the database
@@ -1820,14 +1820,14 @@ always include the GTK client and its desktop entry; Antigravity's update freeze
 | Executable bits | A file created on Windows arrives without one; Mutagen keeps the bit of a file that exists on the server |
 | Secrets in a folder | A file git does not ignore is copied to the server. The ignore list is shown before the first pass |
 | Staged changes | Moving a branch after a commit on the other side resets the index: what was staged becomes unstaged (nothing is lost; S5: a staged new file became untracked) |
-| Mutagen's download | 102 MB on first use (the CLI 14 MB, the agents of every platform 97 MB), kept in the data folder (111 MB unpacked). A machine without network to GitHub needs the archive put where `AGENTS_TOOLKIT_MUTAGEN_ARCHIVES` names |
+| Mutagen's download | 102 MB on first use (the CLI 14 MB, the agents of every platform 97 MB), kept in the data folder (111 MB unpacked). A machine without network to GitHub needs the archive put where `TRAIKA_MUTAGEN_ARCHIVES` names |
 | Submodules, LFS | A submodule's files are synchronized, its history is not; LFS files read as modified in the copy (no LFS filter there) |
 | Diverged history | Kept as each side has it until resolved: keeping one side moves the other's ref (its value kept under `refs/agents-tray/kept/`); the losing commit's files stay in the working tree, untracked, on both sides |
 | Windows OpenSSH | Seen spinning or crashing at exit when its stdin is closed early in some sessions: every `ssh` child gets a kill timeout. 9.5p2 crashed at exit in most measured runs though the remote command had finished: a remote command's exit code is read from its output, never from `ssh.exe` |
 | Package size | The two server archives (linux-x64 about 39.7 MB, linux-arm64 about 37.6 MB, already gzip-compressed) add about 77 MB to every package of the tray (decision 23). Measured 2026-12-11, the same tree with and without them (MB = 10^6 bytes): Windows zip 82.7 → 159.4, Linux tar.gz 40.2 → 117.0, macOS tar.gz 69.2 → 146.2; all without the JetBrains plugin (no JDK on the build machines), the Linux and macOS ones also without the VS Code extension. An install grows by the same 77 MB (Linux keeps it in the install in use only) |
 | `KillUserProcesses=yes` | An administrator's setting kills everything of a user at the last logout. Setup enables linger for the service user, and R5 starts tmux with `systemd-run --user --scope`: the one combination that survived (S6) |
 | Sign-in prompts | A server whose PAM asks for a one-time code under a prompt containing "password" would get the account password as its answer (not measured); the setup login prefers the password method, whose prompt is the client's own |
-| A `Host` alias as the address | Not resolved (R10's last part): the host-key read runs with `-F none` and stores the key under the typed name, while ssh checks it under the entry's `HostName`; the stored server would carry the alias as its `HostName`, which ssh does not resolve again, and the alias's own options (`ProxyJump`, `ProxyCommand`, `HostKeyAlias`, `Port`) would not reach the tray's `Host agents-toolkit-<id>` entry. The user types the host name or address (their configuration's options for it still apply to the setup login); an unresolvable alias fails at the host key as `unreachable` with ssh's "Could not resolve hostname". Supporting aliases needs those options stored per server (a schema change) or resolved through `ssh -G` at every configuration write, and a typed refusal for an alias needs a new `SetupFailureReason` (a protocol change) |
+| A `Host` alias as the address | Not resolved (R10's last part): the host-key read runs with `-F none` and stores the key under the typed name, while ssh checks it under the entry's `HostName`; the stored server would carry the alias as its `HostName`, which ssh does not resolve again, and the alias's own options (`ProxyJump`, `ProxyCommand`, `HostKeyAlias`, `Port`) would not reach the tray's `Host traika-<id>` entry. The user types the host name or address (their configuration's options for it still apply to the setup login); an unresolvable alias fails at the host key as `unreachable` with ssh's "Could not resolve hostname". Supporting aliases needs those options stored per server (a schema change) or resolved through `ssh -G` at every configuration write, and a typed refusal for an alias needs a new `SetupFailureReason` (a protocol change) |
 
 ## What is not verified
 

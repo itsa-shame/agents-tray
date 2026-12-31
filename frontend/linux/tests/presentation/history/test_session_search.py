@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.domain import history
-from agents_toolkit.presentation.history import session_search
-from agents_toolkit.presentation.history.models import SearchResults
-from agents_toolkit.protocol.models import AgentKind, RecentSession
 from presentation.card.fakes import recent_session
+from traika_client.domain import history
+from traika_client.presentation.history import session_search
+from traika_client.presentation.history.models import SearchResults
+from traika_client.protocol.models import AgentKind, RecentSession
 
 ALL = "All"
 SHOP_API = "/home/user/Projects/shop-api"

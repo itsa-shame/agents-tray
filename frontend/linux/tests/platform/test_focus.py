@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from agents_toolkit.platform.focus import focus, parent_from_stat, window_owner, window_pids
+from traika_client.platform.focus import focus, parent_from_stat, window_owner, window_pids
 
 
 def test_the_window_pids_come_from_hyprctl_s_json() -> None:

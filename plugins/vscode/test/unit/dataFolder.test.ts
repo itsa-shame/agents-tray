@@ -3,45 +3,45 @@ import { appIdFor } from '../../src/core/appIds';
 import { backendFolder, dataFolder } from '../../src/core/dataFolder';
 
 describe('dataFolder', () => {
-  it('takes AGENTS_TOOLKIT_DATA first, on every OS', () => {
+  it('takes TRAIKA_DATA first, on every OS', () => {
     for (const platform of ['win32', 'darwin', 'linux'] as const) {
-      const env = { AGENTS_TOOLKIT_DATA: '/tmp/tray-data', LOCALAPPDATA: 'C:\\x', XDG_DATA_HOME: '/x' };
+      const env = { TRAIKA_DATA: '/tmp/tray-data', LOCALAPPDATA: 'C:\\x', XDG_DATA_HOME: '/x' };
       assert.equal(dataFolder({ env, platform, homedir: '/home/user' }), '/tmp/tray-data');
     }
   });
 
-  it('ignores an empty AGENTS_TOOLKIT_DATA', () => {
-    const env = { AGENTS_TOOLKIT_DATA: '', LOCALAPPDATA: 'C:\\Users\\user\\AppData\\Local' };
+  it('ignores an empty TRAIKA_DATA', () => {
+    const env = { TRAIKA_DATA: '', LOCALAPPDATA: 'C:\\Users\\user\\AppData\\Local' };
     assert.equal(dataFolder({ env, platform: 'win32', homedir: 'C:\\Users\\user' }),
-      'C:\\Users\\user\\AppData\\Local\\AgentsToolkit');
+      'C:\\Users\\user\\AppData\\Local\\Traika');
   });
 
   it('uses %LOCALAPPDATA% on Windows, else the profile\'s AppData\\Local', () => {
     assert.equal(
       dataFolder({ env: { LOCALAPPDATA: 'D:\\Local' }, platform: 'win32', homedir: 'C:\\Users\\user' }),
-      'D:\\Local\\AgentsToolkit');
+      'D:\\Local\\Traika');
     assert.equal(dataFolder({ env: {}, platform: 'win32', homedir: 'C:\\Users\\user' }),
-      'C:\\Users\\user\\AppData\\Local\\AgentsToolkit');
+      'C:\\Users\\user\\AppData\\Local\\Traika');
   });
 
   it('uses Application Support on macOS', () => {
     assert.equal(dataFolder({ env: { XDG_DATA_HOME: '/x' }, platform: 'darwin', homedir: '/Users/user' }),
-      '/Users/user/Library/Application Support/AgentsToolkit');
+      '/Users/user/Library/Application Support/Traika');
   });
 
   it('uses an absolute XDG_DATA_HOME on Linux, else ~/.local/share', () => {
     assert.equal(dataFolder({ env: { XDG_DATA_HOME: '/data/xdg' }, platform: 'linux', homedir: '/home/user' }),
-      '/data/xdg/AgentsToolkit');
+      '/data/xdg/Traika');
     assert.equal(dataFolder({ env: { XDG_DATA_HOME: 'relative/xdg' }, platform: 'linux', homedir: '/home/user' }),
-      '/home/user/.local/share/AgentsToolkit');
+      '/home/user/.local/share/Traika');
     assert.equal(dataFolder({ env: {}, platform: 'freebsd', homedir: '/home/user' }),
-      '/home/user/.local/share/AgentsToolkit');
+      '/home/user/.local/share/Traika');
   });
 
   it('puts the backend\'s instance folder under <data>/backend', () => {
-    assert.equal(backendFolder('/home/user/.local/share/AgentsToolkit', 'linux'), '/home/user/.local/share/AgentsToolkit/backend');
-    assert.equal(backendFolder('C:\\Users\\user\\AppData\\Local\\AgentsToolkit', 'win32'),
-      'C:\\Users\\user\\AppData\\Local\\AgentsToolkit\\backend');
+    assert.equal(backendFolder('/home/user/.local/share/Traika', 'linux'), '/home/user/.local/share/Traika/backend');
+    assert.equal(backendFolder('C:\\Users\\user\\AppData\\Local\\Traika', 'win32'),
+      'C:\\Users\\user\\AppData\\Local\\Traika\\backend');
   });
 });
 

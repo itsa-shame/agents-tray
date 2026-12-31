@@ -6,11 +6,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from agents_toolkit.domain import accounts, config
-from agents_toolkit.presentation.card.items import RowCommands
-from agents_toolkit.presentation.card.models import AccountRow, RecentRow, SessionRow
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId
-from agents_toolkit.protocol.models import (
+from presentation.settings.settings_fakes import FakeSettingsActions
+from traika_client.domain import accounts, config
+from traika_client.presentation.card.items import RowCommands
+from traika_client.presentation.card.models import AccountRow, RecentRow, SessionRow
+from traika_client.presentation.settings.page_ids import SettingsPageId
+from traika_client.protocol.models import (
     AccountsState,
     AccountUsage,
     ActiveSession,
@@ -28,7 +29,6 @@ from agents_toolkit.protocol.models import (
     TileLook,
     TileMode,
 )
-from presentation.settings.settings_fakes import FakeSettingsActions
 
 NOW = datetime.fromtimestamp(1_794_917_000, tz=UTC)
 SITE = "/home/user/projects/site"

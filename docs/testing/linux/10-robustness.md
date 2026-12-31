@@ -5,7 +5,7 @@ Russian interface, themes, displays and long-term behaviour on Linux. Feature be
 file checks how the app holds up around it. The status-line command's own robustness is in [09-cli.md](09-cli.md);
 the tray host restarting is in [02-tray.md](02-tray.md).
 
-`D="${XDG_DATA_HOME:-$HOME/.local/share}/AgentsToolkit"` in the commands below.
+`D="${XDG_DATA_HOME:-$HOME/.local/share}/Traika"` in the commands below.
 
 ## Data files
 
@@ -115,9 +115,9 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Needs:** the app running; Claude's configurations include `plan`.
 
-1. `kill -STOP "$(pgrep -f 'agents-toolkit\.py' | head -1)"`
+1. `kill -STOP "$(pgrep -f 'traika\.py' | head -1)"`
 2. `"$cli" run --config plan`; `/exit`.
-3. `kill -CONT "$(pgrep -f 'agents-toolkit\.py' | head -1)"`
+3. `kill -CONT "$(pgrep -f 'traika\.py' | head -1)"`
 
 **Expect:**
 - Step 2: the terminal shows `settings: the tray app did not answer within 1 s; reading the database`, then Claude
@@ -132,7 +132,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 **Needs:** second Claude subscription.
 
 1. Select the second subscription's tile; click **New agent**. Leave the session idle.
-2. `pgrep -a -f 'claude|agents-toolkit-cli'`
+2. `pgrep -a -f 'claude|traika-cli'`
 
 **Expect:**
 - No command line contains `sk-ant-`. The CLI's line has `run --cwd <folder> … --account <id>`.
@@ -205,7 +205,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Needs:** live sessions.
 
-1. `pkill -9 -x agents-toolkit`
+1. `pkill -9 -x traika`
 2. Check the agents' terminals. Start the app again. Open the card.
 
 **Expect:**
@@ -306,7 +306,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 ### ROB-26 · Idle cost
 `P3` · `safe`
 
-1. With live sessions and the card closed, watch the app in `top -p $(pgrep -f 'agents-toolkit\.py' | head -1)` for 2 minutes; open
+1. With live sessions and the card closed, watch the app in `top -p $(pgrep -f 'traika\.py' | head -1)` for 2 minutes; open
    the card for 1 minute; leave it 30 minutes and compare RES memory.
 
 **Expect:**

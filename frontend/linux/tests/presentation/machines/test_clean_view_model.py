@@ -5,10 +5,11 @@ from __future__ import annotations
 
 import asyncio
 
-from agents_toolkit.presentation.machines import run_steps
-from agents_toolkit.presentation.machines.clean_view_model import CleanMachineViewModel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from presentation.machines.fakes import FakeMachineActions, turn
+from traika_client.presentation.machines import run_steps
+from traika_client.presentation.machines.clean_view_model import CleanMachineViewModel
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     CleanData,
     Language,
     MachineProgress,
@@ -18,7 +19,6 @@ from agents_toolkit.protocol.models import (
     SetupStep,
     StepState,
 )
-from presentation.machines.fakes import FakeMachineActions, turn
 
 EN = texts_for(Language.EN)
 

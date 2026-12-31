@@ -7,7 +7,7 @@ history are [05-sessions.md](05-sessions.md); the settings window is [06-setting
 
 How the default folder is chosen: the pinned folder (`general_settings.pinned_folder`), else the folder the last new
 agent started in (`general_settings.last_folder`), else `<home>`. On Linux the card is an undecorated, non-resizable GTK window (title
-`Agents`, class `app.agentstoolkit.tray`). On a GNOME Wayland session the app runs on X11 through XWayland and the card
+`Agents`, class `app.traika.tray`). On a GNOME Wayland session the app runs on X11 through XWayland and the card
 asks for its place under the tray icon; on other Wayland compositors the compositor places it (CARD-01, CARD-37).
 Its menus (the arrow next to **New agent**, "+", the view button, a tile's right click, the configuration button in a
 tile's details) are drawn by the app inside the card, the same on every OS (CARD-34); a submenu is written
@@ -65,11 +65,11 @@ Other desktops: steps 2 and 4 only (the last bullet).
 **Needs:** the **three agents** fixture; nothing pinned.
 
 1. Open the card; click the Codex tile.
-2. Click **New agent**; in the new terminal's tab or another one, run `pgrep -af agents-toolkit-cli`.
+2. Click **New agent**; in the new terminal's tab or another one, run `pgrep -af traika-cli`.
 3. Open the card; click the Claude tile; click **New agent**.
 
 **Expect:**
-- Step 2: a terminal window opens (CARD-22 says which) running `<install>/agents-toolkit-cli run --cwd <folder> --agent codex …`
+- Step 2: a terminal window opens (CARD-22 says which) running `<install>/traika-cli run --cwd <folder> --agent codex …`
   directly, without a shell in between; `codex` starts in the default folder; `general_settings.last_folder` is
   that folder (`sqlite3 <data>/settings.db "select last_folder from general_settings"`).
 - Step 3: another terminal runs Claude Code on the selected Claude subscription.
@@ -388,7 +388,7 @@ their data folders may stay). Restart the app after moving them.
 **Needs:** the **live sessions** and **finished sessions** fixtures; GNOME on its default X11 path (CARD-01).
 
 1. Open the card from the icon in GNOME's top bar.
-2. Open the card with `agents-toolkit --show` from a terminal, without a click.
+2. Open the card with `traika --show` from a terminal, without a click.
 3. Where a desktop with the tray in a **bottom** panel on X11 is at hand (KDE Plasma on X11, or GNOME with its top bar
    moved to the bottom by an extension): open the card from that icon. Otherwise record step 3 as not runnable.
 
@@ -445,15 +445,15 @@ their data folders may stay). Restart the app after moving them.
 1. Add to `~/.config/hypr/hyprland.conf`:
 
    ```ini
-   windowrule = float, class:^(app\.agentstoolkit\.tray)$
-   windowrule = move 100%-w-12 48, class:^(app\.agentstoolkit\.tray)$
+   windowrule = float, class:^(app\.traika\.tray)$
+   windowrule = move 100%-w-12 48, class:^(app\.traika\.tray)$
    ```
 
 2. Open the card; run `hyprctl clients`.
 
 **Expect:**
 - The card floats in the top-right corner, 12 px from the right edge and 48 px from the top.
-- `hyprctl clients` lists it with `class: app.agentstoolkit.tray` and `title: Agents`.
+- `hyprctl clients` lists it with `class: app.traika.tray` and `title: Agents`.
 
 ### CARD-37 · `GDK_BACKEND=wayland` keeps the app on Wayland
 `P3` · `safe`

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agents_toolkit.presentation.markdown import BlockKind, Inline, inlines, parse
+from traika_client.presentation.markdown import BlockKind, Inline, inlines, parse
 
 
 def _blocks(text: str) -> list[tuple[BlockKind, int, str, str]]:

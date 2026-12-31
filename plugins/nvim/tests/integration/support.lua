@@ -42,10 +42,10 @@ end
 
 --- The package's folder under a `site` folder.
 function M.package_folder(site)
-  return M.join(site, 'pack', 'agents-toolkit', 'start', 'agents-toolkit-launcher')
+  return M.join(site, 'pack', 'traika', 'start', 'traika-launcher')
 end
 
---- Copies plugin/, lua/, doc/, loader/ and VERSION into `<site>/pack/agents-toolkit/start/agents-toolkit-launcher/`, as the
+--- Copies plugin/, lua/, doc/, loader/ and VERSION into `<site>/pack/traika/start/traika-launcher/`, as the
 --- tray does (a new temporary `site` when none is given); returns the site folder (for 'packpath') and the plugin's.
 function M.install(root, site)
   site = site or M.temp_folder('site')
@@ -57,11 +57,11 @@ function M.install(root, site)
   return site, target
 end
 
---- Installs the loader as the tray does: `<site>/plugin/agents-toolkit-launcher.lua`, a copy of the package's loader/.
+--- Installs the loader as the tray does: `<site>/plugin/traika-launcher.lua`, a copy of the package's loader/.
 function M.install_loader(root, site)
   vim.fn.mkdir(M.join(site, 'plugin'), 'p')
-  local target = M.join(site, 'plugin', 'agents-toolkit-launcher.lua')
-  assert(vim.uv.fs_copyfile(root .. '/loader/agents-toolkit-launcher.lua', target))
+  local target = M.join(site, 'plugin', 'traika-launcher.lua')
+  assert(vim.uv.fs_copyfile(root .. '/loader/traika-launcher.lua', target))
   return target
 end
 
@@ -72,13 +72,13 @@ function M.snacks_folder(root)
 end
 
 --- A fake LazyVim global, as Lua code (for child Neovims too): LazyVim.root.get({ buf }) gives
---- `_G.AGENTS_TOOLKIT_TEST_ROOTS[buf]`, else the global working folder.
+--- `_G.TRAIKA_TEST_ROOTS[buf]`, else the global working folder.
 M.FAKE_LAZYVIM = [[
-_G.AGENTS_TOOLKIT_TEST_ROOTS = _G.AGENTS_TOOLKIT_TEST_ROOTS or {}
+_G.TRAIKA_TEST_ROOTS = _G.TRAIKA_TEST_ROOTS or {}
 _G.LazyVim = _G.LazyVim or {
   root = setmetatable({
     get = function(opts)
-      return _G.AGENTS_TOOLKIT_TEST_ROOTS[opts and opts.buf or vim.api.nvim_get_current_buf()] or vim.fn.getcwd(-1, -1)
+      return _G.TRAIKA_TEST_ROOTS[opts and opts.buf or vim.api.nvim_get_current_buf()] or vim.fn.getcwd(-1, -1)
     end,
   }, { __call = function(self, opts) return self.get(opts) end }),
 }
@@ -100,7 +100,7 @@ end
 function M.endpoint(data)
   if M.windows then
     local folder = vim.fn.toupper(data .. '\\backend')
-    return '\\\\.\\pipe\\AgentsToolkit-' .. vim.fn.sha256(folder):sub(1, 16)
+    return '\\\\.\\pipe\\Traika-' .. vim.fn.sha256(folder):sub(1, 16)
   end
   vim.fn.mkdir(data .. '/backend', 'p')
   return data .. '/backend/backend.sock'
@@ -110,20 +110,20 @@ end
 function M.data_folder()
   local data = M.temp_folder('data')
   if not M.windows and #data > 80 then
-    data = '/tmp/agents-toolkit-nvim-test-' .. vim.fn.getpid()
+    data = '/tmp/traika-nvim-test-' .. vim.fn.getpid()
     vim.fn.mkdir(data, 'p')
   end
   return data
 end
 
---- A fake `agents-toolkit-cli`: waiting(folder, launch) is a command that writes its working folder to cli-started.txt
+--- A fake `traika-cli`: waiting(folder, launch) is a command that writes its working folder to cli-started.txt
 --- and waits until it is stopped; exiting() one that ends at once. Windows: a copy of this Neovim (with its DLLs)
 --- run headless; elsewhere: a shell script.
 function M.fake_cli(folder)
   local bin = M.join(folder, 'bin')
   vim.fn.mkdir(bin, 'p')
   if M.windows then
-    local exe = M.join(bin, 'agents-toolkit-cli.exe')
+    local exe = M.join(bin, 'traika-cli.exe')
     assert(vim.uv.fs_copyfile(vim.v.progpath, exe))
     for _, dll in ipairs(vim.fn.globpath(vim.fn.fnamemodify(vim.v.progpath, ':h'), '*.dll', false, true)) do
       assert(vim.uv.fs_copyfile(dll, M.join(bin, vim.fn.fnamemodify(dll, ':t'))))
@@ -139,10 +139,10 @@ function M.fake_cli(folder)
       end,
     }
   end
-  local script = M.join(bin, 'agents-toolkit-cli')
+  local script = M.join(bin, 'traika-cli')
   vim.fn.writefile({
     '#!/bin/sh',
-    '# A fake agents-toolkit-cli for the tests: "run exit" ends at once, any other run writes its folder and waits.',
+    '# A fake traika-cli for the tests: "run exit" ends at once, any other run writes its folder and waits.',
     'pwd > cli-started.txt',
     'if [ "$2" = "exit" ]; then exit 0; fi',
     'exec sleep 600',

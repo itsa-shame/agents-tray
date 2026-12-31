@@ -1,10 +1,10 @@
 -- Small units: the launch registry, the terminal host's pure rules, autostart, the log, the version text.
 local t = require('harness')
-local autostart = require('agents_toolkit.autostart')
-local log = require('agents_toolkit.core.log')
-local registry_module = require('agents_toolkit.core.ide.registry')
-local terminal = require('agents_toolkit.host.terminal')
-local tray_run = require('agents_toolkit.core.ide.tray_run')
+local autostart = require('traika.autostart')
+local log = require('traika.core.log')
+local registry_module = require('traika.core.ide.registry')
+local terminal = require('traika.host.terminal')
+local tray_run = require('traika.core.ide.tray_run')
 
 t.describe('registry', function()
   t.it('keeps launches in order and forgets a closed terminal', function()
@@ -26,14 +26,14 @@ end)
 
 t.describe('tray run', function()
   t.it('accepts only the tray\'s CLI by an absolute path with run', function()
-    t.truthy(tray_run.is_tray_run({ 'C:\\Tray\\agents-toolkit-cli.exe', 'run', '--launch', 'x' }, 'windows'))
-    t.truthy(tray_run.is_tray_run({ '\\\\server\\share\\Agents-Toolkit-CLI.exe', 'run' }, 'windows'))
-    t.truthy(tray_run.is_tray_run({ '/opt/tray/agents-toolkit-cli', 'run' }, 'linux'))
-    t.falsy(tray_run.is_tray_run({ '/opt/tray/agents-toolkit-cli.sh', 'run' }, 'linux'))
-    t.falsy(tray_run.is_tray_run({ 'C:\\Tray\\agents-toolkit-cli.exe', 'Run' }, 'windows'))
-    t.falsy(tray_run.is_tray_run({ 'C:\\Tray\\agents-toolkit-cli.exe' }, 'windows'))
-    t.falsy(tray_run.is_tray_run({ 'Tray\\agents-toolkit-cli.exe', 'run' }, 'windows'))
-    t.falsy(tray_run.is_tray_run({ '/opt/tray/agents-toolkit-cli', 'run' }, 'windows'))
+    t.truthy(tray_run.is_tray_run({ 'C:\\Tray\\traika-cli.exe', 'run', '--launch', 'x' }, 'windows'))
+    t.truthy(tray_run.is_tray_run({ '\\\\server\\share\\Traika-CLI.exe', 'run' }, 'windows'))
+    t.truthy(tray_run.is_tray_run({ '/opt/tray/traika-cli', 'run' }, 'linux'))
+    t.falsy(tray_run.is_tray_run({ '/opt/tray/traika-cli.sh', 'run' }, 'linux'))
+    t.falsy(tray_run.is_tray_run({ 'C:\\Tray\\traika-cli.exe', 'Run' }, 'windows'))
+    t.falsy(tray_run.is_tray_run({ 'C:\\Tray\\traika-cli.exe' }, 'windows'))
+    t.falsy(tray_run.is_tray_run({ 'Tray\\traika-cli.exe', 'run' }, 'windows'))
+    t.falsy(tray_run.is_tray_run({ '/opt/tray/traika-cli', 'run' }, 'windows'))
   end)
 end)
 
@@ -41,12 +41,12 @@ t.describe('terminal rules', function()
   t.it('names a buffer after its title, and numbers a taken name', function()
     local taken = {}
     local function exists(name) return taken[name] == true end
-    t.eq(terminal.buffer_name('Claude', exists), 'agents-toolkit://Claude')
-    taken['agents-toolkit://Claude'] = true
-    t.eq(terminal.buffer_name('Claude', exists), 'agents-toolkit://Claude (2)')
-    taken['agents-toolkit://Claude (2)'] = true
-    t.eq(terminal.buffer_name('Claude', exists), 'agents-toolkit://Claude (3)')
-    t.eq(terminal.buffer_name('a\nb\tc', exists), 'agents-toolkit://a b c')
+    t.eq(terminal.buffer_name('Claude', exists), 'traika://Claude')
+    taken['traika://Claude'] = true
+    t.eq(terminal.buffer_name('Claude', exists), 'traika://Claude (2)')
+    taken['traika://Claude (2)'] = true
+    t.eq(terminal.buffer_name('Claude', exists), 'traika://Claude (3)')
+    t.eq(terminal.buffer_name('a\nb\tc', exists), 'traika://a b c')
   end)
 
   t.it('lists the buffers :qa asks about, not scratch or terminal buffers', function()
@@ -54,7 +54,7 @@ t.describe('terminal rules', function()
     local infos = {
       { bufnr = 1, name = vim.fn.getcwd() .. '/notes.md' },
       { bufnr = 2, name = 'scratch' },
-      { bufnr = 3, name = 'agents-toolkit://Claude' },
+      { bufnr = 3, name = 'traika://Claude' },
       { bufnr = 4, name = 'remote://file' },
       { bufnr = 5, name = 'prompt' },
       { bufnr = 6, name = '' },
@@ -108,9 +108,9 @@ end)
 
 t.describe('ide version', function()
   t.it('sends major.minor.patch, with a development build\'s tag', function()
-    local agents_toolkit = require('agents_toolkit')
-    t.eq(agents_toolkit.ide_version({ major = 0, minor = 11, patch = 4 }), '0.11.4')
-    t.eq(agents_toolkit.ide_version({ major = 0, minor = 12, patch = 0, prerelease = 'dev' }), '0.12.0-dev')
-    t.truthy(agents_toolkit.ide_version():match('^%d+%.%d+%.%d+'))
+    local traika = require('traika')
+    t.eq(traika.ide_version({ major = 0, minor = 11, patch = 4 }), '0.11.4')
+    t.eq(traika.ide_version({ major = 0, minor = 12, patch = 0, prerelease = 'dev' }), '0.12.0-dev')
+    t.truthy(traika.ide_version():match('^%d+%.%d+%.%d+'))
   end)
 end)

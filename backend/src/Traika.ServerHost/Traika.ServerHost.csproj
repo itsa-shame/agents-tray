@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          traika-server: the server part's process (docs/protocol/relay.md). On a server, the CLI's relay starts
+          it when its channel is not there; it answers the machine protocol (common/Traika.Protocol,
+          MachineProtocol) over this machine's side of the contract (Traika.MachineHost) and keeps the runners of
+          the sessions in the tray's tmux. It ends when no backend and no runner is left, and cleanly on SIGTERM.
+        -->
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Traika.ServerHost</RootNamespace>
+        <AssemblyName>traika-server</AssemblyName>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Traika.MachineHost\Traika.MachineHost.csproj"/>
+    </ItemGroup>
+
+</Project>

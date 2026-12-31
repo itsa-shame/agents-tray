@@ -8,29 +8,6 @@ import dataclasses
 
 import pytest
 
-from agents_toolkit.domain import accounts
-from agents_toolkit.presentation.shell.actions import CardActions, SettingsActions
-from agents_toolkit.presentation.shell.agent_actions import AgentActions
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol._wire import from_json, obj
-from agents_toolkit.protocol.models import (
-    AccountError,
-    AccountsChange,
-    AgentKind,
-    Language,
-    LaunchOutcome,
-    LaunchOutcomeAgentNotFound,
-    LaunchOutcomeCliMissing,
-    LaunchOutcomeFailed,
-    LaunchOutcomeFolderMissing,
-    LaunchRequest,
-    SeedItem,
-    SessionFocusOutcome,
-    SessionStop,
-    SessionStopOutcomeFailed,
-)
-from agents_toolkit.protocol.rpc import BackendErrorCode
 from presentation.shell.fakes import (
     CARD,
     HOME,
@@ -47,6 +24,29 @@ from presentation.shell.fakes import (
     settle,
     tile,
 )
+from traika_client.domain import accounts
+from traika_client.presentation.shell.actions import CardActions, SettingsActions
+from traika_client.presentation.shell.agent_actions import AgentActions
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol import api
+from traika_client.protocol._wire import from_json, obj
+from traika_client.protocol.models import (
+    AccountError,
+    AccountsChange,
+    AgentKind,
+    Language,
+    LaunchOutcome,
+    LaunchOutcomeAgentNotFound,
+    LaunchOutcomeCliMissing,
+    LaunchOutcomeFailed,
+    LaunchOutcomeFolderMissing,
+    LaunchRequest,
+    SeedItem,
+    SessionFocusOutcome,
+    SessionStop,
+    SessionStopOutcomeFailed,
+)
+from traika_client.protocol.rpc import BackendErrorCode
 
 T = texts_for(Language.EN)
 
@@ -163,7 +163,7 @@ def test_resume_runs_a_session_in_the_subscription_whose_folder_holds_it() -> No
             (T.format_with(T.agent_not_found, "Codex"), "codex"),
         ),
         (LaunchOutcomeFolderMissing(folder=HOME + "/gone"), (T.launch_error, HOME + "/gone")),
-        (LaunchOutcomeCliMissing(path="/opt/agents-toolkit/cli"), (T.launch_error, "/opt/agents-toolkit/cli")),
+        (LaunchOutcomeCliMissing(path="/opt/traika/cli"), (T.launch_error, "/opt/traika/cli")),
         (LaunchOutcomeFailed(error="no terminal"), (T.launch_error, "no terminal")),
     ],
 )

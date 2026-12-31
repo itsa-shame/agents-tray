@@ -51,7 +51,7 @@ export async function attachAppArtifacts(testInfo: TestInfo, sandbox: Sandbox, a
 }
 
 /**
- * The stand-ins' logs (e2e/sandbox/AgentsToolkit.Sandbox, EmulatorLogging, `<sandbox>/logs`): what each played program printed, and
+ * The stand-ins' logs (e2e/sandbox/Traika.Sandbox, EmulatorLogging, `<sandbox>/logs`): what each played program printed, and
  * their own trace (the hub, the steps and their failures). Read, not copied: an agent still running holds its file open.
  */
 async function attachEmulatorLogs(testInfo: TestInfo, sandbox: Sandbox): Promise<void> {

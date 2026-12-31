@@ -10,9 +10,9 @@ cases ([windows/12-remote-agents.md](../windows/12-remote-agents.md)) with Linux
 - **server**: a Debian 12+ or Ubuntu 22.04+ machine with systemd reachable from this computer over SSH as `<server>`
   (an address), port 22, with a login `<login>` that may use `sudo` and its password `<password>` (a throwaway login
   made for the run: `sudo useradd -m -s /bin/bash -G sudo <login>` and a random password; removed after the run).
-  The server must not carry another tray's server part (no account `agents-toolkit`). Note its state first (accounts,
+  The server must not carry another tray's server part (no account `traika`). Note its state first (accounts,
   `dpkg -l | wc -l`, `/etc/sudoers.d`, `/usr/local/lib`): REM-23 compares. This computer itself can be the server
-  (`<server>` = `localhost`): its desktop user and the service user `agents-toolkit` stay apart, and every check below
+  (`<server>` = `localhost`): its desktop user and the service user `traika` stay apart, and every check below
   reads the service user's files with `sudo`.
 - **set-up server**: the server set up by REM-07 and connected (Settings › Machines says **connected**).
 - **repo**: `<work>/remote-repo`, a small git repository with a `.gitignore` (`bin/`, `.env`), a `bin/app.dll`, a
@@ -22,7 +22,7 @@ cases ([windows/12-remote-agents.md](../windows/12-remote-agents.md)) with Linux
   terminal by default: GNOME Console or Ptyxis on Ubuntu). The terminal runs the local runner, which runs `ssh -t` to
   the server.
 
-Effects: `system` here also means the server (packages, the `agents-toolkit` account); `net`: the server downloads the
+Effects: `system` here also means the server (packages, the `traika` account); `net`: the server downloads the
 agents' installers and packages, and this computer downloads Mutagen (about 100 MB) on the first mapping.
 
 **Automated** in the end-to-end harness (`e2e/specs/12-remote-agents/`, tags `@REM-NN`; docs/testing/harness/remote.md):
@@ -122,7 +122,7 @@ R10's last part. What stays for a person is what only a real server, a real term
 - The select lists `~/.ssh/*.pub` as `<file> · <type> · SHA256:…`, an ed25519 key chosen when there is one; a key whose
   private file is missing reads "(in the SSH agent)"; without any key the text **No key in ~/.ssh yet: make a new
   pair.** shows.
-- New key pair adds `~/.ssh/id_ed25519_agents_toolkit.pub` (no file overwritten) and chooses it.
+- New key pair adds `~/.ssh/id_ed25519_traika.pub` (no file overwritten) and chooses it.
 - **Agents to install:** lists Claude, Codex, Antigravity; the ones installed on this computer are ticked.
 - The note in a box says the server is for your own agents and the providers' terms apply there.
 
@@ -167,7 +167,7 @@ R10's last part. What stays for a person is what only a real server, a real term
   one with a spinner and strong, the done ones ticked, skipped ones "nothing to do".
 - The output box (monospace) shows apt's and the installers' lines, scrolled to the end.
 - At the end: **build box is set up.** in green, above the steps; Close closes the window; the settings show
-  **Machines** with build box selected, its state **connected**, its address `agents-toolkit@<server>`, its key the chosen
+  **Machines** with build box selected, its state **connected**, its address `traika@<server>`, its key the chosen
   file, **Server part:** this tray's build.
 - On the card the server's tiles appear (see REM-14).
 
@@ -188,7 +188,7 @@ R10's last part. What stays for a person is what only a real server, a real term
 `P2` · `config` `system`
 
 **Needs:** set-up server whose part was made to look older (on the server: `sudo sed -i 's/^build=.*/build=0.9.0+old/'
-/var/lib/agents-toolkit-remote/install.json`).
+/var/lib/traika-remote/install.json`).
 
 1. Add machine with the same `<server>` through **Check the server**.
 
@@ -202,7 +202,7 @@ R10's last part. What stays for a person is what only a real server, a real term
 `P3` · `config` `system`
 
 **Needs:** set-up server; then on the server change the record's owner (`sudo sed -i 's/^owner=.*/owner=other/'
-/var/lib/agents-toolkit-remote/install.json`).
+/var/lib/traika-remote/install.json`).
 
 1. Add machine with `<server>` through Check.
 2. Click **Clean first…**, then **Clean build box**. When it is clean, click **Set up**.
@@ -221,7 +221,7 @@ R10's last part. What stays for a person is what only a real server, a real term
 1. `grep -rF -- '<password>' <data>/logs <data>/ssh`; `sqlite3 <data>/settings.db .dump | grep -F -- '<password>'`.
 
 **Expect:**
-- No match anywhere; the machine's row in `machines` holds address, port, `agents-toolkit`, the identity file path, no
+- No match anywhere; the machine's row in `machines` holds address, port, `traika`, the identity file path, no
   password and no key content.
 
 ## A server's subscriptions and CLIs
@@ -250,7 +250,7 @@ R10's last part. What stays for a person is what only a real server, a real term
 
 **Expect:**
 - Installations shows **Machine:** build box, "Found on build box:" and the server's installs
-  (`/home/agents-toolkit/.local/bin/claude`, its version).
+  (`/home/traika/.local/bin/claude`, its version).
 - Switch opens a terminal running the switch on the server; after it, the table shows the new version.
 - Ticking **Freeze updates** and **OK** writes the freeze there (the server's `~/.config/environment.d`) and the page
   shows it frozen.
@@ -287,7 +287,7 @@ R10's last part. What stays for a person is what only a real server, a real term
 - The session appears in Active sessions with the server mark and `build box` first in its details once the agent
   has written its transcript (after its first prompt); an agent still on its sign-in or first-run screen has no
   row yet, on a server as here.
-- On the server `~agents-toolkit/projects/remote-repo-*` has the files but `bin/` and `.env`, and `git status` there is
+- On the server `~traika/projects/remote-repo-*` has the files but `bin/` and `.env`, and `git status` there is
   clean.
 
 ### REM-16 · Detached, Attach, Stop
@@ -341,7 +341,7 @@ R10's last part. What stays for a person is what only a real server, a real term
   `build box` and the **Resolve** button opens this page on the folder; the conflict lists `conflict.txt` "changed on
   both sides". A diverged branch counts with the conflicts (`2 conflicts`).
 - After Keep this computer's the server has this computer's text and its own version under
-  `~/.local/share/AgentsToolkit/folders/aside/`.
+  `~/.local/share/Traika/folders/aside/`.
 - The branch shows "main moved on both sides…"; after Keep the server's both sides' `main` point at the server's commit
   and the local value is kept under `refs/agents-tray/kept/`.
 
@@ -435,7 +435,7 @@ REM-09).
 
 **Expect:**
 - The question says nothing on the server changes and points to Clean….
-- The machine, its tiles, its sessions and its folders leave the tray; on the server the `agents-toolkit` account and the
+- The machine, its tiles, its sessions and its folders leave the tray; on the server the `traika` account and the
   copies stay (clean them with REM-23's Add machine route).
 
 ## Add subscription with servers
@@ -497,7 +497,7 @@ REM-09).
 - Step 2: no window opens here; the card shows a new detached session of the server; a click opens its terminal with
   the prompt in the input.
 - Step 3: the row on the card carries the server's mark and **no terminal**; the answer comes back into the session.
-- Step 4: the entry `agents-toolkit` is gone there within seconds.
+- Step 4: the entry `traika` is gone there within seconds.
 
 ### REM-32 · What a server may have
 `P1` · `config` `agent`

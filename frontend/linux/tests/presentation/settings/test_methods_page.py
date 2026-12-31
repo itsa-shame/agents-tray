@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_toolkit.domain import launch_methods
-from agents_toolkit.presentation.settings import methods_page
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import AgentKind, Language, LaunchHelperState
 from presentation.settings.method_apps import APPS
 from presentation.settings.settings_fakes import WORK
+from traika_client.domain import launch_methods
+from traika_client.presentation.settings import methods_page
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import AgentKind, Language, LaunchHelperState
 
 T = texts_for(Language.EN)
 

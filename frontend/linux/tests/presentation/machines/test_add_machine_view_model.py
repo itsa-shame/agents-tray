@@ -7,10 +7,11 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 
-from agents_toolkit.presentation.machines.add_machine_view_model import AddMachineViewModel
-from agents_toolkit.presentation.machines.models import AddMachineStep
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from presentation.machines.fakes import FakeMachineActions, ok, turn
+from traika_client.presentation.machines.add_machine_view_model import AddMachineViewModel
+from traika_client.presentation.machines.models import AddMachineStep
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     CLEAN_EVERYTHING,
     AgentKind,
     ExistingInstall,
@@ -26,7 +27,6 @@ from agents_toolkit.protocol.models import (
     SetupStep,
     StepState,
 )
-from presentation.machines.fakes import FakeMachineActions, ok, turn
 
 EN = texts_for(Language.EN)
 
@@ -156,7 +156,7 @@ def test_the_access_step_proposes_the_address_as_name_an_ed25519_key_and_the_age
         model.toggle_agent(AgentKind.CODEX)
         assert model.agent_choices[1].is_checked
         model.new_key()
-        assert model.selected_key == "/home/user/.ssh/id_ed25519_agents_toolkit.pub"
+        assert model.selected_key == "/home/user/.ssh/id_ed25519_traika.pub"
         assert len(model.key_options) == 3
 
     asyncio.run(scenario())

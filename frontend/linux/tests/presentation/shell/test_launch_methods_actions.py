@@ -6,12 +6,13 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 
-from agents_toolkit.domain import launch_methods
-from agents_toolkit.presentation.menu import MenuCommand, MenuSeparator
-from agents_toolkit.presentation.shell import tray_menus
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol.models import (
+from presentation.shell.fakes import make_shell, returns, settle
+from traika_client.domain import launch_methods
+from traika_client.presentation.menu import MenuCommand, MenuSeparator
+from traika_client.presentation.shell import tray_menus
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol import api
+from traika_client.protocol.models import (
     AgentKind,
     HelperSilence,
     Language,
@@ -24,7 +25,6 @@ from agents_toolkit.protocol.models import (
     PromptOutcome,
     UntypedPrompt,
 )
-from presentation.shell.fakes import make_shell, returns, settle
 
 T = texts_for(Language.EN)
 APPS = LaunchAppsSnapshot(

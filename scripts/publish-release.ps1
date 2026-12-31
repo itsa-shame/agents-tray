@@ -38,9 +38,9 @@ function Get-Body([string]$Version) {
         ''
         '| System | Archive | Install |'
         '|---|---|---|'
-        "| Windows 10/11, x64 | ``agents-toolkit-$Version-win-x64.zip`` | unpack, run ``install.ps1`` (needs the .NET 10 Runtime) |"
-        "| Linux, x64 | ``agents-toolkit-$Version-linux-x64.tar.gz`` | unpack, run ``install.sh`` |"
-        "| macOS 14+, Apple silicon | ``agents-toolkit-$Version-macos-arm64.tar.gz`` | holds ``Agents Toolkit.app``: move it into Applications and open it |"
+        "| Windows 10/11, x64 | ``traika-$Version-win-x64.zip`` | unpack, run ``install.ps1`` (needs the .NET 10 Runtime) |"
+        "| Linux, x64 | ``traika-$Version-linux-x64.tar.gz`` | unpack, run ``install.sh`` |"
+        "| macOS 14+, Apple silicon | ``traika-$Version-macos-arm64.tar.gz`` | holds ``Traika.app``: move it into Applications and open it |"
         ''
         "Each archive's SHA-256 is in ``<archive>.sha256``; see Install in README.md. Each system is built from its own tag"
         "(``win/$Version``, ``linux/$Version``, ``mac/$Version``), and its archive appears here once that build is done."
@@ -93,7 +93,7 @@ function Get-OrCreateRelease([string]$Body) {
             $release = Send-Json Post "$api/releases" @{
                 tag_name         = $releaseTag
                 target_commitish = $env:GITHUB_SHA
-                name             = "Agents Toolkit $version"
+                name             = "Traika $version"
                 body             = $Body
             }
             Write-Host "Release $releaseTag created on $($env:GITHUB_SHA.Substring(0, 7))"

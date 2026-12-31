@@ -161,7 +161,7 @@ export class TrayClient {
       .map((entry) => `${entry.action} ${entry.window ?? ''}:${entry.target ?? ''}`);
   }
 
-  /** Quits the app the way `agents-toolkit --exit` does, and kills it if it does not end in time. */
+  /** Quits the app the way `traika --exit` does, and kills it if it does not end in time. */
   async stop(): Promise<void> {
     if (this.process.exitCode === null) {
       try {

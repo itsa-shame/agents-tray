@@ -1,10 +1,10 @@
-# The Linux client of Agents Toolkit (docs/native-clients/linux.md): Python on GTK 4 and libadwaita through PyGObject.
+# The Linux client of Traika (docs/native-clients/linux.md): Python on GTK 4 and libadwaita through PyGObject.
 # It runs on the distribution's packages only (python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, python3-gi-cairo); the tools
 # below are for development.
 [project]
-name = "agents-toolkit"
+name = "traika"
 dynamic = ["version"]
-description = "Agents Toolkit: the Linux client"
+description = "Traika: the Linux client"
 requires-python = ">=3.12"
 dependencies = []
 
@@ -45,9 +45,9 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"src/agents_toolkit/protocol/models/*.py" = ["E501"]
-"src/agents_toolkit/protocol/api.py" = ["E501"]
-"src/agents_toolkit/presentation/strings_en.py" = ["E501"]
-"src/agents_toolkit/presentation/strings_ru.py" = ["E501"]
+"src/traika_client/protocol/models/*.py" = ["E501"]
+"src/traika_client/protocol/api.py" = ["E501"]
+"src/traika_client/presentation/strings_en.py" = ["E501"]
+"src/traika_client/presentation/strings_ru.py" = ["E501"]
 "tests/**" = ["PLC0415"]
-"src/agents_toolkit/ui/**" = ["PLR0915"]  # GTK views are built statement by statement
+"src/traika_client/ui/**" = ["PLR0915"]  # GTK views are built statement by statement

@@ -24,13 +24,13 @@ export interface EnvironmentFolders {
   readonly temp: string;
   readonly bin: string;
   readonly xdgData: string;
-  /** sandbox.json (AGENTS_TOOLKIT_SANDBOX). */
+  /** sandbox.json (TRAIKA_SANDBOX). */
   readonly file: string;
 }
 
 /**
  * The sandbox's machine environment, built from scratch: the few system variables a GUI process needs, the sandbox's
- * folders, PATH of `bin`, the tools' folders and the system folders, AGENTS_TOOLKIT_SANDBOX and AGENTS_TOOLKIT_HUB.
+ * folders, PATH of `bin`, the tools' folders and the system folders, TRAIKA_SANDBOX and TRAIKA_HUB.
  */
 export function machineEnvironment(folders: EnvironmentFolders, toolPath: readonly string[],
   hubUrl: string | undefined): Record<string, string> {
@@ -40,8 +40,8 @@ export function machineEnvironment(folders: EnvironmentFolders, toolPath: readon
     if (value !== undefined) env[name] = value;
   }
 
-  env.AGENTS_TOOLKIT_SANDBOX = folders.file;
-  if (hubUrl) env.AGENTS_TOOLKIT_HUB = hubUrl;
+  env.TRAIKA_SANDBOX = folders.file;
+  if (hubUrl) env.TRAIKA_HUB = hubUrl;
   env.HOME = folders.home;
   env.TEMP = folders.temp;
   env.TMP = folders.temp;
@@ -65,14 +65,14 @@ export function machineEnvironment(folders: EnvironmentFolders, toolPath: readon
 
 /**
  * A remote-agents sandbox's environment (docs/testing/harness/remote.md): the server part's archives for the backend
- * (AGENTS_TOOLKIT_SERVER_PACKAGES, the product's own variable), and on Windows git's folder on PATH (the folder mappings
+ * (TRAIKA_SERVER_PACKAGES, the product's own variable), and on Windows git's folder on PATH (the folder mappings
  * run git; macOS and Linux have it in /usr/bin).
  */
 export function remoteEnvironment(env: Record<string, string>, root: string): Record<string, string> {
   const [bin, ...rest] = env.PATH.split(PATH_SEPARATOR);
   return {
     ...env,
-    AGENTS_TOOLKIT_SERVER_PACKAGES: serverPackagesFolder(root),
+    TRAIKA_SERVER_PACKAGES: serverPackagesFolder(root),
     PATH: isWindows ? [bin, path.dirname(hostGit()), ...rest].join(PATH_SEPARATOR) : env.PATH,
   };
 }

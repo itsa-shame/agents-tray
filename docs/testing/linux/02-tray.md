@@ -245,7 +245,7 @@ pinned.
 1. Right-click the icon; click **Exit**.
 
 **Expect:**
-- The icon leaves the tray; no `agents-toolkit` process remains; `app-*.log` ends with `exit`.
+- The icon leaves the tray; no `traika` process remains; `app-*.log` ends with `exit`.
 - The agent session keeps running in its terminal.
 
 ### TRAY-18 · The icon comes back when the panel restarts
@@ -276,7 +276,7 @@ pinned.
 3. Start the tray host.
 
 **Expect:**
-- Step 1: no icon; the app keeps running (`pgrep -a agents-toolkit`).
+- Step 1: no icon; the app keeps running (`pgrep -a traika`).
 - Step 2: the card opens.
 - Step 3: the icon appears without restarting the app; `app-*.log` gets `tray: registered with the StatusNotifierWatcher`.
 

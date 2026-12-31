@@ -14,7 +14,7 @@ const AGENT_TIMEOUT_MS = 30_000;
 const SECRET_HEADERS = new Set(['authorization', 'x-api-key', 'cookie', 'proxy-authorization']);
 
 /**
- * The harness hub of one test: a local HTTP server every program in the sandbox reaches through AGENTS_TOOLKIT_HUB.
+ * The harness hub of one test: a local HTTP server every program in the sandbox reaches through TRAIKA_HUB.
  * `/control` registers the emulators and hands them their scripts (long poll); `/sink` records whatever a stand-in
  * sends outward (a terminal's request). Every request is kept in `records` (secret headers left out) and can be saved
  * as sink.jsonl. `/net/<host>/<path>` is its copy of the internet: the agents' install sources and backends.

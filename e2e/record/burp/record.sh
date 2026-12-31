@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Records one agent's traffic through headless Burp Suite Community and the Agents Toolkit recorder extension, then turns
+# Records one agent's traffic through headless Burp Suite Community and the Traika recorder extension, then turns
 # the raw recording into a scrubbed fixture (record/import.ts) and deletes the raw file, which holds credentials.
 # Linux and macOS; Windows: record.ps1. Setup and notes: docs/testing/harness/README.md, "Recording through Burp".
 #
@@ -9,7 +9,7 @@
 #   record.sh agy agy -p 'Reply with exactly one word: ready'
 #
 # Environment: BURP_HOME (the install folder, default ~/BurpSuiteCommunity), BURP_PORT (default 8080), RECORD_DIR
-# (where fixtures go, default ~/agents-toolkit-recordings), RECORDER_JAR (default build/agents-toolkit-recorder.jar here),
+# (where fixtures go, default ~/traika-recordings), RECORDER_JAR (default build/traika-recorder.jar here),
 # RECORD_TIMEOUT (seconds the agent may take, default 180), RECORD_KEEP_RAW (1: keep the raw recording next to the
 # fixture, for checking the scrubbing; it holds credentials).
 set -euo pipefail
@@ -18,8 +18,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 e2e=$(cd "$here/../.." && pwd)
 burp_home=${BURP_HOME:-$HOME/BurpSuiteCommunity}
 port=${BURP_PORT:-8080}
-out_dir=${RECORD_DIR:-$HOME/agents-toolkit-recordings}
-jar=${RECORDER_JAR:-$here/build/agents-toolkit-recorder.jar}
+out_dir=${RECORD_DIR:-$HOME/traika-recordings}
+jar=${RECORDER_JAR:-$here/build/traika-recorder.jar}
 importer="$e2e/.build/record/import.js"
 
 [ $# -ge 2 ] || { echo "usage: record.sh <name> <command…>" >&2; exit 2; }
@@ -46,10 +46,10 @@ trap cleanup EXIT
 # The extension, loaded from a user config of its own: Burp's saved user settings stay as they are.
 cat > "$work/user-options.json" <<EOF
 {"user_options":{"extender":{"extensions":[{"errors":"console","extension_file":"$jar","extension_type":"java",
-"loaded":true,"name":"Agents Toolkit recorder","output":"console"}]}}}
+"loaded":true,"name":"Traika recorder","output":"console"}]}}}
 EOF
 # A first start asks to accept the licence on stdin: "y".
-AGENTS_TOOLKIT_RECORD_RAW="$raw" "$java" -Djava.awt.headless=true -jar "$burp_jar" \
+TRAIKA_RECORD_RAW="$raw" "$java" -Djava.awt.headless=true -jar "$burp_jar" \
   "--user-config-file=$work/user-options.json" "--config-file=$here/project-options.json" --disable-auto-update \
   < <(echo y) > "$work/burp.log" 2>&1 &
 burp_pid=$!

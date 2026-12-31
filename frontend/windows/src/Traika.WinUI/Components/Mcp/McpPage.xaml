@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  Settings › Agents › MCP server (SettingsViewModel.Mcp; docs/mcp-tokens/PLAN.md): the tokens that say what agents may do
+  with other agents through the tray's own MCP server ("+ − ✎" and the two copies; "+", ✎ and a double click open the
+  token's sheet, TokenSheet).
+-->
+<UserControl x:Class="Traika.WinUI.Components.Mcp.McpPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Traika.WinUI.Common.Controls"
+             xmlns:design="using:Traika.WinUI.Design"
+             xmlns:models="using:Traika.WinUI.Components.Mcp.Models">
+    <StackPanel>
+        <TextBlock Text="{x:Bind ViewModel.T.McpHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                   Margin="{StaticResource SettingsHelpMargin}" AutomationProperties.AutomationId="mcp-help" />
+        <controls:MatchLabel Text="{x:Bind ViewModel.T.TokensField, Mode=OneWay}"
+                             IsMatch="{x:Bind ViewModel.Highlight.Mcp, Mode=OneWay}"
+                             TextStyle="{StaticResource TypeBody}"
+                             Margin="{StaticResource TableLabelMargin}" />
+        <Border Style="{StaticResource Table}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Padding="{StaticResource TableToolbarPadding}"
+                            Spacing="{StaticResource TableToolbarSpacing}">
+                    <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Plus}"
+                                         AutomationProperties.AutomationId="tokens-add"
+                                         Command="{x:Bind ViewModel.AddTokenCommand}"
+                                         ToolTipService.ToolTip="{x:Bind ViewModel.T.AddToken, Mode=OneWay}" />
+                    <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Minus}"
+                                         AutomationProperties.AutomationId="tokens-remove"
+                                         Command="{x:Bind ViewModel.RemoveTokenCommand}"
+                                         IsEnabled="{x:Bind ViewModel.CanEditToken, Mode=OneWay}"
+                                         ToolTipService.ToolTip="{x:Bind ViewModel.T.RemoveToken, Mode=OneWay}" />
+                    <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Rename}"
+                                         AutomationProperties.AutomationId="tokens-edit"
+                                         Command="{x:Bind ViewModel.EditTokenCommand}"
+                                         IsEnabled="{x:Bind ViewModel.CanEditToken, Mode=OneWay}"
+                                         ToolTipService.ToolTip="{x:Bind ViewModel.T.EditToken, Mode=OneWay}" />
+                    <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.CopyToken, Mode=OneWay}"
+                                         AutomationProperties.AutomationId="tokens-copy"
+                                         Command="{x:Bind ViewModel.CopyTokenCommand}"
+                                         IsEnabled="{x:Bind ViewModel.CanCopyToken, Mode=OneWay}" />
+                    <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.CopyTokenEntry, Mode=OneWay}"
+                                         AutomationProperties.AutomationId="tokens-copy-entry"
+                                         Command="{x:Bind ViewModel.CopyTokenEntryCommand}"
+                                         IsEnabled="{x:Bind ViewModel.CanCopyToken, Mode=OneWay}"
+                                         ToolTipService.ToolTip="{x:Bind ViewModel.T.CopyTokenEntryHelp, Mode=OneWay}" />
+                    <TextBlock Text="{x:Bind ViewModel.TokenNote, Mode=OneWay}" Style="{StaticResource TypeCaption}"
+                               VerticalAlignment="Center" AutomationProperties.AutomationId="tokens-note" />
+                </StackPanel>
+                <Rectangle Style="{StaticResource TableLine}" />
+                <Grid Visibility="{x:Bind controls:Ui.Collapsed(ViewModel.HasNoTokens), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="4*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind ViewModel.T.ColumnName, Mode=OneWay}" Style="{StaticResource TypeCaption}"
+                               Margin="{StaticResource TableCellPadding}" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.T.ColumnTokenRights, Mode=OneWay}"
+                               Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                    <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.T.ColumnTokenSubscriptions, Mode=OneWay}"
+                               Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                </Grid>
+                <ItemsControl AutomationProperties.AutomationId="tokens-rows"
+                              ItemsSource="{x:Bind controls:Ui.Items(ViewModel.TokenRows), Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:TokenRow">
+                            <!-- The selection's fill under the hover's: one element would lose the first to the second. -->
+                            <Border Background="{x:Bind controls:Ui.Selection(IsSelected)}"
+                                    AutomationProperties.AutomationId="{x:Bind RowId}">
+                                <Border controls:Hover.Enabled="True">
+                                    <Grid Background="{StaticResource HitFillBrush}"
+                                          controls:Tap.Command="{x:Bind Select}" controls:Tap.Parameter="{x:Bind Id}"
+                                          controls:DoubleTap.Action="{x:Bind Edit}" controls:DoubleTap.Argument="{x:Bind Id}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*" />
+                                            <ColumnDefinition Width="3*" />
+                                            <ColumnDefinition Width="4*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind Name}" Style="{StaticResource TypeBody}"
+                                                   Margin="{StaticResource TableCellPadding}"
+                                                   AutomationProperties.AutomationId="name" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Rights}" Style="{StaticResource TypeBody}"
+                                                   TextWrapping="Wrap" MaxLines="0"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Margin="{StaticResource TableCellPadding}"
+                                                   AutomationProperties.AutomationId="rights" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind Subscriptions}" Style="{StaticResource TypeBody}"
+                                                   TextWrapping="Wrap" MaxLines="0"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Margin="{StaticResource TableCellPadding}"
+                                                   AutomationProperties.AutomationId="subscriptions" />
+                                    </Grid>
+                                </Border>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{x:Bind ViewModel.T.NoTokens, Mode=OneWay}"
+                           Visibility="{x:Bind ViewModel.HasNoTokens, Mode=OneWay}"
+                           AutomationProperties.AutomationId="tokens-empty" Style="{StaticResource TypeBody}"
+                           Foreground="{StaticResource TextTertiaryBrush}" HorizontalAlignment="Center"
+                           Margin="{StaticResource TableEmptyMargin}" />
+            </StackPanel>
+        </Border>
+        <TextBlock Text="{x:Bind ViewModel.T.TokensHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                   Margin="{StaticResource TableHelpMargin}" AutomationProperties.AutomationId="tokens-help" />
+    </StackPanel>
+</UserControl>

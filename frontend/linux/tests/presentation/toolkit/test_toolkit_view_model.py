@@ -6,12 +6,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from agents_toolkit.presentation.card.models import AccountRow
-from agents_toolkit.presentation.sheets.sheet_view_model import SheetViewModel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.presentation.toolkit.merge_sheet import ToolkitMergeSheet
-from agents_toolkit.presentation.toolkit.view_model import ToolkitViewModel
-from agents_toolkit.protocol.models import (
+from presentation.settings.settings_fakes import FakeSettingsActions, run, settle
+from traika_client.presentation.card.models import AccountRow
+from traika_client.presentation.sheets.sheet_view_model import SheetViewModel
+from traika_client.presentation.texts import texts_for
+from traika_client.presentation.toolkit.merge_sheet import ToolkitMergeSheet
+from traika_client.presentation.toolkit.view_model import ToolkitViewModel
+from traika_client.protocol.models import (
     Language,
     NotHereReason,
     ToolkitChange,
@@ -28,7 +29,6 @@ from agents_toolkit.protocol.models import (
     ToolkitVariantInfo,
     ToolkitVariantKind,
 )
-from presentation.settings.settings_fakes import FakeSettingsActions, run, settle
 
 EN = texts_for(Language.EN)
 BUILD = "build-box"

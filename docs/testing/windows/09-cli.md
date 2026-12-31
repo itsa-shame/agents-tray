@@ -1,4 +1,4 @@
-# agents-toolkit-cli
+# traika-cli
 
 The helper next to the app: `statusline` (what Claude Code and the Antigravity CLI run), `run` (what every terminal the
 tray opens runs), `switch`, `install`, `uninstall`, `versions`, `install-statusline` and `uninstall-statusline`. This file starts
@@ -11,7 +11,7 @@ always end with `Press Enter to close this window.`; `run` only when the helper 
 subscription not set up, could not start), not when the agent exits: press Enter, then read `$LASTEXITCODE`.
 
 Every line the helper prints also goes to `<data>\logs\cli-*.log`, after a timestamp, its level (`INF`, `WRN`, `ERR`)
-and the class that wrote it (`AgentsToolkit.Cli.Commands.<Name>Command`; `Program` for the usage): warnings and errors on
+and the class that wrote it (`Traika.Cli.Commands.<Name>Command`; `Program` for the usage): warnings and errors on
 stderr, the rest on stdout. `statusline` prints nothing and writes to the file only. A wrong command line (an unknown
 argument, an option without its value or given twice, a missing or bad value) exits with 2.
 
@@ -20,14 +20,14 @@ argument, an option without its value or given twice, a missing or bad value) ex
 Define once per PowerShell session (the values are made up; `ConvertTo-Json` takes care of escaping the paths):
 
 ```powershell
-$cli = "$env:LOCALAPPDATA\Programs\AgentsToolkit\agents-toolkit-cli.exe"
-$data = "$env:LOCALAPPDATA\AgentsToolkit"
+$cli = "$env:LOCALAPPDATA\Programs\Traika\traika-cli.exe"
+$data = "$env:LOCALAPPDATA\Traika"
 # A shell inside a Claude session started from the tray inherits the session's subscription; drop it.
-Remove-Item Env:AGENTS_TOOLKIT_ACCOUNT -ErrorAction SilentlyContinue
+Remove-Item Env:TRAIKA_ACCOUNT -ErrorAction SilentlyContinue
 
 function Send-ClaudeStatus([string]$Session = '11111111-2222-4333-8444-555555555555', [double]$FiveHour = 35,
                            [double]$Weekly = 62, [long]$WeeklyResetIn = 259200,
-                           [string]$Folder = "$env:USERPROFILE\agents-toolkit-test\site-a") {
+                           [string]$Folder = "$env:USERPROFILE\traika-test\site-a") {
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     $payload = @{
         session_id     = $Session
@@ -44,7 +44,7 @@ function Send-ClaudeStatus([string]$Session = '11111111-2222-4333-8444-555555555
 }
 
 function Send-AgyStatus([string]$Conversation = '22222222-3333-4444-8555-666666666666', [string]$State = 'idle',
-                        [bool]$Pending = $false, [string]$Folder = "$env:USERPROFILE\agents-toolkit-test\site-b") {
+                        [bool]$Pending = $false, [string]$Folder = "$env:USERPROFILE\traika-test\site-b") {
     $payload = @{
         conversation_id           = $Conversation
         conversation_title        = 'Test conversation'
@@ -69,7 +69,7 @@ function Send-AgyStatus([string]$Conversation = '22222222-3333-4444-8555-6666666
 
 | Payload | What it writes | What the card shows |
 |---|---|---|
-| `Send-ClaudeStatus` | `<data>\status\11111111-2222-4333-8444-555555555555.json`: `accountId` `main` (or `$env:AGENTS_TOOLKIT_ACCOUNT` when it is a valid subscription id), `model` `claude-test-model`, `contextPercent` 42, `contextWindowSize` 200000, `usedTokens` 84000 (input + cache creation + cache read), `fiveHour` / `sevenDay` with `usedPercentage` and `resetsAt`, `observedAt`, `cwd` | Claude's main tile: 5-hour 35 %, resets in about 2 h; Weekly 62 %, resets in about 3 d |
+| `Send-ClaudeStatus` | `<data>\status\11111111-2222-4333-8444-555555555555.json`: `accountId` `main` (or `$env:TRAIKA_ACCOUNT` when it is a valid subscription id), `model` `claude-test-model`, `contextPercent` 42, `contextWindowSize` 200000, `usedTokens` 84000 (input + cache creation + cache read), `fiveHour` / `sevenDay` with `usedPercentage` and `resetsAt`, `observedAt`, `cwd` | Claude's main tile: 5-hour 35 %, resets in about 2 h; Weekly 62 %, resets in about 3 d |
 | `Send-ClaudeStatus -FiveHour 85` / `-FiveHour 97` | the same with 85 / 97 | the outer ring yellow (from 80 %) / red (from 95 %) |
 | `Send-AgyStatus` | `<data>\antigravity\22222222-3333-4444-8555-666666666666.json`: `key` and `conversationId` that id, `title` `Test conversation`, `cwd`, `status` `idle`, `model` `Gemini test`, `contextPercent` 18, `usedTokens` 180000, `windowTokens` 1000000, four `quota` buckets (`remainingFraction`, `resetsAt`), `planTier`, `pid` null (no agy above the helper), `geminiDir` null (the main subscription) | Antigravity's main tile, plan `Pro`: Gemini 5-hour 40 %, weekly 10 %; Claude & GPT 5-hour 85 % (yellow), weekly 50 % |
 
@@ -101,7 +101,7 @@ and a second freeze place.
 5. `& $cli versions --all; $LASTEXITCODE`
 
 **Expect:**
-- Steps 1 and 2 print the usage to stderr and exit with 2: `agents-toolkit-cli: helper of the Agents Toolkit app.`, a blank
+- Steps 1 and 2 print the usage to stderr and exit with 2: `traika-cli: helper of the Traika app.`, a blank
   line, then per command its syntax line (indented 2 spaces) and its description (indented 6): `statusline`, `run`,
   `switch`, `install` (`--agent claude|codex|antigravity --method native|standalone|script|npm|homebrew|winget`),
   `uninstall`, `versions`, `install-statusline`, `uninstall-statusline`.
@@ -150,13 +150,13 @@ and a second freeze place.
   `5-hour` `35%` `resets in 1h 59m` (or so) and `Weekly` `62%` `resets in 2d 23h` (or so).
 - Step 2: the outer ring and its row turn yellow at 85 %. Step 3: red at 97 %.
 
-### CLI-04 · AGENTS_TOOLKIT_ACCOUNT picks the subscription
+### CLI-04 · TRAIKA_ACCOUNT picks the subscription
 `P2` · `config`
 
-**Needs:** the **second Claude subscription** fixture; its id from `accounts.account_id` in `<data>\settings.db` (`<id>`; `sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" "select account_id, name from accounts"`).
+**Needs:** the **second Claude subscription** fixture; its id from `accounts.account_id` in `<data>\settings.db` (`<id>`; `sqlite3 "$env:LOCALAPPDATA\Traika\settings.db" "select account_id, name from accounts"`).
 
-1. `$env:AGENTS_TOOLKIT_ACCOUNT = '<id>'; Send-ClaudeStatus -Session 33333333-4444-4555-8666-777777777777 -FiveHour 10; Remove-Item Env:AGENTS_TOOLKIT_ACCOUNT`
-2. `$env:AGENTS_TOOLKIT_ACCOUNT = 'Not An Id!'; Send-ClaudeStatus -Session 44444444-5555-4666-8777-888888888888 -FiveHour 20; Remove-Item Env:AGENTS_TOOLKIT_ACCOUNT`
+1. `$env:TRAIKA_ACCOUNT = '<id>'; Send-ClaudeStatus -Session 33333333-4444-4555-8666-777777777777 -FiveHour 10; Remove-Item Env:TRAIKA_ACCOUNT`
+2. `$env:TRAIKA_ACCOUNT = 'Not An Id!'; Send-ClaudeStatus -Session 44444444-5555-4666-8777-888888888888 -FiveHour 20; Remove-Item Env:TRAIKA_ACCOUNT`
 
 **Expect:**
 - Step 1: the record's `accountId` is `<id>`; that subscription's tile shows 5-hour 10 %; the main tile is unchanged.
@@ -173,7 +173,7 @@ and a second freeze place.
 
 **Expect:**
 - Every step prints nothing and exits with 0; no new file appears in `<data>\status\` or `<data>\antigravity\`.
-- `<data>\logs\cli-*.log` gets an `ERR` line of `AgentsToolkit.Cli.Commands.StatusLineCommand` for each:
+- `<data>\logs\cli-*.log` gets an `ERR` line of `Traika.Cli.Commands.StatusLineCommand` for each:
   `The Claude Code status-line input (<n> chars) is not JSON or has no usable session_id` for steps 1 and 2,
   `The Antigravity status-line input (<n> chars) is not JSON or has no conversation, process or folder` for step 3,
   and `Could not save the Claude Code status-line record` for step 4, followed by the error
@@ -238,7 +238,7 @@ and a second freeze place.
 ### CLI-11 · run starts the main Claude in the current folder and waits
 `P2` · `agent`
 
-1. `Set-Location "$env:USERPROFILE\agents-toolkit-test\site-a"; & $cli run`
+1. `Set-Location "$env:USERPROFILE\traika-test\site-a"; & $cli run`
 2. While Claude runs, list `<data>\launches\`.
 3. Leave Claude with `/exit`; read `$LASTEXITCODE`.
 
@@ -250,16 +250,16 @@ and a second freeze place.
 ### CLI-12 · run --cwd needs an existing full path
 `P2` · `agent`
 
-1. `& $cli run --cwd "$env:USERPROFILE\agents-toolkit-test\site-b"`; then `/exit`.
+1. `& $cli run --cwd "$env:USERPROFILE\traika-test\site-b"`; then `/exit`.
 2. `& $cli run --cwd site-b`
-3. `& $cli run --cwd "$env:USERPROFILE\agents-toolkit-test\missing"`
+3. `& $cli run --cwd "$env:USERPROFILE\traika-test\missing"`
 
 **Expect:**
 - Step 1 starts Claude in `site-b` whatever the current folder.
 - Step 2 prints `--cwd: 'site-b' is not the full path of an existing folder.`, step 3
-  `--cwd: '<home>\agents-toolkit-test\missing' is not the full path of an existing folder.` (both on stderr), each then
+  `--cwd: '<home>\traika-test\missing' is not the full path of an existing folder.` (both on stderr), each then
   `Press Enter to close this window.`; after Enter the exit code is 2 and no agent started; `cli-*.log` has the same
-  lines (the error as an `ERR` line of `AgentsToolkit.Cli.Commands.RunCommand`).
+  lines (the error as an `ERR` line of `Traika.Cli.Commands.RunCommand`).
 
 ### CLI-13 · run --agent
 `P2` · `agent`
@@ -361,7 +361,7 @@ and a second freeze place.
 ### CLI-20 · run drops agent-session variables it inherited
 `P3` · `agent`
 
-1. In a PowerShell tab: `$env:CLAUDECODE = '1'; $env:CLAUDE_CODE_SESSION_ID = '11111111-2222-4333-8444-555555555555'; & $cli run --cwd "$env:USERPROFILE\agents-toolkit-test\site-a"`
+1. In a PowerShell tab: `$env:CLAUDECODE = '1'; $env:CLAUDE_CODE_SESSION_ID = '11111111-2222-4333-8444-555555555555'; & $cli run --cwd "$env:USERPROFILE\traika-test\site-a"`
 2. Send a one-word prompt; open the card; `/exit`.
 
 **Expect:**
@@ -417,7 +417,7 @@ and a second freeze place.
 3. `& $cli install --agent codex --method native; $LASTEXITCODE`
 
 **Expect:**
-- Each prints `Agents Toolkit: installing <Agent> (<method name>)` (`npm`, `Homebrew`, `native installer`), then
+- Each prints `Traika: installing <Agent> (<method name>)` (`npm`, `Homebrew`, `native installer`), then
   (on stderr) `This method is not offered for this agent on this system.` and `Press Enter to close this window.` (no
   scan follows: nothing ran); exit code 1 after Enter.
 - No installer or package manager runs (npm is for Claude Code and Codex only, Homebrew for macOS only, and Codex's
@@ -432,7 +432,7 @@ Installer). Record the case as `blocked` where every tool is present; do not uni
 1. `& $cli install --agent codex --method npm; $LASTEXITCODE`
 
 **Expect:**
-- `Agents Toolkit: installing Codex (npm)`, then (on stderr) `npm was not found on PATH.` and
+- `Traika: installing Codex (npm)`, then (on stderr) `npm was not found on PATH.` and
   `Press Enter to close this window.` (no scan, as in CLI-30); exit code 1 after Enter.
 - A real install through **Install…** on the Installations page is VER-38 in [07-installations.md](07-installations.md).
 
@@ -479,16 +479,16 @@ Installer). Record the case as `blocked` where every tool is present; do not uni
 
 These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`, so nothing real changes.
 
-1. `$env:CLAUDE_CONFIG_DIR = "$env:USERPROFILE\agents-toolkit-test\claude-config"; New-Item -ItemType Directory -Force $env:CLAUDE_CONFIG_DIR | Out-Null`
+1. `$env:CLAUDE_CONFIG_DIR = "$env:USERPROFILE\traika-test\claude-config"; New-Item -ItemType Directory -Force $env:CLAUDE_CONFIG_DIR | Out-Null`
 2. `& $cli install-statusline; $LASTEXITCODE` (no settings file yet), then again.
 3. `& $cli uninstall-statusline; $LASTEXITCODE`, then again.
 4. Write `{"statusLine":{"type":"command","command":"other"}}` into `settings.json`; `& $cli install-statusline; $LASTEXITCODE`.
 5. Delete `settings.json`; `& $cli uninstall-statusline`; then `Remove-Item Env:CLAUDE_CONFIG_DIR`.
 
 **Expect:**
-- Step 2: `Status line added to …\claude-config\settings.json: C:/…/agents-toolkit-cli.exe statusline` (exit 0, no backup:
+- Step 2: `Status line added to …\claude-config\settings.json: C:/…/traika-cli.exe statusline` (exit 0, no backup:
   there was no file); the second run prints `Status line already set in …` (exit 0).
-- Step 3: `Status line removed from …` (exit 0, a `settings.json.bak-agents-toolkit-*` backup appears, the other keys stay);
+- Step 3: `Status line removed from …` (exit 0, a `settings.json.bak-traika-*` backup appears, the other keys stay);
   the second run prints `The status line is not this helper's; nothing removed.` (exit 0).
 - Step 4: `…\settings.json already has another statusLine; left it unchanged.` on stderr, exit code 3; the file is
   unchanged.
@@ -504,21 +504,21 @@ These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`
 
 **Expect:**
 - Step 1 prints `Status line removed from …` and `Status line added to …`; both exit 0.
-- `statusLine` is `{ "type": "command", "command": "<install>\agents-toolkit-cli.exe statusline --agent antigravity",
+- `statusLine` is `{ "type": "command", "command": "<install>\traika-cli.exe statusline --agent antigravity",
   "stack_with_default": true }` with backslashes (agy runs it through `cmd /c`); the rest of the file is unchanged.
 
 ### CLI-26 · --command-path and the argument checks
 `P2` · `safe`
 
-1. `$env:CLAUDE_CONFIG_DIR = "$env:USERPROFILE\agents-toolkit-test\claude-config"`
-2. `& $cli install-statusline --command-path "C:\Program Files\Test\agents-toolkit-cli.exe"`; read `settings.json`.
+1. `$env:CLAUDE_CONFIG_DIR = "$env:USERPROFILE\traika-test\claude-config"`
+2. `& $cli install-statusline --command-path "C:\Program Files\Test\traika-cli.exe"`; read `settings.json`.
 3. `& $cli uninstall-statusline` (without the path).
-4. `& $cli uninstall-statusline --command-path "C:\Program Files\Test\agents-toolkit-cli.exe"`
+4. `& $cli uninstall-statusline --command-path "C:\Program Files\Test\traika-cli.exe"`
 5. `& $cli install-statusline --command-path relative\cli.exe; $LASTEXITCODE`; `& $cli install-statusline --agent codex; $LASTEXITCODE`
 6. `Remove-Item Env:CLAUDE_CONFIG_DIR`
 
 **Expect:**
-- Step 2: the command is `"C:/Program Files/Test/agents-toolkit-cli.exe" statusline` (forward slashes, quoted for the space).
+- Step 2: the command is `"C:/Program Files/Test/traika-cli.exe" statusline` (forward slashes, quoted for the space).
 - Step 3: `The status line is not this helper's; nothing removed.` (the command differs). Step 4 removes it.
 - Step 5: the first prints `--command-path: 'relative\cli.exe' is not a full path.`, the second
   `--agent: 'codex' is not one of claude|antigravity.`, both on stderr; both exit with 2 and change nothing.
@@ -526,13 +526,13 @@ These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`
 ### CLI-27 · A settings file that is not JSON is left alone
 `P3` · `safe`
 
-1. `$env:CLAUDE_CONFIG_DIR = "$env:USERPROFILE\agents-toolkit-test\claude-config"`; write `{ not json` into `settings.json`.
+1. `$env:CLAUDE_CONFIG_DIR = "$env:USERPROFILE\traika-test\claude-config"`; write `{ not json` into `settings.json`.
 2. `& $cli install-statusline; $LASTEXITCODE`; then `Remove-Item Env:CLAUDE_CONFIG_DIR`.
 
 **Expect:**
 - `Could not update …\settings.json: Claude Code's settings file is not valid JSON.` on stderr; exit code 1.
 - The file still holds `{ not json`; no backup was written; `cli-*.log` has the same line as an `ERR` line of
-  `AgentsToolkit.Cli.Commands.StatusLineSettingsCommand`, the error and its stack below it.
+  `Traika.Cli.Commands.StatusLineSettingsCommand`, the error and its stack below it.
 
 ### CLI-28 · cli-*.log holds no secrets
 `P2` · `safe`
@@ -557,5 +557,5 @@ setting in the app until step 3 is done: a save fails while the file is denied.
 
 **Expect:**
 - Step 2: Claude starts on the subscription with `--permission-mode plan` on its command line although the database
-  cannot be read: the running app answered (over the pipe `\\.\pipe\AgentsToolkit-…`). No warning in the terminal.
+  cannot be read: the running app answered (over the pipe `\\.\pipe\Traika-…`). No warning in the terminal.
 - Step 3: the same start, read from the database (the app is not running).

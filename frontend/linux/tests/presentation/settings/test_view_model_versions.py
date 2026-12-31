@@ -4,9 +4,19 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId
-from agents_toolkit.presentation.settings.sheets.versions_sheet import VersionsSheet
-from agents_toolkit.protocol.models import (
+from presentation.settings import plans
+from presentation.settings.settings_fakes import (
+    FakeSettingsActions,
+    Opened,
+    open_settings,
+    run,
+    saved_config,
+    settle,
+    show,
+)
+from traika_client.presentation.settings.page_ids import SettingsPageId
+from traika_client.presentation.settings.sheets.versions_sheet import VersionsSheet
+from traika_client.protocol.models import (
     AgentFeed,
     AgentInstall,
     AgentInstalls,
@@ -18,16 +28,6 @@ from agents_toolkit.protocol.models import (
     VersionChoices,
     VersionList,
     VersionsSnapshot,
-)
-from presentation.settings import plans
-from presentation.settings.settings_fakes import (
-    FakeSettingsActions,
-    Opened,
-    open_settings,
-    run,
-    saved_config,
-    settle,
-    show,
 )
 
 NATIVE_EXE = "/home/user/.local/bin/claude"

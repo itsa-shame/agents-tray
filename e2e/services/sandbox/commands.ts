@@ -7,19 +7,19 @@ import type { Sandbox } from './sandbox';
 import { toolCommand, type ToolName } from './tools';
 
 /**
- * What a person runs in a terminal of the sandbox (not the app's terminal): agents-toolkit-cli, a package manager, an
+ * What a person runs in a terminal of the sandbox (not the app's terminal): traika-cli, a package manager, an
  * agent's install script. Each runs with the environment a process started from the desktop gets (processEnv).
  */
 
 /**
- * agents-toolkit-cli run in the sandbox the way a person runs it in a terminal (`input` on its stdin, as an agent pipes its
+ * traika-cli run in the sandbox the way a person runs it in a terminal (`input` on its stdin, as an agent pipes its
  * state to the status line); its output, whatever its exit code.
  */
 export function runCli(sandbox: Sandbox, args: readonly string[], input?: string): Promise<RunResult> {
   return run(CLIENT.cli(sandbox.dataDir), args, processEnv(sandbox), sandbox.home, input);
 }
 
-/** `agents-toolkit-cli install-statusline --agent <agent>` in the sandbox, as the app's installer runs it. */
+/** `traika-cli install-statusline --agent <agent>` in the sandbox, as the app's installer runs it. */
 export async function installStatusLine(sandbox: Sandbox, agent: 'claude' | 'antigravity'): Promise<void> {
   const result = await runCli(sandbox, ['install-statusline', '--agent', agent]);
   if (result.status !== 0) {

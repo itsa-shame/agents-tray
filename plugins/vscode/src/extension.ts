@@ -1,4 +1,4 @@
-// Agents Toolkit Launcher: runs the tray's agents in this window's integrated terminal.
+// Traika Launcher: runs the tray's agents in this window's integrated terminal.
 // The contract (docs/protocol/ide-helpers.md): the extension connects to the tray backend's local channel (a named pipe
 // on Windows, a Unix socket elsewhere), says ide.attach with this window's folders, and serves the backend's ide.open
 // (open an agent's tab), ide.focus (show it) and ide.close (close this window); it reports folder changes (ide.folders)
@@ -46,7 +46,7 @@ export function activate(context: vscode.ExtensionContext): void {
     connect: () => connectNode(endpoint),
   });
   context.subscriptions.push(running);
-  logger.info(`Connecting to the Agents Toolkit backend at ${endpoint} as ${appId}.`);
+  logger.info(`Connecting to the Traika backend at ${endpoint} as ${appId}.`);
 }
 
 export function deactivate(): void {

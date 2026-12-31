@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-from agents_toolkit.testengine.command_table import CommandTable
-from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
-from agents_toolkit.testengine.rpc_params import EMPTY, RpcParams
+from traika_client.testengine.command_table import CommandTable
+from traika_client.testengine.errors import EngineError, RpcErrorCode
+from traika_client.testengine.rpc_params import EMPTY, RpcParams
 
 
 async def hi(_params: RpcParams) -> object:

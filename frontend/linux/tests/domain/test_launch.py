@@ -7,7 +7,7 @@ import dataclasses
 
 import pytest
 
-from agents_toolkit.domain import (
+from traika_client.domain import (
     agents,
     known_flags,
     launch,
@@ -16,9 +16,9 @@ from agents_toolkit.domain import (
     launch_rules,
     tray_variables,
 )
-from agents_toolkit.domain.known_flags import FlagKind
-from agents_toolkit.domain.launch_rules import LaunchProblem, LaunchProblemKind
-from agents_toolkit.protocol.models import AgentKind, AgentLaunchConfigs, EnvVariable, LaunchArgument, LaunchConfig
+from traika_client.domain.known_flags import FlagKind
+from traika_client.domain.launch_rules import LaunchProblem, LaunchProblemKind
+from traika_client.protocol.models import AgentKind, AgentLaunchConfigs, EnvVariable, LaunchArgument, LaunchConfig
 
 PLAN = LaunchConfig(
     id="plan",

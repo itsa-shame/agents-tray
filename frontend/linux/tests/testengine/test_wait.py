@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
-from agents_toolkit.testengine.rpc_params import RpcParams, UiTarget
-from agents_toolkit.testengine.wait import WaitCondition, reached, wait_check
 from testengine.fakes import FakeTree, node, window
+from traika_client.testengine.errors import EngineError, RpcErrorCode
+from traika_client.testengine.rpc_params import RpcParams, UiTarget
+from traika_client.testengine.wait import WaitCondition, reached, wait_check
 
 ROW: dict[str, object] = {
     "text": None,

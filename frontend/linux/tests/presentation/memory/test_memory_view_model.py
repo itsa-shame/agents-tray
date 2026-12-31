@@ -3,13 +3,14 @@ switch, the store's facts and what keeps it from running in words, and the impor
 
 from __future__ import annotations
 
-from agents_toolkit.presentation.memory.import_sheet import ImportStep, MemoryImportSheet
-from agents_toolkit.presentation.memory.import_view_model import MemoryImportViewModel
-from agents_toolkit.presentation.memory.memory_view_model import MemoryViewModel
-from agents_toolkit.presentation.sheets.sheet_view_model import SheetViewModel
-from agents_toolkit.presentation.state_level import StateLevel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from presentation.settings.settings_fakes import FakeSettingsActions, run, settle
+from traika_client.presentation.memory.import_sheet import ImportStep, MemoryImportSheet
+from traika_client.presentation.memory.import_view_model import MemoryImportViewModel
+from traika_client.presentation.memory.memory_view_model import MemoryViewModel
+from traika_client.presentation.sheets.sheet_view_model import SheetViewModel
+from traika_client.presentation.state_level import StateLevel
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     AgentKind,
     Language,
     MemoryImportChoice,
@@ -19,8 +20,7 @@ from agents_toolkit.protocol.models import (
     MemoryProblem,
     MemoryState,
 )
-from agents_toolkit.protocol.rpc import BackendError, BackendErrorCode
-from presentation.settings.settings_fakes import FakeSettingsActions, run, settle
+from traika_client.protocol.rpc import BackendError, BackendErrorCode
 
 EN = texts_for(Language.EN)
 RU = texts_for(Language.RU)
@@ -29,8 +29,8 @@ RUNNING = MemoryInfo(
     enabled=True,
     state=MemoryState.RUNNING,
     installed=True,
-    executable="/home/user/.local/share/AgentsToolkit/memory/3.7.5/ai-memory",
-    data_folder="/home/user/.local/share/AgentsToolkit/memory/data",
+    executable="/home/user/.local/share/Traika/memory/3.7.5/ai-memory",
+    data_folder="/home/user/.local/share/Traika/memory/data",
     url="http://127.0.0.1:49374",
     data_bytes=1_200_000,
 )

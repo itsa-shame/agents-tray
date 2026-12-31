@@ -1,5 +1,5 @@
 // Builds the Burp recorder extension (e2e/record/burp) in a throwaway JDK container, so the machine needs Docker,
-// not a JDK: the JAR lands in e2e/record/burp/build/agents-toolkit-recorder.jar.
+// not a JDK: the JAR lands in e2e/record/burp/build/traika-recorder.jar.
 import { spawnSync } from 'node:child_process';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';

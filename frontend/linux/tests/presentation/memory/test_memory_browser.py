@@ -8,11 +8,12 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from agents_toolkit.presentation.memory.browser_list import MemorySort
-from agents_toolkit.presentation.memory.browser_view_model import MemoryBrowserViewModel
-from agents_toolkit.presentation.memory.browser_words import writer_name
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from presentation.settings.settings_fakes import run, settle
+from traika_client.presentation.memory.browser_list import MemorySort
+from traika_client.presentation.memory.browser_view_model import MemoryBrowserViewModel
+from traika_client.presentation.memory.browser_words import writer_name
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     AgentKind,
     Language,
     MemoryDiffLine,
@@ -24,8 +25,7 @@ from agents_toolkit.protocol.models import (
     MemoryWriter,
     MemoryWriterKind,
 )
-from agents_toolkit.protocol.rpc import BackendError, BackendErrorCode
-from presentation.settings.settings_fakes import run, settle
+from traika_client.protocol.rpc import BackendError, BackendErrorCode
 
 EN = texts_for(Language.EN)
 DAY = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)

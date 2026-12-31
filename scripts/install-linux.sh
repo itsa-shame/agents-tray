@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds Agents Toolkit for Linux (the Python client in frontend/linux, the CLI, the backend and, in server/,
+# Builds Traika for Linux (the Python client in frontend/linux, the CLI, the backend and, in server/,
 # the server part of remote agents for x64 and arm64) from this clone and installs it with deploy-linux.sh
-# (into ~/.local/lib/agents-toolkit, desktop entry, status line, start). Needs the .NET 10 SDK, Python 3.12+,
+# (into ~/.local/lib/traika, desktop entry, status line, start). Needs the .NET 10 SDK, Python 3.12+,
 # PyGObject, GTK 4 and libadwaita; the tray icon needs a StatusNotifierItem host. See README.md.
 #
 #   scripts/install-linux.sh [--autostart] [--no-statusline] [--no-start]
@@ -17,10 +17,10 @@ esac
 build="$(mktemp -d)"
 trap 'rm -rf "$build"' EXIT
 bash "$repo/scripts/stage-linux-client.sh" "$build"
-dotnet publish "$repo/backend/src/AgentsToolkit.Cli/AgentsToolkit.Cli.csproj" -c Release -r "$rid" --self-contained false \
+dotnet publish "$repo/backend/src/Traika.Cli/Traika.Cli.csproj" -c Release -r "$rid" --self-contained false \
   -o "$build" --nologo -v quiet
 bash "$repo/scripts/build-ide-plugins.sh"
-dotnet publish "$repo/backend/src/AgentsToolkit.BackendHost/AgentsToolkit.BackendHost.csproj" -c Release -r "$rid" \
+dotnet publish "$repo/backend/src/Traika.BackendHost/Traika.BackendHost.csproj" -c Release -r "$rid" \
   --self-contained false -o "$build" --nologo -v quiet
 # The server part of remote agents (docs/remote-agents/PLAN.md, decision 23), both architectures, beside the backend.
 for server_arch in x64 arm64; do

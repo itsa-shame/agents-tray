@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from agents_toolkit.domain import history
-from agents_toolkit.protocol.models import HistoryFolders, SettingsDraft, TileColor, TileLook, TileMode, ViewChoice
 from presentation.settings.settings_fakes import FakeSettingsActions, open_settings, run, saved_config, settle, show
+from traika_client.domain import history
+from traika_client.protocol.models import HistoryFolders, SettingsDraft, TileColor, TileLook, TileMode, ViewChoice
 
 SITE = "/home/user/projects/site"
 SHOP = "/home/user/projects/shop"

@@ -5,17 +5,18 @@ from __future__ import annotations
 import dataclasses
 from datetime import UTC, datetime
 
-from agents_toolkit.domain import installations, version_prefs
-from agents_toolkit.presentation.settings import versions_page
-from agents_toolkit.presentation.settings.versions_models import (
+from presentation.settings import plans
+from traika_client.domain import installations, version_prefs
+from traika_client.presentation.settings import versions_page
+from traika_client.presentation.settings.versions_models import (
     NO_FEED,
     FeedView,
     InstallLine,
     InstallOption,
     VersionsPageInput,
 )
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     AgentFeed,
     AgentInstall,
     AgentInstalls,
@@ -30,7 +31,6 @@ from agents_toolkit.protocol.models import (
     SwitchPlanUnsupported,
     VersionList,
 )
-from presentation.settings import plans
 
 NATIVE_EXE = "/home/user/.local/bin/claude"
 NPM_EXE = "/usr/local/bin/claude"

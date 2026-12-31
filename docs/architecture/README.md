@@ -12,11 +12,11 @@ data moves, the files outside the repository), [clients.md](clients.md) (each cl
 | Part | What it is |
 |---|---|
 | Client | The tray icon, the card and the settings: WinUI on Windows, AppKit and SwiftUI on macOS, GTK on Linux. It holds no logic of its own |
-| Backend | `agents-toolkit-backend`, one process per user, started by the client when it needs it and gone a few seconds after its last client. Sessions, subscriptions, installs and launches live here; the settings are a SQLite database in the data folder |
-| Runner | `agents-toolkit-cli run`, the process in the agent's terminal tab: it starts the agent with the subscription's environment and waits for it |
+| Backend | `traika-backend`, one process per user, started by the client when it needs it and gone a few seconds after its last client. Sessions, subscriptions, installs and launches live here; the settings are a SQLite database in the data folder |
+| Runner | `traika-cli run`, the process in the agent's terminal tab: it starts the agent with the subscription's environment and waits for it |
 | Agent | Claude Code, Codex or Antigravity: the vendor's own CLI, unchanged |
 | IDE plugins | A VS Code extension, a JetBrains plugin and a LazyVim plugin, installed by the tray: an IDE cannot be told from outside to run a command in its terminal |
-| Agent files | What the agents write themselves: session files, transcripts, and the status line they hand to `agents-toolkit-cli` |
+| Agent files | What the agents write themselves: session files, transcripts, and the status line they hand to `traika-cli` |
 
 | Arrow | What moves |
 |---|---|
@@ -41,7 +41,7 @@ the network: the one port there is, the shared memory's on a server, listens on 
 | Channel | What moves |
 |---|---|
 | `ssh -t` | The session's screen and input. The local runner wraps this `ssh` (into the server CLI's `attach`), so the tab is focused and closed as a local one is. The agent runs inside the tray's own tmux on the server and outlives the connection: with no terminal here the card marks the session detached, and a click opens a terminal that attaches again. A sign-in and a CLI's install, switch or uninstall on the server take the same way: a terminal here running the command the server's backend names |
-| JSON-RPC over `ssh` | State and commands, in the machine protocol. The server runs its own part (`agents-toolkit-server`: the same machine code the backend runs for its own computer, no desktop parts); the local backend reaches it through `agents-toolkit-cli relay`, one connection per server kept up while the tray runs, and adds the server's sessions, subscriptions, usage and installs to its own answers without ever waiting for them; a call about the server's data goes to the server. The clients still talk to the local backend only |
+| JSON-RPC over `ssh` | State and commands, in the machine protocol. The server runs its own part (`traika-server`: the same machine code the backend runs for its own computer, no desktop parts); the local backend reaches it through `traika-cli relay`, one connection per server kept up while the tray runs, and adds the server's sessions, subscriptions, usage and installs to its own answers without ever waiting for them; a call about the server's data goes to the server. The clients still talk to the local backend only |
 | Mutagen, git | Files both ways between the folder and its copy (`ssh` again: Mutagen's daemon runs beside the local backend and starts its agent on the server through the tray's SSH configuration). What git ignores stays on each side, and so does `.git`: branches, tags and `HEAD` travel by git's own transport (`git push` / `git fetch`), a ref changed on one side moving the other, one changed on both reported and never merged. A launch in a folder waits for its first pass, and an agent's turn ending there brings its edits here at once ([folders](../protocol/methods.md#folders)) |
 
 A server is set up from its address and a login, over the same SSH: the local backend sends each step's script
@@ -58,7 +58,7 @@ measured). It is optional and off at first.
 | Part | What it is |
 |---|---|
 | Store | [ai-memory](https://github.com/akitaonrails/ai-memory), a program of its own: a Markdown wiki with a full-text index in SQLite. The tray downloads its pinned build when shared memory is first turned on (checked against a SHA-256) and the backend runs it as a child on a loopback port, from its first client until it ends. Its build and data are in `<data>/memory` |
-| A connected subscription | Its agent folder carries two entries the tray writes with editors of its own: an MCP server (the store's stdio bridge) and hooks (the store's program, called at a session's start, end and steps). Both name the program and the data folder, never an address or a token. On the computer that runs the store the MCP server is started through the tray's CLI (`agents-toolkit-cli memory-bridge`), which records which agent and subscription wrote a page ([docs/memory-browser](../memory-browser/PLAN.md)). **Connect to common memory** is set per subscription; unticked, the entries are taken out |
+| A connected subscription | Its agent folder carries two entries the tray writes with editors of its own: an MCP server (the store's stdio bridge) and hooks (the store's program, called at a session's start, end and steps). Both name the program and the data folder, never an address or a token. On the computer that runs the store the MCP server is started through the tray's CLI (`traika-cli memory-bridge`), which records which agent and subscription wrote a page ([docs/memory-browser](../memory-browser/PLAN.md)). **Connect to common memory** is set per subscription; unticked, the entries are taken out |
 | A server | Runs the store's Linux build as a client only. The relay's `ssh` carries a forward (`-R`) from a loopback port of the server to the store's loopback port here; the server's data folder holds that address and a key of its own, which the backend issues for the machine and revokes when shared memory is turned off or the server is removed. A folder's copy on the server is filed under the project its local folder has, through routes in the service user's `~/.ai-memory.toml` |
 
 The store is reachable only while the link is up: on a server an agent's tool call then fails within seconds, the

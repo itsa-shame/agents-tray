@@ -500,7 +500,7 @@ children and grandchildren; note their process ids.
 **Expect:**
 - Step 1: the history window stays open when it loses the focus (unlike the card).
 - Esc closes the window; so does the close button. Each time it closes completely: the overview shows no window of
-  the app left behind (none hidden or minimized), and `pgrep -a agents-toolkit` still lists the one app process.
+  the app left behind (none hidden or minimized), and `pgrep -a traika` still lists the one app process.
 - The card stays hidden until the tray icon opens it again.
 
 ### HIS-10 · Pins and tips in the history
@@ -551,7 +551,7 @@ history window.
 ### HIS-14 · Typing, deleting and typing again keeps the window responsive
 `P1` · `safe`
 
-**Needs:** HIS-01, with the sessions listed. Note the app's memory (`ps -o rss= -p $(pgrep -f 'agents-toolkit\.py' | head -1)`, in KB)
+**Needs:** HIS-01, with the sessions listed. Note the app's memory (`ps -o rss= -p $(pgrep -f 'traika\.py' | head -1)`, in KB)
 and the newest log with its length (`f=$(ls -t <data>/logs/app-*.log | head -1); wc -l < "$f"`).
 
 1. Type `site` one letter at a time. Delete it with Backspace one letter at a time. Type `site` again, then `-a`.

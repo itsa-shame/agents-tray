@@ -3,17 +3,16 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
-## 0.14.0 — 2026-12-30
+## 0.14.0 — 2026-12-31
 
-### Agents Tray is now Agents Toolkit
+### Agents Tray is now Traika
 
-- The app, its programs and the IDE plugins have the new name: `agents-toolkit`, `agents-toolkit-cli`. The icon is new too.
+- The app, its programs and the IDE plugins have the new name: `traika`, `traika-cli`. The icon is new too.
 - The installer stops and removes Agents Tray and keeps its autostart. Settings, subscriptions and sign-ins stay: the
-  data folder of an existing install is used further under its old name, `AgentsTray`; a new install makes
-  `AgentsToolkit`.
+  data folder of an existing install is used further under its old name, `AgentsTray`; a new install makes `Traika`.
 - Agents that run during the update go on. The folder of the old program stays while they use it.
-- Servers that are set up already keep their user `agents-tray`; press **Update** on Settings › Machines once. New
-  servers get the user `agents-toolkit`.
+- Servers that are set up already keep their user `agents-tray`; press **Update** on Settings › Machines once. New servers
+  get the user `traika`.
 - The IDE plugins are offered as an update on Settings › Launch › Method; the old one is removed with it.
 - macOS asks once more for the permission to control Terminal, since it sees a new app.
 - Scripts that call `agents-tray-cli` need the new name.
@@ -51,7 +50,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   different rights. A deleted token stops working at once.
 - With the token its subscriptions can get a skill that tells the agents when to open or run another agent, how to write
   the prompt and what to do when a call is refused. It is ticked in a new token; the app keeps it up to date and removes
-  it with the token. A skill of your own named `agents-toolkit` is left alone.
+  it with the token. A skill of your own named `traika` is left alone.
 - A token can be copied for another program, alone or as a ready `mcpServers` entry.
 - On a connected server too. An agent here can open and run agents there in a folder that has its copy on the server.
   An agent on a server can open and run others on that server only; its sessions wait on the card.
@@ -74,7 +73,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - The settings database is encrypted, its key kept by the system: Windows for your account, macOS's Keychain, Linux's
   key ring, or a file only you can read where there is none. The first start converts the settings and deletes the
   plain file. After going back to an older version the tray starts with empty settings.
-- `agents-toolkit-cli settings-export <file>` writes a plain copy for a look with `sqlite3`.
+- `traika-cli settings-export <file>` writes a plain copy for a look with `sqlite3`.
 
 ## 0.13.0 — 2026-12-26
 

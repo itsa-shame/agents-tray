@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from agents_toolkit.domain import accounts
-from agents_toolkit.protocol.models import AccountError, AccountsChange, AccountsState, AgentKind
+from traika_client.domain import accounts
+from traika_client.protocol.models import AccountError, AccountsChange, AccountsState, AgentKind
 
 NOW = datetime.fromtimestamp(1_794_917_000, tz=UTC)
 

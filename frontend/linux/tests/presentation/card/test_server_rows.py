@@ -10,12 +10,13 @@ from datetime import timedelta
 
 import pytest
 
-from agents_toolkit.domain import accounts
-from agents_toolkit.presentation.card import card_rows
-from agents_toolkit.presentation.card.recent_places import NONE, RecentPlaces
-from agents_toolkit.presentation.card.view_model import CardViewModel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from presentation.card.fakes import NOW, FakeActions, FakeSettings, FakeState, active_session, snapshot
+from traika_client.domain import accounts
+from traika_client.presentation.card import card_rows
+from traika_client.presentation.card.recent_places import NONE, RecentPlaces
+from traika_client.presentation.card.view_model import CardViewModel
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     Account,
     ActiveSession,
     AgentKind,
@@ -37,13 +38,12 @@ from agents_toolkit.protocol.models import (
     SessionsSnapshot,
     SshEndpoint,
 )
-from presentation.card.fakes import NOW, FakeActions, FakeSettings, FakeState, active_session, snapshot
 
 EN = texts_for(Language.EN)
 BOX = "build-box"
-COPY = "/home/agents-toolkit/projects/api-2"
+COPY = "/home/traika/projects/api-2"
 LOCAL = "/home/user/Projects/api"
-ENDPOINT = SshEndpoint(address="203.0.113.10", port=22, user="agents-toolkit")
+ENDPOINT = SshEndpoint(address="203.0.113.10", port=22, user="traika")
 
 
 def machine(state: MachineConnectionState = MachineConnectionState.CONNECTED) -> Machine:

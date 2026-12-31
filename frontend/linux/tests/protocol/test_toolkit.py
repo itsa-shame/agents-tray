@@ -8,11 +8,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from agents_toolkit.protocol import _wire, api
-from agents_toolkit.protocol._wire import from_json, list_of, obj
-from agents_toolkit.protocol.backend import RemoteBackend
-from agents_toolkit.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_toolkit.protocol.models import (
+from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
+from traika_client.protocol import _wire, api
+from traika_client.protocol._wire import from_json, list_of, obj
+from traika_client.protocol.backend import RemoteBackend
+from traika_client.protocol.connector import BackendClientOptions, BackendConnector, Channel
+from traika_client.protocol.models import (
     Account,
     AgentKind,
     AppConfig,
@@ -28,7 +29,6 @@ from agents_toolkit.protocol.models import (
     ToolkitTextKind,
     ToolkitVariantKind,
 )
-from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
 
 FIXTURES: dict[str, dict[str, Any]] = json.loads(
     (Path(__file__).parent.parent / "fixtures" / "protocol.json").read_text(encoding="utf-8")
@@ -41,8 +41,8 @@ def _sample[T](codec: _wire.Codec[T], name: str) -> T:
 
 def _options() -> BackendClientOptions:
     return BackendClientOptions(
-        instance_dir=Path("/home/user/.local/share/AgentsToolkit/backend"),
-        client_name="agents-toolkit",
+        instance_dir=Path("/home/user/.local/share/Traika/backend"),
+        client_name="traika",
         executable=None,
         arguments=(),
         start_timeout=2.0,

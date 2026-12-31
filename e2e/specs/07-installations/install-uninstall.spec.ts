@@ -34,7 +34,7 @@ test.describe('Installations: installing and removing from the tray', () => {
         expect(terminal.arguments).toEqual(['install', '--agent', 'codex', '--method', 'standalone']);
         expect(path.resolve(terminal.folder)).toBe(path.resolve(sandbox.home));
         await waitForLog(sandbox, 'backend', 'install: codex with standalone');
-        await waitForLog(sandbox, 'cli', 'Agents Toolkit: installing Codex (standalone installer)');
+        await waitForLog(sandbox, 'cli', 'Traika: installing Codex (standalone installer)');
         await waitForLog(sandbox, 'cli', `> ${CLIENT.installScriptCommand(hub.url, 'codex')}`);
         await waitForLog(sandbox, 'cli', `Done: Codex 0.172.0 at ${codex}. The tray shows it within a minute.`, INSTALL_TIMEOUT_MS);
         await waitForLog(sandbox, 'cli', 'Press Enter to close this window.');
@@ -90,7 +90,7 @@ test.describe('Installations: installing and removing from the tray', () => {
           await expect.poll(() => hub.terminalRequests().length).toBe(1);
           expect(hub.terminalRequests()[0].arguments).toEqual(['uninstall', '--agent', 'claude', '--install', native]);
           await waitForLog(sandbox, 'backend', `uninstall: claude Native ${native}`);
-          await waitForLog(sandbox, 'cli', 'Agents Toolkit: uninstalling Claude 2.1.0 (native installer)');
+          await waitForLog(sandbox, 'cli', 'Traika: uninstalling Claude 2.1.0 (native installer)');
           await waitForLog(sandbox, 'cli', `Removed ${native}`);
           await waitForLog(sandbox, 'cli', `Removed ${versions}`);
           await waitForLog(sandbox, 'cli', `Done: Claude is no longer installed at ${native}.`);

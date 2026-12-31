@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from agents_toolkit.domain import launch
-from agents_toolkit.presentation.settings import configurations_page as configurations_page_rows
-from agents_toolkit.presentation.settings.page_ids import SettingsPageId
-from agents_toolkit.presentation.settings.vm_configurations import EMPTY_OPTION, OTHER_OPTION
-from agents_toolkit.protocol.models import AgentKind, AgentLaunchConfigs, LaunchArgument
 from presentation.settings.settings_fakes import MAIN, WORK, Opened, open_settings, run, saved_config, show
+from traika_client.domain import launch
+from traika_client.presentation.settings import configurations_page as configurations_page_rows
+from traika_client.presentation.settings.page_ids import SettingsPageId
+from traika_client.presentation.settings.vm_configurations import EMPTY_OPTION, OTHER_OPTION
+from traika_client.protocol.models import AgentKind, AgentLaunchConfigs, LaunchArgument
 
 
 def configurations_page() -> Opened:
@@ -194,7 +194,7 @@ def test_the_tray_s_own_variables_are_shown_read_only() -> None:
         assert [row.name for row in view_model.tray_variable_rows] == [
             "CLAUDE_CONFIG_DIR",
             "CLAUDE_CODE_ENABLE_CFC",
-            "AGENTS_TOOLKIT_ACCOUNT",
+            "TRAIKA_ACCOUNT",
         ]
         assert all(row.tag for row in view_model.tray_variable_rows)
 

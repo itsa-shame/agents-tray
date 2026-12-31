@@ -1,14 +1,14 @@
--- The loader (loader/agents-toolkit-launcher.lua) in child Neovims, each with a home of its own (XDG_* folders), the
--- plugin installed as the tray installs it: the package in <data>/site/pack/agents-toolkit/start/agents-toolkit-launcher and
--- the loader as <data>/site/plugin/agents-toolkit-launcher.lua.
+-- The loader (loader/traika-launcher.lua) in child Neovims, each with a home of its own (XDG_* folders), the
+-- plugin installed as the tray installs it: the package in <data>/site/pack/traika/start/traika-launcher and
+-- the loader as <data>/site/plugin/traika-launcher.lua.
 local t = require('harness')
 local support = require('support')
 
-local root = _G.AGENTS_TOOLKIT_PLUGIN_ROOT
+local root = _G.TRAIKA_PLUGIN_ROOT
 local ctx = {}
 
 --- A startup like lazy.nvim's with LazyVim (lazy/core/config.lua, loader.lua): the module cache on (vim.loader),
---- plugins off, snacks.nvim on 'runtimepath' ($AGENTS_TOOLKIT_TEST_SNACKS) and the LazyVim global (a fake),
+--- plugins off, snacks.nvim on 'runtimepath' ($TRAIKA_TEST_SNACKS) and the LazyVim global (a fake),
 --- 'packpath' reset to $VIMRUNTIME,
 --- 'runtimepath' reset to the config folder, <data>/site, $VIMRUNTIME, Neovim's lib folder and the config's after/;
 --- then lazy sources the plugin/ files of every entry but after/ ($VIMRUNTIME's left out here: it does not matter).
@@ -19,8 +19,8 @@ local config, data = vim.fn.stdpath('config'), vim.fn.stdpath('data')
 local lib = vim.fn.fnamemodify(vim.v.progpath, ':p:h:h') .. '/lib/nvim'
 vim.go.packpath = vim.env.VIMRUNTIME
 local entries = { config, data .. '/site', vim.env.VIMRUNTIME, lib, config .. '/after' }
-if (vim.env.AGENTS_TOOLKIT_TEST_SNACKS or '') ~= '' then
-  table.insert(entries, 2, vim.env.AGENTS_TOOLKIT_TEST_SNACKS)
+if (vim.env.TRAIKA_TEST_SNACKS or '') ~= '' then
+  table.insert(entries, 2, vim.env.TRAIKA_TEST_SNACKS)
 end
 vim.go.runtimepath = table.concat(entries, ',')
 ]] .. support.FAKE_LAZYVIM .. [[
@@ -33,25 +33,25 @@ for _, path in ipairs(vim.opt.runtimepath:get()) do
 end
 ]]
 
---- What the child reports, as JSON in $AGENTS_TOOLKIT_TEST_REPORT; $AGENTS_TOOLKIT_TEST_START starts the helper first.
+--- What the child reports, as JSON in $TRAIKA_TEST_REPORT; $TRAIKA_TEST_START starts the helper first.
 local REPORT = [[
 local function comparable(path)
   local text = path:gsub('\\', '/'):gsub('/+$', '')
   return vim.fn.has('win32') == 1 and text:lower() or text
 end
-local package = comparable(vim.fn.stdpath('data') .. '/site/pack/agents-toolkit/start/agents-toolkit-launcher')
+local package = comparable(vim.fn.stdpath('data') .. '/site/pack/traika/start/traika-launcher')
 local in_rtp = 0
 for _, path in ipairs(vim.opt.runtimepath:get()) do
   if comparable(path) == package then in_rtp = in_rtp + 1 end
 end
 local scripts = vim.tbl_map(function(script) return comparable(script.name) end, vim.fn.getscriptinfo())
-local ok, plugin = pcall(require, 'agents_toolkit')
+local ok, plugin = pcall(require, 'traika')
 local source = ok and comparable(debug.getinfo(plugin.start, 'S').source:sub(2)) or vim.NIL
-if ok and vim.env.AGENTS_TOOLKIT_TEST_START == '1' then plugin.start() end
+if ok and vim.env.TRAIKA_TEST_START == '1' then plugin.start() end
 vim.fn.writefile({ vim.json.encode({
-  loaded = vim.g.loaded_agents_toolkit == true, in_rtp = in_rtp, scripts = scripts, source = source, package = package,
+  loaded = vim.g.loaded_traika == true, in_rtp = in_rtp, scripts = scripts, source = source, package = package,
   packpath = comparable(vim.o.packpath), runtime = comparable(vim.env.VIMRUNTIME), errmsg = vim.v.errmsg,
-}) }, vim.env.AGENTS_TOOLKIT_TEST_REPORT)
+}) }, vim.env.TRAIKA_TEST_REPORT)
 ]]
 
 local function write(path, text)
@@ -67,13 +67,13 @@ local function new_home(name, extra)
     XDG_CONFIG_HOME = support.join(home, 'config'),
     XDG_STATE_HOME = support.join(home, 'state'),
     XDG_CACHE_HOME = support.join(home, 'cache'),
-    AGENTS_TOOLKIT_TEST_REPORT = support.join(home, 'report.json'),
+    TRAIKA_TEST_REPORT = support.join(home, 'report.json'),
     NVIM = '',
   }, extra or {})
   local probe = write(support.join(home, 'stdpath.lua'), [[io.stdout:write(vim.fn.stdpath('data'))]])
   local result = vim.system({ vim.v.progpath, '--headless', '--clean', '-l', probe }, { env = env, text = true }):wait()
   assert(result.code == 0 and result.stdout ~= '', 'stdpath: ' .. tostring(result.stderr))
-  return { env = env, data = result.stdout, site = support.join(result.stdout, 'site'), report = env.AGENTS_TOOLKIT_TEST_REPORT }
+  return { env = env, data = result.stdout, site = support.join(result.stdout, 'site'), report = env.TRAIKA_TEST_REPORT }
 end
 
 local function child_command(init, keep)
@@ -103,8 +103,8 @@ local function has_script(report, suffix)
   return false
 end
 
-local LOADER = 'site/plugin/agents-toolkit-launcher.lua'
-local ENTRY = 'pack/agents-toolkit/start/agents-toolkit-launcher/plugin/agents_toolkit.lua'
+local LOADER = 'site/plugin/traika-launcher.lua'
+local ENTRY = 'pack/traika/start/traika-launcher/plugin/traika.lua'
 
 t.describe('loader', function()
   t.it('prepares the scripts', function()
@@ -120,7 +120,7 @@ t.describe('loader', function()
     end
     local data = support.data_folder()
     local backend = support.backend(support.endpoint(data))
-    local home = new_home('lazy', { AGENTS_TOOLKIT_DATA = data, AGENTS_TOOLKIT_TEST_START = '1', AGENTS_TOOLKIT_TEST_SNACKS = snacks })
+    local home = new_home('lazy', { TRAIKA_DATA = data, TRAIKA_TEST_START = '1', TRAIKA_TEST_SNACKS = snacks })
     support.install(root, home.site)
     support.install_loader(root, home.site)
     local child = vim.system(child_command(ctx.lazy_init, true), { env = home.env, text = true })

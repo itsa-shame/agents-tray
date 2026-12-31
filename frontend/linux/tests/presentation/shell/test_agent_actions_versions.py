@@ -7,10 +7,11 @@ import asyncio
 from datetime import UTC, datetime
 from types import MappingProxyType
 
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol._wire import from_json, obj, to_json
-from agents_toolkit.protocol.models import (
+from presentation.shell.fakes import Params, ScriptedBackend, make_config, make_shell, raises, returns, settle
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol import api
+from traika_client.protocol._wire import from_json, obj, to_json
+from traika_client.protocol.models import (
     AgentFeed,
     AgentInstall,
     AgentInstalls,
@@ -25,7 +26,6 @@ from agents_toolkit.protocol.models import (
     VersionList,
     VersionsSnapshot,
 )
-from presentation.shell.fakes import Params, ScriptedBackend, make_config, make_shell, raises, returns, settle
 
 T = texts_for(Language.EN)
 CODEX = AgentInstall(

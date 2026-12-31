@@ -1,6 +1,6 @@
 {
   "refusal": {
     "kind": "cliMissing",
-    "path": "/home/agents-toolkit/.local/lib/agents-toolkit/current/agents-toolkit-cli"
+    "path": "/home/traika/.local/lib/traika/current/traika-cli"
   }
 }

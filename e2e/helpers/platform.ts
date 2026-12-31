@@ -59,7 +59,7 @@ export function wingetLink(sandbox: Sandbox, command: string): string {
 /**
  * Where WinGet left a portable package's command: its link in `WinGet\Links`, or — where Windows refuses a symbolic link
  * (no Developer Mode, not elevated) — the executable in the package's folder, which WinGet then puts on the user's Path
- * (PortablePackage in e2e/sandbox/AgentsToolkit.Sandbox, as WinGet does).
+ * (PortablePackage in e2e/sandbox/Traika.Sandbox, as WinGet does).
  */
 export function wingetCommand(sandbox: Sandbox, packageId: string, command: string): string {
   const link = wingetLink(sandbox, command);

@@ -236,7 +236,7 @@ test.describe('Installations: the page', () => {
           ]));
         });
 
-        await test.step('VER-34: agents-toolkit-cli versions prints what the page shows', async () => {
+        await test.step('VER-34: traika-cli versions prints what the page shows', async () => {
           const cli = await runCli(sandbox, ['versions']);
           expect(cli.status).toBe(0);
           const printed = cli.stdout.split(/\r?\n/);

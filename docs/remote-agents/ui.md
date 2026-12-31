@@ -5,13 +5,13 @@ every screen and dialog of remote agents with its elements, states, texts and id
 notifications it follows, and the choices R7 took where the plan left one open. The protocol is
 [docs/protocol](../protocol/README.md); the manual cases are [12-remote-agents](../testing/windows/12-remote-agents.md).
 
-Screenshots are made by `agents-toolkit --screenshots <folder>` from made-up data (the demo backend with two made-up
+Screenshots are made by `traika --screenshots <folder>` from made-up data (the demo backend with two made-up
 servers laid over it: `Common/Shell/Demo/DemoMachines.cs`) and live beside the README's in
 [docs/screenshots](../screenshots) as `remote-*.png`.
 
 ## Where it lives in the Windows client
 
-| Part | Files (`frontend/windows/src/AgentsToolkit.WinUI/`) |
+| Part | Files (`frontend/windows/src/Traika.WinUI/`) |
 |---|---|
 | Settings › Machines | `Components/Machines/MachinesPage.xaml`, `ViewModels/MachinesViewModel.cs`, `MachineRow` |
 | Settings › Machines › Folder sync | `Components/Folders/FolderSyncPage.xaml`, `ViewModels/FolderSyncViewModel.cs`, `FolderRow`, `FolderDetailsView.xaml`, `ViewModels/FolderDetailsViewModel.cs`, `Helpers/FolderTimes.cs` |
@@ -27,7 +27,7 @@ servers laid over it: `Common/Shell/Demo/DemoMachines.cs`) and live beside the R
 | Settings' machine select | `Components/Settings/ViewModels/SettingsViewModel.Machines.cs`, `.Subscriptions.cs`, `.Versions.cs` |
 | Shell | `Common/Shell/AgentActions.Machines.cs`, `AgentActions.Folders.cs`, `TrayController.Machines.cs` (the windows), `TrayController.Subscriptions.cs` (Add subscription), `TrayController.Screenshots.Machines.cs`, `TrayController.Screenshots.Subscriptions.cs` |
 
-Each view model is plain .NET (no XAML types) and has unit tests in `AgentsToolkit.WinUI.Tests` (`Components/Machines`,
+Each view model is plain .NET (no XAML types) and has unit tests in `Traika.WinUI.Tests` (`Components/Machines`,
 `Components/Folders`, `Components/Card/ServerRowsTests`, `Resources/RemoteTextsTests`): port them with the code.
 
 ## Decisions taken in R7
@@ -243,7 +243,7 @@ In the Windows client: `Components/Subscriptions/` (`AddSubscriptionView.xaml`, 
 `Models/MachineFacts.cs`, `AddSubscriptionStep.cs`, `SubscriptionForm.cs`), `Components/Machines/ViewModels/AddMachineEmbedding.cs`,
 `Components/Settings/Helpers/InstallPicks.cs` (the methods and the command, shared with Installations), the shell's
 `TrayController.Subscriptions.cs` and `TrayMenus.AddSubscription`, the texts in `Resources/Texts.Subscriptions.cs`;
-tests in `AgentsToolkit.WinUI.Tests/Components/Subscriptions`. The e2e page object is
+tests in `Traika.WinUI.Tests/Components/Subscriptions`. The e2e page object is
 `e2e/pages/subscriptions/add-subscription-window.ts` (its `server` is the Add machine page object over this window).
 
 ## Clean (window `clean-machine`)
@@ -297,14 +297,14 @@ The settings search finds the Machines page by `SearchWordsMachines` in both lan
 ## The macOS client (R8)
 
 The same screens, ids and texts in `frontend/macos` (Swift, AppKit + SwiftUI). Models and helpers in
-`Sources/AgentsToolkitPresentation/` (no AppKit): `Machines/` (`MachinesPageModel(+Rename)`,
+`Sources/TraikaPresentation/` (no AppKit): `Machines/` (`MachinesPageModel(+Rename)`,
 `AddMachineModel(+Server, +Access, +Check, +Install)`, `RunModel`, `RunSteps`, `CleanMachineModel`, `MachineStates`,
 `ProbeFindings`), `Folders/` (`FolderSyncModel`, `FolderDetailsModel`, `FolderTimes`, `MutagenModel`,
 `FolderReviewModel`, `FolderStates`), `Card/CardModel+Machines.swift`
 and `RecentPlaces.swift`, `Settings/SettingsModel+Machines.swift`, `Domain/MachineRules.swift` and `FolderIgnores.swift`,
 `Text/RemoteTexts(+Russian).swift` (the 268 keys of `Strings.resx` under the same names), `Texts+Machines.swift`,
-`Texts+FolderScreens.swift`; their tests in `Tests/AgentsToolkitPresentationTests/` (`MachineFakes.swift` and a file per
-model). Views in `Sources/AgentsToolkitApp/Machines/`, `Folders/`, `Settings/MachineSelect.swift`,
+`Texts+FolderScreens.swift`; their tests in `Tests/TraikaPresentationTests/` (`MachineFakes.swift` and a file per
+model). Views in `Sources/TraikaApp/Machines/`, `Folders/`, `Settings/MachineSelect.swift`,
 `Design/ServerMark.swift`; the windows in `Windows/MachineWindows.swift`; the shell in `Tray/AppActions+Machines.swift`,
 `AppActions+Folders.swift`, `TrayController+Machines.swift`; screenshots in `Screenshots/DemoMachines.swift` and
 `Screenshots+Machines.swift`. Where macOS differs, and why:
@@ -328,8 +328,8 @@ model). Views in `Sources/AgentsToolkitApp/Machines/`, `Folders/`, `Settings/Mac
 - A run's result and failure are kept as what happened and worded when shown, so a language change rewords them.
 - The test engine's `windows` reports each window's `number`: the engine's own `screenshot` draws a window's content
   without its background, so the walk captured windows with `screencapture -l <number>`.
-- Add subscription (`Sources/AgentsToolkitPresentation/Subscriptions/`: `AddSubscriptionModel(+Machine, +Install, +Form)`,
-  `WizardMachines`, `WizardItems`; `Settings/InstallPicks.swift`; views in `Sources/AgentsToolkitApp/Subscriptions/`; the
+- Add subscription (`Sources/TraikaPresentation/Subscriptions/`: `AddSubscriptionModel(+Machine, +Install, +Form)`,
+  `WizardMachines`, `WizardItems`; `Settings/InstallPicks.swift`; views in `Sources/TraikaApp/Subscriptions/`; the
   window in `MachineWindows.showAddSubscription`): the model calls the backend through `BackendAPI` for the install
   methods, plans, seeds and another folder, as the settings do; the window owns the password holder of a new server's
   embedded Add machine, which registers its controls under `add-subscription` (no `controlWindow` of its own) and shows
@@ -397,7 +397,7 @@ The same screens, ids and texts in `frontend/linux` (Python, GTK 4 + libadwaita)
   the person's home, the folders and the fake server's home under the sandbox, and on Linux the real server-mode backend
   reports the fake home's paths. Neutral paths need a screenshot mode of the client's own (a made-up backend, as
   `--screenshots` on Windows and macOS) or a harness run whose sandbox home is `/home/user` and whose played server
-  names its home `/home/agents-toolkit` on Linux as on Windows.
+  names its home `/home/traika` on Linux as on Windows.
 - Add subscription (`presentation/subscriptions/`: `view_model.py` composed of `wizard_machine.py`,
   `wizard_install.py` and `wizard_form.py` over `wizard_base.py`, with `wizard_machines.py` and `models.py`;
   `presentation/settings/install_picks.py`; views in `ui/subscriptions/`; the window in

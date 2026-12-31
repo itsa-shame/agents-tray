@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_toolkit.domain import config, draft, hidden_folders, history, hotkeys, launch, launch_presets, tile_looks
-from agents_toolkit.protocol.models import (
+from traika_client.domain import config, draft, hidden_folders, history, hotkeys, launch, launch_presets, tile_looks
+from traika_client.protocol.models import (
     AgentKind,
     DefaultChoice,
     FolderPin,

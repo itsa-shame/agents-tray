@@ -1,21 +1,21 @@
-# Agents Toolkit Launcher: development
+# Traika Launcher: development
 
 How the extension is built, tested and packaged. `README.md` is the user-facing page: VS Code shows it on the
 extension's Details page, so it says nothing about code. This file is not in the .vsix (`.vscodeignore`).
 
 ## The contract
 
-The spec is `docs/protocol/ide-helpers.md` in the Agents Toolkit repository. In short:
+The spec is `docs/protocol/ide-helpers.md` in the Traika repository. In short:
 
 - **The channel.** The backend's local channel, JSON-RPC 2.0, one message per line of UTF-8 (`\n`; a `\r` before it is
   dropped), requests both ways on one connection.
-  - Windows: the named pipe `\\.\pipe\AgentsToolkit-<hex>`. `<hex>` is the first 8 bytes, lower-case hex, of SHA-256 over
+  - Windows: the named pipe `\\.\pipe\Traika-<hex>`. `<hex>` is the first 8 bytes, lower-case hex, of SHA-256 over
     the UTF-8 of the upper-cased full path of `<data>\backend` with no trailing separator.
-    Example: `C:\Users\user\AppData\Local\AgentsToolkit\backend` gives `AgentsToolkit-515a30192c7c1ccc`.
+    Example: `C:\Users\user\AppData\Local\Traika\backend` gives `Traika-fc823f837b4b4801`.
   - macOS and Linux: the Unix socket `<data>/backend/backend.sock`.
-  - `<data>` is `AGENTS_TOOLKIT_DATA` when that is set. Otherwise it is `%LOCALAPPDATA%\AgentsToolkit`,
-    `~/Library/Application Support/AgentsToolkit`, `$XDG_DATA_HOME/AgentsToolkit` (when absolute) or
-    `~/.local/share/AgentsToolkit`.
+  - `<data>` is `TRAIKA_DATA` when that is set. Otherwise it is `%LOCALAPPDATA%\Traika`,
+    `~/Library/Application Support/Traika`, `$XDG_DATA_HOME/Traika` (when absolute) or
+    `~/.local/share/Traika`.
 - **Attach.** Each window (its extension host) connects and sends `ide.attach`
   `{protocol: 1, app, pid, plugin, ide, folders, launches}`. `launches` lists the agent tabs it still runs, so a
   restarted backend can route focus and close again.
@@ -30,7 +30,7 @@ The spec is `docs/protocol/ide-helpers.md` in the Agents Toolkit repository. In 
   - `ide.open` `{launch, folder, title, command}` answers `{opened: true}` or
     `{opened: false, reason, message}`:
     - `folderNotOpen`: the folder is not one of this window's;
-    - `refused`: the command is not `agents-toolkit-cli(.exe)` by an absolute path with `run`, or `launch` is not 32
+    - `refused`: the command is not `traika-cli(.exe)` by an absolute path with `run`, or `launch` is not 32
       lower-case hex digits;
     - `failed`: VS Code could not open the terminal.
 
@@ -67,7 +67,7 @@ npm ci                    # install the locked dependencies
 npm run build             # type-check (tsc) and bundle (esbuild) into dist/extension.js
 npm test                  # unit tests: fast, no VS Code
 npm run test:integration  # downloads VS Code into .vscode-test/ and runs the extension tests in it
-npm run package           # build/agents-toolkit-launcher.vsix
+npm run package           # build/traika-launcher.vsix
 npm run render-icon       # re-renders media/icon.png (256x256) after the app's icon changed
 ```
 
@@ -77,9 +77,9 @@ The .vsix holds `package.json`, `README.md`, `media/icon.png` and `dist/extensio
 
 `.vscode-test.mjs` makes these before VS Code starts:
 
-- a temporary data folder, passed as `AGENTS_TOOLKIT_DATA`;
+- a temporary data folder, passed as `TRAIKA_DATA`;
 - a temporary workspace, which the test VS Code opens;
-- a fake `agents-toolkit-cli`, a hard link or copy of the Node binary. Run as `agents-toolkit-cli run ...` in the workspace,
+- a fake `traika-cli`, a hard link or copy of the Node binary. Run as `traika-cli run ...` in the workspace,
   it loads the workspace's `run.js`, which just waits.
 
 The tests start a fake backend on the real channel of that data folder: a named pipe on Windows, a Unix socket
@@ -93,15 +93,15 @@ then check:
 - `ide.close` (the answer, the disposed tab, the close command run once);
 - a re-attach after the connection drops, which reports the launch again.
 
-Closing the window would end the run. So the run sets `AGENTS_TOOLKIT_TEST_CLOSE_COMMAND=agentsToolkitTest.closeWindow`, a
+Closing the window would end the run. So the run sets `TRAIKA_TEST_CLOSE_COMMAND=traikaTest.closeWindow`, a
 command the tests register to count calls. The extension runs that command instead of `workbench.action.closeWindow`.
 Only VS Code's environment can set it.
 
 ## Trying a build by hand
 
 ```sh
-code --install-extension build/agents-toolkit-launcher.vsix --force
+code --install-extension build/traika-launcher.vsix --force
 ```
 
-The extension writes what it does to its output channel, **Agents Toolkit Launcher**: connecting, attaching, each tab it
+The extension writes what it does to its output channel, **Traika Launcher**: connecting, attaching, each tab it
 opens or refuses, a lost connection.

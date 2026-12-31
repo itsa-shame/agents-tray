@@ -1,7 +1,7 @@
 {
   "protocol": 5,
   "info": {
-    "dataDir": "/home/user/Library/Application Support/AgentsToolkit",
+    "dataDir": "/home/user/Library/Application Support/Traika",
     "savesChanges": true
   },
   "state": {
@@ -55,7 +55,7 @@
           "agent": "codex",
           "accountId": "codex",
           "title": "Port the importer",
-          "cwd": "/home/agents-toolkit/projects/importer",
+          "cwd": "/home/traika/projects/importer",
           "lastActivity": "2026-11-17T11:03:20+00:00",
           "machineId": "build-server"
         }

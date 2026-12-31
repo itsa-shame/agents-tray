@@ -1,0 +1,16 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Traika.Persistence.Entities.Settings;
+
+namespace Traika.Persistence.Configurations.Settings;
+
+internal sealed class GeneralSettingsEntityConfiguration : IEntityTypeConfiguration<GeneralSettingsEntity>
+{
+    public void Configure(EntityTypeBuilder<GeneralSettingsEntity> builder)
+    {
+        builder.ToTable("general_settings", table =>
+            table.HasCheckConstraint("ck_general_settings_single_row", $"id = {GeneralSettingsEntity.SingleId}"));
+        builder.HasKey(row => row.Id);
+        builder.Property(row => row.Id).ValueGeneratedNever();
+    }
+}

@@ -3,10 +3,10 @@ the master in the form under the table."""
 
 from __future__ import annotations
 
-from agents_toolkit.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
-from agents_toolkit.presentation.settings.sheets.sync_sheet import SyncSheet, SyncStep
-from agents_toolkit.protocol.models import SeedItem, SyncChange, SyncChangeKind, SyncDirection, SyncReport
 from presentation.settings.settings_fakes import MAIN, FakeSettingsActions, open_settings, run, settle, show, tile
+from traika_client.presentation.settings.sheets.subscription_sheet import SubscriptionSheet
+from traika_client.presentation.settings.sheets.sync_sheet import SyncSheet, SyncStep
+from traika_client.protocol.models import SeedItem, SyncChange, SyncChangeKind, SyncDirection, SyncReport
 
 RULES = SeedItem(key="claude-rules", relative_path="rules", is_folder=True)
 SETTINGS = SeedItem(key="claude-settings", relative_path="settings.json", is_folder=False)

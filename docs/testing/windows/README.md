@@ -7,7 +7,7 @@ Windows is the platform the app has been run on most; a release run is usually *
 several areas **Regression**.
 
 > The settings database is encrypted. Wherever a case looks into `settings.db`, look into a plain copy:
-> `agents-toolkit-cli settings-export $env:TEMP\settings-copy.db`, then `sqlite3 $env:TEMP\settings-copy.db "…"`.
+> `traika-cli settings-export $env:TEMP\settings-copy.db`, then `sqlite3 $env:TEMP\settings-copy.db "…"`.
 > Make a new copy for each look and delete it afterwards.
 
 ## Files
@@ -22,13 +22,13 @@ several areas **Regression**.
 
 | Placeholder | Value |
 |---|---|
-| `<data>` | `%LOCALAPPDATA%\AgentsToolkit` |
-| `<install>` | `%LOCALAPPDATA%\Programs\AgentsToolkit` (default `-Target` of `install.ps1`) |
-| `<app>` | `<install>\agents-toolkit.exe` |
-| `<cli>` | `<install>\agents-toolkit-cli.exe` |
+| `<data>` | `%LOCALAPPDATA%\Traika` |
+| `<install>` | `%LOCALAPPDATA%\Programs\Traika` (default `-Target` of `install.ps1`) |
+| `<app>` | `<install>\traika.exe` |
+| `<cli>` | `<install>\traika-cli.exe` |
 | `<home>` | `%USERPROFILE%` |
-| `<work>` | `<home>\agents-toolkit-test` (made in Preparation) |
-| `<archive>` | `agents-toolkit-<version>-win-x64.zip` with its `.sha256` |
+| `<work>` | `<home>\traika-test` (made in Preparation) |
+| `<archive>` | `traika-<version>-win-x64.zip` with its `.sha256` |
 | `<server>`, `<login>`, `<password>` | a Debian or Ubuntu test server's address, a throwaway sudo login made for the run and its password ([12-remote-agents](12-remote-agents.md)) |
 
 Shell for the steps: Windows PowerShell 5.1 (`powershell -NoProfile`) unless a step says otherwise.
@@ -50,15 +50,15 @@ Shell for the steps: Windows PowerShell 5.1 (`powershell -NoProfile`) unless a s
 
 Once per run, before any `config` case:
 
-1. Quit the app: tray menu → **Exit**, or `& "$env:LOCALAPPDATA\Programs\AgentsToolkit\agents-toolkit.exe" --exit`.
+1. Quit the app: tray menu → **Exit**, or `& "$env:LOCALAPPDATA\Programs\Traika\traika.exe" --exit`.
 2. Back up the app's data (it holds the settings database `settings.db`; copy it with the app quit, so its `-wal` is
    folded in) and the agents' settings. Reading the database needs `sqlite3` (`winget install SQLite.SQLite` once, then a
-   new terminal), e.g. `sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" "select language, terminal from general_settings"`:
+   new terminal), e.g. `sqlite3 "$env:LOCALAPPDATA\Traika\settings.db" "select language, terminal from general_settings"`:
 
    ```powershell
-   $b = "$env:USERPROFILE\agents-toolkit-backup-$(Get-Date -Format yyyyMMdd-HHmm)"
+   $b = "$env:USERPROFILE\traika-backup-$(Get-Date -Format yyyyMMdd-HHmm)"
    New-Item -ItemType Directory $b | Out-Null
-   if (Test-Path "$env:LOCALAPPDATA\AgentsToolkit") { Copy-Item -Recurse "$env:LOCALAPPDATA\AgentsToolkit" "$b\data" }
+   if (Test-Path "$env:LOCALAPPDATA\Traika") { Copy-Item -Recurse "$env:LOCALAPPDATA\Traika" "$b\data" }
    foreach ($f in "$env:USERPROFILE\.claude\settings.json", "$env:USERPROFILE\.gemini\antigravity-cli\settings.json",
                   "$env:USERPROFILE\.codex\config.toml") { if (Test-Path $f) { Copy-Item $f "$b\$(Split-Path $f -Leaf).$((Split-Path (Split-Path $f) -Leaf))" } }
    [Environment]::GetEnvironmentVariable('AGY_CLI_DISABLE_AUTO_UPDATE', 'User') | Set-Content "$b\agy-env.txt"
@@ -67,15 +67,15 @@ Once per run, before any `config` case:
 3. Make the test folders:
 
    ```powershell
-   $w = "$env:USERPROFILE\agents-toolkit-test"
+   $w = "$env:USERPROFILE\traika-test"
    'site-a', 'site-b', 'folder with spaces', 'проект' | ForEach-Object { New-Item -ItemType Directory -Force "$w\$_" | Out-Null }
    ```
 
 4. Write down the versions under test: the archive name, `claude --version`, `codex --version`, `agy --version`,
    `[Environment]::OSVersion.Version`, `wt --version` (or the Windows Terminal version in Settings → Apps).
-5. Make the icon reachable: Settings → Personalization → Taskbar → Other system tray icons → agents-toolkit → On
+5. Make the icon reachable: Settings → Personalization → Taskbar → Other system tray icons → traika → On
    (`system`), or set **Open or close the card** in Settings → Keyboard shortcuts and use it.
-6. Start the app: `explorer.exe "$env:LOCALAPPDATA\Programs\AgentsToolkit\agents-toolkit.exe"` (through Explorer, so it does
+6. Start the app: `explorer.exe "$env:LOCALAPPDATA\Programs\Traika\traika.exe"` (through Explorer, so it does
    not inherit the shell's environment). The installer adds no Start menu entry; `-Autostart` adds a Startup shortcut.
 
 After the run: quit the app, copy `$b\data` back over `<data>` (remove `<data>` first), put the settings files back,
@@ -91,7 +91,7 @@ sandbox question on Windows (`config.toml`, backed up above), agy's trusted fold
 then append made-up lines; the newest line is the last, and the menus list the folders newest first.
 
 ```powershell
-$h = "$env:USERPROFILE\.claude\history.jsonl"; $w = "$env:USERPROFILE\agents-toolkit-test"
+$h = "$env:USERPROFILE\.claude\history.jsonl"; $w = "$env:USERPROFILE\traika-test"
 if (Test-Path $h) { Copy-Item $h "$b\claude-history.jsonl" }
 $utf8 = New-Object Text.UTF8Encoding $false
 foreach ($f in 'site-b', 'missing-folder', 'folder with spaces', 'проект', 'site-b', 'site-a') {
@@ -161,5 +161,5 @@ into `<cli> statusline`; the records they write make tiles and sessions show the
 |---|---|
 | a process's command line | `Get-CimInstance Win32_Process -Filter "Name='codex.exe'" \| Select ProcessId, CommandLine` |
 | a user variable | `[Environment]::GetEnvironmentVariable('<NAME>', 'User')` |
-| the Startup shortcut (autostart) | `shell:startup` → `Agents Toolkit.lnk` |
+| the Startup shortcut (autostart) | `shell:startup` → `Traika.lnk` |
 | the app's logs | `<data>\logs\app-*.log` (the app), `<data>\logs\cli-*.log` (the helper): `app-<yyyyMMdd>.log`, then `app-<yyyyMMdd>_001.log`… past 1 MB, the last 7 of each kind kept; a line is `<yyyy-MM-dd HH:mm:ss.fff zzz> <INF\|WRN\|ERR> <class>: <message>`, an error's stack below it; the newest file: `Get-ChildItem "<data>\logs\app-*.log" \| Sort-Object LastWriteTime \| Select-Object -Last 1 \| Get-Content -Tail 5` |

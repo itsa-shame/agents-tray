@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      The test engine of the end-to-end harness (docs/testing/harness): finds the app's controls by AutomationId in
+      MAUI's visual tree, acts on them, journals every action with its properties, and takes its orders over a
+      JSON-RPC channel (a named pipe or a Unix socket). The MAUI heads referenced it in a test build (-p:TestEngine=true);
+      no head is left, and the native clients' engines speak its protocol. Plain net10.0 with the Controls package,
+      like Traika.UI.
+
+      Layers as in the rest of the solution: Commands (the JSON-RPC methods: parameters in, services called), Services
+      (the engine's work on the visual tree, the shell and dialogs it stands in for, the input recorder), Storage (the
+      journal and the announcement file), Channel (the JSON-RPC server), Helpers. It logs through the app's loggers and
+      takes the app's own pieces where they exist: the instance transports, SharedFile, the UI's element capture.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Traika.TestEngine</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiControlsVersion)"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Traika.UI\Traika.UI.csproj"/>
+        <ProjectReference Include="..\..\..\..\backend\src\Traika.Core\Traika.Core.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Traika.TestEngine.Tests"/>
+    </ItemGroup>
+
+</Project>

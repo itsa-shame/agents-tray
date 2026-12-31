@@ -1,6 +1,6 @@
 {
   "spec": {
-    "fileName": "/home/agents-toolkit/.local/lib/agents-toolkit/current/agents-toolkit-cli",
+    "fileName": "/home/traika/.local/lib/traika/current/traika-cli",
     "arguments": [
       "run",
       "--agent",
@@ -9,8 +9,8 @@
       "--device-auth"
     ],
     "environment": {
-      "PATH": "/home/agents-toolkit/.local/bin:/usr/local/bin:/usr/bin:/bin"
+      "PATH": "/home/traika/.local/bin:/usr/local/bin:/usr/bin:/bin"
     },
-    "workingDirectory": "/home/agents-toolkit"
+    "workingDirectory": "/home/traika"
   }
 }

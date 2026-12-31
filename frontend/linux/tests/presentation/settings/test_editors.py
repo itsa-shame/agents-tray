@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from agents_toolkit.domain import known_flags
-from agents_toolkit.presentation.settings.editors import AddFolderEditor, RenameEditor, SeedChoice
-from agents_toolkit.presentation.settings.row_editors import EnvRowEditor, FlagRowEditor
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import AgentKind, EnvVariable, Language, LaunchArgument, SeedItem
+from traika_client.domain import known_flags
+from traika_client.presentation.settings.editors import AddFolderEditor, RenameEditor, SeedChoice
+from traika_client.presentation.settings.row_editors import EnvRowEditor, FlagRowEditor
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import AgentKind, EnvVariable, Language, LaunchArgument, SeedItem
 
 T = texts_for(Language.EN)
 MCP = SeedItem(key="agy-mcp", relative_path="mcp_config.json", is_folder=False)

@@ -1,14 +1,14 @@
 // The integration run's scratch folders, made before VS Code starts (.vscode-test.mjs):
-//   data/       the tray's data folder, given to the extension through AGENTS_TOOLKIT_DATA
+//   data/       the tray's data folder, given to the extension through TRAIKA_DATA
 //   workspace/  the folder VS Code opens; run.js in it keeps the fake CLI waiting
-//   bin/        agents-toolkit-cli(.exe): a copy (or hard link) of the Node binary running the tests, so the extension's
-//               "tray CLI with run" rule accepts it. `agents-toolkit-cli run --cwd ... --launch ...` started in workspace/
+//   bin/        traika-cli(.exe): a copy (or hard link) of the Node binary running the tests, so the extension's
+//               "tray CLI with run" rule accepts it. `traika-cli run --cwd ... --launch ...` started in workspace/
 //               makes Node load ./run.js, which just waits.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const PREFIX = 'agents-toolkit-launcher-it-';
+const PREFIX = 'traika-launcher-it-';
 const STALE_AFTER_MS = 60 * 60 * 1000;
 const WAITER = '// The fake tray CLI: waits until its terminal is closed.\nsetInterval(() => {}, 1 << 30);\n';
 
@@ -42,7 +42,7 @@ export function createFixture() {
   for (const folder of [data, workspace, bin]) fs.mkdirSync(folder, { recursive: true });
 
   fs.writeFileSync(path.join(workspace, 'run.js'), WAITER);
-  const cli = path.join(bin, process.platform === 'win32' ? 'agents-toolkit-cli.exe' : 'agents-toolkit-cli');
+  const cli = path.join(bin, process.platform === 'win32' ? 'traika-cli.exe' : 'traika-cli');
   linkOrCopy(process.execPath, cli);
   return { root, data, workspace, cli };
 }

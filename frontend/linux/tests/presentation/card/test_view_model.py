@@ -7,20 +7,6 @@ import asyncio
 import dataclasses
 from collections.abc import Mapping
 
-from agents_toolkit.domain import accounts, pinned, sessions
-from agents_toolkit.presentation.card.view_model import CardViewModel
-from agents_toolkit.presentation.platform import CardDirection
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
-    Account,
-    AccountsState,
-    AgentKind,
-    Language,
-    SessionStatus,
-    TileColor,
-    TileLook,
-    TileMode,
-)
 from presentation.card.fakes import (
     NOW,
     SITE,
@@ -30,6 +16,20 @@ from presentation.card.fakes import (
     active_session,
     recent_session,
     snapshot,
+)
+from traika_client.domain import accounts, pinned, sessions
+from traika_client.presentation.card.view_model import CardViewModel
+from traika_client.presentation.platform import CardDirection
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
+    Account,
+    AccountsState,
+    AgentKind,
+    Language,
+    SessionStatus,
+    TileColor,
+    TileLook,
+    TileMode,
 )
 
 EN = texts_for(Language.EN)

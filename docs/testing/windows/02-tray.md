@@ -239,7 +239,7 @@ folders), nothing pinned (arrow → **Default folder ▸** → **Last used**).
 - After step 2 the card, the tray menu and the tooltip are in Russian (the menu starts with **Новый агент**);
   `general_settings.language` is `ru`; an open settings window renames itself.
 - Step 3 brings English back; `general_settings.language` is `en`.
-  (Read it with `sqlite3 "$env:LOCALAPPDATA\AgentsToolkit\settings.db" "select language from general_settings"`.)
+  (Read it with `sqlite3 "$env:LOCALAPPDATA\Traika\settings.db" "select language from general_settings"`.)
 
 ### TRAY-16 · Open data folder
 `P2` · `safe`
@@ -247,7 +247,7 @@ folders), nothing pinned (arrow → **Default folder ▸** → **Last used**).
 1. Right-click the icon; click **Open data folder**.
 
 **Expect:**
-- Explorer opens `<data>` (`%LOCALAPPDATA%\AgentsToolkit`), which holds at least `logs` and `instance`.
+- Explorer opens `<data>` (`%LOCALAPPDATA%\Traika`), which holds at least `logs` and `instance`.
 
 ### TRAY-17 · Exit
 `P2` · `safe`
@@ -257,7 +257,7 @@ folders), nothing pinned (arrow → **Default folder ▸** → **Last used**).
 1. Right-click the icon; click **Exit**.
 
 **Expect:**
-- The icon disappears at once (no ghost icon left until the pointer passes over it); no `agents-toolkit` process remains;
+- The icon disappears at once (no ghost icon left until the pointer passes over it); no `traika` process remains;
   `app-*.log` ends with `exit`.
 - The agent session keeps running in its terminal.
 

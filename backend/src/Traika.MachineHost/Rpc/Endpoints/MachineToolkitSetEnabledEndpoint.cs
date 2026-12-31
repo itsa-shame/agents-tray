@@ -1,0 +1,15 @@
+using Traika.Protocol;
+using Traika.Protocol.Rpc;
+
+namespace Traika.MachineHost.Rpc.Endpoints;
+
+/// <summary><c>machine.toolkit.setEnabled</c>: <see cref="IMachineToolkit" />'s SetEnabledAsync.</summary>
+internal sealed class MachineToolkitSetEnabledEndpoint(IMachineToolkit toolkit) : RpcEndpoint
+{
+    public override string Method => MachineProtocol.ToolkitSetEnabled;
+
+    protected override Task ExecuteAsync(RpcParams parameters, CancellationToken cancel)
+    {
+        return toolkit.SetEnabledAsync(parameters.Get<bool>("enabled"), cancel);
+    }
+}

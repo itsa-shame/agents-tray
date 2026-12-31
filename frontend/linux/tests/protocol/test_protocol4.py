@@ -1,5 +1,5 @@
 """Protocol 4's types and calls (docs/protocol/README.md, Machines and A server's data): the samples the C# backend
-writes read into typed values (Common/AgentsToolkit.Protocol.Tests/Json/ProtocolJsonTests.cs, the protocol 4 cases)."""
+writes read into typed values (Common/Traika.Protocol.Tests/Json/ProtocolJsonTests.cs, the protocol 4 cases)."""
 
 from __future__ import annotations
 
@@ -8,10 +8,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from agents_toolkit.domain import accounts, pinned, sessions
-from agents_toolkit.protocol import api
-from agents_toolkit.protocol._wire import from_json, list_of, obj, to_json
-from agents_toolkit.protocol.models import (
+from presentation.shell.fakes import make_shell, settle
+from traika_client.domain import accounts, pinned, sessions
+from traika_client.protocol import api
+from traika_client.protocol._wire import from_json, list_of, obj, to_json
+from traika_client.protocol.models import (
     AccountsState,
     AgentKind,
     LaunchCommand,
@@ -22,7 +23,6 @@ from agents_toolkit.protocol.models import (
     ServerProblem,
     SessionsSnapshot,
 )
-from presentation.shell.fakes import make_shell, settle
 
 FIXTURES: dict[str, dict[str, Any]] = json.loads(
     (Path(__file__).parent.parent / "fixtures" / "protocol.json").read_text(encoding="utf-8")
@@ -85,8 +85,8 @@ def test_a_launch_command_is_a_command_or_a_refusal() -> None:
 
     assert command.spec is not None
     assert command.spec.arguments[-1] == "--device-auth"
-    assert command.spec.working_directory == "/home/agents-toolkit"
-    cli = "/home/agents-toolkit/.local/lib/agents-toolkit/current/agents-toolkit-cli"
+    assert command.spec.working_directory == "/home/traika"
+    cli = "/home/traika/.local/lib/traika/current/traika-cli"
     assert refusal.refusal == LaunchOutcomeCliMissing(path=cli)
     assert to_json(obj(LaunchCommand), refusal) == {"refusal": {"kind": "cliMissing", "path": cli}}
 

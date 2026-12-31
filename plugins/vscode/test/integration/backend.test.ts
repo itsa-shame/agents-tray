@@ -9,7 +9,7 @@ import { EXTENSION_ID, fixture, newId, openParams, sleep, terminalTitled, waitFo
 const sameFolder = (a: string, b: string): boolean =>
   process.platform === 'win32' ? path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase() : path.resolve(a) === path.resolve(b);
 
-describe('Agents Toolkit Launcher against a backend', () => {
+describe('Traika Launcher against a backend', () => {
   let backend: FakeBackend;
   let closeCalls = 0;
   const disposables: vscode.Disposable[] = [];

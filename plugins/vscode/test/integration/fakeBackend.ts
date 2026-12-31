@@ -10,7 +10,7 @@ export function backendEndpoint(data: string): string {
   const folder = path.join(data, 'backend');
   if (process.platform !== 'win32') return path.join(folder, 'backend.sock');
   const hash = crypto.createHash('sha256').update(path.resolve(folder).toUpperCase(), 'utf8').digest();
-  return `\\\\.\\pipe\\AgentsToolkit-${hash.subarray(0, 8).toString('hex')}`;
+  return `\\\\.\\pipe\\Traika-${hash.subarray(0, 8).toString('hex')}`;
 }
 
 type Message = Record<string, unknown>;

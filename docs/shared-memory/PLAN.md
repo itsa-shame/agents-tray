@@ -104,7 +104,7 @@ macOS.
   seconds apart), `MemoryApi`, `memory.info`, `memory.setEnabled`, `memory.changed`. The protocol stays 4: additions.
 - The page is Settings › **Agents** › Memory on Windows (`Components/Memory`), fed by `memory.changed`.
 - Tests: Core, Persistence, Backend, Protocol, the Windows client and the sandbox; `RealMemoryStoreTests` runs the real
-  build when `AGENTS_TOOLKIT_TEST_MEMORY_ARCHIVES` names a folder with the pinned archive (passed on Windows).
+  build when `TRAIKA_TEST_MEMORY_ARCHIVES` names a folder with the pinned archive (passed on Windows).
 - The e2e stand-in is the sandbox emulator as `ai-memory` (`test.use({ memoryStore: true })`); the cases are
   `docs/testing/windows/13-shared-memory.md` (MEM-01 to MEM-04), the specs `e2e/specs/13-shared-memory`.
 - The end-to-end run passed on Windows (MEM-01, MEM-02, MEM-03, SET-10), and the page was looked at in a screenshot
@@ -177,8 +177,8 @@ Claude Code and compare what comes back.
   that came from another agent (they are written in its own format).
 
 **M3: done on Windows, against a container and against a real server.** `RemoteMemoryTests` passes
-(`AgentsToolkit.Remote.IntegrationTests`, Docker and the store's real builds through
-`AGENTS_TOOLKIT_TEST_MEMORY_ARCHIVES`): a Debian 12 container set up by the setup flow, the store running on the test's
+(`Traika.Remote.IntegrationTests`, Docker and the store's real builds through
+`TRAIKA_TEST_MEMORY_ARCHIVES`): a Debian 12 container set up by the setup flow, the store running on the test's
 computer; seven to ten seconds after shared memory is enabled the server has the Linux build, its own key
 (`aim_…`, mode 600, not the root token) and the forwarded address, and the store answers there. The store's program
 on the server, run as the entries run it, starts a session through the hook, writes a page through the bridge (it
@@ -212,7 +212,7 @@ What follows is how it was built.
 - Found on the way, in the real-server tests' own parts: a setup that is not cut can run its root jobs between two
   looks of the job watch (the packages job took under six seconds), so "a root job was seen as a system unit" is
   required only of the cut setup, which holds that job on dpkg's lock. A run that breaks before its own clean leaves
-  the machine set up: `RealServerLeftoverTests` (with `AGENTS_TOOLKIT_TEST_SERVER_LEFTOVER` set) removes the server part
+  the machine set up: `RealServerLeftoverTests` (with `TRAIKA_TEST_SERVER_LEFTOVER` set) removes the server part
   through the setup login and checks it gone.
 - Found on the way: the store files a tool call under the project of the folder's session, so a call made before
   any session there goes to its fallback project; agents start a session first, and so does the test.

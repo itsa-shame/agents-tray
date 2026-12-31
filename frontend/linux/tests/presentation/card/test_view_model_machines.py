@@ -7,11 +7,12 @@ from __future__ import annotations
 import dataclasses
 from types import MappingProxyType
 
-from agents_toolkit.domain import accounts, sessions
-from agents_toolkit.presentation.card import card_rows
-from agents_toolkit.presentation.card.view_model import CardViewModel
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.protocol.models import (
+from presentation.card.fakes import NOW, FakeActions, FakeSettings, FakeState, active_session, snapshot
+from traika_client.domain import accounts, sessions
+from traika_client.presentation.card import card_rows
+from traika_client.presentation.card.view_model import CardViewModel
+from traika_client.presentation.texts import texts_for
+from traika_client.protocol.models import (
     Account,
     AccountsState,
     AccountUsage,
@@ -28,7 +29,6 @@ from agents_toolkit.protocol.models import (
     TileColor,
     TileLook,
 )
-from presentation.card.fakes import NOW, FakeActions, FakeSettings, FakeState, active_session, snapshot
 
 EN = texts_for(Language.EN)
 SERVER = "build-server"
@@ -155,7 +155,7 @@ def test_a_server_s_session_names_the_server_s_subscription() -> None:
 
 def test_the_folder_mappings_the_controller_sets_show_on_the_next_apply() -> None:
     view_model, _, _ = card()
-    copy = "/home/agents-toolkit/projects/site-0a1b2c3d"
+    copy = "/home/traika/projects/site-0a1b2c3d"
     remote = dataclasses.replace(active_session(cwd=copy), machine_id=SERVER)
     preparing = FolderState(
         machine_id=SERVER,

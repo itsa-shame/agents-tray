@@ -12,7 +12,7 @@ click on the icon. Its menus (the arrow next to **New agent**, "+", the view but
 Control-click, the configuration button in a tile's details) are drawn by the app inside the card, the same on every
 OS (CARD-34); a submenu is written **Default folder ▸**. The menu-bar icon's own menu stays a native NSMenu
 ([02-tray.md](02-tray.md)). Cases that start an agent need the README's **Terminal control** (the first start raises
-macOS's consent "“Agents Toolkit” wants access to control “Terminal”").
+macOS's consent "“Traika” wants access to control “Terminal”").
 
 ### CARD-01 · The card opens under the menu-bar icon
 `P1` · `safe`
@@ -51,7 +51,7 @@ macOS's consent "“Agents Toolkit” wants access to control “Terminal”").
 4. With the card open, read its frame as the window server has it:
 
    ```bash
-   pid=$(pgrep -x agents-toolkit)
+   pid=$(pgrep -x traika)
    osascript -l JavaScript -e "ObjC.import('CoreGraphics'); ObjC.deepUnwrap(ObjC.castRefToObject(\$.CGWindowListCopyWindowInfo(1, 0))).filter(w => w.kCGWindowOwnerPID == $pid && w.kCGWindowLayer == 3).map(w => JSON.stringify(w.kCGWindowBounds)).join('\n')"
    ```
 
@@ -85,7 +85,7 @@ macOS's consent "“Agents Toolkit” wants access to control “Terminal”").
 **Needs:** the **three agents** fixture; nothing pinned.
 
 1. Open the card; click the Codex tile.
-2. Click **New agent**. On the first start macOS asks: "“Agents Toolkit” wants access to control “Terminal”". The person
+2. Click **New agent**. On the first start macOS asks: "“Traika” wants access to control “Terminal”". The person
    answers it (an agent running the plan does not); unanswered it times out after about 2 minutes, no Terminal window
    opens and `app-*.log` shows only `started osascript with … arguments, watching its end` until then (then `osascript
    ended with …`).
@@ -161,7 +161,7 @@ checked entry); for the last bullet of step 1, a folder path longer than the car
 2. Open the card over another app's window.
 
 **Expect:**
-- Agents Toolkit appears neither in the Dock nor in Command-Tab.
+- Traika appears neither in the Dock nor in Command-Tab.
 - The card floats above the other app's window while it is open.
 
 ### CARD-09 · The launch line names the subscription, its configuration and the folder
@@ -406,7 +406,7 @@ data folders may stay). Restart the app after moving them.
 **Needs:** the **live sessions** and **finished sessions** fixtures.
 
 1. Open the card from the menu-bar icon.
-2. Open the card with `agents-toolkit --show` from Terminal.
+2. Open the card with `traika --show` from Terminal.
 
 **Expect:**
 - Step 1: the card is mirrored against a card under a bottom taskbar: the gear first, at the top, next to the menu bar,
@@ -459,12 +459,12 @@ data folders may stay). Restart the app after moving them.
 ### CARD-33 · The card cannot be closed, minimised or moved
 `P2` · `safe`
 
-1. Open the card; press Cmd+W (with Agents Toolkit the front app).
+1. Open the card; press Cmd+W (with Traika the front app).
 2. Press Cmd+M.
 3. Try to drag the title strip; double-click it.
 
 **Expect:**
-- Steps 1 and 2 do nothing: the card stays open and the same `agents-toolkit` process runs (Cmd+W would otherwise close
+- Steps 1 and 2 do nothing: the card stays open and the same `traika` process runs (Cmd+W would otherwise close
   the card's scene for good).
 - Step 3 neither moves the card nor changes its size.
 - The next click on the icon still opens and hides the card as before.

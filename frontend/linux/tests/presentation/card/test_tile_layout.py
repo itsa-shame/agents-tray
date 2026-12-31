@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from agents_toolkit.presentation.card import tile_layout
-from agents_toolkit.presentation.card.models import AccountRow
-from agents_toolkit.presentation.card.tile_layout import TWO_ROWS_MAX, TileLayout, layout_for
-from agents_toolkit.protocol.models import AgentKind, TileMode
+from traika_client.presentation.card import tile_layout
+from traika_client.presentation.card.models import AccountRow
+from traika_client.presentation.card.tile_layout import TWO_ROWS_MAX, TileLayout, layout_for
+from traika_client.protocol.models import AgentKind, TileMode
 
 
 @pytest.mark.parametrize(

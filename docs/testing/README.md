@@ -1,6 +1,6 @@
 # Manual test plans
 
-Step-by-step checks of every feature of Agents Toolkit, written so that a person or an agent with computer use
+Step-by-step checks of every feature of Traika, written so that a person or an agent with computer use
 (screenshots, clicks, typing) can run them without knowing the code. The unit tests (`backend/tests/`)
 cover the logic; these plans cover what only the running app shows: the tray, the card, the windows, the
 terminals it opens, the files it writes and the agents it starts.
@@ -47,7 +47,7 @@ Every OS folder has the same files; a feature that an OS lacks is simply absent 
 | `12-remote-agents.md` | remote agents: Settings › Machines, Add machine, a server's subscriptions and CLIs, tiles and sessions, folders, update, clean; each plan's "Automated" table lists what `e2e/specs/12-remote-agents` covers on that OS | `REM` |
 | `13-shared-memory.md` | Agents › Memory: the shared memory's store, a subscription's switch, the import of the agents' own notes | `MEM` |
 | `14-shared-toolkit.md` | Agents › Shared toolkit: the first merge and its conflicts, keeping the folders in step, a subscription's box, the Add subscription window's switch, the history of changes (restore, undo, clear) | `KIT` |
-| `09-cli.md` | `agents-toolkit-cli` commands, and the status-line payloads other files use | `CLI` |
+| `09-cli.md` | `traika-cli` commands, and the status-line payloads other files use | `CLI` |
 | `10-robustness.md` | broken input, missing folders, secrets, environment leaks, performance, language, themes, displays | `ROB` |
 
 **IDs** are shared by the three plans: `CARD-04` is the same feature on every OS. A case that does not apply to an OS
@@ -140,7 +140,7 @@ Results: `pass`, `fail` (with what was seen), `blocked` (a need could not be met
 - Prefer files as evidence (the settings database, `status/`, `logs/app-*.log`, `logs/backend-*.log`, `logs/cli-*.log`) over
   pixels.
 - The settings and subscriptions are in `<data>/settings.db` (encrypted SQLite; tables in README.md, Settings). Read a
-  plain copy: `agents-toolkit-cli settings-export <new file>`, then `sqlite3 <new file> "select language, last_folder from
+  plain copy: `traika-cli settings-export <new file>`, then `sqlite3 <new file> "select language, last_folder from
   general_settings"`; delete the copy. A backup of the settings is the whole data folder taken with the app quit; on
   another computer or account its key does not open it.
 - Logs: the app writes `<data>/logs/app-yyyyMMdd.log` (its own UI: the card, the menus, shortcuts, focus), its backend

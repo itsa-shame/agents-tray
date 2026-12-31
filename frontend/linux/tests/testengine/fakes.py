@@ -8,19 +8,19 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from agents_toolkit.design.tray_icon_state import TrayIconState
-from agents_toolkit.domain.hotkeys import KeyChord
-from agents_toolkit.testengine import commands_app, commands_shell, commands_ui
-from agents_toolkit.testengine.command_table import CommandTable
-from agents_toolkit.testengine.dialogs import EngineDialogs
-from agents_toolkit.testengine.driver import SelectOutcome
-from agents_toolkit.testengine.engine import Engine
-from agents_toolkit.testengine.errors import EngineError, RpcErrorCode
-from agents_toolkit.testengine.journal import ActionJournal
-from agents_toolkit.testengine.options import EngineOptions
-from agents_toolkit.testengine.session import respond
-from agents_toolkit.testengine.shell import EngineShell
-from agents_toolkit.testengine.tree import Bounds, NodeFacts, OptionData
+from traika_client.design.tray_icon_state import TrayIconState
+from traika_client.domain.hotkeys import KeyChord
+from traika_client.testengine import commands_app, commands_shell, commands_ui
+from traika_client.testengine.command_table import CommandTable
+from traika_client.testengine.dialogs import EngineDialogs
+from traika_client.testengine.driver import SelectOutcome
+from traika_client.testengine.engine import Engine
+from traika_client.testengine.errors import EngineError, RpcErrorCode
+from traika_client.testengine.journal import ActionJournal
+from traika_client.testengine.options import EngineOptions
+from traika_client.testengine.session import respond
+from traika_client.testengine.shell import EngineShell
+from traika_client.testengine.tree import Bounds, NodeFacts, OptionData
 
 
 def _no_nodes() -> list[Node]:

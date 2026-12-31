@@ -1,0 +1,114 @@
+using Traika.Domain.Accounts;
+using Traika.Domain.Agents;
+
+namespace Traika.Domain.Tests.Accounts;
+
+public class CodexAccountsTests
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
+
+    [Fact]
+    public void The_initial_state_has_a_main_account_per_agent_with_subscriptions()
+    {
+        var state = AccountsState.Initial(Now);
+
+        Assert.Equal(["main", "codex", "antigravity"], state.Accounts.Select(a => a.Id));
+        Assert.Equal(AgentKind.Claude, state.MainOf(AgentKind.Claude).Agent);
+        Assert.Equal(AgentKind.Codex, state.MainOf(AgentKind.Codex).Agent);
+        Assert.Equal("codex", state.DefaultFor(AgentKind.Codex).Id);
+        Assert.Equal("main", state.Default.Id);
+    }
+
+    [Fact]
+    public void Adds_a_codex_account_without_a_token()
+    {
+        var result = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "  Work  ", Now);
+
+        Assert.True(result.IsOk);
+        var added = result.Value!.Accounts[^1];
+        Assert.Equal("work", added.Id);
+        Assert.Equal("Work", added.Name);
+        Assert.Equal(AgentKind.Codex, added.Agent);
+        Assert.False(added.IsMain);
+        Assert.True(added.HasFolder);
+        Assert.Equal(["codex", "work"], result.Value.Of(AgentKind.Codex).Select(a => a.Id));
+    }
+
+    [Fact]
+    public void Names_are_unique_per_agent_and_ids_across_all()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Work", Now).Value!;
+
+        var codex = state.AddWithFolder(AgentKind.Codex, "Work", Now);
+
+        Assert.True(codex.IsOk);
+        Assert.Equal("work-2", codex.Value!.Accounts[^1].Id);
+        Assert.Equal(AccountError.NameTaken, codex.Value.AddWithFolder(AgentKind.Codex, "work", Now).Error);
+        Assert.Equal(AccountError.NameTaken, codex.Value.AddWithFolder(AgentKind.Codex, "Main", Now).Error);
+    }
+
+    [Theory]
+    [InlineData("Codex", "codex-2")]
+    [InlineData("Main", "main-2")]
+    [InlineData("Antigravity", "antigravity-2")]
+    [InlineData("Claude", "claude-2")]
+    public void Reserved_ids_are_never_given_to_a_claude_subscription(string name, string expectedId)
+    {
+        var state = AccountsState.Initial(Now) with
+        {
+            Accounts =
+            [
+                Account.Main(Now) with { Name = "Personal" }, Account.CodexMain(Now) with { Name = "Personal" }
+            ]
+        };
+
+        var added = state.AddWithFolder(AgentKind.Claude, name, Now).Value!;
+
+        Assert.Equal(expectedId, added.Accounts[^1].Id);
+    }
+
+    [Fact]
+    public void The_default_is_kept_per_agent()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Claude, "Office", Now).Value!;
+        state = state.AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
+
+        state = state.SetDefault("work").Value!;
+        state = state.SetDefault("office").Value!;
+
+        Assert.Equal("work", state.DefaultFor(AgentKind.Codex).Id);
+        Assert.Equal("office", state.DefaultFor(AgentKind.Claude).Id);
+    }
+
+    [Fact]
+    public void Removing_the_default_codex_account_falls_back_to_the_main_one()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
+        state = state.SetDefault("work").Value!;
+
+        var removed = state.Remove("work").Value!;
+
+        Assert.Equal("codex", removed.DefaultFor(AgentKind.Codex).Id);
+        Assert.Equal(AccountError.MainImmutable, removed.Remove("codex").Error);
+    }
+
+    [Fact]
+    public void A_default_of_another_agent_is_not_taken()
+    {
+        var state = AccountsState.Initial(Now) with { DefaultCodexAccountId = "main" };
+
+        Assert.Equal("codex", state.DefaultFor(AgentKind.Codex).Id);
+    }
+
+    [Fact]
+    public void Codex_accounts_can_be_renamed_within_their_agent()
+    {
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
+
+        var renamed = state.Rename("work", "Office").Value!;
+
+        Assert.Equal("Office", renamed.Find("work")!.Name);
+        Assert.Equal(AccountError.NameTaken, renamed.Rename("work", "main").Error);
+        Assert.True(renamed.Rename("codex", "Personal").IsOk);
+    }
+}

@@ -12,7 +12,7 @@ local harness = require('harness')
 local mode, filter = arg[1] or 'all', arg[2]
 
 --- The plugin's root, for tests that read its files or copy it.
-_G.AGENTS_TOOLKIT_PLUGIN_ROOT = root
+_G.TRAIKA_PLUGIN_ROOT = root
 
 local function run_specs(folder, label)
   local files = vim.fn.globpath(tests .. '/' .. folder, '*_spec.lua', false, true)

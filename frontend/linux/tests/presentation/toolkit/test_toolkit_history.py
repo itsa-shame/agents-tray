@@ -8,13 +8,14 @@ from datetime import UTC, datetime
 
 import pytest
 
-from agents_toolkit.presentation.sheets.sheet_view_model import SheetViewModel
-from agents_toolkit.presentation.text_toolkit_history import toolkit_agent
-from agents_toolkit.presentation.texts import texts_for
-from agents_toolkit.presentation.toolkit.clear_sheet import ToolkitClearSheet
-from agents_toolkit.presentation.toolkit.history_sheet import PAGE_SIZE, ToolkitHistorySheet
-from agents_toolkit.presentation.toolkit.view_model import HISTORY_SHOWN, ToolkitViewModel
-from agents_toolkit.protocol.models import (
+from presentation.settings.settings_fakes import FakeSettingsActions, run, settle
+from traika_client.presentation.sheets.sheet_view_model import SheetViewModel
+from traika_client.presentation.text_toolkit_history import toolkit_agent
+from traika_client.presentation.texts import texts_for
+from traika_client.presentation.toolkit.clear_sheet import ToolkitClearSheet
+from traika_client.presentation.toolkit.history_sheet import PAGE_SIZE, ToolkitHistorySheet
+from traika_client.presentation.toolkit.view_model import HISTORY_SHOWN, ToolkitViewModel
+from traika_client.protocol.models import (
     Language,
     ToolkitChangeInfo,
     ToolkitDiffHunk,
@@ -32,7 +33,6 @@ from agents_toolkit.protocol.models import (
     ToolkitTextDiff,
     ToolkitTextKind,
 )
-from presentation.settings.settings_fakes import FakeSettingsActions, run, settle
 
 EN = texts_for(Language.EN)
 NEWEST = "20261218-101500-000-000"
